@@ -42,6 +42,7 @@ if system == 'windows' or args.target:
         temporary = Path(temp.name)
     try:
         with zipfile.ZipFile(temporary, 'w', zipfile.ZIP_DEFLATED, compresslevel=1) as bundle:
+            bundle.writestr(folder + '/assets/', b'', compress_type=zipfile.ZIP_STORED)
             for source, name in [
                 (binary, 'clannad-remake.exe'), (pack, 'standard.pak'),
                 (base/'docs/windows.md', 'Windows使用说明.txt'),

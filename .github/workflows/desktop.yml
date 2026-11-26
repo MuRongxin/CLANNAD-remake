@@ -92,6 +92,7 @@ jobs:
           with zipfile.ZipFile("dist/clannad-remake-windows-x64.zip") as archive:
               archive.extractall(root)
           binary = root / "clannad-remake-windows-x64" / "clannad-remake.exe"
+          assert (binary.parent / "assets").is_dir(), "Missing assets folder for optional HD art"
           subprocess.run([binary, "--verify-resources"], cwd=root, check=True, timeout=300)
       - uses: actions/upload-artifact@v7
         with:

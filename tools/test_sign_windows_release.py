@@ -17,6 +17,7 @@ class WindowsReleaseSigningTests(unittest.TestCase):
         with zipfile.ZipFile(self.source, "w") as archive:
             archive.writestr(GAME, b"test executable")
             archive.writestr(self.pack, b"media" * 100)
+            archive.writestr(f"{FOLDER}/assets/", b"")
             archive.writestr(f"{FOLDER}/Windows使用说明.txt", "说明")
 
     def sign(self):
@@ -41,6 +42,7 @@ class WindowsReleaseSigningTests(unittest.TestCase):
             self.assertEqual(source.read(GAME), b"test executable")
             self.assertEqual(output.read(GAME), b"signed fixture")
             self.assertEqual(output.namelist(), source.namelist())
+            self.assertTrue(output.getinfo(f"{FOLDER}/assets/").external_attr & 0x10)  # DOS directory flag
             for entry in source.namelist():
                 if entry != GAME:
                     self.assertEqual(output.read(entry), source.read(entry))

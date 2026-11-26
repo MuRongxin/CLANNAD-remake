@@ -32,6 +32,8 @@ def sign_release(archive, signtool, identity, timestamp_url):
             for info in original.infolist():
                 if info.filename == GAME:
                     signed.write(game, GAME)
+                elif info.is_dir():
+                    signed.writestr(info.filename, b"", compress_type=zipfile.ZIP_STORED)
                 else:
                     with original.open(info) as src, signed.open(
                         info.filename, "w", force_zip64=info.file_size >= zipfile.ZIP64_LIMIT
