@@ -9,6 +9,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 
 from upscale_common import (DEFAULT_SETTINGS, MODEL_MIRROR, MODEL_SHA256, MODEL_URL,
@@ -18,6 +19,8 @@ from upscale_common import (DEFAULT_SETTINGS, MODEL_MIRROR, MODEL_SHA256, MODEL_
 BASE = Path(__file__).resolve().parents[1]
 DEFAULT_MANIFEST = BASE / 'artifacts/upscale/tasks.json'
 DEFAULT_PACK = BASE / 'assets/art-upscaled/4x'
+PACK_PREFIX = Path('art-upscaled/4x')
+RELEASE_ZIP_BYTES = 1843 * 1024**2
 
 
 def inventory(destination, resources=None, limit=None):
@@ -325,22 +328,75 @@ def verify(rows, pack):
     return errors
 
 
-def package(rows, pack, destination):
+def verified_package_manifest(rows, pack):
     errors = verify(rows, pack)
     if errors:
         raise ValueError('\n'.join(errors[:20]))
-    manifest = json.loads((pack / 'manifest.json').read_text())
+    contents = (pack / 'manifest.json').read_bytes()
+    manifest = json.loads(contents)
     if manifest['task_count'] != len(rows) or not manifest['complete']:
         raise ValueError('Pack manifest is incomplete or belongs to another inventory')
+    return contents, manifest['results']
+
+
+def package(rows, pack, destination):
+    _, results = verified_package_manifest(rows, pack)
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix('.zip.tmp')
-    prefix = Path('art-upscaled/4x')
     with zipfile.ZipFile(temporary, 'w', compression=zipfile.ZIP_STORED, allowZip64=True) as archive:
-        archive.write(pack / 'manifest.json', prefix / 'manifest.json')
+        archive.write(pack / 'manifest.json', PACK_PREFIX / 'manifest.json')
         for row in rows:
-            path = relative_path(manifest['results'][row['resource']]['path'])
-            archive.write(pack / path, prefix / path)
+            path = relative_path(results[row['resource']]['path'])
+            archive.write(pack / path, PACK_PREFIX / path)
     temporary.replace(destination)
+    print(str(destination))
+
+
+def stored_zip_entry_bytes(name, size):
+    # The local and central headers each contain the filename. Stored entries need no extra fields.
+    return size + 30 + 46 + 2 * len(name.encode('utf-8'))
+
+
+def package_release(rows, pack, destination, max_bytes=RELEASE_ZIP_BYTES):
+    if destination.exists():
+        raise ValueError(f'Release directory already exists: {destination}')
+    manifest, results = verified_package_manifest(rows, pack)
+    manifest_name = (PACK_PREFIX / 'manifest.json').as_posix()
+    base_size = 22 + stored_zip_entry_bytes(manifest_name, len(manifest))
+    groups = [[]]
+    size = base_size
+    for row in rows:
+        result = results[row['resource']]
+        path = relative_path(result['path'])
+        name = (PACK_PREFIX / path).as_posix()
+        entry_size = stored_zip_entry_bytes(name, result['bytes'])
+        if base_size + entry_size > max_bytes:
+            raise ValueError(f'Artwork exceeds the ZIP size limit: {path}')
+        if size + entry_size > max_bytes:
+            groups.append([])
+            size = base_size
+        groups[-1].append((path, name))
+        size += entry_size
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    total = len(groups)
+    with tempfile.TemporaryDirectory(prefix=f'.{destination.name}-', dir=destination.parent) as staging:
+        output = Path(staging) / destination.name
+        output.mkdir()
+        sums = []
+        for index, entries in enumerate(groups, start=1):
+            path = output / f'{destination.name}-{index:02d}-of-{total:02d}.zip'
+            with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_STORED, allowZip64=False) as archive:
+                archive.writestr(zipfile.ZipInfo(manifest_name), manifest)
+                for source, name in entries:
+                    archive.write(pack / source, name)
+            archive_bytes = path.stat().st_size
+            if archive_bytes > max_bytes:
+                raise ValueError(f'ZIP exceeds the size limit: {path.name}')
+            sums.append(f'{digest(path)}  {path.name}\n')
+            print(f'{path.name}  {len(entries)} images  {archive_bytes} bytes', flush=True)
+        (output / 'SHA256SUMS.txt').write_text(''.join(sums), encoding='utf-8', newline='\n')
+        output.rename(destination)
     print(str(destination))
 
 
@@ -353,8 +409,11 @@ def main():
     parser.add_argument('--resource', action='append')
     parser.add_argument('--limit', type=int)
     parser.add_argument('--seed-manifest', type=Path)
-    parser.add_argument('--archive', type=Path, default=BASE / 'dist/clannad-art-animesharp-4x.zip',
-                        help='Output ZIP for extraction into the game assets directory')
+    packaging = parser.add_mutually_exclusive_group()
+    packaging.add_argument('--archive', type=Path, default=BASE / 'dist/clannad-art-animesharp-4x.zip',
+                           help='Output ZIP for extraction into the game assets directory')
+    packaging.add_argument('--release-dir', type=Path,
+                           help='New directory for independent ZIPs under 2 GiB and their SHA-256 checksums')
     parser.add_argument('--host', default='root@cpod-1y47lgd2lhz4-s1.podtcp.compshare.cn')
     parser.add_argument('--port', type=int, default=29334)
     parser.add_argument('--control', default='/tmp/clannad-sr5090-%C')
@@ -437,7 +496,10 @@ else: print(json.dumps(dict(running=False)))
     elif args.command == 'review':
         subprocess.run([sys.executable, str(BASE / 'tools/prepare_upscale_review.py'), '--pack-manifest', str(args.pack / 'manifest.json')], check=True)
     elif args.command == 'package':
-        package(rows, args.pack, args.archive)
+        if args.release_dir:
+            package_release(rows, args.pack, args.release_dir)
+        else:
+            package(rows, args.pack, args.archive)
 
 
 if __name__ == '__main__':
