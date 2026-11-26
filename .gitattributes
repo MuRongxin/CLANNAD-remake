@@ -1,6 +1,5 @@
 # The director revision hashes the embedded JSON bytes across platforms.
 *.json text eol=lf
-launch.cmd text eol=crlf
 
 # Exclude web frontend files from GitHub's language statistics.
 *.html -linguist-detectable
