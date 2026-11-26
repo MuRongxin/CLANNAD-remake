@@ -411,21 +411,39 @@ pub struct Renderer {
 
 impl Renderer {
     pub async fn new(window: Arc<Window>, events: &ActiveEventLoop) -> Result<Self> {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_with_display_handle(
-            Box::new(events.owned_display_handle()),
-        ));
-        let surface = instance.create_surface(window.clone())?;
-        let adapter = instance
-            .request_adapter(&wgpu::RequestAdapterOptions {
+        let open_device = async |backends| -> Result<_> {
+            let mut descriptor = wgpu::InstanceDescriptor::new_with_display_handle(
+                Box::new(events.owned_display_handle()),
+            );
+            descriptor.backends = backends;
+            let instance = wgpu::Instance::new(descriptor);
+            let surface = instance.create_surface(window.clone())?;
+            let adapter = instance.request_adapter(&wgpu::RequestAdapterOptions {
                 compatible_surface: Some(&surface),
                 power_preference: wgpu::PowerPreference::LowPower,
                 ..Default::default()
-            })
-            .await?;
-        let adapter_name = adapter.get_info().name;
-        let (device, queue) = adapter
-            .request_device(&wgpu::DeviceDescriptor::default())
-            .await?;
+            }).await?;
+            let (device, queue) = adapter.request_device(&wgpu::DeviceDescriptor::default()).await?;
+            Ok((instance, surface, adapter, device, queue))
+        };
+        #[cfg(windows)]
+        let gpu = if let Some(backends) = wgpu::Backends::from_env() {
+            open_device(backends).await?
+        } else {
+            match open_device(wgpu::Backends::DX12).await {
+                Ok(gpu) => gpu,
+                Err(dx12) => {
+                    eprintln!("DirectX 12 初始化失败，尝试 Vulkan：{dx12:#}");
+                    open_device(wgpu::Backends::VULKAN).await
+                        .with_context(|| format!("DirectX 12 初始化失败（{dx12:#}），Vulkan 也不可用"))?
+                }
+            }
+        };
+        #[cfg(not(windows))]
+        let gpu = open_device(wgpu::Backends::default()).await?;
+        let (instance, surface, adapter, device, queue) = gpu;
+        let info = adapter.get_info();
+        let adapter_name = format!("{} ({:?})", info.name, info.backend);
         let size = window.inner_size();
         let config = surface
             .get_default_config(&adapter, size.width.max(1), size.height.max(1))
@@ -545,18 +563,18 @@ impl Renderer {
         .chain(
             clannad_remake::assets::CHAPTER_ART
                 .iter()
-                .map(|art| (Some(art.bytes), Some(art.path))),
+                .map(|art| (Some(art.bytes.get()), Some(art.path))),
         )
         .unzip();
         texture_bytes.extend(
             clannad_remake::assets::OP00_FRAMES
                 .iter()
-                .map(|(_, bytes)| Some(*bytes)),
+                .map(|(_, bytes)| Some(bytes.get())),
         );
         texture_bytes.extend(
             clannad_remake::assets::SZZC_CANONICAL_FRAMES
                 .iter()
-                .map(|(_, bytes)| Some(*bytes)),
+                .map(|(_, bytes)| Some(bytes.get())),
         );
         texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::credits::PHOTO_COUNT));
         texture_bytes.extend([

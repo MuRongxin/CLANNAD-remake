@@ -2,7 +2,7 @@
 
 基于 Rust 的《CLANNAD》视觉小说重制版，保留原作剧情、分支和配音，重新制作美术与游戏界面。
 
-当前开发和验证以 **Linux 原生版**为主。Windows 10/11 x64 的交付目标是便携 ZIP，标准资源全部内置于 `clannad-remake.exe`，玩家解压后双击即可离线游玩。Android 计划交付离线签名 APK。两者都待实机验收。macOS 保留构建与打包入口。各平台进度见[功能待办](TODO.md)。
+当前开发和验证以 **Linux 原生版**为主。Windows 10/11 x64 使用便携 ZIP，完整解压后双击 `clannad-remake.exe` 即可离线游玩。程序从同目录的 `standard.pak` 按需读取标准音画。[Windows 使用说明](docs/windows.md)。Android 计划交付离线签名 APK。两者都待实机验收。macOS 保留构建与打包入口。各平台进度见[功能待办](TODO.md)。
 
 学园篇从雪原序章接到各角色结局。After Story 已接入 90 节，涵盖育儿篇、秋生线、真结局与尾声，可从标题的「After Story」直接进入。真结局在一家人给汐唱《团子大家族》时接入动画，片后按剧情条件进入尾声或返回标题。[章节制作与增量验收](docs/chapters-v5.md)
 
@@ -20,7 +20,7 @@
 - **沿用最初重制版的画风**（2026-11-14确认）：保持现用重制画风；具体输入图按角色制作指导选择，搁置进一步重新设计画风。春原的 `sunohara-modern-v1`、`v2` 仅保留为风格试验预览，不替换现用CG，也不作为后续人物制作基准。
 - 琴美、春原、风子及芳野祐介的制作要求适用于立绘、完整事件 CG、背景内人物和特殊演出。具体画法及差分要求见[角色绘制指导](docs/character-sprite-guide.md)。
 - **画面遵循实际场景**（2026-11-15确认）：按真实时间、天气和光照提高细节、清晰度与自然光影，不额外添加梦幻樱花、光斑或辉光；保留角色身份和现用画风。
-- 新程序自行实现运行逻辑。开发工具可以只读提取原图、脚本、文本、配置和音频；运行包使用已嵌入的资源，无须安装原游戏。
+- 新程序自行实现运行逻辑。开发工具可以只读提取原图、脚本、文本、配置和音频；运行包自带标准资源，无须安装原游戏。
 
 ## 技术结构
 
@@ -67,17 +67,19 @@ Linux 可通过 `--wayland` 或 `--x11` 显式选择窗口后端，例如 `./lau
 
 ## 构建
 
-安装 Rust 1.94 或更高版本、Node.js 18 或更高版本、Python 3 和 FFmpeg（含 ffprobe）。构建时用 Node.js 生成时间线布局，用 FFmpeg 把两段 TV 结局视频转换为可定位到单帧的游戏资源。转换结果缓存在 Cargo 构建目录，运行游戏只需原生程序。依赖版本锁定在 `Cargo.lock`。
+安装 Rust 1.94 或更高版本、Node.js 18 或更高版本、Python 3 和 FFmpeg（含 ffprobe）。构建时用 Node.js 生成时间线布局，用 FFmpeg 把两段 TV 结局视频转换为可定位到单帧的游戏资源。转换结果缓存在 Cargo 构建目录，玩家解压发行包后即可运行。依赖版本锁定在 `Cargo.lock`。
 
 Linux 的日常开发构建用 `bash tools/build.sh build --locked`。x86_64下仅本项目通过工作区编译包装器使用medium代码模型，避免内嵌音画超过2GB时的相对寻址溢出；第三方依赖复用既有缓存。配音使用有序编号表，避免编译两万余条字符串匹配分支。通常需要 ALSA 开发包；本机已有 ALSA 运行库时，脚本也可建立私有链接支持，不修改系统目录。
 
-Windows 和 macOS 的手动 CI 使用 `cargo build --release --locked` 构建发行配置。Windows 移植需先验证包含完整标准资源的发行版可执行文件，再用便携 ZIP 在 Windows 10/11 上检查首次启动、音画和存读档。[平台计划](TODO.md)
+Windows x64 构建机使用 Rust MSVC 工具链、Visual Studio C++ 桌面生成工具和 Windows SDK，以及上述 Node.js、Python、FFmpeg。运行 `python tools/package.py --target x86_64-pc-windows-msvc` 会构建发行版并生成 `dist/clannad-remake-windows-x64.zip`。普通 `cargo run --locked` 可从 Cargo 构建目录加载资源包。Linux 上配置 MinGW-w64 和 Rust 目标后，可用同一打包命令指定 `x86_64-pc-windows-gnu` 交叉构建。macOS 的手动 CI 使用 `cargo build --release --locked`。
+
+公开分发 Windows 便携包时，在 Windows 签名机上运行 `tools/sign_windows_release.py` 对已有 ZIP 内的 EXE 做 Authenticode 签名。工具支持 Windows 证书存储区和 Azure Artifact Signing 的 Public Trust 配置，写入 SHA-256 时间戳并验签成功后生成 `clannad-remake-windows-x64-signed.zip`。普通构建和 GitHub 构建产物为未签名测试版。[发布者签名步骤](docs/windows-signing.md)
 
 日常章节采用增量复查，复用旧章节的记录和编译缓存。4月30日用 `python3 -m unittest discover -s tools -p 'test_april30_chapters.py'` 检查续接和时间线，用 `bash tools/build.sh test --locked april30` 检查新增消息路径、演出及旧存档续接。`python3 tools/verify_chapters.py --groups 18 --skip-smoke` 通过 `./launch.sh` 启动开发版，在独立Xvfb窗口和临时存档中验证日期过场、检查入口、选择、回退和存读档。
 
 需要准备发行包时，先运行 `bash tools/build.sh build --release --locked`，再运行 `python tools/package.py --profile release`。使用 `python3 tools/verify_chapters.py --release` 可指定发行版进行原生复查。
 
-推送和 PR 默认在 Linux 校验时间线导出、运行 `school_ending_completion` 定向测试并构建开发版。手动运行可用 `build_release` 构建并归档发行包，`enable_future_platforms` 可把 Windows、macOS 加入矩阵。Android 的编译和签名流程待接入。[构建工作流](.github/workflows/desktop.yml)
+推送和 PR 默认在 Linux 校验时间线导出、运行 `school_ending_completion` 定向测试并构建开发版。手动运行可用 `build_release` 构建并归档 Linux 发行包。选中 `build_windows` 会原生构建 Windows 便携 ZIP，从中文路径解包并校验标准资源。`enable_future_platforms` 同时启用 Windows 和 macOS。Android 的编译和签名流程待接入。[构建工作流](.github/workflows/desktop.yml)
 
 ## 素材制作与来源
 

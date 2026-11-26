@@ -3,7 +3,7 @@ use std::io::Cursor;
 mod music;
 mod settings;
 use music::MusicSource;
-use clannad_remake::movies::TV_ENDING;
+use clannad_remake::{assets::AssetBytes, movies::TV_ENDING};
 pub use settings::{
     AudioBus, AudioSettings, VOICE_CHARACTERS, actor_group, voice_actor, voice_preview_id,
 };

@@ -7,12 +7,12 @@
     "package": "native executable with notices in tar.gz"
   },
   "windows": {
-    "status": "planned",
-    "reserved_window_backend": "winit Win32",
-    "reserved_graphics_backend": "wgpu DirectX 12",
-    "reserved_audio_backend": "CPAL WASAPI",
+    "status": "implemented_pending_native_acceptance",
+    "window_backend": "winit Win32",
+    "graphics_backend": "wgpu DirectX 12 with Vulkan fallback",
+    "audio_backend": "CPAL WASAPI",
     "target": "Windows 10/11 x64",
-    "reserved_package": "portable ZIP with all standard game assets embedded in clannad-remake.exe",
+    "package": "portable ZIP with clannad-remake.exe and standard.pak",
     "optional_artwork": "separate 4x artwork pack"
   },
   "android": {

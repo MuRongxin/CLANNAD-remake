@@ -655,12 +655,12 @@ impl Ui {
         }
     }
     pub(super) fn title_art(&self) -> &'static clannad_remake::assets::Art {
-        use clannad_remake::assets::{art, Art};
+        use clannad_remake::assets::{art, Art, AssetBytes};
         static GROVE: Art = Art {
             resource: "STT_BG00",
             texture: crate::render::TITLE_BACKGROUND_TEXTURE,
             path: crate::render::TITLE_BACKGROUND_ASSET,
-            bytes: include_bytes!("../../assets/art/title-v1/grove.png"),
+            bytes: AssetBytes::Embedded(include_bytes!("../../assets/art/title-v1/grove.png")),
             size: [1672., 941.],
             sprite_rect: [0., 0., 1280., 720.],
         };

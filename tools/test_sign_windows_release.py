@@ -1,0 +1,57 @@
+import subprocess
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
+
+from sign_windows_release import FOLDER, GAME, sign_release
+
+
+class WindowsReleaseSigningTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.source = Path(temp.name) / "game.zip"
+        self.pack = f"{FOLDER}/standard.pak"
+        with zipfile.ZipFile(self.source, "w") as archive:
+            archive.writestr(GAME, b"test executable")
+            archive.writestr(self.pack, b"media" * 100)
+            archive.writestr(f"{FOLDER}/Windows使用说明.txt", "说明")
+
+    def sign(self):
+        return sign_release(self.source, "signtool.exe", ["/sha1", "a" * 40], "https://tsa.invalid")
+
+    def test_packages_the_verified_bytes_and_preserves_assets_and_input(self):
+        def fake_tool(args, check):
+            self.assertTrue(check)
+            if args[1] == "sign":
+                self.assertIn("/tr", args)
+                args[-1].write_bytes(b"signed fixture")
+            else:
+                self.assertEqual(args[1:-1], ["verify", "/pa", "/all", "/tw", "/v"])
+                self.assertEqual(args[-1].read_bytes(), b"signed fixture")
+
+        # Exercise the ZIP64 media path without a multi-gigabyte test fixture.
+        with patch("sign_windows_release.subprocess.run", side_effect=fake_tool) as run, \
+             patch.object(zipfile, "ZIP64_LIMIT", 128):
+            signed = self.sign()
+        self.assertEqual([call.args[0][1] for call in run.call_args_list], ["sign", "verify"])
+        with zipfile.ZipFile(signed) as output, zipfile.ZipFile(self.source) as source:
+            self.assertEqual(source.read(GAME), b"test executable")
+            self.assertEqual(output.read(GAME), b"signed fixture")
+            self.assertEqual(output.namelist(), source.namelist())
+            for entry in source.namelist():
+                if entry != GAME:
+                    self.assertEqual(output.read(entry), source.read(entry))
+
+    def test_signing_error_or_verification_warning_leaves_previous_output_intact(self):
+        previous = self.source.with_name("game-signed.zip")
+        previous.write_bytes(b"previous release")
+        for results in ([subprocess.CalledProcessError(1, "sign")],
+                        [None, subprocess.CalledProcessError(2, "verify")]):
+            with self.subTest(results=results), patch("sign_windows_release.subprocess.run", side_effect=results):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    self.sign()
+                self.assertEqual(previous.read_bytes(), b"previous release")
+                self.assertEqual(set(self.source.parent.iterdir()), {self.source, previous})

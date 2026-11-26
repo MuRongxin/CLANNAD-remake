@@ -1,12 +1,63 @@
 """Bundle a native binary and its notices on the platform that built it."""
 from pathlib import Path
-import argparse,os,platform,shutil,subprocess,plistlib,tarfile,zipfile
+import argparse,json,platform,shutil,subprocess,plistlib,tarfile,zipfile
 
 base=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
 parser.add_argument('--profile',choices=['release','debug'],default='release')
+parser.add_argument('--target', choices=['x86_64-pc-windows-msvc', 'x86_64-pc-windows-gnu'],
+                    help='build and package the specified Windows x64 target')
 args=parser.parse_args()
 system=platform.system().lower()
+if system == 'windows' or args.target:
+    # Cargo identifies the matching binary and pack even with custom target dirs
+    # or multiple profiles/toolchains in the same checkout.
+    target = args.target or 'x86_64-pc-windows-msvc'
+    command = ['cargo', 'build', '--locked', '--bin', 'clannad-remake', '--target', target,
+               '--message-format=json-render-diagnostics']
+    if args.profile == 'release':
+        command.append('--release')
+    binary = package_id = None
+    build_dirs = {}
+    with subprocess.Popen(command, cwd=base, stdout=subprocess.PIPE, text=True,
+                          encoding='utf-8') as build:
+        for line in build.stdout:
+            message = json.loads(line)
+            if message['reason'] == 'build-script-executed' and 'out_dir' in message:
+                build_dirs[message['package_id']] = Path(message['out_dir'])
+            if message['reason'] == 'compiler-artifact' and message['target']['name'] == 'clannad-remake':
+                if message.get('executable'):
+                    binary = Path(message['executable'])
+                    package_id = message['package_id']
+        if build.wait():
+            raise SystemExit(build.returncode)
+    if binary is None or package_id not in build_dirs:
+        raise SystemExit('Cargo did not produce the Windows binary and standard.pak')
+    pack = build_dirs[package_id] / 'standard.pak'
+    folder = 'clannad-remake-windows-x64'
+    archive = base / 'dist' / (folder + '.zip')
+    archive.parent.mkdir(exist_ok=True)
+    from tempfile import NamedTemporaryFile
+    with NamedTemporaryFile(dir=archive.parent, suffix='.tmp', delete=False) as temp:
+        temporary = Path(temp.name)
+    try:
+        with zipfile.ZipFile(temporary, 'w', zipfile.ZIP_DEFLATED, compresslevel=1) as bundle:
+            for source, name in [
+                (binary, 'clannad-remake.exe'), (pack, 'standard.pak'),
+                (base/'docs/windows.md', 'Windows使用说明.txt'),
+                (base/'assets/fonts/OFL.txt', 'FONT-LICENSE.txt'),
+                (base/'assets/branding/staff/OFL-Allura.txt', 'ALLURA-LICENSE.txt'),
+                (base/'assets/audio/provenance.json', 'AUDIO-PROVENANCE.json'),
+                (base/'assets/art/chapter-provenance.json', 'CHAPTER-ART-PROVENANCE.json'),
+                (base/'assets/branding/provenance.json', 'BRAND-PROVENANCE.json'),
+            ]:
+                bundle.write(source, folder + '/' + name)
+        temporary.replace(archive)
+    finally:
+        temporary.unlink(missing_ok=True)
+    print('Archive:', archive)
+    raise SystemExit(0)
+
 arch=platform.machine().lower()
 name=f'clannad-remake-{system}-{arch}'
 output=base/'dist'/name

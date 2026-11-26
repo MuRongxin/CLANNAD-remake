@@ -1,6 +1,6 @@
 # CLANNAD remake 功能待办
 
-清单跟踪剧情章节之外的功能和移植工作。Linux 原生版已完成下列 8 项玩家功能。剩余 11 项包括 Windows 4 项、Android 6 项，以及延期的坡道动态 CG。
+清单跟踪剧情章节之外的功能和移植工作。Linux 原生版已完成下列 8 项玩家功能。剩余 9 项包括 Windows 2 项、Android 6 项，以及延期的坡道动态 CG。
 
 ## 优先修复
 
@@ -21,12 +21,14 @@
 
 ## Windows 平台适配
 
-首版面向 Windows 10/11 x64。玩家解压便携 ZIP 后，双击 `clannad-remake.exe` 即可离线游玩学园篇和 After Story。标准剧情、美术、字体、语音、配乐和影片全部内置于可执行文件。玩家选装的 4× 高清包使用 `assets/art-upscaled/4x/`。[现有构建](build.rs) · [高清包加载](src/render/hd_art.rs)
+首版面向 Windows 10/11 x64。便携 ZIP 包含 `clannad-remake.exe` 和同目录的 `standard.pak`。程序内置剧情和字体，从标准包按需读取章节美术、配音、配乐与影片，玩家解压后双击即可离线游玩。选装的 4× 高清包位于 `assets/art-upscaled/4x/`。[Windows 使用说明](docs/windows.md) · [高清包加载](src/render/hd_art.rs)
 
-1. [ ] **验证完整标准资源内嵌。** 用全量素材生成 Windows x64 发行版，将 `clannad-remake.exe` 单独复制到空目录。断网后启动，抽查标准立绘、配音、配乐及真结局动画。[当前资源嵌入](build.rs)
-2. [ ] **跑通 Windows x64 原生构建。** 在 Windows 上编译并启动，确认 DirectX 12 渲染、WASAPI 播放和本地存档可用。将验证通过的构建步骤接入现有 Windows CI 入口。[平台配置](platforms.json) · [构建工作流](.github/workflows/desktop.yml)
-3. [ ] **生成便携 ZIP。** 归档内置完整标准资源的 `clannad-remake.exe`，随附说明与许可。4× 高清包独立分发，选装后默认启用，单图缺失时回退到标准图，存读档缩略图使用标准图。[现有打包脚本](tools/package.py)
+1. [x] **提供完整标准资源。** 构建时生成与 EXE 配套的标准包。启动时检查长度和构建标识，`--verify-resources` 校验整包 SHA-256 并抽样解码立绘、配音、配乐和真结局影片。[构建](build.rs) · [读取](src/windows_pack.rs)
+2. [ ] **验证 Windows x64 原生构建与运行。** 已接入手动 MSVC 构建和解包校验。待在 Windows 上运行工作流，并确认原生 DirectX 12、WASAPI 和本地存档。[平台配置](platforms.json) · [构建工作流](.github/workflows/desktop.yml)
+3. [x] **生成便携 ZIP。** 已用 MinGW-w64 交叉构建 x64 发行版，标准 ZIP 随附使用说明和字体许可。4× 高清包独立选装。[打包脚本](tools/package.py)
 4. [ ] **用发行包在 Windows 10 和 11 实机验收。** 在未安装开发工具的干净系统中，将发行 ZIP 解压到中文路径，断网双击启动，检查窗口缩放、全屏和键鼠操作。抽查序章和 After Story 的剧情推进、分支、转场、音画同步及跨重启存读档，并验证标准版与高清包两种配置。
+
+本地 Wine 断网测试已通过中文路径启动、序章 10 个镜头与选项、配音播放、After Story 跨重启读档，以及同屏 4× 背景与标准立绘回退。该环境实际使用 Vulkan。
 
 ## Android 平台适配
 

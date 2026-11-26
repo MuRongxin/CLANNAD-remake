@@ -464,6 +464,36 @@ impl App {
     }
 }
 fn main() -> Result<()> {
+    let result = run();
+    #[cfg(windows)]
+    if let Err(error) = &result && std::env::args_os().len() == 1 {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+        let message: Vec<u16> = format!("{error:#}\0").encode_utf16().collect();
+        let title: Vec<u16> = "CLANNAD\0".encode_utf16().collect();
+        unsafe { MessageBoxW(std::ptr::null_mut(), message.as_ptr(), title.as_ptr(), MB_OK | MB_ICONERROR) };
+    }
+    result
+}
+
+fn run() -> Result<()> {
+    #[cfg(windows)]
+    {
+        clannad_remake::windows_pack::initialize()?;
+        if std::env::args().any(|a| a == "--verify-resources") {
+            use clannad_remake::{assets, movies, windows_pack};
+            use std::io::Cursor;
+            windows_pack::verify()?;
+            image::load_from_memory(assets::art("CGNG13Z").context("缺少标准立绘")?.bytes.get())?;
+            image::load_from_memory(movies::TV_FILM.pictures.last().context("缺少真结局影片")?)?;
+            for clip in [audio::voice_bytes("000100020"), assets::music_bytes("BGM26A"),
+                         assets::music_bytes("TV_ENDING")] {
+                rodio::Decoder::try_from(Cursor::new(clip.context("缺少标准音频")?))?
+                    .next().context("音频没有采样")?;
+            }
+            println!("STANDARD_PACK_OK");
+            return Ok(());
+        }
+    }
     let smoke = std::env::args().any(|a| a == "--smoke-test");
     anyhow::ensure!(
         !(std::env::args().any(|a| a == "--x11") && std::env::args().any(|a| a == "--wayland")),

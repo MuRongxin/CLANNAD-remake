@@ -1,6 +1,8 @@
+use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
     env, fs,
+    io::{BufWriter, Read, Write},
     path::{Path, PathBuf},
     process::Command,
 };
@@ -8,6 +10,7 @@ use std::{
 /// Keep native Linux asset bytes out of Rust/LLVM's constant evaluator.
 /// They remain read-only data in the executable, with the same slice API.
 struct EmbeddedBytes {
+    windows: Option<WindowsPack>,
     native: bool,
     assembly: String,
     files: Vec<PathBuf>,
@@ -16,6 +19,8 @@ struct EmbeddedBytes {
 impl EmbeddedBytes {
     fn new() -> Self {
         Self {
+            windows: (env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows"))
+                .then(WindowsPack::new),
             native: env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux")
                 && env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64")
                 && env::var("HOST") == env::var("TARGET"),
@@ -25,12 +30,17 @@ impl EmbeddedBytes {
         }
     }
     fn slice(&mut self, path: &Path) -> String {
-        if !self.native {
-            return format!("include_bytes!({path:?})");
+        if !self.native && self.windows.is_none() {
+            return format!("AssetBytes::Embedded(include_bytes!({path:?}))");
         }
         let path = path.canonicalize().expect("asset path");
         if let Some(expression) = self.expressions.get(&path) {
             return expression.clone();
+        }
+        if let Some(pack) = &mut self.windows {
+            let expression = pack.append(&path);
+            self.expressions.insert(path, expression.clone());
+            return expression;
         }
         let symbol = format!("CLANNAD_BYTES_{}", self.files.len());
         let size = fs::metadata(&path).expect("asset metadata").len();
@@ -39,13 +49,17 @@ impl EmbeddedBytes {
             ".section .lrodata.{symbol},\"al\",@progbits\n.global {symbol}\n.hidden {symbol}\n.type {symbol},@object\n{symbol}:\n.incbin {path:?},0,{size}\n.size {symbol},.-{symbol}\n"
         ));
         let expression = format!(
-            "{{ unsafe extern \"C\" {{ static {symbol}: [u8; {size}]; }} unsafe {{ &{symbol} }} }}"
+            "{{ unsafe extern \"C\" {{ static {symbol}: [u8; {size}]; }} AssetBytes::Embedded(unsafe {{ &{symbol} }}) }}"
         );
         self.files.push(path.clone());
         self.expressions.insert(path, expression.clone());
         expression
     }
     fn finish(mut self) {
+        if let Some(pack) = self.windows {
+            pack.finish();
+            return;
+        }
         if !self.native {
             return;
         }
@@ -96,6 +110,61 @@ impl EmbeddedBytes {
         println!("cargo:rustc-link-lib=static=clannad_bytes");
     }
 }
+/// The Windows image holds only offsets. The sibling file keeps the original
+/// media bytes and a build fingerprint, without a 32-bit PE section limit.
+struct WindowsPack {
+    out: PathBuf,
+    file: BufWriter<fs::File>,
+    digest: Sha256,
+    len: u64,
+}
+
+impl WindowsPack {
+    fn new() -> Self {
+        let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+        println!("cargo:rustc-env=CLANNAD_BUILD_DIR={}", out.parent().unwrap().file_name().unwrap().to_str().unwrap());
+        let file = BufWriter::new(fs::File::create(out.join("standard.pak.tmp")).unwrap());
+        Self { out, file, digest: Sha256::new(), len: 0 }
+    }
+
+    fn append(&mut self, path: &Path) -> String {
+        let bytes = fs::read(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        let start = self.len;
+        self.file.write_all(&bytes).unwrap();
+        self.digest.update(&bytes);
+        self.len += bytes.len() as u64;
+        format!("AssetBytes::Packed {{ start: {start}, end: {} }}", self.len)
+    }
+
+    fn finish(self) {
+        let Self { out, mut file, digest, len } = self;
+        let id: [u8; 32] = digest.finalize().into();
+        file.write_all(&id).unwrap();
+        file.flush().unwrap();
+        drop(file);
+        fs::rename(out.join("standard.pak.tmp"), out.join("standard.pak")).unwrap();
+        fs::write(out.join("pack_id.rs"), format!(
+            "const PAYLOAD_LEN: usize = {len};\nconst PACK_ID: [u8; 32] = {id:?};\n"
+        )).unwrap();
+    }
+}
+
+// Git for Windows can check symbolic links out as short text files. Keep
+// the alias in the game catalog but read the same PNG/WAV as a Unix checkout.
+fn media_path(path: &Path) -> PathBuf {
+    if cfg!(windows) && fs::metadata(path).unwrap().len() < 260
+        && let Ok(name) = fs::read_to_string(path)
+        && !name.is_empty() && !name.contains(['\0', '\n', '\r'])
+        && Path::new(&name).is_relative()
+        && Path::new(&name).extension() == path.extension()
+    {
+        let target = path.with_file_name(name);
+        println!("cargo:rerun-if-changed={}", target.display());
+        return target;
+    }
+    path.to_owned()
+}
+
 fn main() {
     let base = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     for input in ["assets/ui/timeline", "assets/story/timeline.json", "assets/story/opening.json",
@@ -107,7 +176,7 @@ fn main() {
         .current_dir(&base).status().expect("Node.js 18+ is required to build the timeline layout");
     assert!(status.success(), "timeline layout generation failed");
     let mut embedded = EmbeddedBytes::new();
-    let mut source = String::from("static VOICE_ASSETS: &[(&str, &[u8])] = &[\n");
+    let mut source = String::from("static VOICE_ASSETS: &[(&str, AssetBytes)] = &[\n");
     println!("cargo:rerun-if-changed=assets/audio");
     let mut audio: Vec<_> = fs::read_dir(base.join("assets/audio"))
         .unwrap()
@@ -128,7 +197,7 @@ fn main() {
             source.push_str(&format!("(\"{entry}\", {bytes}),\n"));
         }
     }
-    source.push_str("];\npub fn voice_bytes(id: &str) -> Option<&'static [u8]> { VOICE_ASSETS.binary_search_by(|(key, _)| key.cmp(&id)).ok().map(|index| VOICE_ASSETS[index].1) }\n");
+    source.push_str("];\npub fn voice_bytes(id: &str) -> Option<&'static [u8]> { VOICE_ASSETS.binary_search_by(|(key, _)| key.cmp(&id)).ok().map(|index| VOICE_ASSETS[index].1.get()) }\n");
     source.push_str("pub fn effect_bytes(id: &str)->Option<&'static [u8]>{match id {\n");
     for file in &audio {
         let name = file.file_name().unwrap().to_str().unwrap();
@@ -136,8 +205,8 @@ fn main() {
             .strip_prefix("effect-")
             .and_then(|n| n.strip_suffix(".wav"))
         {
-            let bytes = embedded.slice(file);
-            source.push_str(&format!("{id:?}=>Some({bytes}),\n"));
+            let bytes = embedded.slice(&media_path(file));
+            source.push_str(&format!("{id:?}=>Some({bytes}.get()),\n"));
         }
     }
     source.push_str("_=>None}}\n");
@@ -261,16 +330,18 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/art/chapter-layout.tsv");
     let layouts = fs::read_to_string(base.join("assets/art/chapter-layout.tsv")).unwrap();
     let mut source = String::from(
-        "pub struct Art { pub resource: &'static str, pub texture: usize, pub path: &'static str, pub bytes: &'static [u8], pub size: [f32;2], pub sprite_rect: [f32;4] }\npub static CHAPTER_ART: &[Art] = &[\n",
+        "pub struct Art { pub resource: &'static str, pub texture: usize, pub path: &'static str, pub bytes: AssetBytes, pub size: [f32;2], pub sprite_rect: [f32;4] }\npub static CHAPTER_ART: &[Art] = &[\n",
     );
     for (i, file) in arts.iter().enumerate() {
         println!("cargo:rerun-if-changed={}", file.display());
-        let bytes = fs::read(file).unwrap();
+        let source_file = media_path(file);
+        let mut bytes = [0; 24];
+        fs::File::open(&source_file).unwrap().read_exact(&mut bytes).unwrap();
         assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
         let width = u32::from_be_bytes(bytes[16..20].try_into().unwrap());
         let height = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
         let resource = file.file_stem().unwrap().to_str().unwrap();
-        let path = file.strip_prefix(&base).unwrap().to_str().unwrap();
+        let path = file.strip_prefix(&base).unwrap().to_str().unwrap().replace('\\', "/");
         let rect = if resource.starts_with("CG") {
             let line = layouts
                 .lines()
@@ -291,7 +362,7 @@ fn main() {
         } else {
             [0., 0., 1280., 720.]
         };
-        let embedded_bytes = embedded.slice(file);
+        let embedded_bytes = embedded.slice(&source_file);
         source.push_str(&format!("Art {{resource:{resource:?},texture:{},path:{path:?},bytes:{embedded_bytes},size:[{width}.,{height}.],sprite_rect:{rect:?}}},\n", i+17));
     }
     source.push_str(
@@ -312,7 +383,7 @@ pub fn art(resource:&str)->Option<&'static Art>{
         .filter(|p| p.extension().is_some_and(|s| s == "jpg"))
         .collect();
     movie_frames.sort();
-    source.push_str("pub static OP00_FRAMES: &[(usize,&[u8])] = &[\n");
+    source.push_str("pub static OP00_FRAMES: &[(usize,AssetBytes)] = &[\n");
     for (i, file) in movie_frames.iter().enumerate() {
         let bytes = embedded.slice(file);
         source.push_str(&format!("({},{bytes}),\n", 17 + arts.len() + i));
@@ -331,12 +402,12 @@ pub fn art(resource:&str)->Option<&'static Art>{
             canonical.push(*name);
         }
     }
-    source.push_str("pub static SZZC_CANONICAL_FRAMES: &[(usize,&[u8])] = &[\n");
+    source.push_str("pub static SZZC_CANONICAL_FRAMES: &[(usize,AssetBytes)] = &[\n");
     for (i, name) in canonical.iter().enumerate() {
         let bytes = embedded.slice(&memory_folder.join(name));
         source.push_str(&format!("({},{bytes}),\n", 17 + arts.len() + movie_frames.len() + i));
     }
-    source.push_str("];\npub static SZZC_FRAMES: &[(usize,&[u8])] = &[\n");
+    source.push_str("];\npub static SZZC_FRAMES: &[(usize,AssetBytes)] = &[\n");
     for name in &memory_frames {
         source.push_str(&format!("SZZC_CANONICAL_FRAMES[{}],\n", memory_indices[name]));
     }
@@ -354,15 +425,15 @@ pub fn art(resource:&str)->Option<&'static Art>{
         .filter(|p| p.extension().is_some_and(|ext| ext == "mjpg")).collect();
     banks.sort();
     assert!(!banks.is_empty(), "missing TV ending frames");
-    source.push_str("pub static TV_ENDING_BANKS: &[&[u8]] = &[\n");
+    source.push_str("pub static TV_ENDING_BANKS: &[AssetBytes] = &[\n");
     for bank in banks {
         source.push_str(&embedded.slice(&bank));
         source.push_str(",\n");
     }
     source.push_str("];\n");
     let sizes = embedded.slice(&tv_folder.join("sizes.le32"));
-    source.push_str(&format!("pub static TV_ENDING_SIZES: &[u8] = {sizes};\n"));
-    source.push_str("pub static MUSIC_ASSETS: &[(&str,&[u8])] = &[\n");
+    source.push_str(&format!("pub static TV_ENDING_SIZES: AssetBytes = {sizes};\n"));
+    source.push_str("pub static MUSIC_ASSETS: &[(&str,AssetBytes)] = &[\n");
     let soundtrack = embedded.slice(&tv_folder.join("soundtrack.ogg"));
     source.push_str(&format!("(\"TV_ENDING\",{soundtrack}),\n"));
     for (resource, filename) in [
@@ -382,7 +453,7 @@ pub fn art(resource:&str)->Option<&'static Art>{
             source.push_str(&format!("({resource:?},{bytes}),\n"));
         }
     }
-    source.push_str("];\npub fn music_bytes(resource:&str)->Option<&'static [u8]>{MUSIC_ASSETS.iter().find(|(id,_)|*id==resource).map(|(_,bytes)|*bytes)}\n");
+    source.push_str("];\npub fn music_bytes(resource:&str)->Option<&'static [u8]>{MUSIC_ASSETS.iter().find(|(id,_)|*id==resource).map(|(_,bytes)|bytes.get())}\n");
     fs::write(
         PathBuf::from(env::var("OUT_DIR").unwrap()).join("chapter_assets.rs"),
         source,

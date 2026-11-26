@@ -318,6 +318,7 @@ dependencies = [
  "directories",
  "glyphon",
  "image",
+ "memmap2",
  "pollster",
  "rodio",
  "serde",
@@ -325,6 +326,7 @@ dependencies = [
  "sha2",
  "unicode-segmentation",
  "wgpu",
+ "windows-sys 0.61.2",
  "winit",
  "x11rb",
 ]

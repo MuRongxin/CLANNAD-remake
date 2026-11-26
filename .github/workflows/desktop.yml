@@ -1,4 +1,4 @@
-name: Linux native builds
+name: Desktop builds
 on:
   workflow_dispatch:
     inputs:
@@ -7,8 +7,13 @@ on:
         required: false
         type: boolean
         default: false
+      build_windows:
+        description: Build and verify the Windows x64 portable ZIP
+        required: false
+        type: boolean
+        default: false
       enable_future_platforms:
-        description: Enable Windows and macOS when their porting stage starts
+        description: Include Windows and macOS in the manual build
         required: false
         type: boolean
         default: false
@@ -23,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.enable_future_platforms && '["ubuntu-latest","windows-latest","macos-latest"]' || '["ubuntu-latest"]') }}
+        os: ${{ fromJSON(inputs.enable_future_platforms && '["ubuntu-latest","macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -35,8 +40,6 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ffmpeg libasound2-dev libxkbcommon-dev libwayland-dev
       - if: runner.os == 'macOS'
         run: command -v ffmpeg >/dev/null || brew install ffmpeg
-      - if: runner.os == 'Windows'
-        run: if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y }
       - if: runner.os == 'Linux'
         run: bash tools/build.sh test --locked --lib --bin clannad-remake school_ending_completion -- --test-threads=1
       - if: runner.os != 'Linux'
@@ -56,4 +59,43 @@ jobs:
         with:
           name: clannad-remake-${{ runner.os }}-${{ runner.arch }}
           path: dist/*
+          if-no-files-found: error
+
+  windows:
+    if: github.event_name == 'workflow_dispatch' && (inputs.build_windows || inputs.enable_future_platforms)
+    runs-on: windows-latest
+    env:
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/reference/
+            !/art-review/
+            !/ui-preview/
+            !/assets/story/opening-*.json
+            !/assets/direction/opening-*.json
+            !/assets/direction/*-message-links.json
+            !/assets/art/style-trials/
+      - uses: dtolnay/rust-toolchain@stable
+      - run: if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y }
+      - run: python -m unittest discover -s tools -p test_sign_windows_release.py
+      - run: python tools/package.py --target x86_64-pc-windows-msvc
+      - name: Verify the unpacked game in a Unicode directory
+        shell: python
+        run: |
+          import os, pathlib, subprocess, zipfile
+          root = pathlib.Path(os.environ["RUNNER_TEMP"]) / "游戏 测试"
+          with zipfile.ZipFile("dist/clannad-remake-windows-x64.zip") as archive:
+              archive.extractall(root)
+          binary = root / "clannad-remake-windows-x64" / "clannad-remake.exe"
+          subprocess.run([binary, "--verify-resources"], cwd=root, check=True, timeout=300)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: clannad-remake-windows-x64-unsigned
+          path: dist/clannad-remake-windows-x64.zip
+          compression-level: 0
           if-no-files-found: error
