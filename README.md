@@ -71,7 +71,9 @@ Linux 可通过 `--wayland` 或 `--x11` 显式选择窗口后端，例如 `./lau
 
 Linux 的日常开发构建用 `bash tools/build.sh build --locked`。x86_64下仅本项目通过工作区编译包装器使用medium代码模型，避免内嵌音画超过2GB时的相对寻址溢出；第三方依赖复用既有缓存。配音使用有序编号表，避免编译两万余条字符串匹配分支。通常需要 ALSA 开发包；本机已有 ALSA 运行库时，脚本也可建立私有链接支持，不修改系统目录。
 
-Windows x64 构建机使用 Rust MSVC 工具链、Visual Studio C++ 桌面生成工具和 Windows SDK，以及上述 Node.js、Python、FFmpeg。运行 `python tools/package.py --target x86_64-pc-windows-msvc` 会构建发行版并生成 `dist/clannad-remake-windows-x64.zip`。普通 `cargo run --locked` 可从 Cargo 构建目录加载资源包。Linux 上配置 MinGW-w64 和 Rust 目标后，可用同一打包命令指定 `x86_64-pc-windows-gnu` 交叉构建。macOS 的手动 CI 使用 `cargo build --release --locked`。
+Windows 10/11 x64 从源码游玩时，准备好完整工程（含 `assets`）、Rust 1.94+ 的 x64 MSVC 工具链、Visual Studio 的「使用 C++ 的桌面开发」工作负载及 Windows SDK。确保终端可以运行 `cargo`、`node`、`python`、`ffmpeg`、`ffprobe`。双击工程根目录的 [launch.cmd](launch.cmd)，首次启动由 Cargo 下载缺少的依赖、编译游戏并生成配套的 `standard.pak`，以后启动会复用本机构建。要校验资源，在工程目录的 PowerShell 中运行 `.\launch.cmd --verify-resources`。源码启动时的程序仍受本机 Windows 安全策略检查。
+
+需要生成便携发行包时，在 Windows 上运行 `python tools/package.py --target x86_64-pc-windows-msvc`，产物为 `dist/clannad-remake-windows-x64.zip`。Linux 上配置 MinGW-w64 和 Rust 目标后，可用同一打包命令指定 `x86_64-pc-windows-gnu` 交叉构建。macOS 的手动 CI 使用 `cargo build --release --locked`。
 
 公开分发 Windows 便携包时，在 Windows 签名机上运行 `tools/sign_windows_release.py` 对已有 ZIP 内的 EXE 做 Authenticode 签名。工具支持 Windows 证书存储区和 Azure Artifact Signing 的 Public Trust 配置，写入 SHA-256 时间戳并验签成功后生成 `clannad-remake-windows-x64-signed.zip`。普通构建和 GitHub 构建产物为未签名测试版。[发布者签名步骤](docs/windows-signing.md)
 
