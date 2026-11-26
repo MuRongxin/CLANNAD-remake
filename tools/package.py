@@ -1,20 +1,14 @@
 """Bundle a native binary and its notices on the platform that built it."""
 from pathlib import Path
-import argparse,json,platform,shutil,subprocess,plistlib,tarfile,zipfile,sys
+import argparse,json,platform,shutil,subprocess,plistlib,tarfile,zipfile
 
 base=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
 parser.add_argument('--profile',choices=['release','debug'],default='release')
 parser.add_argument('--target', choices=['x86_64-pc-windows-msvc', 'x86_64-pc-windows-gnu'],
                     help='build and package the specified Windows x64 target')
-parser.add_argument('--windows-offline', action='store_true',
-                    help='prepare a Windows x64 source kit with its compiler, dependencies and prepared media')
 args=parser.parse_args()
 system=platform.system().lower()
-if args.windows_offline:
-    if args.target and args.target != 'x86_64-pc-windows-gnu':
-        parser.error('the offline toolchain targets x86_64-pc-windows-gnu')
-    args.target = 'x86_64-pc-windows-gnu'
 if system == 'windows' or args.target:
     # Cargo identifies the matching binary and pack even with custom target dirs
     # or multiple profiles/toolchains in the same checkout.
@@ -25,15 +19,12 @@ if system == 'windows' or args.target:
         command.append('--release')
     binary = package_id = None
     build_dirs = {}
-    library = None
     with subprocess.Popen(command, cwd=base, stdout=subprocess.PIPE, text=True,
                           encoding='utf-8') as build:
         for line in build.stdout:
             message = json.loads(line)
             if message['reason'] == 'build-script-executed' and 'out_dir' in message:
                 build_dirs[message['package_id']] = Path(message['out_dir'])
-            if args.windows_offline and message['reason'] == 'compiler-artifact' and message['target']['name'] == 'clannad_remake':
-                library = next(path for path in message['filenames'] if path.endswith('.rlib'))
             if message['reason'] == 'compiler-artifact' and message['target']['name'] == 'clannad-remake':
                 if message.get('executable'):
                     binary = Path(message['executable'])
@@ -42,12 +33,6 @@ if system == 'windows' or args.target:
             raise SystemExit(build.returncode)
     if binary is None or package_id not in build_dirs:
         raise SystemExit('Cargo did not produce the Windows binary and standard.pak')
-    if args.windows_offline:
-        if library is None:
-            raise SystemExit('Cargo did not produce the game library')
-        subprocess.run([sys.executable, base/'packaging/windows-offline/package.py',
-                        binary, library, build_dirs[package_id]], check=True)
-        raise SystemExit(0)
     pack = build_dirs[package_id] / 'standard.pak'
     folder = 'clannad-remake-windows-x64'
     archive = base / 'dist' / (folder + '.zip')

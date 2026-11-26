@@ -71,11 +71,7 @@ Linux 可通过 `--wayland` 或 `--x11` 显式选择窗口后端，例如 `./lau
 
 Linux 的日常开发构建用 `bash tools/build.sh build --locked`。x86_64下仅本项目通过工作区编译包装器使用medium代码模型，避免内嵌音画超过2GB时的相对寻址溢出；第三方依赖复用既有缓存。配音使用有序编号表，避免编译两万余条字符串匹配分支。通常需要 ALSA 开发包；本机已有 ALSA 运行库时，脚本也可建立私有链接支持，不修改系统目录。
 
-Windows 10/11 x64 从源码游玩时，准备好完整工程（含 `assets`）、Rust 1.94+ 的 x64 MSVC 工具链、Visual Studio 的「使用 C++ 的桌面开发」工作负载及 Windows SDK。确保终端可以运行 `cargo`、`node`、`python`、`ffmpeg`、`ffprobe`。双击工程根目录的 [launch.cmd](launch.cmd)，首次启动由 Cargo 下载缺少的依赖、编译游戏并生成配套的 `standard.pak`，以后启动会复用本机构建。要校验资源，在工程目录的 PowerShell 中运行 `.\launch.cmd --verify-resources`。源码启动时的程序仍受本机 Windows 安全策略检查。
-
-没有安装开发环境的 Windows x64 电脑可使用 `clannad-remake-windows-x64-offline-source.zip`。完整解压到可写目录，双击 `launch.cmd`，首次启动会用随包的 Rust GNU 工具链、Cargo、LLVM 链接器和锁定的依赖在本机离线编译。标准音画包、资源索引和时间线已在制作机上生成。[离线包使用说明](packaging/windows-offline/README.txt)
-
-在具备项目构建依赖和 `x86_64-pc-windows-gnu` 工具链的联网制作机上，用 Python 3.11+ 运行 `python tools/package.py --windows-offline` 可在 `dist/` 生成上述源码包。制作工具按固定 SHA-256 校验 Rust 官方组件，并使用独立的 Cargo 目录获取依赖。[Rust 官方离线发行说明](https://forge.rust-lang.org/infra/other-installation-methods.html)
+在 Windows 10/11 x64 上开发时，准备好完整工程（含 `assets`）、Rust 1.94+ 的 x64 MSVC 工具链、Visual Studio 的「使用 C++ 的桌面开发」工作负载及 Windows SDK。确保终端可以运行 `cargo`、`node`、`python`、`ffmpeg`、`ffprobe`。双击工程根目录的 [launch.cmd](launch.cmd)，首次启动由 Cargo 下载缺少的依赖、编译游戏并生成配套的 `standard.pak`，以后启动会复用本机构建。要校验资源，在工程目录的 PowerShell 中运行 `.\launch.cmd --verify-resources`。
 
 需要生成便携发行包时，在 Windows 上运行 `python tools/package.py --target x86_64-pc-windows-msvc`，产物为 `dist/clannad-remake-windows-x64.zip`。Linux 上配置 MinGW-w64 和 Rust 目标后，可用同一打包命令指定 `x86_64-pc-windows-gnu` 交叉构建。macOS 的手动 CI 使用 `cargo build --release --locked`。
 
