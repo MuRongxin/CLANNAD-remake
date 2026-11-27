@@ -158,6 +158,7 @@ pub struct Ui {
     pub cursor: (f32, f32),
     display_bounds: Rect,
     surface_bounds: Rect,
+    canvas_bounds: Rect,
     pub speed: f32,
     pub automatic: bool,
     pub hidden: bool,
@@ -302,6 +303,7 @@ impl Ui {
             cursor: (-1., -1.),
             display_bounds: [0., 0., 1280., 720.],
             surface_bounds: [0., 0., 1280., 720.],
+            canvas_bounds: [0., 0., 1280., 720.],
             speed: settings.text_speed,
             automatic: false,
             hidden: false,
@@ -1435,7 +1437,7 @@ impl Ui {
             let resource = layer.resource.to_ascii_uppercase();
             if resource == "SPSCKEY00" {
                 // Preserve cloud proportions using cover/overscan for the original 1440px tall pan.
-                f.image(
+                f.background_image(
                     [x - 320., y, 1920., 1080.],
                     crate::render::scene_texture(Scene::Sky),
                     alpha,
@@ -1452,12 +1454,12 @@ impl Ui {
                 );
             } else if resource == "SPSCKEY20" {
                 debug_assert_eq!(layer.blend_id, 1);
-                f.glow([x, y, 850., 642.], [1., 0.97, 0.88, alpha * 0.32], false);
+                f.background_glow([x, y, 850., 642.], [1., 0.97, 0.88, alpha * 0.32], false);
             } else if resource == "SPSCKEY30" {
                 debug_assert_eq!(layer.blend_id, 1);
-                f.glow([x, y, 837., 315.75], [0.75, 0.86, 1., alpha * 0.24], true);
+                f.background_glow([x, y, 837., 315.75], [0.75, 0.86, 1., alpha * 0.24], true);
             } else if resource.starts_with("SPSCLT") {
-                f.glow([x, y, 195., 146.25], [1., 0.97, 0.90, alpha * 0.45], false);
+                f.background_glow([x, y, 195., 146.25], [1., 0.97, 0.90, alpha * 0.45], false);
             } else if resource.starts_with("SPSCLN") {
                 f.rect([x, y, 929., 1.], [0.45, 0.55, 0.68, alpha * 0.6]);
             } else {
@@ -1657,7 +1659,7 @@ impl Ui {
         if self.view == View::Timeline {
             self.draw_timeline(&mut f);
             if let Some((message, started)) = &self.toast {
-                toast::draw(&mut f, message, started.elapsed());
+                toast::draw(&mut f, message, started.elapsed(), self.canvas_bounds);
             }
             return f;
         }
@@ -1672,7 +1674,7 @@ impl Ui {
         if self.view == View::MusicRoom {
             self.draw_music_room(&mut f);
             if let Some((message, started)) = &self.toast {
-                toast::draw(&mut f, message, started.elapsed());
+                toast::draw(&mut f, message, started.elapsed(), self.canvas_bounds);
             }
             return f;
         }
@@ -1685,6 +1687,7 @@ impl Ui {
         if self.view != View::Title {
             self.draw_story_overlays(&mut f, &self.director.state, self.director.now_ms);
         }
+        f.scene_content((0, 0));
         if self.view == View::Play && !self.review_mode && !self.menu.closing() {
             self.cg_gallery.observe_stage(&f);
         }
@@ -1711,18 +1714,26 @@ impl Ui {
                 let quad_start = f.quads.len();
                 let text_start = f.text.len();
                 let button_start = self.buttons.len();
+                let bottom_offset = self.display_bounds[1] + self.display_bounds[3] - 720.;
+                let [surface_left, surface_top, surface_width, surface_height] = self.surface_bounds;
+                // The backdrop reaches the screen edges; text and controls stay safe.
+                // All dialogue quads receive bottom_offset below, so subtract it here.
+                let backdrop_bottom = surface_top + surface_height - bottom_offset;
                 let blocks = self.dialogue_blocks();
                 let body_top = blocks[0].rect[1];
                 let band_top = body_top - 16.;
                 f.vertical_gradient(
-                    [self.display_bounds[0], band_top - 36., self.display_bounds[2], 36.],
+                    [surface_left, band_top - 36., surface_width, 36.],
                     [0.025, 0.065, 0.14, 0.],
                     [0.025, 0.065, 0.14, self.settings.window_opacity],
                 );
                 f.rect(
-                    [self.display_bounds[0], band_top, self.display_bounds[2], 720. - band_top],
+                    [surface_left, band_top, surface_width, (backdrop_bottom - band_top).max(0.)],
                     [0.025, 0.065, 0.14, self.settings.window_opacity],
                 );
+                for quad in &mut f.quads[quad_start..] {
+                    quad.placement = crate::render::layout::Placement::Surface;
+                }
                 f.rect([80., band_top, 1120., 1.], [0.68, 0.79, 0.96, 0.28]);
                 let node = self.engine.node();
                 let speaker = self.dialogue_speaker(node);
@@ -1818,7 +1829,6 @@ impl Ui {
                     );
                 }
                 let opacity = self.director.state.window.opacity(self.director.now_ms);
-                let bottom_offset = self.display_bounds[1] + self.display_bounds[3] - 720.;
                 for quad in &mut f.quads[quad_start..] {
                     quad.rect[1] += bottom_offset;
                     quad.tint[3] *= opacity;
@@ -1996,16 +2006,17 @@ impl Ui {
         self.menu_finish_frame(&mut f, menu_start);
         if let Some((message, started)) = &self.toast {
             // System feedback stays above all UI text and outside scene shake.
-            toast::draw(&mut f, message, started.elapsed());
+            toast::draw(&mut f, message, started.elapsed(), self.canvas_bounds);
         }
         if matches!(self.view, View::Play | View::End) && !self.review_mode {
             self.draw_achievement_notice(&mut f);
         }
         f
     }
-    pub fn set_display_bounds(&mut self, bounds: Rect, surface: Rect) {
+    pub fn set_display_bounds(&mut self, bounds: Rect, surface: Rect, canvas: Rect) {
         self.display_bounds = bounds;
         self.surface_bounds = surface;
+        self.canvas_bounds = canvas;
     }
 }
 fn draw_native_caption(frame: &mut Frame, resource: &str, alpha: f32, center_y: f32) {
@@ -2039,7 +2050,7 @@ fn draw_stage(f: &mut Frame, resource: &str, portraits: &[String], alpha: f32) {
             if art.resource.starts_with("CG") {
                 f.portrait_image(art.sprite_rect, art.texture, alpha);
             } else {
-                f.image(art.sprite_rect, art.texture, alpha);
+                f.background_image(art.sprite_rect, art.texture, alpha);
             }
         } else if ["KURO", "SIRO", "AKA"].contains(&portrait.as_str()) {
             draw_stage(f, portrait, &[], alpha);

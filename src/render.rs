@@ -97,6 +97,7 @@ pub struct Text {
     pub id: String,
     pub value: String,
     pub rect: Rect,
+    pub placement: Placement,
     pub size: f32,
     pub color: [u8; 4],
     pub style: TextStyle,
@@ -227,6 +228,20 @@ impl Frame {
         self.overlay_start
             .get_or_insert((self.quads.len(), self.text.len()));
     }
+    /// Cinematic artwork and lettering use the full screen, independently of
+    /// the dialogue and interactive UI drawn after the scene.
+    pub fn scene_content(&mut self, start: (usize, usize)) {
+        for quad in &mut self.quads[start.0..] {
+            if quad.placement == Placement::Ui {
+                quad.placement = Placement::Canvas;
+            }
+        }
+        for text in &mut self.text[start.1..] {
+            if text.placement == Placement::Ui {
+                text.placement = Placement::Canvas;
+            }
+        }
+    }
     pub fn rect(&mut self, rect: Rect, tint: [f32; 4]) {
         self.quads.push(Quad {
             placement: screen_placement(rect),
@@ -270,6 +285,19 @@ impl Frame {
     pub fn portrait_image(&mut self, rect: Rect, texture: usize, alpha: f32) {
         self.image(rect, texture, alpha);
         self.quads.last_mut().unwrap().placement = Placement::Portrait;
+    }
+    pub fn canvas_image(&mut self, rect: Rect, texture: usize, alpha: f32) {
+        self.image(rect, texture, alpha);
+        self.quads.last_mut().unwrap().placement = Placement::Canvas;
+    }
+    /// Scene effects share the background's cover transform and full-screen clip.
+    pub fn background_image(&mut self, rect: Rect, texture: usize, alpha: f32) {
+        self.image(rect, texture, alpha);
+        self.quads.last_mut().unwrap().placement = Placement::Background;
+    }
+    pub fn background_rect(&mut self, rect: Rect, tint: [f32; 4]) {
+        self.rect(rect, tint);
+        self.quads.last_mut().unwrap().placement = Placement::Background;
     }
     pub fn icon(&mut self, rect: Rect, icon: UiIcon, tint: [f32; 4]) {
         self.image(rect, UI_ICONS_TEXTURE, tint[3]);
@@ -338,6 +366,10 @@ impl Frame {
             rounding: [0., 0.],
         });
     }
+    pub fn background_glow(&mut self, rect: Rect, tint: [f32; 4], ring: bool) {
+        self.glow(rect, tint, ring);
+        self.quads.last_mut().unwrap().placement = Placement::Background;
+    }
     pub fn text(
         &mut self,
         id: impl Into<String>,
@@ -361,6 +393,7 @@ impl Frame {
             id: id.into(),
             value: value.into(),
             rect,
+            placement: Placement::Ui,
             size,
             color,
             style,
@@ -805,6 +838,9 @@ impl Renderer {
     pub fn surface_bounds(&self) -> Rect {
         self.screen_layout().surface_bounds()
     }
+    pub fn canvas_bounds(&self) -> Rect {
+        self.screen_layout().canvas_bounds()
+    }
     #[cfg(target_os = "android")]
     pub fn touch_in_safe_area(&self, x: f32, y: f32) -> bool {
         self.screen_layout().contains([x, y])
@@ -832,7 +868,7 @@ impl Renderer {
     }
     pub fn draw(&mut self, frame: &Frame) -> Result<()> {
         let layout = self.screen_layout();
-        let (scale, [ox, oy]) = (layout.ui.scale, layout.ui.origin);
+        let scale = layout.ui.scale;
         let (scene_quad, scene_text, frost_amount) = frame.frost.unwrap_or((0, 0, 0.));
         let (underlay_quad, underlay_text) = frame.menu_underlay_end.unwrap_or((scene_quad, scene_text));
         self.textures
@@ -880,7 +916,9 @@ impl Renderer {
         if !bytes.is_empty() {
             self.queue.write_buffer(&self.vertices, 0, bytes);
         }
-        for text in &frame.text {
+        for (index, text) in frame.text.iter().enumerate() {
+            let inset = frame.underlay_clip.is_some() && index >= scene_text && index < underlay_text;
+            let scale = layout.transform(text.placement, inset).scale;
             let family = text.effective_family(&frame.fonts);
             let caption = text.caption.map(|(start, size)| {
                 let weight = if text.uses_bold(&frame.fonts) {
@@ -1005,7 +1043,12 @@ impl Renderer {
             .unwrap_or((frame.quads.len(), frame.text.len()));
         let mut areas = Vec::with_capacity(frame.text.len());
         let mut area_offsets = Vec::with_capacity(frame.text.len() + 1);
-        for text in &frame.text {
+        for (index, text) in frame.text.iter().enumerate() {
+            let inset = frame.underlay_clip.is_some() && index >= scene_text && index < underlay_text;
+            let transform = layout.transform(text.placement, inset);
+            let (scale, [ox, oy]) = (transform.scale, transform.origin);
+            let layer_clip = if inset { frame.underlay_clip } else { None };
+            let [clip_x, clip_y, clip_w, clip_h] = layout.scissor(text.placement, layer_clip);
             area_offsets.push(areas.len());
             let cached = &self.buffers[&text.id];
             let style = text.effective_style(&frame.fonts);
@@ -1053,15 +1096,19 @@ impl Renderer {
                 scale: text_scale,
                 bounds: TextBounds {
                     left: (x - padding)
+                        .max(clip_x as f32)
                         .max(clip.map_or(f32::NEG_INFINITY, |c| c[0]))
                         .floor() as i32,
                     top: (y - padding)
+                        .max(clip_y as f32)
                         .max(clip.map_or(f32::NEG_INFINITY, |c| c[1]))
                         .floor() as i32,
                     right: (x + text.rect[2] * scale * text_scale + padding)
+                        .min((clip_x + clip_w) as f32)
                         .min(clip.map_or(f32::INFINITY, |c| c[2]))
                         .ceil() as i32,
                     bottom: (y + text.rect[3] * scale * text_scale + padding)
+                        .min((clip_y + clip_h) as f32)
                         .min(clip.map_or(f32::INFINITY, |c| c[3]))
                         .ceil() as i32,
                 },
@@ -1192,7 +1239,8 @@ impl Renderer {
                     pass.set_bind_group(1, &self.tone_group, &[]);
                     pass.draw(i as u32 * 6..i as u32 * 6 + 6, 0..1);
                 }
-                let [x, y, w, h] = layout.scissor(Placement::Ui, None);
+                // Each TextArea carries its own safe-area or full-screen bounds.
+                let [x, y, w, h] = layout.scissor(Placement::Background, None);
                 pass.set_scissor_rect(x, y, w, h);
                 self.scene_text_renderer
                     .render(&self.atlas, &self.viewport, &mut pass)?;
@@ -1258,7 +1306,7 @@ impl Renderer {
                     pass.set_bind_group(1, &self.tone_group, &[]);
                     pass.draw((i as u32 * 6)..(i as u32 * 6 + 6), 0..1);
                 }
-                let [x, y, w, h] = layout.scissor(Placement::Ui, clip);
+                let [x, y, w, h] = layout.scissor(Placement::Background, None);
                 pass.set_scissor_rect(x, y, w, h);
                 text.render(&self.atlas, &self.viewport, &mut pass)?;
             }

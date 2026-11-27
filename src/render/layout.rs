@@ -20,6 +20,8 @@ pub enum Placement {
     /// UI coordinates, with decorations allowed to reach every screen edge.
     Surface,
     Background,
+    /// Proportional scene artwork centered on the full screen.
+    Canvas,
     Portrait,
 }
 
@@ -90,13 +92,17 @@ impl Layout {
         match placement {
             Placement::Ui | Placement::Surface => self.ui,
             Placement::Background => self.background,
-            Placement::Portrait => Transform {
-                origin: [
-                    self.ui.origin[0],
-                    self.safe[1] + self.safe[3] - H * self.ui.scale,
-                ],
-                ..self.ui
-            },
+            Placement::Canvas | Placement::Portrait => {
+                let scale = (self.surface[0] / W).min(self.surface[1] / H);
+                Transform {
+                    scale,
+                    origin: [
+                        (self.surface[0] - W * scale) * 0.5,
+                        (self.surface[1] - H * scale)
+                            * if placement == Placement::Portrait { 1. } else { 0.5 },
+                    ],
+                }
+            }
         }
     }
     /// The safe screen expressed in the UI's authored coordinates.
@@ -124,6 +130,14 @@ impl Layout {
             self.surface[1] / self.ui.scale,
         ]
     }
+    pub fn canvas_bounds(self) -> [f32; 4] {
+        if !self.adaptive {
+            return [0., 0., W, H];
+        }
+        let transform = self.transform(Placement::Canvas, false);
+        let [x, y] = transform.inverse([0., 0.]);
+        [x, y, self.surface[0] / transform.scale, self.surface[1] / transform.scale]
+    }
     #[cfg(any(target_os = "android", test))]
     pub fn contains(self, [x, y]: [f32; 2]) -> bool {
         x >= self.safe[0]
@@ -133,7 +147,7 @@ impl Layout {
     }
     pub fn scissor(self, placement: Placement, clip: Option<[f32; 4]>) -> [u32; 4] {
         let mut bounds = if self.adaptive {
-            if matches!(placement, Placement::Background | Placement::Surface) && clip.is_none() {
+            if placement != Placement::Ui && clip.is_none() {
                 [0., 0., self.surface[0], self.surface[1]]
             } else {
                 self.safe
@@ -212,6 +226,42 @@ mod tests {
             [0, 0, 2400, 1080]
         );
         assert_eq!(layout.scissor(Placement::Ui, None), [96, 0, 2256, 1032]);
+    }
+    #[test]
+    fn scene_layers_ignore_cutouts_and_navigation_insets() {
+        for (surface, safe) in [
+            ([2400., 1080.], [136., 0., 2138., 1080.]),
+            ([2400., 1080.], [136., 0., 2264., 1017.]),
+            ([2560., 1600.], [0., 0., 2560., 1552.]),
+        ] {
+            let [w, h] = surface;
+            let plain = Layout::new(surface, [0., 0., w, h], true);
+            let inset = Layout::new(surface, safe, true);
+            for placement in [Placement::Background, Placement::Canvas, Placement::Portrait] {
+                let expected = plain.transform(placement, false);
+                let actual = inset.transform(placement, false);
+                close(actual.scale, expected.scale);
+                close(actual.origin[0], expected.origin[0]);
+                close(actual.origin[1], expected.origin[1]);
+                assert_eq!(inset.scissor(placement, None), [0, 0, w as u32, h as u32]);
+                // A scene shown inside a history/preview card must stay in that card.
+                close(inset.transform(placement, true).scale, inset.ui.scale);
+                assert_eq!(
+                    inset.scissor(placement, Some([0., 0., W, H])),
+                    inset.scissor(Placement::Ui, Some([0., 0., W, H])),
+                );
+            }
+            close(inset.transform(Placement::Portrait, false).point([W * 0.5, H])[1], h);
+            let canvas = inset.canvas_bounds();
+            assert_eq!(canvas, plain.canvas_bounds());
+            let transform = inset.transform(Placement::Canvas, false);
+            let top = transform.point([canvas[0], canvas[1]]);
+            let bottom = transform.point([canvas[0] + canvas[2], canvas[1] + canvas[3]]);
+            close(top[0], 0.);
+            close(top[1], 0.);
+            close(bottom[0], w);
+            close(bottom[1], h);
+        }
     }
     #[test]
     fn inset_previews_and_desktop_keep_the_authored_canvas() {

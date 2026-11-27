@@ -710,8 +710,10 @@ impl Ui {
         // Soft local veils protect corner metadata on mixed-light scenes.
         f.glow([830., -60., 550., 300.], p.tint(0.82), false);
         f.quads.last_mut().unwrap().additive = false;
+        f.quads.last_mut().unwrap().placement = crate::render::layout::Placement::Surface;
         f.glow([850., 520., 530., 250.], p.tint(0.7), false);
         f.quads.last_mut().unwrap().additive = false;
+        f.quads.last_mut().unwrap().placement = crate::render::layout::Placement::Surface;
         let (date, chapter) = self.director.state.date.split_once('·').map_or(
             (self.director.state.date.as_str(), ""),
             |(date, chapter)| (date.trim(), chapter.trim()),

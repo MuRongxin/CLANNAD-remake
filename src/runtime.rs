@@ -476,7 +476,9 @@ impl ApplicationHandler for App {
                 }
                 self.ui.update();
                 if let Some(renderer) = &self.renderer {
-                    self.ui.set_display_bounds(renderer.ui_bounds(), renderer.surface_bounds());
+                    self.ui.set_display_bounds(
+                        renderer.ui_bounds(), renderer.surface_bounds(), renderer.canvas_bounds(),
+                    );
                 }
                 let frame = self.ui.frame();
                 if let Some(renderer) = &mut self.renderer {
