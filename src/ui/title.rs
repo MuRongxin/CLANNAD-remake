@@ -664,7 +664,7 @@ impl Ui {
             resource: "STT_BG00",
             texture: crate::render::TITLE_BACKGROUND_TEXTURE,
             path: crate::render::TITLE_BACKGROUND_ASSET,
-            bytes: include_bytes!("../../assets/art/title-v1/grove.png"),
+            bytes: clannad_remake::asset_data::embedded(include_bytes!("../../assets/art/title-v1/grove.png")),
             size: [1672., 941.],
             sprite_rect: [0., 0., 1280., 720.],
         };
@@ -686,6 +686,7 @@ impl Ui {
         let art = self.title_art();
         let height = 1280. * art.size[1] / art.size[0];
         frame.image([0., (720. - height) * 0.5, 1280., height], art.texture, 1.);
+        frame.quads.last_mut().unwrap().placement = crate::render::layout::Placement::Background;
         let count = self.title_orb_count();
         let ms = self.title.orb_elapsed_ms;
         for (i, &(x, y)) in ORB_CENTERS.iter().take(count).enumerate() {
@@ -710,6 +711,7 @@ impl Ui {
                 alpha,
             );
             let light = frame.quads.last_mut().unwrap();
+            light.placement = crate::render::layout::Placement::Background;
             light.uv = [(i % 4) as f32 * 0.25, (i / 4) as f32 * 0.25, 0.25, 0.25];
             light.additive = true;
         }

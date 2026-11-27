@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, HashMap},
     env, fs,
     path::{Path, PathBuf},
     process::Command,
@@ -9,6 +9,7 @@ use std::{
 /// They remain read-only data in the executable, with the same slice API.
 struct EmbeddedBytes {
     native: bool,
+    android: bool,
     assembly: String,
     files: Vec<PathBuf>,
     expressions: HashMap<PathBuf, String>,
@@ -16,6 +17,7 @@ struct EmbeddedBytes {
 impl EmbeddedBytes {
     fn new() -> Self {
         Self {
+            android: env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("android"),
             native: env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux")
                 && env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64")
                 && env::var("HOST") == env::var("TARGET"),
@@ -25,12 +27,18 @@ impl EmbeddedBytes {
         }
     }
     fn slice(&mut self, path: &Path) -> String {
-        if !self.native {
+        if !self.native && !self.android {
             return format!("include_bytes!({path:?})");
         }
         let path = path.canonicalize().expect("asset path");
         if let Some(expression) = self.expressions.get(&path) {
             return expression.clone();
+        }
+        if self.android {
+            let expression = format!("clannad_remake::asset_data::AssetData::Packed({})", self.files.len());
+            self.files.push(path.clone());
+            self.expressions.insert(path, expression.clone());
+            return expression;
         }
         let symbol = format!("CLANNAD_BYTES_{}", self.files.len());
         let size = fs::metadata(&path).expect("asset metadata").len();
@@ -46,6 +54,13 @@ impl EmbeddedBytes {
         expression
     }
     fn finish(mut self) {
+        if self.android {
+            let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+            let paths: Vec<_> = self.files.iter().map(|p| p.to_str().unwrap()).collect();
+            fs::write(out.join("android-assets.txt"), paths.join("\n")).unwrap();
+            fs::write(out.join("android-count.rs"), self.files.len().to_string()).unwrap();
+            return;
+        }
         if !self.native {
             return;
         }
@@ -96,8 +111,61 @@ impl EmbeddedBytes {
         println!("cargo:rustc-link-lib=static=clannad_bytes");
     }
 }
+fn build_tone_texture(base: &Path) {
+    println!("cargo:rerun-if-changed=src/tone_curves.wgsl");
+    let source = fs::read_to_string(base.join("src/tone_curves.wgsl")).unwrap();
+    let mut tables = BTreeMap::<u32, [Vec<u8>; 3]>::new();
+    for line in source.lines().filter(|line| line.starts_with("const TONE_")) {
+        let name = line.split_once(':').unwrap().0.strip_prefix("const TONE_").unwrap();
+        let (id, channel) = name.rsplit_once('_').unwrap();
+        let channel = match channel {
+            "r" => 0,
+            "g" => 1,
+            "b" => 2,
+            _ => panic!("Unknown tone curve channel"),
+        };
+        let values = line.split_once(">(").unwrap().1.trim_end_matches(");");
+        let samples: Vec<u8> = values.split(',')
+            .map(|value| value.trim_end_matches('u').parse().unwrap())
+            .collect();
+        assert_eq!(samples.len(), 256, "Tone curves need 256 samples");
+        tables.entry(id.parse().unwrap()).or_default()[channel] = samples;
+    }
+    assert!(!tables.is_empty(), "Missing tone curve tables");
+    let mut pixels = Vec::with_capacity(tables.len() * 256 * 4);
+    for channels in tables.values() {
+        assert!(channels.iter().all(|channel| channel.len() == 256));
+        for sample in 0..256 {
+            pixels.extend_from_slice(&[channels[0][sample], channels[1][sample], channels[2][sample], 255]);
+        }
+    }
+    let mut shader = String::from(
+        "@group(1) @binding(0) var tone_tables: texture_2d<f32>;\n\
+         fn tone_curve(rgb: vec3<f32>, index: u32) -> vec3<f32> {\n\
+             let p = vec3<i32>(round(clamp(rgb, vec3<f32>(0.0), vec3<f32>(1.0)) * 255.0));\n\
+             var row: i32;\n\
+             switch index {\n"
+    );
+    for line in source.lines().filter(|line| line.starts_with("if(index==")) {
+        let (index, expression) = line.strip_prefix("if(index==").unwrap().split_once("u)").unwrap();
+        let id: u32 = expression.split_once("TONE_").unwrap().1.split('_').next().unwrap().parse().unwrap();
+        let row = tables.keys().position(|key| *key == id).unwrap();
+        shader.push_str(&format!("case {index}u: {{ row = {row}; }}\n"));
+    }
+    shader.push_str(
+        "default: { return rgb; }\n}\n\
+         return vec3<f32>(textureLoad(tone_tables, vec2<i32>(p.r, row), 0).r,\n\
+                          textureLoad(tone_tables, vec2<i32>(p.g, row), 0).g,\n\
+                          textureLoad(tone_tables, vec2<i32>(p.b, row), 0).b);\n}\n"
+    );
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    fs::write(out.join("tone-curves.rgba"), pixels).unwrap();
+    fs::write(out.join("tone-curves.wgsl"), shader).unwrap();
+}
+
 fn main() {
     let base = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
+    build_tone_texture(&base);
     for input in ["assets/ui/timeline", "assets/story/timeline.json", "assets/story/opening.json",
                   "assets/direction/opening.json", "tools/build_timeline_layout.mjs"] {
         println!("cargo:rerun-if-changed={input}");
@@ -107,7 +175,7 @@ fn main() {
         .current_dir(&base).status().expect("Node.js 18+ is required to build the timeline layout");
     assert!(status.success(), "timeline layout generation failed");
     let mut embedded = EmbeddedBytes::new();
-    let mut source = String::from("static VOICE_ASSETS: &[(&str, &[u8])] = &[\n");
+    let mut source = String::from("use clannad_remake::asset_data::{AssetData, resolve};\nstatic VOICE_ASSETS: &[(&str, AssetData)] = &[\n");
     println!("cargo:rerun-if-changed=assets/audio");
     let mut audio: Vec<_> = fs::read_dir(base.join("assets/audio"))
         .unwrap()
@@ -128,7 +196,7 @@ fn main() {
             source.push_str(&format!("(\"{entry}\", {bytes}),\n"));
         }
     }
-    source.push_str("];\npub fn voice_bytes(id: &str) -> Option<&'static [u8]> { VOICE_ASSETS.binary_search_by(|(key, _)| key.cmp(&id)).ok().map(|index| VOICE_ASSETS[index].1) }\n");
+    source.push_str("];\npub fn voice_bytes(id: &str) -> Option<&'static [u8]> { VOICE_ASSETS.binary_search_by(|(key, _)| key.cmp(&id)).ok().map(|index| resolve(VOICE_ASSETS[index].1)) }\n");
     source.push_str("pub fn effect_bytes(id: &str)->Option<&'static [u8]>{match id {\n");
     for file in &audio {
         let name = file.file_name().unwrap().to_str().unwrap();
@@ -137,7 +205,7 @@ fn main() {
             .and_then(|n| n.strip_suffix(".wav"))
         {
             let bytes = embedded.slice(file);
-            source.push_str(&format!("{id:?}=>Some({bytes}),\n"));
+            source.push_str(&format!("{id:?}=>Some(resolve({bytes})),\n"));
         }
     }
     source.push_str("_=>None}}\n");
@@ -261,7 +329,7 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/art/chapter-layout.tsv");
     let layouts = fs::read_to_string(base.join("assets/art/chapter-layout.tsv")).unwrap();
     let mut source = String::from(
-        "pub struct Art { pub resource: &'static str, pub texture: usize, pub path: &'static str, pub bytes: &'static [u8], pub size: [f32;2], pub sprite_rect: [f32;4] }\npub static CHAPTER_ART: &[Art] = &[\n",
+        "use clannad_remake::asset_data::{AssetData, resolve};\npub struct Art { pub resource: &'static str, pub texture: usize, pub path: &'static str, pub bytes: AssetData, pub size: [f32;2], pub sprite_rect: [f32;4] }\npub static CHAPTER_ART: &[Art] = &[\n",
     );
     for (i, file) in arts.iter().enumerate() {
         println!("cargo:rerun-if-changed={}", file.display());
@@ -312,7 +380,7 @@ pub fn art(resource:&str)->Option<&'static Art>{
         .filter(|p| p.extension().is_some_and(|s| s == "jpg"))
         .collect();
     movie_frames.sort();
-    source.push_str("pub static OP00_FRAMES: &[(usize,&[u8])] = &[\n");
+    source.push_str("pub static OP00_FRAMES: &[(usize,AssetData)] = &[\n");
     for (i, file) in movie_frames.iter().enumerate() {
         let bytes = embedded.slice(file);
         source.push_str(&format!("({},{bytes}),\n", 17 + arts.len() + i));
@@ -331,12 +399,12 @@ pub fn art(resource:&str)->Option<&'static Art>{
             canonical.push(*name);
         }
     }
-    source.push_str("pub static SZZC_CANONICAL_FRAMES: &[(usize,&[u8])] = &[\n");
+    source.push_str("pub static SZZC_CANONICAL_FRAMES: &[(usize,AssetData)] = &[\n");
     for (i, name) in canonical.iter().enumerate() {
         let bytes = embedded.slice(&memory_folder.join(name));
         source.push_str(&format!("({},{bytes}),\n", 17 + arts.len() + movie_frames.len() + i));
     }
-    source.push_str("];\npub static SZZC_FRAMES: &[(usize,&[u8])] = &[\n");
+    source.push_str("];\npub static SZZC_FRAMES: &[(usize,AssetData)] = &[\n");
     for name in &memory_frames {
         source.push_str(&format!("SZZC_CANONICAL_FRAMES[{}],\n", memory_indices[name]));
     }
@@ -354,15 +422,15 @@ pub fn art(resource:&str)->Option<&'static Art>{
         .filter(|p| p.extension().is_some_and(|ext| ext == "mjpg")).collect();
     banks.sort();
     assert!(!banks.is_empty(), "missing TV ending frames");
-    source.push_str("pub static TV_ENDING_BANKS: &[&[u8]] = &[\n");
+    source.push_str("pub static TV_ENDING_BANKS: &[AssetData] = &[\n");
     for bank in banks {
         source.push_str(&embedded.slice(&bank));
         source.push_str(",\n");
     }
     source.push_str("];\n");
     let sizes = embedded.slice(&tv_folder.join("sizes.le32"));
-    source.push_str(&format!("pub static TV_ENDING_SIZES: &[u8] = {sizes};\n"));
-    source.push_str("pub static MUSIC_ASSETS: &[(&str,&[u8])] = &[\n");
+    source.push_str(&format!("pub static TV_ENDING_SIZES: AssetData = {sizes};\n"));
+    source.push_str("pub static MUSIC_ASSETS: &[(&str,AssetData)] = &[\n");
     let soundtrack = embedded.slice(&tv_folder.join("soundtrack.ogg"));
     source.push_str(&format!("(\"TV_ENDING\",{soundtrack}),\n"));
     for (resource, filename) in [
@@ -382,7 +450,7 @@ pub fn art(resource:&str)->Option<&'static Art>{
             source.push_str(&format!("({resource:?},{bytes}),\n"));
         }
     }
-    source.push_str("];\npub fn music_bytes(resource:&str)->Option<&'static [u8]>{MUSIC_ASSETS.iter().find(|(id,_)|*id==resource).map(|(_,bytes)|*bytes)}\n");
+    source.push_str("];\npub fn music_bytes(resource:&str)->Option<&'static [u8]>{MUSIC_ASSETS.iter().find(|(id,_)|*id==resource).map(|(_,bytes)|resolve(*bytes))}\n");
     fs::write(
         PathBuf::from(env::var("OUT_DIR").unwrap()).join("chapter_assets.rs"),
         source,

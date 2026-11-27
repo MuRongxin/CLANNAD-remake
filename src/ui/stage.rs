@@ -70,6 +70,9 @@ pub(super) fn draw(
                     art.texture,
                     alpha * placement.map_or(1., |p| p.alpha as f32 / 255.),
                 );
+                if art.resource.starts_with("CG") {
+                    f.quads.last_mut().unwrap().placement = crate::render::layout::Placement::Portrait;
+                }
             } else if ["KURO", "SIRO", "AKA"].contains(&id.as_str()) {
                 let placement=composition.and_then(|c|c.portraits.iter().find(|p|p.resource==*id));
                 let start=f.quads.len();
@@ -97,6 +100,9 @@ pub(super) fn draw(
             if let Some(art) = clannad_remake::assets::portrait_art(&change.resource, resource) {
                 changed_start = Some((f.quads.len(), change.resource.as_str()));
                 f.image(art.sprite_rect, art.texture, alpha * t);
+                if art.resource.starts_with("CG") {
+                    f.quads.last_mut().unwrap().placement = crate::render::layout::Placement::Portrait;
+                }
             }
         }
     }

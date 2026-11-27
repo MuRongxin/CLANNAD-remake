@@ -1,4 +1,10 @@
-use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player, Source};
+use rodio::{Decoder, Player, Source};
+#[cfg(not(target_os = "android"))]
+use rodio::{DeviceSinkBuilder, MixerDeviceSink};
+#[cfg(target_os = "android")]
+mod android;
+#[cfg(target_os = "android")]
+use android::AndroidOutput as MixerDeviceSink;
 use std::io::Cursor;
 mod music;
 mod settings;
@@ -119,11 +125,15 @@ impl Audio {
     }
     pub fn new() -> Self {
         let mut result = Self::inactive();
-        result.device = match DeviceSinkBuilder::open_default_sink() {
-            Ok(mut device) => {
-                device.log_on_drop(false);
-                Some(device)
-            }
+        #[cfg(not(target_os = "android"))]
+        let opened = DeviceSinkBuilder::open_default_sink().map(|mut device| {
+            device.log_on_drop(false);
+            device
+        });
+        #[cfg(target_os = "android")]
+        let opened = MixerDeviceSink::open();
+        result.device = match opened {
+            Ok(device) => Some(device),
             Err(error) => {
                 eprintln!("Audio device unavailable: {error}");
                 None
@@ -141,6 +151,10 @@ impl Audio {
             }
         }
         result
+    }
+    #[cfg(target_os = "android")]
+    pub fn set_stream_active(&mut self, active: bool) -> bool {
+        self.device.as_mut().is_some_and(|device| device.active(active))
     }
     pub fn available(&self) -> bool {
         self.device.is_some()
@@ -897,25 +911,14 @@ impl Audio {
 }
 
 fn music_bytes(theme: &str) -> &'static [u8] {
-    match theme {
-        "fantasy" => include_bytes!("../assets/audio/fantasy.ogg"),
-        "town" => include_bytes!("../assets/audio/town.ogg"),
-        "title" => include_bytes!("../assets/audio/title.ogg"),
-        "nagisa" => include_bytes!("../assets/audio/nagisa.ogg"),
-        "BGM08A" => include_bytes!("../assets/audio/BGM08A.ogg"),
-        "BGM08C" => include_bytes!("../assets/audio/BGM08C.ogg"),
-        "BGM10" => include_bytes!("../assets/audio/BGM10.ogg"),
-        "BGM10B" => include_bytes!("../assets/audio/BGM10B.ogg"),
-        "BGM14" => include_bytes!("../assets/audio/BGM14.ogg"),
-        "BGM05A" => include_bytes!("../assets/audio/BGM05A.ogg"),
-        "BGM06" => include_bytes!("../assets/audio/BGM06.ogg"),
-        "BGM08B" => include_bytes!("../assets/audio/BGM08B.ogg"),
-        "BGM09A" => include_bytes!("../assets/audio/BGM09A.ogg"),
-        "BGM09B" => include_bytes!("../assets/audio/BGM09B.ogg"),
-        "BGM11" => include_bytes!("../assets/audio/BGM11.ogg"),
-        "BGM15" => include_bytes!("../assets/audio/BGM15.ogg"),
-        _ => clannad_remake::assets::music_bytes(theme).expect("unbound music theme"),
-    }
+    let resource = match theme {
+        "title" => return include_bytes!("../assets/audio/title.ogg"),
+        "fantasy" => "BGM26A",
+        "town" => "BGM01",
+        "nagisa" => "BGM02A",
+        id => id,
+    };
+    clannad_remake::assets::music_bytes(resource).expect("unbound music theme")
 }
 #[cfg(test)]
 mod tests {

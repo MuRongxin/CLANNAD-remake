@@ -730,7 +730,7 @@ impl Ui {
         text(
             f,
             "ach.keyboard",
-            "↑ ↓  选择成就     Esc  返回",
+            if cfg!(target_os = "android") { "轻点选择成就　系统返回" } else { "↑ ↓  选择成就     Esc  返回" },
             [1011., 667., 215., 22.],
             13.,
             MUTED,

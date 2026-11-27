@@ -2,7 +2,7 @@
 
 基于 Rust 的《CLANNAD》视觉小说重制版，保留原作剧情、分支和配音，重新制作美术与游戏界面。
 
-当前开发和验证以 **Linux 原生版**为主。Windows 10/11 x64 的交付目标是便携 ZIP，标准资源全部内置于 `clannad-remake.exe`，玩家解压后双击即可离线游玩。Android 计划交付离线签名 APK。两者都待实机验收。macOS 保留构建与打包入口。各平台进度见[功能待办](TODO.md)。
+当前开发和验证以 **Linux 原生版**为主。Windows 10/11 x64 的交付目标是便携 ZIP，标准资源全部内置于 `clannad-remake.exe`，玩家解压后双击即可离线游玩。Android 已接入 arm64 离线 APK 构建，最低 Android 7.0，小米 MIX 2 为首批真机验收目标。两者都待实机验收。macOS 保留构建与打包入口。各平台进度见[功能待办](TODO.md)。
 
 学园篇从雪原序章接到各角色结局。After Story 已接入 90 节，涵盖育儿篇、秋生线、真结局与尾声，可从标题的「After Story」直接进入。真结局在一家人给汐唱《团子大家族》时接入动画，片后按剧情条件进入尾声或返回标题。[章节制作与增量验收](docs/chapters-v5.md)
 
@@ -77,7 +77,22 @@ Windows 和 macOS 的手动 CI 使用 `cargo build --release --locked` 构建发
 
 需要准备发行包时，先运行 `bash tools/build.sh build --release --locked`，再运行 `python tools/package.py --profile release`。本地原生复查脚本 `tools/verify_chapters.py` 可通过 `--release` 指定发行版。
 
-推送和 PR 默认在 Linux 校验时间线导出、运行 `school_ending_completion` 定向测试并构建开发版。手动运行可用 `build_release` 构建并归档发行包，`enable_future_platforms` 可把 Windows、macOS 加入矩阵。Android 的编译和签名流程待接入。[构建工作流](.github/workflows/desktop.yml)
+推送和 PR 默认在 Linux 校验时间线导出、运行 `school_ending_completion` 定向测试并构建开发版。手动运行可用 `build_release` 构建并归档发行包，`enable_future_platforms` 可把 Windows、macOS 加入矩阵。Android 使用下方的本地构建入口。[构建工作流](.github/workflows/desktop.yml)
+
+### Android 离线 APK
+
+在 Linux 上安装 Rust 的 `aarch64-linux-android` 目标（`rustup target add aarch64-linux-android`）、JDK 17、Android SDK Platform 35、Build Tools 35.0.0、NDK r27 或更高版本及 `cwebp`。沿用桌面构建的 Node.js、Python 3 和 FFmpeg，另需 Pillow（`python3 -m pip install Pillow`）生成应用图标。脚本默认读取 `~/android-sdk`，也支持 `ANDROID_HOME` 和 `ANDROID_NDK_HOME`。
+
+```bash
+python3 packaging/android/build.py
+adb install --wait -r dist/clannad-remake-android-arm64-debug.apk
+```
+
+开发包使用调试证书。正式签名时设置 `ANDROID_KEYSTORE`，按需设置 `ANDROID_KEY_ALIAS`，运行 `python3 packaging/android/build.py --release-key`。签名工具会提示输入密码，自动构建也可通过 `ANDROID_STORE_PASSWORD` 与 `ANDROID_KEY_PASSWORD` 传入。构建脚本会校验 APK 签名和对齐后再输出文件，并在旁边保留供 ADB 使用的 `.apk.idsig` 增量签名。支持的设备可增量安装，`--wait` 等待完整资源传输结束；直接在设备上安装 APK 无需此签名文件。
+
+单个 APK 供 Android 7.0 及以上的 64 位 ARM 设备安装。标准美术保留原尺寸、透明度与像素，按压缩结果选用 PNG 或无损 WebP。完整语音、配乐和影片与标准美术一起按内容去重，运行时直接映射 APK 中的音画资源。大段剧情与演出 JSON 从 APK 读取，不重复嵌入需解压的原生库。存档位于应用私有目录，覆盖安装同签名版本可继续使用。4× 素材独立于安装包，Android 端的 ZIP 导入仍在待办中。
+
+当前调试包约 3.96 GB，安装后的 APK 与原生库合计约 4.15 GB。安装和升级建议另留约 10 GB 空闲空间，以满足安装器的临时文件和空间检查。Android 11 原生架构模拟器已验证标题、触控、系统返回、后台恢复和跨重启读档，小米 MIX 2 的真机性能与音画同步仍待验收。
 
 ## 素材制作与来源
 

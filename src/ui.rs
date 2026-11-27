@@ -156,6 +156,8 @@ pub struct Ui {
     previous: View,
     pub buttons: Vec<Button>,
     pub cursor: (f32, f32),
+    display_bounds: Rect,
+    surface_bounds: Rect,
     pub speed: f32,
     pub automatic: bool,
     pub hidden: bool,
@@ -173,7 +175,7 @@ pub struct Ui {
     direction_history: Vec<PlaybackSnapshot>,
     departure: Option<PlaybackSnapshot>,
     submillis_us: u64,
-    diagnostics: diagnostics::Logger,
+    diagnostics: Option<diagnostics::Logger>,
     title: title::TitleState,
     credits: credits::State,
     extras: extras::State,
@@ -215,13 +217,16 @@ pub struct Ui {
     skip_blocked: bool,
     read_dirty: bool,
 }
-impl Ui {
-    pub fn cursor_visible(&self) -> bool {
-        self.view != View::Play || !self.director.state.effects.cursor_hidden
-    }
-    pub fn new(save_dir: PathBuf) -> anyhow::Result<Self> {
-        let mut engine = Engine::parse(include_str!("../assets/story/opening.json"))?;
-        engine.attach_japanese(include_str!("../assets/story/japanese.json"))?;
+pub(crate) struct LoadedStory {
+    engine: Engine,
+    director: Director,
+    archive: archive::Archive,
+}
+
+impl LoadedStory {
+    pub(crate) fn load() -> anyhow::Result<Self> {
+        let mut engine = Engine::parse(&clannad_remake::bundled_text!("assets/story/opening.json")?)?;
+        engine.attach_japanese(&clannad_remake::bundled_text!("assets/story/japanese.json")?)?;
         for node in &engine.story.nodes {
             if let Some(id) = &node.voice {
                 anyhow::ensure!(
@@ -230,6 +235,30 @@ impl Ui {
                 );
             }
         }
+        let director = Director::embedded()?;
+        director.validate_nodes(
+            &engine
+                .story
+                .nodes
+                .iter()
+                .map(|n| n.id.clone())
+                .collect::<Vec<_>>(),
+        )?;
+        let archive = archive::Archive::new(&engine)?;
+        Ok(Self { engine, director, archive })
+    }
+}
+
+impl Ui {
+    pub fn cursor_visible(&self) -> bool {
+        self.view != View::Play || !self.director.state.effects.cursor_hidden
+    }
+    pub fn new(save_dir: PathBuf) -> anyhow::Result<Self> {
+        Self::from_story(save_dir, LoadedStory::load()?)
+    }
+
+    pub(crate) fn from_story(save_dir: PathBuf, loaded: LoadedStory) -> anyhow::Result<Self> {
+        let LoadedStory { engine, mut director, archive } = loaded;
         let font_preferences_path = save_dir.join("font-settings.json");
         let (font_preferences, font_error) = match FontPreferences::load(&font_preferences_path) {
             Ok(preferences) => (preferences, None),
@@ -248,7 +277,6 @@ impl Ui {
                 None
             })
             .unwrap_or_default();
-        let mut director = Director::embedded()?;
         director.set_visual_preferences(
             settings.transition_speed,
             settings.no_transition_animation,
@@ -258,15 +286,6 @@ impl Ui {
         let story_progress=progress::load(&story_progress_path,&director);
         let mut audio = Audio::inactive();
         audio.apply_settings(&settings.audio);
-        director.validate_nodes(
-            &engine
-                .story
-                .nodes
-                .iter()
-                .map(|n| n.id.clone())
-                .collect::<Vec<_>>(),
-        )?;
-        let archive = archive::Archive::new(&engine)?;
         let music_room = music_room::State::load(&save_dir);
         Ok(Self {
             cg_gallery: cg_gallery::State::load(&save_dir),
@@ -281,6 +300,8 @@ impl Ui {
             previous: View::Play,
             buttons: Vec::new(),
             cursor: (-1., -1.),
+            display_bounds: [0., 0., 1280., 720.],
+            surface_bounds: [0., 0., 1280., 720.],
             speed: settings.text_speed,
             automatic: false,
             hidden: false,
@@ -298,7 +319,7 @@ impl Ui {
             direction_history: Vec::new(),
             departure: None,
             submillis_us: 0,
-            diagnostics: diagnostics::Logger::new()?,
+            diagnostics: if cfg!(target_os = "android") { None } else { Some(diagnostics::Logger::new()?) },
             title: title::TitleState::default(),
             credits: credits::State::default(),
             menu: menu::MenuState::default(),
@@ -1151,6 +1172,26 @@ impl Ui {
             self.perform(Action::Back);
         }
     }
+    #[cfg(target_os = "android")]
+    pub fn reset_frame_clock(&mut self) { self.last_tick = Instant::now(); }
+
+    #[cfg(target_os = "android")]
+    pub fn cancel_touch(&mut self) {
+        self.clear_held_inputs();
+        self.finish_slider();
+        self.end_music_drag();
+        self.timeline.release();
+        self.pointer_moved((-1., -1.));
+    }
+
+    #[cfg(target_os = "android")]
+    pub fn touch_scrollable(&self) -> bool {
+        self.panel.dragging.is_none() && !self.music_room.dragging()
+            && (matches!(self.view, View::History | View::Continue | View::MusicRoom | View::Achievements)
+                || (self.view == View::CgGallery && self.cg_gallery.list_at(self.cursor))
+                || self.font_dropdown.is_some() || (self.view == View::Settings && self.settings_tab == 3))
+    }
+
     pub fn update(&mut self) {
         let now = Instant::now();
         let micros = now
@@ -1668,16 +1709,17 @@ impl Ui {
             {
                 let quad_start = f.quads.len();
                 let text_start = f.text.len();
+                let button_start = self.buttons.len();
                 let blocks = self.dialogue_blocks();
                 let body_top = blocks[0].rect[1];
                 let band_top = body_top - 16.;
                 f.vertical_gradient(
-                    [0., band_top - 36., 1280., 36.],
+                    [self.display_bounds[0], band_top - 36., self.display_bounds[2], 36.],
                     [0.025, 0.065, 0.14, 0.],
                     [0.025, 0.065, 0.14, self.settings.window_opacity],
                 );
                 f.rect(
-                    [0., band_top, 1280., 720. - band_top],
+                    [self.display_bounds[0], band_top, self.display_bounds[2], 720. - band_top],
                     [0.025, 0.065, 0.14, self.settings.window_opacity],
                 );
                 f.rect([80., band_top, 1120., 1.], [0.68, 0.79, 0.96, 0.28]);
@@ -1775,12 +1817,18 @@ impl Ui {
                     );
                 }
                 let opacity = self.director.state.window.opacity(self.director.now_ms);
+                let bottom_offset = self.display_bounds[1] + self.display_bounds[3] - 720.;
                 for quad in &mut f.quads[quad_start..] {
+                    quad.rect[1] += bottom_offset;
                     quad.tint[3] *= opacity;
                     quad.bottom_tint[3] *= opacity;
                 }
                 for text in &mut f.text[text_start..] {
+                    text.rect[1] += bottom_offset;
                     text.color[3] = (text.color[3] as f32 * opacity) as u8;
+                }
+                for button in &mut self.buttons[button_start..] {
+                    button.rect[1] += bottom_offset;
                 }
             } else if self.view == View::Pause {
                 self.pause_menu(&mut f);
@@ -1954,6 +2002,10 @@ impl Ui {
         }
         f
     }
+    pub fn set_display_bounds(&mut self, bounds: Rect, surface: Rect) {
+        self.display_bounds = bounds;
+        self.surface_bounds = surface;
+    }
 }
 fn draw_native_caption(frame: &mut Frame, resource: &str, alpha: f32, center_y: f32) {
     let Some(caption) = clannad_remake::captions::get(resource) else { return };
@@ -1983,7 +2035,11 @@ fn draw_stage(f: &mut Frame, resource: &str, portraits: &[String], alpha: f32) {
     }
     for portrait in portraits {
         if let Some(art) = clannad_remake::assets::portrait_art(portrait, resource) {
-            f.image(art.sprite_rect, art.texture, alpha);
+            if art.resource.starts_with("CG") {
+                f.portrait_image(art.sprite_rect, art.texture, alpha);
+            } else {
+                f.image(art.sprite_rect, art.texture, alpha);
+            }
         } else if ["KURO", "SIRO", "AKA"].contains(&portrait.as_str()) {
             draw_stage(f, portrait, &[], alpha);
         } else if clannad_remake::captions::get(portrait).is_some() {

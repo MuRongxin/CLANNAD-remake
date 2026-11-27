@@ -536,6 +536,26 @@ fn canonical_entry(source: &Director, node: &catalog::Node) -> Option<(Director,
 }
 
 impl Ui {
+    #[cfg(target_os = "android")]
+    pub fn timeline_pinch_allowed(&self, p: (f32, f32)) -> bool {
+        let s = &self.timeline;
+        self.view == View::Timeline && !s.library
+            && p.0 >= s.left() && p.0 < 1280. && p.1 >= 104. && p.1 < s.bottom()
+            && !(s.mini_visible() && contains(s.mini_panel(), p))
+    }
+
+    #[cfg(target_os = "android")]
+    pub fn timeline_pinch(&mut self, pinch: crate::touch::Pinch) {
+        if self.view != View::Timeline { return; }
+        let s = &mut self.timeline;
+        s.last_click = None;
+        s.last_node_word_click = None;
+        s.scale_to(s.zoom * pinch.factor, pinch.from);
+        s.x += pinch.to.0 - pinch.from.0;
+        s.y += pinch.to.1 - pinch.from.1;
+        s.clamp_pan();
+    }
+
     pub fn timeline_header_hit(&self, point: (f32, f32)) -> bool {
         self.view == View::Timeline
             && self

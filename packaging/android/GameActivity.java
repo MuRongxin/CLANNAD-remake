@@ -1,0 +1,80 @@
+package org.springhill.clannadremake;
+
+import android.app.NativeActivity;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Process;
+import android.view.DisplayCutout;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowManager;
+
+public final class GameActivity extends NativeActivity {
+    static { System.loadLibrary("clannad_remake"); }
+    private static native void requestExit();
+    private static native void requestBack();
+    private static native void setInsets(int left, int top, int right, int bottom);
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        Window window = getWindow();
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            window.setAttributes(params);
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false);
+        } else {
+            window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+        window.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= 29) window.setNavigationBarContrastEnforced(false);
+        window.getDecorView().setOnApplyWindowInsetsListener((view, insets) -> {
+            int left, top, right, bottom;
+            if (Build.VERSION.SDK_INT >= 30) {
+                Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                left = bars.left; top = bars.top; right = bars.right; bottom = bars.bottom;
+            } else {
+                left = insets.getSystemWindowInsetLeft(); top = insets.getSystemWindowInsetTop();
+                right = insets.getSystemWindowInsetRight(); bottom = insets.getSystemWindowInsetBottom();
+                if (Build.VERSION.SDK_INT >= 28) {
+                    DisplayCutout cutout = insets.getDisplayCutout();
+                    if (cutout != null) {
+                        left = Math.max(left, cutout.getSafeInsetLeft());
+                        top = Math.max(top, cutout.getSafeInsetTop());
+                        right = Math.max(right, cutout.getSafeInsetRight());
+                        bottom = Math.max(bottom, cutout.getSafeInsetBottom());
+                    }
+                }
+            }
+            if (Build.VERSION.SDK_INT >= 29) {
+                Insets gestures = insets.getMandatorySystemGestureInsets();
+                bottom = Math.max(bottom, gestures.bottom);
+            }
+            setInsets(left, top, right, bottom);
+            return insets;
+        });
+        window.getDecorView().requestApplyInsets();
+    }
+
+    @Override
+    public void onBackPressed() {
+        requestBack();
+    }
+
+    @Override
+    protected void onDestroy() {
+        // Wake winit before NativeActivity waits for the Rust thread to return.
+        requestExit();
+        super.onDestroy();
+        // winit allows one event loop per process. The next launch gets a fresh
+        // game process, including after the user removes the task from Recents.
+        Process.killProcess(Process.myPid());
+    }
+}

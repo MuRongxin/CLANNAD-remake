@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="192" viewBox="0 0 48 24">
+  <!-- Reset and selected icons. Export this source to controls.png at 384 x 192. -->
+  <g fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <g id="reset">
+      <path d="M4 10a8 8 0 1 1 2.6 8"/>
+      <path d="M4 4v6h6"/>
+    </g>
+    <g id="selected" transform="translate(24)">
+      <path d="m5 12 4 4L19 6"/>
+    </g>
+  </g>
+</svg>

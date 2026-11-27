@@ -788,7 +788,8 @@ impl Ui {
                 .unwrap()
                 .set_family_override(&family.name, target);
             if family.name == self.font_preferences.family(target) {
-                f.text("font_saved_mark", "✓", [628., text_y, 22., 24.], 15., INK);
+                let ink = color([INK[0], INK[1], INK[2]], 1.);
+                f.icon([628., text_y + 3., 19., 19.], crate::render::UiIcon::Selected, ink);
             }
             self.buttons.push(Button {
                 rect,
@@ -911,7 +912,7 @@ impl Ui {
         {
             f.text(
                 "font_picker_keys",
-                "↑ ↓ 预览　Enter 选用　Esc 取消",
+                if cfg!(target_os = "android") { "轻点预览，点「选用字体」应用。系统返回可取消。" } else { "↑ ↓ 预览　Enter 选用　Esc 取消" },
                 [684., 578., 480., 26.],
                 13.,
                 MUTED,
