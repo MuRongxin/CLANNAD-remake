@@ -24,7 +24,7 @@
 首版面向 Windows 10/11 x64。便携 ZIP 包含 `clannad-remake.exe` 和同目录的 `standard.pak`。程序内置剧情和字体，从标准包按需读取章节美术、配音、配乐与影片，玩家解压后双击即可离线游玩。选装的 4× 高清包位于 `assets/art-upscaled/4x/`。[Windows 使用说明](docs/windows.md) · [高清包加载](src/render/hd_art.rs)
 
 1. [x] **提供完整标准资源。** 构建时生成与 EXE 配套的标准包。启动时检查长度和构建标识，`--verify-resources` 校验整包 SHA-256 并抽样解码立绘、配音、配乐和真结局影片。[构建](build.rs) · [读取](src/windows_pack.rs)
-2. [ ] **验证 Windows x64 原生构建与运行。** 已接入手动 MSVC 构建和解包校验。待在 Windows 上运行工作流，并确认原生 DirectX 12、WASAPI 和本地存档。[平台配置](platforms.json) · [构建工作流](.github/workflows/desktop.yml)
+2. [ ] **验证 Windows x64 原生构建与运行。** 已接入手动 MSVC 构建和解包校验。待在 Windows 上运行工作流，并确认原生 DirectX 12、WASAPI 和本地存档。[构建工作流](.github/workflows/desktop.yml)
 3. [x] **生成便携 ZIP。** 已用 MinGW-w64 交叉构建 x64 发行版，标准 ZIP 随附使用说明和字体许可。4× 高清包独立选装。[打包脚本](tools/package.py)
 4. [ ] **用发行包在 Windows 10 和 11 实机验收。** 在未安装开发工具的干净系统中，将发行 ZIP 解压到中文路径，断网双击启动，检查窗口缩放、全屏和键鼠操作。抽查序章和 After Story 的剧情推进、分支、转场、音画同步及跨重启存读档，并验证标准版与高清包两种配置。
 
