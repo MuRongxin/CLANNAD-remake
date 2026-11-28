@@ -71,6 +71,8 @@ Linux 可通过 `--wayland` 或 `--x11` 显式选择窗口后端，例如 `./lau
 
 Linux 的日常开发构建用 `bash tools/build.sh build --locked`。x86_64下仅本项目通过工作区编译包装器使用medium代码模型，避免内嵌音画超过2GB时的相对寻址溢出；第三方依赖复用既有缓存。配音使用有序编号表，避免编译两万余条字符串匹配分支。通常需要 ALSA 开发包；本机已有 ALSA 运行库时，脚本也可建立私有链接支持，不修改系统目录。
 
+Linux 发行包附带程序图标、使用说明和可选的桌面入口安装工具。在解压目录运行 `python3 tools/install_linux_desktop.py` 可注册应用菜单和任务栏图标，兼容 Wayland 与 X11；移动目录后重新运行此命令。源码目录也可使用此工具。
+
 在 Windows 10/11 x64 上开发时，准备好完整工程（含 `assets`）、Rust 1.94+ 的 x64 MSVC 工具链、Visual Studio 的「使用 C++ 的桌面开发」工作负载及 Windows SDK。确保终端可以运行 `cargo`、`node`、`python`、`ffmpeg`、`ffprobe`。在工程根目录运行 `cargo run --locked --bin clannad-remake` 启动开发版，或运行 `cargo run --locked --bin clannad-remake -- --verify-resources` 校验资源。
 
 需要生成便携发行包时，在 Windows 上运行 `python tools/package.py --target x86_64-pc-windows-msvc`，产物为 `dist/clannad-remake-windows-x64.zip`。Linux 上配置 MinGW-w64 和 Rust 目标后，可用同一打包命令指定 `x86_64-pc-windows-gnu` 交叉构建。macOS 的手动 CI 使用 `cargo build --release --locked`。
