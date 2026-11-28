@@ -165,8 +165,57 @@ fn media_path(path: &Path) -> PathBuf {
     path.to_owned()
 }
 
+fn embed_windows_icon() {
+    use image::codecs::ico::{IcoEncoder, IcoFrame};
+    use image::imageops::{FilterType, resize};
+    use image::{DynamicImage, ExtendedColorType, Pixel};
+
+    const SOURCE: &str = "assets/branding/app-icon.png";
+    const RESOURCE: &str = "packaging/windows/app.rc";
+    println!("cargo:rerun-if-changed={SOURCE}");
+    println!("cargo:rerun-if-changed={RESOURCE}");
+    let mut original = image::open(SOURCE)
+        .expect("read Windows app icon")
+        .into_rgba32f();
+    // Filter premultiplied colors so the transparent border stays clean at small sizes.
+    for pixel in original.pixels_mut() {
+        let alpha = pixel[3];
+        pixel.apply_without_alpha(|channel| channel * alpha);
+    }
+    let mut frames = Vec::new();
+    for size in [16, 24, 32, 48, 64, 128, 256] {
+        let mut pixels = resize(&original, size, size, FilterType::Lanczos3);
+        for pixel in pixels.pixels_mut() {
+            let alpha = pixel[3];
+            if alpha > 0.0 {
+                pixel.apply_without_alpha(|channel| channel / alpha);
+            }
+        }
+        let rgba = DynamicImage::ImageRgba32F(pixels).into_rgba8();
+        frames.push(
+            IcoFrame::as_png(&rgba, size, size, ExtendedColorType::Rgba8)
+                .expect("encode Windows icon frame"),
+        );
+    }
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let file = fs::File::create(out.join("app-icon.ico")).expect("create Windows icon");
+    IcoEncoder::new(file)
+        .encode_images(&frames)
+        .expect("write Windows icon");
+    embed_resource::compile_for(
+        RESOURCE,
+        ["clannad-remake"],
+        embed_resource::ParamsIncludeDirs([out]),
+    )
+    .manifest_required()
+    .expect("embed Windows icon");
+}
+
 fn main() {
     let base = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        embed_windows_icon();
+    }
     for input in ["assets/ui/timeline", "assets/story/timeline.json", "assets/story/opening.json",
                   "assets/direction/opening.json", "tools/build_timeline_layout.mjs"] {
         println!("cargo:rerun-if-changed={input}");

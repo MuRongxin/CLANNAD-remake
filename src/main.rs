@@ -237,6 +237,17 @@ impl ApplicationHandler for App {
             .with_min_inner_size(window_size::MIN_SIZE)
             .with_visible(false);
         let result = (|| -> Result<render::Renderer> {
+            #[cfg(windows)]
+            let attributes = {
+                use winit::dpi::PhysicalSize;
+                use winit::platform::windows::{IconExtWindows, WindowAttributesExtWindows};
+                use winit::window::Icon;
+                let small = Icon::from_resource(1, Some(PhysicalSize::new(32, 32)))?;
+                let large = Icon::from_resource(1, Some(PhysicalSize::new(64, 64)))?;
+                attributes
+                    .with_window_icon(Some(small))
+                    .with_taskbar_icon(Some(large))
+            };
             let window = Arc::new(events.create_window(attributes)?);
             #[cfg(target_os = "linux")]
             if winit::platform::x11::ActiveEventLoopExtX11::is_x11(events) {
