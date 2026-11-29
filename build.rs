@@ -13,6 +13,7 @@ struct EmbeddedBytes {
     assembly: String,
     files: Vec<PathBuf>,
     expressions: HashMap<PathBuf, String>,
+    art_sources: BTreeMap<PathBuf, PathBuf>,
 }
 impl EmbeddedBytes {
     fn new() -> Self {
@@ -24,13 +25,18 @@ impl EmbeddedBytes {
             assembly: String::new(),
             files: Vec::new(),
             expressions: HashMap::new(),
+            art_sources: BTreeMap::new(),
         }
     }
     fn slice(&mut self, path: &Path) -> String {
         if !self.native && !self.android {
             return format!("include_bytes!({path:?})");
         }
+        let requested = path.to_path_buf();
         let path = path.canonicalize().expect("asset path");
+        if self.android && requested.extension().is_some_and(|e| e == "png") {
+            self.art_sources.insert(requested, path.clone());
+        }
         if let Some(expression) = self.expressions.get(&path) {
             return expression.clone();
         }
@@ -58,6 +64,27 @@ impl EmbeddedBytes {
             let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
             let paths: Vec<_> = self.files.iter().map(|p| p.to_str().unwrap()).collect();
             fs::write(out.join("android-assets.txt"), paths.join("\n")).unwrap();
+            // APK banks may losslessly encode PNGs as WebP. HD packs bind to
+            // the original PNG hash, not to that transport encoding.
+            use sha2::{Digest, Sha256};
+            let root = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).canonicalize().unwrap();
+            // Opening/title artwork is embedded directly by the renderer rather
+            // than the chapter bank, but participates in the same HD validation.
+            let renderer = fs::read_to_string(root.join("src/render.rs")).unwrap();
+            for call in renderer.split("artwork!(\"").skip(1) {
+                let source = root.join(call.split('"').next().unwrap());
+                self.art_sources.insert(source.clone(), source.canonicalize().unwrap());
+            }
+            let mut hashes = String::from("&[\n");
+            let mut digests = HashMap::new();
+            for (source, path) in &self.art_sources {
+                let name = source.strip_prefix(&root).unwrap().to_str().unwrap();
+                let hash = digests.entry(path).or_insert_with(||
+                    format!("{:x}", Sha256::digest(fs::read(path).unwrap())));
+                hashes.push_str(&format!("({name:?}, {hash:?}),\n"));
+            }
+            hashes.push_str("]");
+            fs::write(out.join("android-art-hashes.rs"), hashes).unwrap();
             fs::write(out.join("android-count.rs"), self.files.len().to_string()).unwrap();
             return;
         }
@@ -166,7 +193,7 @@ fn build_tone_texture(base: &Path) {
 fn main() {
     let base = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     build_tone_texture(&base);
-    for input in ["assets/ui/timeline", "assets/story/timeline.json", "assets/story/opening.json",
+    for input in ["src/render.rs", "assets/ui/timeline", "assets/story/timeline.json", "assets/story/opening.json",
                   "assets/direction/opening.json", "tools/build_timeline_layout.mjs"] {
         println!("cargo:rerun-if-changed={input}");
     }

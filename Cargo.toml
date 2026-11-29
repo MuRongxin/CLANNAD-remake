@@ -30,6 +30,11 @@ android-activity = "=0.6.0"
 rodio = { version = "0.23", default-features = false, features = ["vorbis", "wav", "noise"] }
 oboe = "0.6.1"
 memmap2 = "0.9"
+jni = "0.21.1"
+zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2"] }
+
+[build-dependencies]
+sha2 = "0.10"
 
 [patch.crates-io]
 # Glyphon 0.12 shares an invariant vertex position with its GLES fragment inputs.

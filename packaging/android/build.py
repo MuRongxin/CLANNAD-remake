@@ -99,9 +99,10 @@ def main():
         payloads = build_banks(paths, stage, ROOT / "target/android-art-cache")
         unsigned, aligned, signed = [stage / (name + ".apk") for name in ("unsigned", "aligned", "signed")]
         android_jar = sdk / "platforms/android-35/android.jar"
-        run("javac", "--release", "8", "-classpath", android_jar, "-d", stage, Path(__file__).with_name("GameActivity.java"))
+        run("javac", "--release", "8", "-classpath", android_jar, "-d", stage,
+            *sorted(Path(__file__).parent.glob("*.java")))
         run(tools / "d8", "--min-api", "24", "--lib", android_jar, "--output", stage,
-            stage / "org/springhill/clannadremake/GameActivity.class")
+            *sorted(stage.rglob("*.class")))
         resources = compile_icons(ROOT / "assets/branding/app-icon.png", stage, tools / "aapt2")
         run(tools / "aapt2", "link", "-I", android_jar,
             "--manifest", Path(__file__).with_name("AndroidManifest.xml"), "-o", unsigned, resources)

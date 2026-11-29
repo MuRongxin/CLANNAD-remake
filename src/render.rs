@@ -51,7 +51,7 @@ pub const TIMELINE_NAV_TEXTURE: usize = ACHIEVEMENT_ICONS_TEXTURE + 1;
 pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
 pub const TV_ENDING_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
 #[derive(Clone, Copy)]
-pub enum UiIcon { Reset, Selected, ChevronDown }
+pub enum UiIcon { Reset, Selected, ChevronDown, Folder, Spinner }
 pub type Rect = [f32; 4];
 
 pub fn scene_texture(scene: Scene) -> usize {
@@ -321,7 +321,7 @@ impl Frame {
     pub fn icon(&mut self, rect: Rect, icon: UiIcon, tint: [f32; 4]) {
         self.image(rect, UI_ICONS_TEXTURE, tint[3]);
         let quad = self.quads.last_mut().unwrap();
-        let cell = 1. / 3.;
+        let cell = 1. / 5.;
         quad.uv = [icon as u8 as f32 * cell, 0., cell, 1.];
         quad.tint = tint;
         quad.bottom_tint = tint;

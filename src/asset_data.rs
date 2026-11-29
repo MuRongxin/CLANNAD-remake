@@ -52,6 +52,11 @@ mod android {
     static PACK: OnceLock<Pack> = OnceLock::new();
     static APK_APP: OnceLock<AndroidApp> = OnceLock::new();
     const COUNT: usize = include!(concat!(env!("OUT_DIR"), "/android-count.rs"));
+    const ART_HASHES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/android-art-hashes.rs"));
+
+    pub fn original_art_sha256(path: &str) -> Option<&'static str> {
+        ART_HASHES.iter().find(|(source, _)| *source == path).map(|(_, hash)| *hash)
+    }
 
     pub fn mount(app: &AndroidApp) -> Result<()> {
         let _ = APK_APP.set(app.clone());

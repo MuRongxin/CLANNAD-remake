@@ -23,6 +23,8 @@ pub enum SettingChange {
     ClickSkipTransitions,
     ReduceCpu,
     HdArt,
+    #[cfg(target_os = "android")]
+    ImportHdArt,
     Fullscreen(bool),
     NoWindowAnimation,
     AudioVolume(AudioBus, f32),
@@ -261,14 +263,19 @@ impl Ui {
             self.settings.reduce_cpu,
             SettingChange::ReduceCpu,
         );
-        let available = crate::render::hd_art::available();
         Self::settings_label(f, "hd_art_label", "高清素材", row_y(6));
-        self.settings_toggle(
-            f, "hd_art", 375., row_y(6), available && self.settings.hd_art,
-            SettingChange::HdArt,
-        );
-        if !available {
-            f.text("hd_art_missing", "未安装高清包", [505., row_y(6) + 9., 225., 30.], 16., MUTED);
+        #[cfg(target_os = "android")]
+        self.draw_android_hd_settings(f, row_y(6));
+        #[cfg(not(target_os = "android"))]
+        {
+            let available = crate::render::hd_art::available();
+            self.settings_toggle(
+                f, "hd_art", 375., row_y(6), available && self.settings.hd_art,
+                SettingChange::HdArt,
+            );
+            if !available {
+                f.text("hd_art_missing", "未安装高清包", [505., row_y(6) + 9., 225., 30.], 16., MUTED);
+            }
         }
         let preview = [835., 236., 310., 310. * 9. / 16.];
         self.settings_preview(f, "display", preview, false);

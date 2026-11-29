@@ -1,6 +1,7 @@
 package org.springhill.clannadremake;
 
 import android.app.NativeActivity;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.os.Build;
@@ -18,6 +19,25 @@ public final class GameActivity extends NativeActivity {
     private static native void requestExit();
     private static native void requestBack();
     private static native void setInsets(int left, int top, int right, int bottom);
+    static native boolean mountHdPack(long generation, byte[] manifest, boolean activate);
+    static native void hdPackResult(String message);
+    static native long openHdZip(int descriptor) throws java.io.IOException;
+    static native long hdZipEntrySize(long archive, String name) throws java.io.IOException;
+    static native byte[] readHdZip(long archive, String name, int limit) throws java.io.IOException;
+    static native void closeHdZip(long archive);
+    private final HdArtwork hdArtwork = new HdArtwork(this);
+
+    public void chooseHdPacks(boolean supplement) { hdArtwork.choose(supplement); }
+    public void restoreHdPacks() { hdArtwork.restore(); }
+    public byte[] readHdAsset(long generation, String path, int length) throws java.io.IOException {
+        return hdArtwork.read(generation, path, length);
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == HdArtwork.REQUEST) hdArtwork.result(result, data);
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -94,6 +114,7 @@ public final class GameActivity extends NativeActivity {
     protected void onDestroy() {
         // Wake winit before NativeActivity waits for the Rust thread to return.
         requestExit();
+        hdArtwork.close();
         super.onDestroy();
         // winit allows one event loop per process. The next launch gets a fresh
         // game process, including after the user removes the task from Recents.

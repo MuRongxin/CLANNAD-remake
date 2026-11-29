@@ -747,6 +747,11 @@ static WAKE_GAME: std::sync::OnceLock<winit::event_loop::EventLoopProxy<()>> =
     std::sync::OnceLock::new();
 
 #[cfg(target_os = "android")]
+pub(crate) fn wake_android() {
+    if let Some(proxy) = WAKE_GAME.get() { let _ = proxy.send_event(()); }
+}
+
+#[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 extern "system" fn Java_org_springhill_clannadremake_GameActivity_setInsets(
     _env: *mut std::ffi::c_void, _class: *mut std::ffi::c_void,
@@ -817,6 +822,7 @@ impl ApplicationHandler for AndroidStartup {
             if BACK_REQUESTED.swap(false, std::sync::atomic::Ordering::AcqRel) {
                 game.android_back(events);
             }
+            if let Some(renderer) = &game.renderer { renderer.window.request_redraw(); }
             return;
         }
         let result = match self.story.try_recv() {
@@ -858,6 +864,9 @@ fn android_main(app: android_activity::AndroidApp) {
     use winit::platform::android::EventLoopBuilderExtAndroid;
     let launch = || -> Result<()> {
         crate::asset_data::mount(&app)?;
+        if let Err(error) = render::hd_art::android::init(&app) {
+            eprintln!("Android HD initialization: {error:#}; using bundled artwork");
+        }
         let saves = app
             .internal_data_path()
             .context("Missing application files directory")?

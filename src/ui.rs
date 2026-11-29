@@ -1204,6 +1204,14 @@ impl Ui {
     }
 
     pub fn update(&mut self) {
+        #[cfg(target_os = "android")]
+        if let Some(notice) = crate::render::hd_art::android::take_notice() {
+            if notice.enable {
+                self.settings.hd_art = true;
+                self.save_settings();
+            }
+            if !notice.text.is_empty() { self.notify(notice.text); }
+        }
         let now = Instant::now();
         let micros = now
             .duration_since(self.last_tick)

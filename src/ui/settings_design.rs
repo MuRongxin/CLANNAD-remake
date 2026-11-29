@@ -570,6 +570,126 @@ impl State {
 }
 
 impl Ui {
+    #[cfg(target_os = "android")]
+    pub(super) fn draw_android_hd_settings(&mut self, f: &mut Frame, y: f32) {
+        use crate::render::{UiIcon, hd_art};
+
+        let available = hd_art::available();
+        let incomplete = hd_art::needs_supplement();
+        let busy = hd_art::android::busy();
+        if available {
+            let count = self.buttons.len();
+            self.settings_toggle(
+                f,
+                "hd_art",
+                375.,
+                y,
+                self.settings.hd_art,
+                SettingChange::HdArt,
+            );
+            if busy {
+                self.buttons.truncate(count);
+            } else {
+                f.text(
+                    "hd_art_status",
+                    if incomplete {
+                        "资源不完整"
+                    } else {
+                        "资源已就绪"
+                    },
+                    [505., y + 11., 240., 28.],
+                    14.,
+                    if incomplete {
+                        [132, 98, 60, 255]
+                    } else {
+                        [58, 116, 88, 255]
+                    },
+                );
+            }
+        }
+        let action_y = y + if available { 44. } else { 0. };
+        let rect = [375., action_y, 170., 44.];
+        let amount = if busy {
+            0.
+        } else {
+            self.settings_hover_amount(rect)
+        };
+        let lift = if self.settings.no_window_animation {
+            0.
+        } else {
+            amount
+        };
+        rounded(
+            f,
+            [375., action_y + 3., 170., 38.],
+            color([243, 251, 241], 0.55 * amount),
+            5.,
+            0.,
+        );
+        let ink = if busy {
+            [100, 131, 116, 255]
+        } else {
+            [40, 107, 80, 255]
+        };
+        f.icon(
+            [378., action_y + 12. - lift, 20., 20.],
+            if busy {
+                UiIcon::Spinner
+            } else {
+                UiIcon::Folder
+            },
+            color([ink[0], ink[1], ink[2]], 1.),
+        );
+        if busy && !self.settings.no_window_animation {
+            let quad = f.quads.last_mut().unwrap();
+            quad.rotation = self.settings_design.time * std::f32::consts::TAU / 1.1;
+            quad.pivot = [388., action_y + 22.];
+        }
+        f.text(
+            "hd_art_import",
+            if busy {
+                "正在读取…"
+            } else if !available {
+                "选择资源包"
+            } else if incomplete {
+                "补充资源包"
+            } else {
+                "更换资源包"
+            },
+            [425., action_y + 9. - lift, 120., 30.],
+            17.,
+            ink,
+        );
+        if !busy {
+            line(
+                f,
+                [425., action_y + 36. - lift],
+                [510., action_y + 36. - lift],
+                color([40, 107, 80], 0.35 + 0.4 * amount),
+            );
+            self.buttons.push(Button {
+                rect,
+                action: Action::Setting(SettingChange::ImportHdArt),
+            });
+            f.text(
+                "hd_art_format",
+                "可一次选择多个 ZIP",
+                [560., action_y + 12., 245., 26.],
+                12.,
+                [99, 128, 107, 220],
+            );
+            if incomplete {
+                f.text(
+                    "hd_art_incomplete",
+                    "缺失或过期的高清素材将使用标准画质。",
+                    [378., action_y + 48., 435., 26.],
+                    13.,
+                    [110, 121, 100, 255],
+                );
+            }
+        }
+    }
+
     fn settings_hover_ready(&self) -> bool {
         self.view == View::Settings && self.settings_design.page.elapsed >= 400
     }
