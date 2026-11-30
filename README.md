@@ -14,7 +14,7 @@
 
 ## 开始游玩
 
-前往[发行页][releases]查看已有的游戏包和独立高清包。标准版自带剧情、字体和音画，可以离线游玩。使用源码时，请选对应的平台分支。
+各平台游戏安装包尚未上传至[发行页][releases]。4× 高清素材包可选装。标准版自带剧情、字体和音画，可以离线游玩。使用源码时，请选对应的平台分支。
 
 | 平台 | 启动方式 |
 | --- | --- |
@@ -23,7 +23,12 @@
 | **[Android][android]** | 在 Android 7.0 及以上的 64 位 ARM 设备上安装 APK，横屏游玩 |
 | **[macOS][macos]** | 「暂未适配」 |
 
-Windows 的 `standard.pak` 超过 4 GiB，请解压到 NTFS 或 exFAT 磁盘，更新时一起替换同一版本的 EXE 和 PAK。Android 调试包约 4 GB，安装或升级建议预留约 10 GB 空间。[Windows 使用说明][windows-guide] · [Android 移植进度][android-status]
+Windows 的 `standard.pak` 超过 4 GiB，请解压到 NTFS 或 exFAT 磁盘，更新时一起替换同一版本的 EXE 和 PAK。[Windows 使用说明][windows-guide]
+
+**Android 版开发已基本完成。** 单个 APK 支持离线游玩、横屏触控、存读档和 4× 高清 ZIP 导入。调试包约 4 GB，安装或升级建议预留约 10 GB 空间。后续重点是优化高清素材的加载性能，并在中低端真机上验证快进、转场和音画同步。[Android 移植进度][android-status]
+
+<details>
+<summary><strong>Windows 11 提示「智能应用控制已阻止」怎么办？</strong></summary>
 
 **Windows 11 会阻止游戏运行，提示「智能应用控制已阻止」**
 
@@ -34,6 +39,8 @@ Windows 11 的智能应用控制（Smart App Control，简称 SAC）默认不信
 打开「Windows 安全中心 → 应用和浏览器控制 → 智能应用控制设置」，选择「关闭」，然后应该就能启动游戏。
 
 如果你确定自己不需要 Windows Defender 的安全防护，你还可以把 windows Defender 关闭； 
+
+</details>
 
 ## 阅读与鉴赏
 
