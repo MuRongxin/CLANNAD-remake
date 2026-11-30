@@ -77,6 +77,8 @@ pub struct Quad {
     pub texture: usize,
     /// Save and chapter previews use the bundled artwork.
     pub standard_art: bool,
+    /// Compact timeline previews decode asynchronously into a small texture cache.
+    pub thumbnail: bool,
     /// Keep logical viewport coordinates during menu transitions while fading with the layer.
     pub fixed_in_menu: bool,
     pub tint: [f32; 4],
@@ -267,6 +269,7 @@ impl Frame {
         self.quads.push(Quad {
             placement: screen_placement(rect),
             standard_art: false,
+            thumbnail: false,
             fixed_in_menu: false,
             rect,
             texture: 0,
@@ -287,6 +290,7 @@ impl Frame {
         self.quads.push(Quad {
             placement: screen_placement(rect),
             standard_art: false,
+            thumbnail: false,
             fixed_in_menu: false,
             rect,
             texture,
@@ -332,6 +336,7 @@ impl Frame {
         self.quads.push(Quad {
             placement: screen_placement(rect),
             standard_art: false,
+            thumbnail: false,
             fixed_in_menu: false,
             rect,
             texture: 0,
@@ -352,6 +357,7 @@ impl Frame {
         self.quads.push(Quad {
             placement: screen_placement(rect),
             standard_art: false,
+            thumbnail: false,
             fixed_in_menu: false,
             rect,
             texture: 0,
@@ -372,6 +378,7 @@ impl Frame {
         self.quads.push(Quad {
             placement: Placement::Ui,
             standard_art: false,
+            thumbnail: false,
             fixed_in_menu: false,
             rect,
             texture: 0,
@@ -772,7 +779,7 @@ impl Renderer {
                 .copied()
                 .map(Some),
         );
-        let textures = textures::TextureCache::new(layout, sampler, texture_bytes, hd_sources);
+        let textures = textures::TextureCache::new(layout, sampler, texture_bytes, hd_sources)?;
         #[cfg(target_os = "android")]
         eprintln!("Graphics pipeline: text");
         let fonts = fonts::font_system();

@@ -7,5 +7,5 @@ mod ui;
 mod title_lettering;
 mod window_size;
 mod runtime;
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod touch;

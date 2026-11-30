@@ -1,4 +1,5 @@
 mod canvas;
+mod compact;
 pub(super) mod navigator;
 mod trace;
 use trace::{Origin, Trace};
@@ -48,6 +49,7 @@ pub(super) struct Timeline {
     pinned: Option<(usize, usize)>,
     trace: Trace,
     cards: Vec<(usize, Rect)>,
+    compact: compact::Layout,
     anchor: Option<(usize, bool)>,
     opened: Instant,
     bookmarks: HashMap<usize, usize>,
@@ -86,6 +88,7 @@ impl Timeline {
             pinned: None,
             trace: Trace::default(),
             cards: Vec::new(),
+            compact: compact::Layout::default(),
             anchor: None,
             opened: Instant::now(),
             bookmarks: HashMap::new(),
@@ -535,7 +538,7 @@ fn canonical_entry(source: &Director, node: &catalog::Node) -> Option<(Director,
 }
 
 impl Ui {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", test))]
     pub fn timeline_pinch_allowed(&self, p: (f32, f32)) -> bool {
         let s = &self.timeline;
         self.view == View::Timeline && !s.library
@@ -543,7 +546,7 @@ impl Ui {
             && !(s.mini_visible() && contains(s.mini_panel(), p))
     }
 
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", test))]
     pub fn timeline_pinch(&mut self, pinch: crate::touch::Pinch) {
         if self.view != View::Timeline { return; }
         let s = &mut self.timeline;
@@ -904,6 +907,131 @@ impl Ui {
 mod tests {
     use super::*;
     use clannad_remake::direction::Gate;
+
+    #[test]
+    fn touch_pinch_then_two_finger_pan_keeps_compact_previews_stable() {
+        let (mut ui, dir) = super::super::tests::temporary_ui("timeline-touch-pan");
+        ui.perform(Action::Open(View::Timeline));
+        let current = MAP.scenes["chapter7.36580"];
+        ui.timeline.current = current;
+        ui.timeline.selected = Some(current);
+        ui.timeline.zoom = 0.4;
+        ui.timeline.x = 490. - MAP.points[current].x * 0.4;
+        ui.timeline.y = 365.;
+        ui.timeline.dragged = true;
+        ui.frame();
+        let pointer = (700., 180.);
+        assert!(ui.timeline_pinch_allowed(pointer));
+        assert!(!ui.timeline_pinch_allowed((100., 75.)));
+        assert!(!ui.timeline_pinch_allowed((1100., 580.)));
+        ui.timeline_pinch(crate::touch::Pinch { from: pointer, to: pointer, factor: 1.25 });
+        ui.frame();
+        assert!((ui.timeline.zoom - 0.5).abs() < 0.001);
+        let mut previous: HashMap<_, _> = ui.timeline.cards.iter().copied().collect();
+        let mut checked = 0;
+        for _ in 0..100 {
+            ui.timeline_pinch(crate::touch::Pinch {
+                from: pointer, to: (pointer.0 + 2., pointer.1 + 1.), factor: 1.,
+            });
+            ui.frame();
+            for &(i, r) in &ui.timeline.cards {
+                if let Some(old) = previous.get(&i) {
+                    assert_eq!((r[2], r[3]), (old[2], old[3]));
+                    assert!((r[0] - old[0] - 2.).abs() < 0.02);
+                    assert!((r[1] - old[1] - 1.).abs() < 0.02);
+                    checked += 1;
+                }
+            }
+            previous = ui.timeline.cards.iter().copied().collect();
+        }
+        assert!(checked > 100);
+        assert!(!dir.exists());
+    }
+
+    #[test]
+    fn compact_previews_do_not_reshuffle_or_snap_during_canvas_drags() {
+        let (mut ui, dir) = super::super::tests::temporary_ui("timeline-pan-stability");
+        ui.perform(Action::Open(View::Timeline));
+        let current = MAP.scenes["chapter7.36580"];
+        ui.timeline.current = current;
+        ui.timeline.selected = Some(current);
+        for zoom in [0.09, 0.12, 0.2, 0.3, 0.5, 0.63] {
+            for axis in [0, 1] {
+                ui.timeline.zoom = zoom;
+                ui.timeline.x = 490. - MAP.points[current].x * zoom;
+                ui.timeline.y = 365.;
+                ui.timeline.anchor = None;
+                ui.timeline.trace.set(None);
+                ui.timeline.dragged = true;
+                let initial = ui.frame();
+                assert!(initial.quads.iter().any(|q| q.thumbnail));
+                let mut previous: HashMap<_, _> = ui.timeline.cards.iter().copied().collect();
+                let origin = (650., 350.);
+                ui.timeline.press(origin);
+                let mut checked = 0;
+                for step in 1..=160 {
+                    let delta = step as f32 * 2.;
+                    ui.timeline.pointer_moved(if axis == 0 {
+                        (origin.0 + delta, origin.1)
+                    } else {
+                        (origin.0, origin.1 + delta)
+                    });
+                    // Skip the normal five-pixel click/drag threshold.
+                    if !ui.timeline.dragged { continue; }
+                    let frame = ui.frame();
+                    for &(i, rect) in &ui.timeline.cards {
+                        if let Some(old) = previous.get(&i) {
+                            assert_eq!((rect[2], rect[3]), (old[2], old[3]),
+                                "node {} changed size while panning at {zoom}", MAP.nodes[i].id);
+                            if step > 3 {
+                                assert!((rect[axis] - old[axis] - 2.).abs() < 0.02);
+                            }
+                            checked += 1;
+                        }
+                    }
+                    assert!(frame.quads.iter().filter(|q| q.thumbnail).all(|q| q.standard_art));
+                    previous = ui.timeline.cards.iter().copied().collect();
+                }
+                assert!(checked > 100, "insufficient panning coverage at {zoom}");
+                ui.timeline.release();
+            }
+        }
+        assert!(!dir.exists(), "browsing must not alter saves");
+    }
+
+    #[test]
+    fn compact_layout_retains_wheel_anchor_and_rebuilds_for_folded_branches() {
+        let (mut ui, _) = super::super::tests::temporary_ui("timeline-compact-layout");
+        ui.perform(Action::Open(View::Timeline));
+        let current = MAP.scenes["chapter3.15340"];
+        ui.timeline.focus(current);
+        ui.frame();
+        let rect = ui.timeline.cards.iter().find(|(i, _)| *i == current).unwrap().1;
+        let pointer = (rect[0] + rect[2] / 2., rect[1] + rect[3] / 2.);
+        ui.timeline.scale_to(0.3, pointer);
+        ui.frame();
+        let before: Vec<_> = ui.timeline.compact.stops.iter().map(|s| (s.index, s.node, s.picture)).collect();
+        ui.timeline.press(pointer);
+        ui.timeline.pointer_moved((pointer.0 + 10., pointer.1));
+        ui.frame();
+        assert!(before.iter().copied().eq(ui.timeline.compact.stops.iter().map(|s| (s.index, s.node, s.picture))));
+        ui.timeline.release();
+        // A fresh wheel gesture may return to a previously cached scale with
+        // a different node under the pointer; that anchor still takes priority.
+        let held = ui.timeline.compact.stops.iter().find(|s| s.picture && s.node != current).unwrap().node;
+        ui.timeline.anchor = Some((held, true));
+        ui.timeline.prepare_compact();
+        assert!(!ui.timeline.compact.stops.iter().find(|s| s.node == held).unwrap().picture);
+        ui.timeline.anchor = None;
+        ui.timeline.prepare_compact();
+        assert!(!ui.timeline.compact.stops.iter().find(|s| s.node == held).unwrap().picture);
+        let fork = MAP.points.iter().position(|p| !p.rows.is_empty()).unwrap();
+        ui.timeline.folded.insert(fork);
+        ui.timeline.visible = MAP.visible(&ui.timeline.folded);
+        ui.timeline.prepare_compact();
+        assert!(ui.timeline.visible.iter().any(|visible| !visible));
+        assert!(ui.timeline.compact.stops.iter().all(|s| ui.timeline.visible[s.node]));
+    }
 
     fn advance_until(ui: &mut Ui, reached: impl Fn(&Ui) -> bool) {
         for _ in 0..2000 {
