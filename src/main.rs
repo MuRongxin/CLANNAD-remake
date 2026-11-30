@@ -497,6 +497,10 @@ impl App {
     }
 }
 fn main() -> Result<()> {
+    if std::env::args().any(|arg| arg == "--version" || arg == "-V") {
+        println!("CLANNAD {} — {}", env!("CARGO_PKG_VERSION"), env!("CARGO_PKG_AUTHORS"));
+        return Ok(());
+    }
     let result = run();
     #[cfg(windows)]
     if let Err(error) = &result && std::env::args_os().len() == 1 {

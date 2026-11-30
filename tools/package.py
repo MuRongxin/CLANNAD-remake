@@ -1,6 +1,7 @@
 """Bundle a native binary and its notices on the platform that built it."""
 from pathlib import Path
 import argparse,json,platform,shutil,subprocess,plistlib,tarfile,zipfile
+from release_metadata import metadata, signing_identity, sign_archive, sign_windows_executable
 
 base=Path(__file__).resolve().parents[1]
 FONT_NOTICES = [
@@ -12,7 +13,10 @@ parser=argparse.ArgumentParser()
 parser.add_argument('--profile',choices=['release','debug'],default='release')
 parser.add_argument('--target', choices=['x86_64-pc-windows-msvc', 'x86_64-pc-windows-gnu'],
                     help='build and package the specified Windows x64 target')
+parser.add_argument('--signing-config', type=Path, help='local publisher signing.json (never packaged)')
 args=parser.parse_args()
+release=metadata()
+identity=signing_identity(args.signing_config) if args.profile=='release' else None
 system=platform.system().lower()
 if system == 'windows' or args.target:
     # Cargo identifies the matching binary and pack even with custom target dirs
@@ -40,12 +44,16 @@ if system == 'windows' or args.target:
         raise SystemExit('Cargo did not produce the Windows binary and standard.pak')
     pack = build_dirs[package_id] / 'standard.pak'
     folder = 'clannad-remake-windows-x64'
-    archive = base / 'dist' / (folder + '.zip')
+    archive = base / 'dist' / f'clannad-remake-v{release.version}-windows-x64.zip'
     archive.parent.mkdir(exist_ok=True)
     from tempfile import NamedTemporaryFile
     with NamedTemporaryFile(dir=archive.parent, suffix='.tmp', delete=False) as temp:
         temporary = Path(temp.name)
+    signed_binary = temporary.with_suffix('.exe')
     try:
+        if identity is not None:
+            sign_windows_executable(binary, signed_binary, identity)
+            binary = signed_binary
         with zipfile.ZipFile(temporary, 'w', zipfile.ZIP_DEFLATED, compresslevel=1) as bundle:
             bundle.writestr(folder + '/assets/', b'', compress_type=zipfile.ZIP_STORED)
             for source, name in [
@@ -56,11 +64,14 @@ if system == 'windows' or args.target:
         temporary.replace(archive)
     finally:
         temporary.unlink(missing_ok=True)
+        signed_binary.unlink(missing_ok=True)
+    if identity is not None:
+        sign_archive(archive, identity)
     print('Archive:', archive)
     raise SystemExit(0)
 
 arch=platform.machine().lower()
-name=f'clannad-remake-{system}-{arch}'
+name=f'clannad-remake-v{release.version}-{system}-{arch}'
 output=base/'dist'/name
 output.mkdir(parents=True,exist_ok=True)
 package_files=[]
@@ -71,7 +82,7 @@ if system=='darwin':
     (app/'MacOS').mkdir(parents=True,exist_ok=True)
     binary=app/'MacOS/clannad-remake'
     with (app/'Info.plist').open('wb') as f:
-        plistlib.dump(dict(CFBundleName='CLANNAD',CFBundleDisplayName='CLANNAD 春日坂道',CFBundleExecutable='clannad-remake',CFBundleIdentifier='org.springhill.clannad-remake',CFBundlePackageType='APPL',CFBundleShortVersionString='0.2.0',NSHighResolutionCapable=True),f)
+        plistlib.dump(dict(CFBundleName='CLANNAD',CFBundleDisplayName='CLANNAD 春日坂道',CFBundleExecutable='clannad-remake',CFBundleIdentifier='org.springhill.clannad-remake',CFBundlePackageType='APPL',CFBundleShortVersionString=release.version,CFBundleVersion=str(release.build),NSHumanReadableCopyright=release.publisher,NSHighResolutionCapable=True),f)
     package_files.append(app/'Info.plist')
 else:binary=output/source.name
 shutil.copy2(source,binary)
@@ -96,15 +107,18 @@ for relative, name_ in FONT_NOTICES:
     shutil.copy2(base/relative,destination)
     package_files.append(destination)
 if system=='linux':
-    archive=output.with_suffix('.tar.gz')
+    archive=output.with_name(output.name+'.tar.gz')
     # Most of the embedded PNG/OGG data is already compressed.
     with tarfile.open(archive,'w:gz',compresslevel=1) as f:
         for p in package_files:
             f.add(p,arcname=p.relative_to(output.parent),recursive=False)
 else:
-    archive=output.with_suffix('.zip')
+    archive=output.with_name(output.name+'.zip')
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as f:
         for p in package_files:
             f.write(p,p.relative_to(output.parent))
 print('Native package:',output)
 print('Archive:',archive)
+
+if identity is not None:
+    sign_archive(archive, identity)
