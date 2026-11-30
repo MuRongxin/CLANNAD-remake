@@ -7,6 +7,10 @@ include!("game_modules.rs");
 
 #[cfg(not(target_os = "android"))]
 fn main() -> anyhow::Result<()> {
+    if std::env::args().any(|arg| arg == "--version" || arg == "-V") {
+        println!("CLANNAD {} — {}", env!("CARGO_PKG_VERSION"), env!("CARGO_PKG_AUTHORS"));
+        return Ok(());
+    }
     runtime::desktop_main()
 }
 
