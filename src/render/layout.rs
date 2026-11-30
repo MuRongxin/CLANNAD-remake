@@ -105,6 +105,11 @@ impl Layout {
             }
         }
     }
+    /// Let a whole page use the physical surface for both drawing and input.
+    pub fn without_safe_area(self) -> Self {
+        let [width, height] = self.surface;
+        Self::new(self.surface, [0., 0., width, height], self.adaptive)
+    }
     /// The safe screen expressed in the UI's authored coordinates.
     pub fn ui_bounds(self) -> [f32; 4] {
         if !self.adaptive {
@@ -226,6 +231,45 @@ mod tests {
             [0, 0, 2400, 1080]
         );
         assert_eq!(layout.scissor(Placement::Ui, None), [96, 0, 2256, 1032]);
+    }
+    #[test]
+    fn full_screen_pages_ignore_insets_for_controls_clips_and_pointer_mapping() {
+        for (surface, safe) in [
+            ([2400., 1080.], [136., 20., 2138., 997.]),
+            ([2560., 1600.], [0., 0., 2560., 1552.]),
+            ([1600., 1200.], [48., 24., 1520., 1122.]),
+        ] {
+            let [w, h] = surface;
+            let restricted = Layout::new(surface, safe, true);
+            let full = restricted.without_safe_area();
+            let plain = Layout::new(surface, [0., 0., w, h], true);
+            close(full.ui.scale, plain.ui.scale);
+            assert_eq!(full.ui.origin, plain.ui.origin);
+            assert_eq!(full.ui_bounds(), plain.ui_bounds());
+            assert_eq!(full.surface_bounds(), plain.surface_bounds());
+            assert_eq!(full.scissor(Placement::Ui, None), [0, 0, w as u32, h as u32]);
+            // Insets must not clip the timeline's own authored viewport, either.
+            let viewport = Some([234., 64., 1046., 616.]);
+            assert_eq!(full.scissor(Placement::Ui, viewport), plain.scissor(Placement::Ui, viewport));
+            for point in [[20., 20.], [1260., 700.], [640., 360.]] {
+                let pixel = full.ui.point(point);
+                let hit = full.ui.inverse(pixel);
+                close(hit[0], point[0]);
+                close(hit[1], point[1]);
+                assert!(full.contains(pixel));
+            }
+            let bottom = [w * 0.5, h - 2.];
+            assert!(full.contains(bottom));
+            // Switching back leaves the original safe layout intact.
+            assert!(!restricted.contains(bottom));
+            assert!(restricted.ui.origin != full.ui.origin
+                || (restricted.ui.scale - full.ui.scale).abs() > 0.001);
+        }
+        let desktop = Layout::new([1600., 1200.], [0., 0., 1600., 1200.], false);
+        let full = desktop.without_safe_area();
+        assert_eq!(full.ui.origin, desktop.ui.origin);
+        close(full.ui.scale, desktop.ui.scale);
+        assert_eq!(full.scissor(Placement::Ui, None), desktop.scissor(Placement::Ui, None));
     }
     #[test]
     fn scene_layers_ignore_cutouts_and_navigation_insets() {

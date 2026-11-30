@@ -89,6 +89,7 @@ struct App {
     resize_direction: Option<ResizeDirection>,
     native_aspect: bool,
     consumed_window_press: bool,
+    mouse_position: Option<(f32, f32)>,
     #[cfg(target_os = "android")]
     touch: Option<(u64, (f32, f32), bool)>,
     #[cfg(target_os = "android")]
@@ -113,6 +114,7 @@ impl App {
             resize_direction: None,
             native_aspect: false,
             consumed_window_press: false,
+            mouse_position: None,
             #[cfg(target_os = "android")]
             touch: None,
             #[cfg(target_os = "android")]
@@ -326,6 +328,13 @@ impl ApplicationHandler for App {
     }
 
     fn window_event(&mut self, events: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        // A page switch can change its geometry while the mouse stays still.
+        // Re-map the physical position before the next click or scroll.
+        if matches!(&event, WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. })
+            && let (Some(renderer), Some((x, y))) = (&self.renderer, self.mouse_position)
+        {
+            self.ui.pointer_moved(renderer.logical_pointer(x, y, self.ui.ignores_safe_area()));
+        }
         match event {
             WindowEvent::CloseRequested => {
                 if !self.smoke && self.ui.view != View::Title {
@@ -365,8 +374,9 @@ impl ApplicationHandler for App {
             #[cfg(target_os = "android")]
             WindowEvent::Touch(touch) if self.active => self.android_touch(touch, events),
             WindowEvent::CursorMoved { position, .. } => {
+                self.mouse_position = Some((position.x as f32, position.y as f32));
                 if let Some(r) = &self.renderer {
-                    let pointer = r.logical_pointer(position.x as f32, position.y as f32);
+                    let pointer = r.logical_pointer(position.x as f32, position.y as f32, self.ui.ignores_safe_area());
                     let mut grip = WindowGrip::at(&r.window, position);
                     if grip == WindowGrip::Move
                         && (self.ui.gallery_hit(pointer) || self.ui.timeline_header_hit(pointer))
@@ -381,6 +391,7 @@ impl ApplicationHandler for App {
                 }
             }
             WindowEvent::CursorLeft { .. } => {
+                self.mouse_position = None;
                 if let Some(r) = &self.renderer
                     && self.window_grip != WindowGrip::Content
                 {
@@ -497,15 +508,17 @@ impl ApplicationHandler for App {
                     return;
                 }
                 self.ui.update();
+                let ignore_safe_area = self.ui.ignores_safe_area();
                 if let Some(renderer) = &self.renderer {
                     self.ui.set_display_bounds(
-                        renderer.ui_bounds(), renderer.surface_bounds(), renderer.canvas_bounds(),
+                        renderer.ui_bounds(ignore_safe_area), renderer.surface_bounds(ignore_safe_area),
+                        renderer.canvas_bounds(ignore_safe_area),
                     );
                 }
                 let frame = self.ui.frame();
                 if let Some(renderer) = &mut self.renderer {
                     let ime_rect = self.ui.text_search_rect().map(|[x, y, w, h]| {
-                        let (scale, ox, oy) = renderer.geometry();
+                        let (scale, ox, oy) = renderer.geometry(ignore_safe_area);
                         [ox + x * scale, oy + y * scale, w * scale, h * scale]
                             .map(|v| v.round() as i32)
                     });
@@ -678,15 +691,16 @@ impl App {
         let Some(renderer) = self.renderer.as_ref() else {
             return;
         };
-        let p = renderer.logical_pointer(touch.location.x as f32, touch.location.y as f32);
-        let safe = renderer.touch_in_safe_area(touch.location.x as f32, touch.location.y as f32);
+        let ignore_safe_area = self.ui.ignores_safe_area();
+        let p = renderer.logical_pointer(touch.location.x as f32, touch.location.y as f32, ignore_safe_area);
+        let inside = renderer.touch_in_bounds(touch.location.x as f32, touch.location.y as f32, ignore_safe_area);
         let phase = match touch.phase {
             TouchPhase::Started => crate::touch::Phase::Start,
             TouchPhase::Moved => crate::touch::Phase::Move,
             TouchPhase::Ended => crate::touch::Phase::End,
             TouchPhase::Cancelled => crate::touch::Phase::Cancel,
         };
-        let gesture = self.gestures.update(touch.id, phase, p, safe && self.ui.timeline_pinch_allowed(p));
+        let gesture = self.gestures.update(touch.id, phase, p, inside && self.ui.timeline_pinch_allowed(p));
         if gesture.began {
             self.touch = None;
             self.ui.cancel_touch();
@@ -696,7 +710,7 @@ impl App {
         }
         if gesture.suppress { return; }
         if touch.phase == TouchPhase::Started {
-            if self.touch.is_none() && safe {
+            if self.touch.is_none() && inside {
                 self.touch = Some((touch.id, p, false));
                 self.ui.pointer_moved(p);
                 self.ui.mouse_pressed(MouseButton::Left);
@@ -720,7 +734,7 @@ impl App {
                 }
             }
             TouchPhase::Ended
-                if !*scrolled && safe =>
+                if !*scrolled && inside =>
             {
                 self.ui.pointer_moved(p);
                 let signal = self

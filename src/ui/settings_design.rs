@@ -608,7 +608,7 @@ impl Ui {
             }
         }
         let action_y = y + if available { 44. } else { 0. };
-        let rect = [375., action_y, 170., 44.];
+        let rect = [375., action_y, if busy { 170. } else { 100. }, 44.];
         let amount = if busy {
             0.
         } else {
@@ -621,7 +621,7 @@ impl Ui {
         };
         rounded(
             f,
-            [375., action_y + 3., 170., 38.],
+            [375., action_y + 3., rect[2], 38.],
             color([243, 251, 241], 0.55 * amount),
             5.,
             0.,
@@ -631,20 +631,19 @@ impl Ui {
         } else {
             [40, 107, 80, 255]
         };
-        f.icon(
-            [378., action_y + 12. - lift, 20., 20.],
-            if busy {
-                UiIcon::Spinner
-            } else {
-                UiIcon::Folder
-            },
-            color([ink[0], ink[1], ink[2]], 1.),
-        );
-        if busy && !self.settings.no_window_animation {
-            let quad = f.quads.last_mut().unwrap();
-            quad.rotation = self.settings_design.time * std::f32::consts::TAU / 1.1;
-            quad.pivot = [388., action_y + 22.];
+        if busy {
+            f.icon(
+                [378., action_y + 12. - lift, 20., 20.],
+                UiIcon::Spinner,
+                color([ink[0], ink[1], ink[2]], 1.),
+            );
+            if !self.settings.no_window_animation {
+                let quad = f.quads.last_mut().unwrap();
+                quad.rotation = self.settings_design.time * std::f32::consts::TAU / 1.1;
+                quad.pivot = [388., action_y + 22.];
+            }
         }
+        let text_x = if busy { 425. } else { 378. };
         f.text(
             "hd_art_import",
             if busy {
@@ -656,15 +655,15 @@ impl Ui {
             } else {
                 "更换资源包"
             },
-            [425., action_y + 9. - lift, 120., 30.],
+            [text_x, action_y + 9. - lift, 120., 30.],
             17.,
             ink,
         );
         if !busy {
             line(
                 f,
-                [425., action_y + 36. - lift],
-                [510., action_y + 36. - lift],
+                [text_x, action_y + 36. - lift],
+                [text_x + 85., action_y + 36. - lift],
                 color([40, 107, 80], 0.35 + 0.4 * amount),
             );
             self.buttons.push(Button {

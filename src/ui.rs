@@ -1667,6 +1667,7 @@ impl Ui {
             self.menu_view_changed();
         }
         let mut f = Frame::with_fonts(self.font_preferences.clone());
+        f.ignore_safe_area = self.ignores_safe_area();
         f.hd_art = self.settings.hd_art;
         f.text_mode = self.settings.text_mode;
         self.buttons.clear();
@@ -2035,6 +2036,10 @@ impl Ui {
         }
         f
     }
+    pub fn ignores_safe_area(&self) -> bool {
+        matches!(self.view, View::CgGallery | View::Timeline)
+    }
+
     pub fn set_display_bounds(&mut self, bounds: Rect, surface: Rect, canvas: Rect) {
         self.display_bounds = bounds;
         self.surface_bounds = surface;

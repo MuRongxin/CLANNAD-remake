@@ -667,7 +667,8 @@ fn has_straight_edge(alpha: impl Iterator<Item = u8>, limit: u32) -> bool {
 fn draw_portrait(frame: &mut Frame, art: &Art, [x, y, w, h]: Rect, dark: bool) {
     let scale = (440. / w).min(620. / h);
     let (width, height) = (w * scale, h * scale);
-    frame.image(
+    // Decorative portraits share the stage's screen-bottom anchor, outside UI insets.
+    frame.portrait_image(
         [992. - width / 2., 720. - height, width, height],
         art.texture,
         1.,

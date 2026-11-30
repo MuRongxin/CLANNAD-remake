@@ -224,6 +224,8 @@ impl Default for TextStyle {
 #[derive(Clone, Default)]
 pub struct Frame {
     pub quads: Vec<Quad>,
+    /// Page-wide layout policy, shared with pointer mapping in the runtime.
+    pub ignore_safe_area: bool,
     pub hd_art: bool,
     pub text: Vec<Text>,
     pub fonts: FontPreferences,
@@ -845,28 +847,28 @@ impl Renderer {
         self.config.height = height;
         self.surface.configure(&self.device, &self.config);
     }
-    pub fn logical_pointer(&self, x: f32, y: f32) -> (f32, f32) {
-        let (scale, ox, oy) = self.geometry();
+    pub fn logical_pointer(&self, x: f32, y: f32, ignore_safe_area: bool) -> (f32, f32) {
+        let (scale, ox, oy) = self.geometry(ignore_safe_area);
         ((x - ox) / scale, (y - oy) / scale)
     }
-    pub fn geometry(&self) -> (f32, f32, f32) {
-        let transform = self.screen_layout().ui;
+    pub fn geometry(&self, ignore_safe_area: bool) -> (f32, f32, f32) {
+        let transform = self.screen_layout(ignore_safe_area).ui;
         (transform.scale, transform.origin[0], transform.origin[1])
     }
-    pub fn ui_bounds(&self) -> Rect {
-        self.screen_layout().ui_bounds()
+    pub fn ui_bounds(&self, ignore_safe_area: bool) -> Rect {
+        self.screen_layout(ignore_safe_area).ui_bounds()
     }
-    pub fn surface_bounds(&self) -> Rect {
-        self.screen_layout().surface_bounds()
+    pub fn surface_bounds(&self, ignore_safe_area: bool) -> Rect {
+        self.screen_layout(ignore_safe_area).surface_bounds()
     }
-    pub fn canvas_bounds(&self) -> Rect {
-        self.screen_layout().canvas_bounds()
+    pub fn canvas_bounds(&self, ignore_safe_area: bool) -> Rect {
+        self.screen_layout(ignore_safe_area).canvas_bounds()
     }
     #[cfg(target_os = "android")]
-    pub fn touch_in_safe_area(&self, x: f32, y: f32) -> bool {
-        self.screen_layout().contains([x, y])
+    pub fn touch_in_bounds(&self, x: f32, y: f32, ignore_safe_area: bool) -> bool {
+        self.screen_layout(ignore_safe_area).contains([x, y])
     }
-    fn screen_layout(&self) -> Layout {
+    fn screen_layout(&self, ignore_safe_area: bool) -> Layout {
         let (width, height) = (self.config.width as f32, self.config.height as f32);
         let bounds = [0., 0., width, height];
         #[cfg(target_os = "android")]
@@ -885,10 +887,11 @@ impl Renderer {
             }
         };
         let [left, top, right, bottom] = bounds;
-        Layout::new([width, height], [left, top, right - left, bottom - top], cfg!(target_os = "android"))
+        let layout = Layout::new([width, height], [left, top, right - left, bottom - top], cfg!(target_os = "android"));
+        if ignore_safe_area { layout.without_safe_area() } else { layout }
     }
     pub fn draw(&mut self, frame: &Frame) -> Result<()> {
-        let layout = self.screen_layout();
+        let layout = self.screen_layout(frame.ignore_safe_area);
         let scale = layout.ui.scale;
         let (scene_quad, scene_text, frost_amount) = frame.frost.unwrap_or((0, 0, 0.));
         let (underlay_quad, underlay_text) = frame.menu_underlay_end.unwrap_or((scene_quad, scene_text));

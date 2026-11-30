@@ -750,6 +750,7 @@ impl Ui {
             } else {
                 1.
             };
+        let branding_start = frame.quads.len();
         frame.image(
             [800., 88., 400., 400. * 110. / 480.],
             crate::render::TITLE_WORDMARK_TEXTURE,
@@ -766,6 +767,9 @@ impl Ui {
             crate::render::TITLE_COPYRIGHT_TEXTURE,
             logo,
         );
+        for quad in &mut frame.quads[branding_start..] {
+            quad.placement = crate::render::layout::Placement::Canvas;
+        }
         let menu = self.title.phase(intro.menu_start(), 1500).powi(2) * (1. - leaving);
         for (index, (word, _)) in MENU_ITEMS.iter().enumerate() {
             let rect = menu_rect(index);

@@ -209,7 +209,7 @@ impl Ui {
         for q in &mut f.quads[scenery_start..] {
             q.placement = Placement::Surface;
         }
-        f.image([53., 642., 163., 37.], TITLE_WORDMARK_TEXTURE, pan);
+        f.canvas_image([53., 642., 163., 37.], TITLE_WORDMARK_TEXTURE, pan);
         let logo = f.quads.last_mut().unwrap();
         logo.overlay_tint = color([251, 248, 231], 1.);
         logo.bottom_overlay_tint = logo.overlay_tint;

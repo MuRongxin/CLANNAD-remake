@@ -713,7 +713,7 @@ impl Ui {
         f.quads.last_mut().unwrap().placement = crate::render::layout::Placement::Surface;
         f.glow([850., 520., 530., 250.], p.tint(0.7), false);
         f.quads.last_mut().unwrap().additive = false;
-        f.quads.last_mut().unwrap().placement = crate::render::layout::Placement::Surface;
+        f.quads.last_mut().unwrap().placement = crate::render::layout::Placement::Canvas;
         let (date, chapter) = self.director.state.date.split_once('·').map_or(
             (self.director.state.date.as_str(), ""),
             |(date, chapter)| (date.trim(), chapter.trim()),
@@ -728,12 +728,12 @@ impl Ui {
             f.text(id, value, [810., y, 420., 92.], size, p.ink);
             f.text.last_mut().unwrap().style.right_aligned = true;
         }
-        f.image(
+        f.canvas_image(
             [986., 596., 244., 244. * 110. / 480.],
             crate::render::TITLE_WORDMARK_TEXTURE,
             0.95,
         );
-        f.image(
+        f.canvas_image(
             [1086., 660., 144., 28.],
             crate::render::TITLE_RUBY_TEXTURE,
             0.9,
