@@ -64,9 +64,10 @@ def signing_key(release, work, identity=None):
     if release:
         identity = identity or signing_identity()
         certificate(identity)
+        # PKCS12 reuses its store password for the key. apksigner reads repeated
+        # file: password sources sequentially, so specify this one-line file once.
         return ["--ks", identity.keystore, "--ks-key-alias", identity.alias,
-                "--ks-pass", "file:" + str(identity.password_file),
-                "--key-pass", "file:" + str(identity.password_file)]
+                "--ks-pass", "file:" + str(identity.password_file)]
     key = Path.home() / ".android/debug.keystore"
     if not key.is_file():
         key = work / "debug.keystore"
