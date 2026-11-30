@@ -2040,6 +2040,9 @@ impl Ui {
     }
 
     pub fn set_display_bounds(&mut self, bounds: Rect, surface: Rect, canvas: Rect) {
+        if self.view == View::Timeline {
+            self.timeline.set_screen_bounds(bounds);
+        }
         self.display_bounds = bounds;
         self.surface_bounds = surface;
         self.canvas_bounds = canvas;

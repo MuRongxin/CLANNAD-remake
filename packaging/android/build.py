@@ -4,13 +4,18 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import zipfile
+import xml.etree.ElementTree as ET
 
 from assets import build_banks
 from icons import compile_icons
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from release_metadata import metadata, signing_identity, certificate, sign_archive
+
 TARGET = "aarch64-linux-android"
 RUNTIME_TEXT = (
     "assets/story/opening.json",
@@ -55,18 +60,13 @@ def native_library(sdk):
     return library, [Path(p) for p in manifest.read_text().splitlines()]
 
 
-def signing_key(release, work):
+def signing_key(release, work, identity=None):
     if release:
-        key = os.environ.get("ANDROID_KEYSTORE")
-        if not key:
-            raise SystemExit("Set ANDROID_KEYSTORE to the release keystore path")
-        options = ["--ks", key]
-        if alias := os.environ.get("ANDROID_KEY_ALIAS"):
-            options += ["--ks-key-alias", alias]
-        for variable, flag in [("ANDROID_STORE_PASSWORD", "--ks-pass"), ("ANDROID_KEY_PASSWORD", "--key-pass")]:
-            if variable in os.environ:
-                options += [flag, "env:" + variable]
-        return options
+        identity = identity or signing_identity()
+        certificate(identity)
+        return ["--ks", identity.keystore, "--ks-key-alias", identity.alias,
+                "--ks-pass", "file:" + str(identity.password_file),
+                "--key-pass", "file:" + str(identity.password_file)]
     key = Path.home() / ".android/debug.keystore"
     if not key.is_file():
         key = work / "debug.keystore"
@@ -79,19 +79,27 @@ def signing_key(release, work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--release-key", action="store_true", help="use ANDROID_KEYSTORE")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--release-key", dest="release_key", action="store_true",
+                      help="use the configured publisher key (default)")
+    mode.add_argument("--debug-key", dest="release_key", action="store_false",
+                      help="explicitly build a development APK with the debug key")
+    parser.set_defaults(release_key=True)
+    parser.add_argument("--signing-config", type=Path, help="local publisher signing.json (never packaged)")
     args = parser.parse_args()
+    release = metadata()
+    identity = signing_identity(args.signing_config) if args.release_key else None
     sdk = Path(os.getenv("ANDROID_HOME") or os.getenv("ANDROID_SDK_ROOT") or Path.home() / "android-sdk")
     tools = sdk / "build-tools/35.0.0"
     work = ROOT / "target/android-packaging"
     work.mkdir(parents=True, exist_ok=True)
-    signing = signing_key(args.release_key, work)
+    signing = signing_key(args.release_key, work, identity)
     library, paths = native_library(sdk)
 
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
-    kind = "release" if args.release_key else "debug"
-    output = dist / f"clannad-remake-android-arm64-{kind}.apk"
+    kind = "" if args.release_key else "-debug"
+    output = dist / f"clannad-remake-v{release.version}-android-arm64{kind}.apk"
     # The APK ZIP32 fields are unsigned. Python's conservative ZIP64 switch is 2 GiB.
     zipfile.ZIP64_LIMIT = (1 << 32) - 1
     with tempfile.TemporaryDirectory(dir=work) as temporary:
@@ -104,8 +112,15 @@ def main():
         run(tools / "d8", "--min-api", "24", "--lib", android_jar, "--output", stage,
             *sorted(stage.rglob("*.class")))
         resources = compile_icons(ROOT / "assets/branding/app-icon.png", stage, tools / "aapt2")
+        namespace = "http://schemas.android.com/apk/res/android"
+        ET.register_namespace("android", namespace)
+        manifest = ET.parse(Path(__file__).with_name("AndroidManifest.xml"))
+        manifest.getroot().set("{" + namespace + "}versionName", release.version)
+        manifest.getroot().set("{" + namespace + "}versionCode", str(release.build))
+        manifest_path = stage / "AndroidManifest.xml"
+        manifest.write(manifest_path, encoding="utf-8", xml_declaration=True)
         run(tools / "aapt2", "link", "-I", android_jar,
-            "--manifest", Path(__file__).with_name("AndroidManifest.xml"), "-o", unsigned, resources)
+            "--manifest", manifest_path, "-o", unsigned, resources)
         with zipfile.ZipFile(unsigned, "a", allowZip64=False) as apk:
             apk.write(stage / "classes.dex", "classes.dex")
             apk.write(library, "lib/arm64-v8a/libclannad_remake.so", zipfile.ZIP_DEFLATED, compresslevel=6)
@@ -120,7 +135,7 @@ def main():
         unsigned.unlink()
         run(tools / "apksigner", "sign", *signing, "--v4-signing-enabled", "true", "--out", signed, aligned)
         aligned.unlink()
-        run(tools / "apksigner", "verify", "--verbose", signed)
+        run(tools / "apksigner", "verify", "--verbose", "--print-certs", signed)
         run(tools / "zipalign", "-c", "-P", "16", "4", signed)
         # Android 11+ can use this optional sidecar for ADB incremental delivery.
         # The APK retains v2/v3 signatures for ordinary installation on API 24+.
@@ -130,6 +145,8 @@ def main():
         signed.replace(output)
         signature.replace(Path(str(output) + ".idsig"))
     print(f"{output} ({output.stat().st_size:,} bytes)")
+    if identity is not None:
+        sign_archive(output, identity)
 
 
 if __name__ == "__main__":

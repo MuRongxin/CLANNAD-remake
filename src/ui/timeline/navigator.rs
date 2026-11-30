@@ -91,13 +91,13 @@ impl Timeline {
         !self.library
             && (self.zoom > self.min_zoom() + 1e-8
                 || self.x < self.left() - 1.
-                || self.x + MAP.width * self.zoom > 1281.)
+                || self.x + MAP.width * self.zoom > self.right() + 1.)
     }
     pub(super) fn mini_panel(&self) -> Rect {
-        [1038., self.bottom() - 139., 222., 79.]
+        [self.right() - 242., self.bottom() - 139., 222., 79.]
     }
     pub(super) fn mini_plot(&self) -> Rect {
-        [1047., self.bottom() - 119., 204., 52.]
+        [self.right() - 233., self.bottom() - 119., 204., 52.]
     }
     fn mini_vertical_window(&self) -> (f32, f32) {
         if self.mini_mode() == 0 {
@@ -123,7 +123,7 @@ impl Timeline {
         let [x, y, w, h] = self.mini_plot();
         let (a, width) = interval(
             x_fraction(self.world_at(self.left())),
-            x_fraction(self.world_at(1280.)),
+            x_fraction(self.world_at(self.right())),
             w,
             7.,
         );
