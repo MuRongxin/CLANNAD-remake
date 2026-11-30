@@ -202,8 +202,18 @@ fn embed_windows_icon() {
     IcoEncoder::new(file)
         .encode_images(&frames)
         .expect("write Windows icon");
+    let version = env::var("CARGO_PKG_VERSION").expect("package version");
+    let parts: Vec<_> = version.split('.').collect();
+    assert_eq!(parts.len(), 3, "release version must have three components");
+    let numbers = format!("{},{},{},0", parts[0], parts[1], parts[2]);
+    let resource = fs::read_to_string(RESOURCE).expect("Windows resource template")
+        .replace("@VERSION_NUMBERS@", &numbers)
+        .replace("@VERSION@", &version)
+        .replace("@PUBLISHER@", &env::var("CARGO_PKG_AUTHORS").expect("package publisher"));
+    let resource_path = out.join("app.rc");
+    fs::write(&resource_path, resource).expect("write Windows version resource");
     embed_resource::compile_for(
-        RESOURCE,
+        resource_path,
         ["clannad-remake"],
         embed_resource::ParamsIncludeDirs([out]),
     )
