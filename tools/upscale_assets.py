@@ -28,13 +28,14 @@ def inventory(destination, resources=None, limit=None):
     build = (BASE / 'build.rs').read_text()
     start = build.index('for folder in [', build.index('let mut arts'))
     folders = re.findall(r'"(assets/art/[^\"]+)"', build[start:build.index('] {', start)])
-    files = {path for folder in folders for path in (BASE / folder).glob('*.png')}
+    chapter_files = {path for folder in folders for path in (BASE / folder).glob('*.png')}
+    chapter_files.update(BASE / name for name in re.findall(r'arts\.push\(base\.join\("(assets/art/[^\"]+\.png)"\)\)', build))
     render = (BASE / 'src/render.rs').read_text()
     explicit = re.findall(r'include_bytes!\("\.\./(assets/art/[^\"]+\.png)"\)', render)
+    explicit.extend(re.findall(r'artwork!\("(assets/art/[^\"]+\.png)"\)', render))
     excluded = {'assets/art/title-v1/lights.png': 'Original light atlas, not a redrawn image'}
-    files.update(BASE / name for name in explicit if name not in excluded)
+    files = chapter_files | {BASE / name for name in explicit if name not in excluded}
     hashes, groups, by_resource = {}, {}, {}
-    chapter_files = {path for folder in folders for path in (BASE / folder).glob('*.png')}
     for path in sorted(files):
         real = path.resolve()
         real.relative_to((BASE / 'assets/art').resolve())
