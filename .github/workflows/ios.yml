@@ -99,6 +99,14 @@ jobs:
             --build-number "${{ inputs.build_number || github.run_number }}"
           df -h /
 
+      - name: Diagnose the build layout
+        if: failure()
+        run: |
+          ls -d target/*/ 2>/dev/null | head -20
+          ls -la target/aarch64-apple-ios/*/ 2>/dev/null | head -20
+          find target -name 'ios-*.rs' -o -name 'ios-pack-plan.json' 2>/dev/null | head -10
+          df -h /
+
       - name: Record the pack digest
         # The .ipa bakes in slot offsets from this exact asset set. Anyone who
         # builds standard.pak locally from the same commit gets the same pack,
