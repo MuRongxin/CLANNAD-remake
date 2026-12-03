@@ -92,7 +92,7 @@ pub(super) struct State {
 }
 
 impl State {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     pub(super) fn list_at(&self, point: (f32, f32)) -> bool { !self.full && point.0 < layout::RAIL }
 
     pub(super) fn load(dir: &Path) -> Self {

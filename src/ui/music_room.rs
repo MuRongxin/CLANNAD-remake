@@ -56,7 +56,7 @@ pub(super) struct State {
     drag: Option<Drag>,
 }
 impl State {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     pub(super) fn dragging(&self) -> bool { self.drag.is_some() }
 
     pub(super) fn load(dir: &Path) -> Self {

@@ -1183,10 +1183,10 @@ impl Ui {
             self.perform(Action::Back);
         }
     }
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     pub fn reset_frame_clock(&mut self) { self.last_tick = Instant::now(); }
 
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     pub fn cancel_touch(&mut self) {
         self.clear_held_inputs();
         self.finish_slider();
@@ -1195,7 +1195,7 @@ impl Ui {
         self.pointer_moved((-1., -1.));
     }
 
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     pub fn touch_scrollable(&self) -> bool {
         self.panel.dragging.is_none() && !self.music_room.dragging()
             && (matches!(self.view, View::History | View::Continue | View::MusicRoom | View::Achievements)

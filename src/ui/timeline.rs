@@ -546,7 +546,7 @@ fn canonical_entry(source: &Director, node: &catalog::Node) -> Option<(Director,
 }
 
 impl Ui {
-    #[cfg(any(target_os = "android", test))]
+    #[cfg(any(target_os = "android", target_os = "ios", test))]
     pub fn timeline_pinch_allowed(&self, p: (f32, f32)) -> bool {
         let s = &self.timeline;
         let p = s.local(p);
@@ -555,7 +555,7 @@ impl Ui {
             && !(s.mini_visible() && contains(s.mini_panel(), p))
     }
 
-    #[cfg(any(target_os = "android", test))]
+    #[cfg(any(target_os = "android", target_os = "ios", test))]
     pub fn timeline_pinch(&mut self, pinch: crate::touch::Pinch) {
         if self.view != View::Timeline { return; }
         let s = &mut self.timeline;

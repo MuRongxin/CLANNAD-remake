@@ -5,11 +5,25 @@ use std::{
     process::Command,
 };
 
+/// The three story indexes are read once at startup. iOS keeps them inside the
+/// pack instead of linking them into the executable.
+const IOS_RUNTIME_TEXT: [&str; 3] = [
+    "assets/story/opening.json",
+    "assets/story/japanese.json",
+    "assets/direction/opening.json",
+];
+
+/// iOS payload layout: a 64-byte header followed by the packed slots. The
+/// offsets are frozen into the binary, so the pack builder only concatenates.
+const IOS_PACK_HEADER: u64 = 64;
+
 /// Keep native Linux asset bytes out of Rust/LLVM's constant evaluator.
 /// They remain read-only data in the executable, with the same slice API.
 struct EmbeddedBytes {
     native: bool,
     android: bool,
+    ios: bool,
+    base: PathBuf,
     assembly: String,
     files: Vec<PathBuf>,
     expressions: HashMap<PathBuf, String>,
@@ -19,9 +33,11 @@ impl EmbeddedBytes {
     fn new() -> Self {
         Self {
             android: env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("android"),
+            ios: env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("ios"),
             native: env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux")
                 && env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64")
                 && env::var("HOST") == env::var("TARGET"),
+            base: PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap()),
             assembly: String::new(),
             files: Vec::new(),
             expressions: HashMap::new(),
@@ -29,7 +45,7 @@ impl EmbeddedBytes {
         }
     }
     fn slice(&mut self, path: &Path) -> String {
-        if !self.native && !self.android {
+        if !self.native && !self.android && !self.ios {
             return format!("include_bytes!({path:?})");
         }
         let requested = path.to_path_buf();
@@ -40,7 +56,7 @@ impl EmbeddedBytes {
         if let Some(expression) = self.expressions.get(&path) {
             return expression.clone();
         }
-        if self.android {
+        if self.android || self.ios {
             let expression = format!("clannad_remake::asset_data::AssetData::Packed({})", self.files.len());
             self.files.push(path.clone());
             self.expressions.insert(path, expression.clone());
@@ -60,6 +76,10 @@ impl EmbeddedBytes {
         expression
     }
     fn finish(mut self) {
+        if self.ios {
+            self.finish_ios();
+            return;
+        }
         if self.android {
             let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
             let paths: Vec<_> = self.files.iter().map(|p| p.to_str().unwrap()).collect();
@@ -137,6 +157,94 @@ impl EmbeddedBytes {
         println!("cargo:rustc-link-search=native={}", out.display());
         println!("cargo:rustc-link-lib=static=clannad_bytes");
     }
+    /// Freeze the slot offsets into the binary and describe the payload layout
+    /// for the packaging script. Slot order matches `AssetData::Packed(n)`.
+    fn finish_ios(&mut self) {
+        let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+        let mut slots = self.files.clone();
+        let text_base = slots.len();
+        for path in IOS_RUNTIME_TEXT {
+            let file = self.base.join(path);
+            assert!(file.is_file(), "the iOS pack needs {path}");
+            println!("cargo:rerun-if-changed={path}");
+            slots.push(file);
+        }
+        let lengths: Vec<u64> = slots
+            .iter()
+            .map(|path| fs::metadata(path).expect("asset metadata").len())
+            .collect();
+        // Identical payloads share one offset. Only slots whose size collides are
+        // hashed, so a full build does not read every byte a second time.
+        let mut by_size: HashMap<u64, Vec<usize>> = HashMap::new();
+        for (index, length) in lengths.iter().enumerate() {
+            by_size.entry(*length).or_default().push(index);
+        }
+        let mut by_digest: HashMap<[u8; 32], (u64, u64)> = HashMap::new();
+        let mut offsets: Vec<(u64, u64)> = Vec::with_capacity(slots.len());
+        let mut cursor = IOS_PACK_HEADER;
+        for (index, path) in slots.iter().enumerate() {
+            let length = lengths[index];
+            let digest = (by_size[&length].len() > 1).then(|| sha256_file(path));
+            if let Some(offset) = digest.and_then(|digest| by_digest.get(&digest).copied()) {
+                offsets.push(offset);
+                continue;
+            }
+            offsets.push((cursor, length));
+            if let Some(digest) = digest {
+                by_digest.insert(digest, (cursor, length));
+            }
+            cursor += length;
+        }
+        let mut table = String::from("&[\n");
+        for (offset, length) in &offsets {
+            table.push_str(&format!("({offset}u64,{length}u64),\n"));
+        }
+        table.push(']');
+        fs::write(out.join("ios-offsets.rs"), table).unwrap();
+        fs::write(out.join("ios-count.rs"), offsets.len().to_string()).unwrap();
+        let mut texts = String::from("&[\n");
+        for (index, path) in IOS_RUNTIME_TEXT.iter().enumerate() {
+            texts.push_str(&format!("({path:?},{}usize),\n", text_base + index));
+        }
+        texts.push(']');
+        fs::write(out.join("ios-texts.rs"), texts).unwrap();
+        let mut entries = Vec::with_capacity(slots.len());
+        for (index, path) in slots.iter().enumerate() {
+            let name = path.to_str().expect("asset path");
+            assert!(!name.contains(['"', '\\']), "unexpected asset path");
+            entries.push(format!(
+                "{{\"path\":{name:?},\"offset\":{},\"length\":{}}}",
+                offsets[index].0, offsets[index].1
+            ));
+        }
+        let plan = format!(
+            "{{\"header\":{IOS_PACK_HEADER},\"payload\":{},\"count\":{},\"slots\":[\n{}\n]}}\n",
+            cursor - IOS_PACK_HEADER,
+            offsets.len(),
+            entries.join(",\n")
+        );
+        fs::write(out.join("ios-pack-plan.json"), plan).unwrap();
+        println!(
+            "cargo:warning=iOS pack plan: {} slots, {} payload bytes",
+            offsets.len(),
+            cursor - IOS_PACK_HEADER
+        );
+    }
+}
+fn sha256_file(path: &Path) -> [u8; 32] {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+    let mut hash = Sha256::new();
+    let mut file = fs::File::open(path).expect("asset payload");
+    let mut buffer = vec![0u8; 1 << 20];
+    loop {
+        let read = file.read(&mut buffer).expect("read asset payload");
+        if read == 0 {
+            break;
+        }
+        hash.update(&buffer[..read]);
+    }
+    hash.finalize().into()
 }
 fn build_tone_texture(base: &Path) {
     println!("cargo:rerun-if-changed=src/tone_curves.wgsl");

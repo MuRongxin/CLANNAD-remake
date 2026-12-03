@@ -2,13 +2,13 @@
 pub const W: f32 = 1280.;
 pub const H: f32 = 720.;
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 static INSETS: std::sync::Mutex<[f32; 4]> = std::sync::Mutex::new([0.; 4]);
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 pub fn set_insets(insets: [i32; 4]) {
     *INSETS.lock().unwrap() = insets.map(|value| value.max(0) as f32);
 }
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 pub fn insets() -> [f32; 4] {
     *INSETS.lock().unwrap()
 }
@@ -143,7 +143,7 @@ impl Layout {
         let [x, y] = transform.inverse([0., 0.]);
         [x, y, self.surface[0] / transform.scale, self.surface[1] / transform.scale]
     }
-    #[cfg(any(target_os = "android", test))]
+    #[cfg(any(target_os = "android", target_os = "ios", test))]
     pub fn contains(self, [x, y]: [f32; 2]) -> bool {
         x >= self.safe[0]
             && y >= self.safe[1]
