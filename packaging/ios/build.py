@@ -58,9 +58,19 @@ def rust_library(target, profile):
     directory = ROOT / "target" / target / ("release" if profile == "release" else profile)
     library = directory / "libclannad_remake.a"
     if not library.is_file():
+        sys.stderr.write(result.stderr[-4000:])
         raise SystemExit(f"missing static library: {library}")
     plans = sorted(directory.glob("build/clannad-remake-*/out/ios-pack-plan.json"),
                    key=lambda path: path.stat().st_mtime)
+    if not plans:
+        # The plan lives in OUT_DIR, which moves when the target directory or
+        # the profile changes. Look everywhere once before giving up, and leave
+        # cargo's own output in the log so a silent build script is visible.
+        plans = sorted((ROOT / "target").rglob("ios-pack-plan.json"),
+                       key=lambda path: path.stat().st_mtime)
+    if not plans:
+        sys.stderr.write("cargo stdout:\n" + result.stdout[-3000:] + "\n")
+        sys.stderr.write("cargo stderr:\n" + result.stderr[-4000:] + "\n")
     return library, plans[-1] if plans else None, native
 
 
