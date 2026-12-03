@@ -554,10 +554,11 @@ impl Renderer {
             min_filter: wgpu::FilterMode::Linear,
             ..Default::default()
         });
+        use clannad_remake::asset_data::embedded;
         macro_rules! artwork {
             ($path:literal) => {
                 (
-                    Some(include_bytes!(concat!("../", $path)).as_slice()),
+                    Some(embedded(include_bytes!(concat!("../", $path)).as_slice())),
                     Some($path),
                 )
             };
@@ -573,11 +574,11 @@ impl Renderer {
             artwork!("assets/art/opening-v3/nagisa-b.png"),
             artwork!("assets/art/opening-v3/nagisa-c.png"),
             artwork!("assets/art/opening-v3/nagisa-d.png"),
-            (Some(include_bytes!("../assets/branding/key-presented.png").as_slice()), None),
+            (Some(embedded(include_bytes!("../assets/branding/key-presented.png").as_slice())), None),
             artwork!("assets/art/title-v1/grove.png"),
-            (Some(include_bytes!("../assets/branding/clannad-wordmark.png").as_slice()), None),
-            (Some(include_bytes!("../assets/branding/clannad-ruby.png").as_slice()), None),
-            (Some(include_bytes!("../assets/branding/clannad-copyright.png").as_slice()), None),
+            (Some(embedded(include_bytes!("../assets/branding/clannad-wordmark.png").as_slice())), None),
+            (Some(embedded(include_bytes!("../assets/branding/clannad-ruby.png").as_slice())), None),
+            (Some(embedded(include_bytes!("../assets/branding/clannad-copyright.png").as_slice())), None),
             artwork!("assets/art/opening-v4/nagisa-e.png"),
             artwork!("assets/art/opening-v4/uphill.png"),
         ]
@@ -600,18 +601,23 @@ impl Renderer {
         );
         texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::credits::PHOTO_COUNT));
         texture_bytes.extend([
-            Some(include_bytes!("../assets/branding/staff/album.png").as_slice()),
-            Some(include_bytes!("../assets/branding/staff/ornaments.png").as_slice()),
-            Some(include_bytes!("../assets/branding/staff/dedication.png").as_slice()),
+            Some(embedded(include_bytes!("../assets/branding/staff/album.png").as_slice())),
+            Some(embedded(include_bytes!("../assets/branding/staff/ornaments.png").as_slice())),
+            Some(embedded(include_bytes!("../assets/branding/staff/dedication.png").as_slice())),
             None, // Title letter masks are generated from the bundled font.
-            Some(include_bytes!("../assets/art/title-v1/lights.png").as_slice()),
-            Some(include_bytes!("../assets/cg-gallery/thumbnails.jpg").as_slice()),
-            Some(include_bytes!("../assets/ui/achievements/icons.png").as_slice()),
+            Some(embedded(include_bytes!("../assets/art/title-v1/lights.png").as_slice())),
+            Some(embedded(include_bytes!("../assets/cg-gallery/thumbnails.jpg").as_slice())),
+            Some(embedded(include_bytes!("../assets/ui/achievements/icons.png").as_slice())),
             None, None, None, // Three navigation maps, rasterized from the story layout on demand.
-            Some(include_bytes!("../assets/ui/icons/controls.png").as_slice()),
+            Some(embedded(include_bytes!("../assets/ui/icons/controls.png").as_slice())),
         ]);
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
+        // The Switch reads assets on demand; its ending film is not decoded up front
+        // (milestone 1 leaves those textures blank).
+        #[cfg(not(target_os = "horizon"))]
         texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));
+        #[cfg(target_os = "horizon")]
+        texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::movies::tv_picture_count()));
         let textures = textures::TextureCache::new(layout, sampler, texture_bytes, hd_sources)?;
         let fonts = fonts::font_system();
         let cache = Cache::new(&device);

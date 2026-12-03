@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Builds the Switch homebrew: switch/build/clannad-remake.nro (and .elf).
+# Usage (from the repository root): switch/scripts/build.sh
+# Needs devkitPro (devkitA64, libnx, switch-mesa, switch-libdrm_nouveau, switch-tools), the pinned
+# nightly Rust with rust-src, Node.js, Python 3 and FFmpeg (build.rs prepares the ending film),
+# and the full assets/ tree (build.rs indexes every asset; nothing is embedded).
+set -euo pipefail
+. "$(dirname "$0")/env.sh"
+cd "$SWITCH_DIR/.."
+
+"$SWITCH_DIR/scripts/prepare-std.sh"
+make -s -C "$SWITCH_DIR/nxshim" OUT="$SWITCH_BUILD/nxshim"
+
+# The Cargo config, with this checkout's paths.
+mkdir -p "$SWITCH_BUILD"
+sed -e "s|@SWITCH_DIR@|$SWITCH_DIR|g" -e "s|@SWITCH_BUILD@|$SWITCH_BUILD|g" \
+    -e "s|@DEVKITPRO@|$DEVKITPRO|g" \
+    "$SWITCH_DIR/cargo-config.toml" > "$SWITCH_BUILD/cargo-config.toml"
+
+PROFILE=${PROFILE:-release}
+CLANNAD_ASSET_LIST="$SWITCH_BUILD/assets.txt" \
+cargo +"$RUST_TOOLCHAIN" build --profile "$PROFILE" \
+    --config "$SWITCH_BUILD/cargo-config.toml" --bin clannad-remake "$@"
+OUT_TARGET=target/aarch64-nintendo-switch-newlib/$PROFILE
+cp "$OUT_TARGET/clannad-remake.elf" "$SWITCH_BUILD/clannad-remake.elf"
+
+# The ending film build.rs cut with FFmpeg, for make-romfs.sh (newest build of this profile).
+LIST=$(ls -t "$OUT_TARGET"/build/clannad-remake-*/out/horizon-assets.txt | head -n1)
+rm -rf "$SWITCH_BUILD/tv-ending"
+cp -r "$(dirname "$LIST")/tv-ending" "$SWITCH_BUILD/tv-ending"
+cp "$LIST" "$SWITCH_BUILD/assets.txt"
+
+# Home-menu icon (256x256 JPEG) and metadata.
+VERSION=${VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)}
+ffmpeg -loglevel error -y -i assets/branding/app-icon.png \
+    -vf "scale=256:256,format=yuvj420p" -q:v 2 "$SWITCH_BUILD/icon.jpg"
+nacptool --create "CLANNAD" "Murongxin (Switch port)" "$VERSION" "$SWITCH_BUILD/clannad-remake.nacp"
+elf2nro "$SWITCH_BUILD/clannad-remake.elf" "$SWITCH_BUILD/clannad-remake.nro" \
+    --icon="$SWITCH_BUILD/icon.jpg" --nacp="$SWITCH_BUILD/clannad-remake.nacp"
+ls -la "$SWITCH_BUILD/clannad-remake.nro"
+echo "built $SWITCH_BUILD/clannad-remake.nro ($(wc -l < "$SWITCH_BUILD/assets.txt") asset slots)"

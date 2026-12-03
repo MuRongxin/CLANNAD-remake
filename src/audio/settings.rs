@@ -232,7 +232,7 @@ fn voice_metadata() -> &'static VoiceMetadata {
             actor_code: Option<u8>,
         }
         let events =
-            serde_json::from_str::<Score>(include_str!("../../assets/direction/opening.json"))
+            serde_json::from_str::<Score>(&clannad_remake::bundled_text!("assets/direction/opening.json").expect("opening direction"))
                 .expect("validated embedded voice metadata")
                 .steps;
         let mut metadata = VoiceMetadata {
@@ -244,7 +244,7 @@ fn voice_metadata() -> &'static VoiceMetadata {
                 continue;
             };
             let group = actor_group(actor);
-            if metadata.samples[group].is_none() && super::voice_bytes(&clip).is_some() {
+            if metadata.samples[group].is_none() && super::has_voice(&clip) {
                 metadata.samples[group] = Some(clip.clone());
             }
             metadata.actors.insert(clip, actor);

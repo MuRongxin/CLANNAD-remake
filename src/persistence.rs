@@ -7,6 +7,13 @@ use std::path::{Path, PathBuf};
 /// Full stage snapshots and rollback history span both completed days.
 pub const MAX_SAVE_BYTES: u64 = 16 * 1024 * 1024;
 
+/// The Switch keeps saves on the SD card, next to the game's optional data folder.
+#[cfg(target_os = "horizon")]
+pub fn save_directory() -> Result<PathBuf> {
+    Ok(PathBuf::from("sdmc:/switch/clannad-remake/saves"))
+}
+
+#[cfg(not(target_os = "horizon"))]
 pub fn save_directory() -> Result<PathBuf> {
     let dirs = directories::ProjectDirs::from("org", "springhill", "clannad-remake")
         .context("无法定位用户存档目录")?;

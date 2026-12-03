@@ -39,3 +39,6 @@
 *.log
 *.tmp
 __pycache__/
+
+# Switch CI toolchain cache (switch/scripts/ci-container.sh)
+/.ci-cache/

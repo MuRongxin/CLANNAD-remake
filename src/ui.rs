@@ -222,12 +222,12 @@ impl Ui {
         self.view != View::Play || !self.director.state.effects.cursor_hidden
     }
     pub fn new(save_dir: PathBuf) -> anyhow::Result<Self> {
-        let mut engine = Engine::parse(include_str!("../assets/story/opening.json"))?;
-        engine.attach_japanese(include_str!("../assets/story/japanese.json"))?;
+        let mut engine = Engine::parse(&clannad_remake::bundled_text!("assets/story/opening.json")?)?;
+        engine.attach_japanese(&clannad_remake::bundled_text!("assets/story/japanese.json")?)?;
         for node in &engine.story.nodes {
             if let Some(id) = &node.voice {
                 anyhow::ensure!(
-                    crate::audio::voice_bytes(id).is_some(),
+                    crate::audio::has_voice(id),
                     "Missing retained audio: {id}"
                 );
             }

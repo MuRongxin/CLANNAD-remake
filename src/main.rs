@@ -36,7 +36,8 @@ enum WindowGrip {
 
 impl WindowGrip {
     fn at(window: &Window, position: PhysicalPosition<f64>) -> Self {
-        if window.fullscreen().is_some() {
+        // The Switch has one full-screen surface; touches never move or resize it.
+        if cfg!(target_os = "horizon") || window.fullscreen().is_some() {
             return Self::Content;
         }
         let scale = window.scale_factor();
@@ -96,8 +97,63 @@ struct App {
     resize_direction: Option<ResizeDirection>,
     native_aspect: bool,
     consumed_window_press: bool,
+    #[cfg(target_os = "horizon")]
+    pad: Option<clannad_remake::switch::Pad>,
 }
 impl App {
+    /// Joy-Con / Pro Controller, mapped onto the keyboard shortcuts the UI already knows:
+    /// A confirm/advance, B or + menu/back, D-pad or left stick choose, L/ZL rewind,
+    /// R/ZR hold to fast-forward, X hide the text box, Y history, − quick save.
+    #[cfg(target_os = "horizon")]
+    fn poll_pad(&mut self, events: &ActiveEventLoop) {
+        use clannad_remake::switch::{Pad, button};
+        use winit::keyboard::{KeyCode, PhysicalKey};
+        let edges = self.pad.get_or_insert_with(Pad::new).poll();
+        let skip = ui::HeldInput::Key(PhysicalKey::Code(KeyCode::ControlLeft));
+        if edges.released & (button::R | button::ZR) != 0 {
+            self.ui.release_input(skip);
+        }
+        let mut keys: Vec<NamedKey> = Vec::new();
+        let pressed = edges.pressed;
+        if pressed & button::A != 0 {
+            keys.push(NamedKey::Enter);
+        }
+        if pressed & (button::B | button::PLUS) != 0 {
+            keys.push(NamedKey::Escape);
+        }
+        if pressed & button::X != 0 {
+            keys.push(NamedKey::Space);
+        }
+        if pressed & (button::L | button::ZL) != 0 {
+            keys.push(NamedKey::Backspace);
+        }
+        if pressed & button::MINUS != 0 {
+            keys.push(NamedKey::F5);
+        }
+        let directions = pressed | edges.repeated;
+        for (bits, key) in [
+            (button::UP, NamedKey::ArrowUp),
+            (button::DOWN, NamedKey::ArrowDown),
+            (button::LEFT, NamedKey::ArrowLeft),
+            (button::RIGHT, NamedKey::ArrowRight),
+        ] {
+            if directions & bits != 0 {
+                keys.push(key);
+            }
+        }
+        if pressed & (button::R | button::ZR) != 0
+            && !self.ui.hold_skip_input("Ctrl", skip)
+        {
+            keys.push(NamedKey::Control);
+        }
+        if pressed & button::Y != 0 && self.ui.view == View::Play {
+            self.ui.perform(Action::Open(View::History));
+        }
+        for key in keys {
+            let signal = self.ui.key_pressed(&Key::Named(key));
+            self.signal(signal, events);
+        }
+    }
     fn signal(&mut self, signal: Signal, events: &ActiveEventLoop) {
         match signal {
             Signal::Quit => events.exit(),
@@ -467,6 +523,10 @@ impl ApplicationHandler for App {
         }
     }
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
+        #[cfg(target_os = "horizon")]
+        if self.renderer.is_some() {
+            self.poll_pad(events);
+        }
         if self.occluded {
             events.set_control_flow(ControlFlow::Wait);
             return;
@@ -490,6 +550,9 @@ fn main() -> Result<()> {
         println!("CLANNAD {} — {}", env!("CARGO_PKG_VERSION"), env!("CARGO_PKG_AUTHORS"));
         return Ok(());
     }
+    // The Switch: open the asset banks (RomFS or SD card) before anything reads them.
+    #[cfg(target_os = "horizon")]
+    clannad_remake::switch::init()?;
     let smoke = std::env::args().any(|a| a == "--smoke-test");
     anyhow::ensure!(
         !(std::env::args().any(|a| a == "--x11") && std::env::args().any(|a| a == "--wayland")),
@@ -564,6 +627,8 @@ fn main() -> Result<()> {
         resize_direction: None,
         native_aspect: false,
         consumed_window_press: false,
+        #[cfg(target_os = "horizon")]
+        pad: None,
     };
     event_loop.run_app(&mut app)?;
     if smoke {

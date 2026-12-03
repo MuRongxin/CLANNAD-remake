@@ -1,0 +1,59 @@
+name: Nintendo Switch homebrew
+on:
+  workflow_dispatch:
+  push:
+    branches: [switch_platform]
+    paths-ignore:
+      - '**.[mM][dD]'
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  nro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Free runner disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force >/dev/null || true
+          df -h /
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          # Every asset is needed (build.rs indexes them all); the historical full-story
+          # snapshots are only for desktop regression tests.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/assets/direction/opening-*-v5.json
+            !/assets/story/opening-*-v5.json
+      - run: du -sh assets .git && df -h /
+      - name: Cache toolchain and build
+        uses: actions/cache@v4
+        with:
+          path: |
+            .ci-cache
+            target/aarch64-nintendo-switch-newlib
+            target/release
+          key: switch-${{ hashFiles('Cargo.lock', 'switch/patches/*.patch', 'switch/std/std.patch', 'switch/scripts/env.sh') }}-${{ github.sha }}
+          restore-keys: |
+            switch-${{ hashFiles('Cargo.lock', 'switch/patches/*.patch', 'switch/std/std.patch', 'switch/scripts/env.sh') }}-
+      - name: Build clannad-remake.nro in devkitpro/devkita64
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work \
+            -e CARGO_BUILD_JOBS=4 -e CARGO_TERM_COLOR=always \
+            devkitpro/devkita64:latest bash switch/scripts/ci-container.sh
+          sudo chown -R "$(id -u):$(id -g)" .ci-cache target switch/build
+          df -h /
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clannad-remake-switch-nro
+          path: |
+            switch/build/clannad-remake.nro
+            switch/build/assets.txt
+          if-no-files-found: error
