@@ -190,8 +190,32 @@ fn build_tone_texture(base: &Path) {
     fs::write(out.join("tone-curves.wgsl"), shader).unwrap();
 }
 
+/// Copy a frozen build-script output tree, so a checkout without the media
+/// directories can still compile against the exact offsets of released packs.
+fn copy_tree(source: &Path, destination: &Path) {
+    fs::create_dir_all(destination).unwrap();
+    for entry in fs::read_dir(source).unwrap() {
+        let entry = entry.unwrap();
+        let target = destination.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            copy_tree(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), &target).unwrap();
+        }
+    }
+}
+
 fn main() {
     let base = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
+    println!("cargo:rerun-if-env-changed=CLANNAD_CATALOG");
+    if let Some(catalog) = env::var_os("CLANNAD_CATALOG") {
+        // Media-independent build: reuse the generated tables of one full build
+        // instead of rescanning assets. Offsets must match the shipped pack.
+        let source = PathBuf::from(&catalog);
+        copy_tree(&source, &PathBuf::from(env::var_os("OUT_DIR").unwrap()));
+        println!("cargo:rerun-if-changed={}", source.display());
+        return;
+    }
     build_tone_texture(&base);
     for input in ["src/render.rs", "assets/ui/timeline", "assets/story/timeline.json", "assets/story/opening.json",
                   "assets/direction/opening.json", "tools/build_timeline_layout.mjs"] {
