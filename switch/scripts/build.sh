@@ -25,7 +25,11 @@ OUT_TARGET=target/aarch64-nintendo-switch-newlib/$PROFILE
 cp "$OUT_TARGET/clannad-remake.elf" "$SWITCH_BUILD/clannad-remake.elf"
 
 # The ending film build.rs cut with FFmpeg, for make-romfs.sh (newest build of this profile).
-LIST=$(ls -t "$OUT_TARGET"/build/clannad-remake-*/out/horizon-assets.txt | head -n1)
+# Cargo's build-dir layout differs between versions (build/<pkg>-<hash>/out or
+# build/<pkg>/<hash>/out), so look the file up instead of globbing one layout.
+LIST=$(find target -path "*/$PROFILE/build/*" -name horizon-assets.txt -printf '%T@ %p\n' \
+    | sort -n | tail -n1 | cut -d' ' -f2-)
+[ -n "$LIST" ] || { echo "error: build.rs wrote no horizon-assets.txt under target/" >&2; exit 1; }
 rm -rf "$SWITCH_BUILD/tv-ending"
 cp -r "$(dirname "$LIST")/tv-ending" "$SWITCH_BUILD/tv-ending"
 cp "$LIST" "$SWITCH_BUILD/assets.txt"
