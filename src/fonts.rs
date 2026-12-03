@@ -292,7 +292,10 @@ impl FontPreferences {
         file.write_all(&serde_json::to_vec_pretty(self)?)?;
         file.sync_all()?;
         drop(file);
-        fs::rename(temporary, path).context("无法保存字体设置")
+        let renamed = fs::rename(temporary, path).context("无法保存字体设置");
+        #[cfg(target_os = "horizon")]
+        clannad_remake::switch::commit_saves();
+        renamed
     }
 }
 
@@ -319,6 +322,12 @@ pub fn font_system() -> FontSystem {
     ]);
     let db = fonts.db_mut();
     load_title_face(db);
+    // The Switch's button symbols (U+E0E0 A, U+E0E1 B, ...) from the system's shared font;
+    // text falls back to it for those private-use code points.
+    #[cfg(target_os = "horizon")]
+    if let Some(bytes) = clannad_remake::switch::nintendo_ext_font() {
+        let _ = db.load_font_source(glyphon::fontdb::Source::Binary(Arc::new(bytes)));
+    }
     db.set_sans_serif_family(DEFAULT_FAMILY);
     db.set_serif_family("Noto Serif CJK SC");
     fonts

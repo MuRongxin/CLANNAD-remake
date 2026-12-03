@@ -108,7 +108,11 @@ pub fn write_json(path: &Path, value: &impl Serialize) -> Result<()> {
     file.write_all(&serde_json::to_vec_pretty(value)?)?;
     file.sync_all()?;
     drop(file);
-    fs::rename(temporary, path).context("无法保存设置")
+    let renamed = fs::rename(temporary, path).context("无法保存设置");
+    // The Switch's save data keeps nothing until it is committed.
+    #[cfg(target_os = "horizon")]
+    clannad_remake::switch::commit_saves();
+    renamed
 }
 
 /// Separate from saves so loading/rolling back a game cannot erase the read log.

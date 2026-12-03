@@ -1,0 +1,62 @@
+//! Game-controller actions (clannad_remake::gamepad) applied to the UI. Menus reuse the
+//! keyboard paths (arrows, Enter, Esc) so every screen keeps its own navigation; the story
+//! screen gets the reading actions directly, independent of the keyboard bindings.
+use super::{Action, HeldInput, Signal, Ui, View};
+use clannad_remake::gamepad::{Action as Pad, Event};
+use winit::keyboard::{Key, NamedKey};
+
+impl Ui {
+    /// True while the story waits on a choice (for the rumble cue).
+    pub fn has_choices(&self) -> bool {
+        self.view == View::Play && !self.director.choice_options().is_empty()
+    }
+
+    /// A message from outside the UI, such as the controller or the system.
+    pub fn show_notice(&mut self, text: impl Into<String>) {
+        self.notify(text);
+    }
+
+    pub fn gamepad(&mut self, event: Event) -> Signal {
+        let key = |ui: &mut Self, key: NamedKey| ui.key_pressed(&Key::Named(key));
+        let play = self.view == View::Play;
+        match event {
+            Event::Scroll(lines) if !play => self.wheel(lines),
+            Event::Scroll(_) | Event::Emergency => Signal::None,
+            Event::Up(Pad::FastForward) => {
+                self.release_input(HeldInput::Pad);
+                Signal::None
+            }
+            Event::Up(_) => Signal::None,
+            Event::Down(Pad::FastForward) => {
+                if play {
+                    self.inputs.held.insert(HeldInput::Pad);
+                    self.set_skip_held(true);
+                }
+                Signal::None
+            }
+            Event::Down(action) | Event::Repeat(action) => {
+                let repeat = matches!(event, Event::Repeat(_));
+                match action {
+                    Pad::Up => key(self, NamedKey::ArrowUp),
+                    Pad::Down => key(self, NamedKey::ArrowDown),
+                    // Left / right page and adjust in menus; while reading they would roll back.
+                    Pad::Left if !play => key(self, NamedKey::ArrowLeft),
+                    Pad::Right if !play => key(self, NamedKey::ArrowRight),
+                    _ if repeat => Signal::None,
+                    Pad::Confirm if play && !self.has_choices() => self.perform(Action::Advance),
+                    Pad::Confirm => key(self, NamedKey::Enter),
+                    Pad::Back => key(self, NamedKey::Escape),
+                    Pad::Menu if play => self.perform(Action::Open(View::Pause)),
+                    Pad::Menu => key(self, NamedKey::Escape),
+                    Pad::HideUi if play => self.perform(Action::ToggleDialogue),
+                    Pad::Backlog if play => self.perform(Action::Open(View::History)),
+                    Pad::Backlog if self.view == View::History => key(self, NamedKey::Escape),
+                    Pad::Rewind if play => self.perform(Action::Rollback),
+                    Pad::Auto if play => self.perform(Action::Auto),
+                    Pad::QuickSave if play => self.perform(Action::Save(0)),
+                    _ => Signal::None,
+                }
+            }
+        }
+    }
+}

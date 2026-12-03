@@ -26,6 +26,8 @@ mod cg_gallery;
 mod music_room;
 mod diagnostics;
 mod fonts;
+#[cfg(target_os = "horizon")]
+mod gamepad;
 mod history;
 mod menu;
 mod preferences;

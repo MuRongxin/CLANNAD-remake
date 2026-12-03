@@ -211,7 +211,8 @@ bool nxshim_is_docked(void) {
 }
 
 // ---- Controllers -------------------------------------------------------------------------
-// Player 1 in any standard style: handheld, a detached Joy-Con pair, or a Pro Controller.
+// Player 1 in any standard style: handheld, a detached Joy-Con pair, a Pro Controller, or one
+// Joy-Con held sideways (src/gamepad.rs rotates its buttons).
 static PadState g_pad;
 static bool g_pad_ready;
 
@@ -220,6 +221,7 @@ void nxshim_pad_init(void) {
     hidInitialize(); // reference counted; winit's event loop opens it too
     padConfigureInput(1, HidNpadStyleSet_NpadStandard);
     padInitializeDefault(&g_pad);
+    hidSetNpadJoyHoldType(HidNpadJoyHoldType_Horizontal);
     g_pad_ready = true;
 }
 
@@ -227,6 +229,240 @@ u64 nxshim_pad_buttons(void) {
     if (!g_pad_ready) return 0;
     padUpdate(&g_pad);
     return padGetButtons(&g_pad);
+}
+
+// One read per frame: buttons, the style set, and both sticks (-32767..32767, +y up).
+void nxshim_pad_read(u64 *buttons, u32 *style, s32 sticks[4]) {
+    *buttons = 0;
+    *style = 0;
+    sticks[0] = sticks[1] = sticks[2] = sticks[3] = 0;
+    if (!g_pad_ready) return;
+    padUpdate(&g_pad);
+    *buttons = padGetButtons(&g_pad);
+    *style = padGetStyleSet(&g_pad);
+    HidAnalogStickState l = padGetStickPos(&g_pad, 0), r = padGetStickPos(&g_pad, 1);
+    sticks[0] = l.x;
+    sticks[1] = l.y;
+    sticks[2] = r.x;
+    sticks[3] = r.y;
+}
+
+// A lone Joy-Con as its own controller (single assignment) or the usual pair.
+void nxshim_pad_single(bool single) {
+    if (single)
+        hidSetNpadJoyAssignmentModeSingleByDefault(HidNpadIdType_No1);
+    else
+        hidSetNpadJoyAssignmentModeDual(HidNpadIdType_No1);
+}
+
+// HD Rumble: a short pulse on the handheld pair or player 1's controller.
+static HidVibrationDeviceHandle g_vib[2][2];
+static bool g_vib_ready;
+
+static void vib_init(void) {
+    if (g_vib_ready) return;
+    if (R_SUCCEEDED(hidInitializeVibrationDevices(g_vib[0], 2, HidNpadIdType_Handheld,
+                                                  HidNpadStyleTag_NpadHandheld)) &&
+        R_SUCCEEDED(hidInitializeVibrationDevices(g_vib[1], 2, HidNpadIdType_No1,
+                                                  HidNpadStyleTag_NpadJoyDual)))
+        g_vib_ready = true;
+}
+
+void nxshim_rumble(float amplitude) {
+    vib_init();
+    if (!g_vib_ready) return;
+    HidVibrationValue v[2];
+    for (int i = 0; i < 2; i++) {
+        v[i].amp_low = amplitude;
+        v[i].freq_low = 160.0f;
+        v[i].amp_high = amplitude;
+        v[i].freq_high = 320.0f;
+    }
+    hidSendVibrationValues(g_vib[0], v, 2);
+    hidSendVibrationValues(g_vib[1], v, 2);
+}
+
+// ---- System font ---------------------------------------------------------------------------
+// The NintendoExt shared font (button symbols at U+E0E0...), already decrypted by pl.
+bool nxshim_nintendo_ext_font(const void **data, size_t *size) {
+    static bool ready;
+    if (!ready) {
+        if (R_FAILED(plInitialize(PlServiceType_User))) return false;
+        ready = true;
+    }
+    PlFontData font;
+    if (R_FAILED(plGetSharedFontByType(&font, PlSharedFontType_NintendoExt))) return false;
+    *data = font.address;
+    *size = font.size;
+    return true;
+}
+
+// ---- Applet events -------------------------------------------------------------------------
+// Hooks run inside appletMainLoop (winit's loop); the game takes the accumulated flags each
+// frame. HOME / sleep notify the game before it is suspended.
+#define NX_EV_FOCUS_LOST 1u
+#define NX_EV_FOCUS_GAINED 2u
+#define NX_EV_RESUMED 4u
+#define NX_EV_MODE 8u
+#define NX_EV_EXIT 16u
+static volatile u32 g_events;
+static AppletHookCookie g_hook;
+
+static void applet_hook(AppletHookType hook, void *param) {
+    (void)param;
+    switch (hook) {
+    case AppletHookType_OnFocusState:
+        g_events |= appletGetFocusState() == AppletFocusState_InFocus ? NX_EV_FOCUS_GAINED
+                                                                      : NX_EV_FOCUS_LOST;
+        break;
+    case AppletHookType_OnResume: g_events |= NX_EV_RESUMED; break;
+    case AppletHookType_OnOperationMode: g_events |= NX_EV_MODE; break;
+    case AppletHookType_OnExitRequest: g_events |= NX_EV_EXIT; break;
+    default: break;
+    }
+}
+
+void nxshim_events_init(void) {
+    static bool ready;
+    if (ready) return;
+    ready = true;
+    appletSetFocusHandlingMode(AppletFocusHandlingMode_SuspendHomeSleepNotify);
+    appletHook(&g_hook, applet_hook, NULL);
+}
+
+u32 nxshim_take_events(void) {
+    u32 events = __atomic_exchange_n(&g_events, 0, __ATOMIC_SEQ_CST);
+    return events;
+}
+
+// The default window's buffer size (call before the EGL surface exists).
+bool nxshim_set_window_size(u32 width, u32 height) {
+    return R_SUCCEEDED(nwindowSetDimensions(nwindowGetDefault(), width, height));
+}
+
+// ---- Save data -----------------------------------------------------------------------------
+// As an installed title (NSO), saves live in the console's save data for the user picked at
+// launch (NACP startup_user_account = Required), mounted as "save:". Pattern from Otorhin's
+// Renpy2Switch (switch/source/main.c). An .nro keeps using the SD card.
+static u64 g_progid;
+static AccountUid g_uid;
+static bool g_save_mounted;
+static u64 g_save_owner;
+
+static u64 nacp_save_owner(void) {
+    if (g_save_owner) return g_save_owner;
+    g_save_owner = g_progid;
+    if (R_SUCCEEDED(nsInitialize())) {
+        NsApplicationControlData *data = malloc(sizeof(NsApplicationControlData));
+        u64 size = 0;
+        if (data && R_SUCCEEDED(nsGetApplicationControlData(NsApplicationControlSource_Storage,
+                                                             g_progid, data, sizeof(*data),
+                                                             &size)) &&
+            data->nacp.save_data_owner_id)
+            g_save_owner = data->nacp.save_data_owner_id;
+        free(data);
+        nsExit();
+    }
+    return g_save_owner;
+}
+
+static Result create_save(s64 size, s64 journal) {
+    FsSaveDataAttribute attr;
+    memset(&attr, 0, sizeof(attr));
+    attr.application_id = g_progid;
+    attr.uid = g_uid;
+    attr.save_data_type = FsSaveDataType_Account;
+    FsSaveDataCreationInfo info;
+    memset(&info, 0, sizeof(info));
+    info.save_data_size = size;
+    info.journal_size = journal;
+    info.available_size = 0x8000;
+    info.owner_id = nacp_save_owner();
+    info.save_data_space_id = FsSaveDataSpaceId_User;
+    FsSaveDataMetaInfo meta;
+    memset(&meta, 0, sizeof(meta));
+    return fsCreateSaveDataFileSystem(&attr, &info, &meta);
+}
+
+// 1: mounted "save:"; 0: not an installed title (use the SD card); <0: failed (result in *rc).
+int nxshim_save_mount(s64 size, s64 journal, u32 *rc_out) {
+    *rc_out = 0;
+    if (!envIsNso()) return 0;
+    Result rc = svcGetInfo(&g_progid, InfoType_ProgramId, CUR_PROCESS_HANDLE, 0);
+    if (R_SUCCEEDED(rc)) rc = accountInitialize(AccountServiceType_Application);
+    if (R_SUCCEEDED(rc) && R_FAILED(accountGetPreselectedUser(&g_uid))) {
+        s32 count = 0;
+        accountGetUserCount(&count);
+        if (count == 1) {
+            s32 loaded = 0;
+            accountListAllUsers(&g_uid, 1, &loaded);
+        } else {
+            PselUserSelectionSettings settings;
+            memset(&settings, 0, sizeof(settings));
+            rc = pselShowUserSelector(&g_uid, &settings);
+        }
+    }
+    if (R_SUCCEEDED(rc) && !accountUidIsValid(&g_uid)) rc = MAKERESULT(Module_Libnx, LibnxError_NotFound);
+    if (R_SUCCEEDED(rc)) {
+        rc = fsdevMountSaveData("save", g_progid, g_uid);
+        if (R_FAILED(rc) && R_SUCCEEDED(create_save(size, journal)))
+            rc = fsdevMountSaveData("save", g_progid, g_uid);
+    }
+    *rc_out = rc;
+    if (R_FAILED(rc)) return -1;
+    g_save_mounted = true;
+    return 1;
+}
+
+// Flushes "save:" to the console's storage; nothing is kept until this runs.
+u32 nxshim_save_commit(void) {
+    if (!g_save_mounted) return 0;
+    return fsdevCommitDevice("save");
+}
+
+// Free bytes in "save:" (or -1).
+s64 nxshim_save_free(void) {
+    if (!g_save_mounted) return -1;
+    FsFileSystem *fs = fsdevGetDeviceFileSystem("save");
+    s64 free_size = 0;
+    if (!fs || R_FAILED(fsFsGetFreeSpace(fs, "/", &free_size))) return -1;
+    return free_size;
+}
+
+// Grows the save data by `grow` bytes: commit, unmount, extend, remount.
+u32 nxshim_save_extend(s64 grow, s64 journal) {
+    if (!g_save_mounted) return 0;
+    FsFileSystem *fs = fsdevGetDeviceFileSystem("save");
+    s64 total = 0;
+    if (fs) fsFsGetTotalSpace(fs, "/", &total);
+    fsdevCommitDevice("save");
+    fsdevUnmountDevice("save");
+    g_save_mounted = false;
+    Result rc = MAKERESULT(Module_Libnx, LibnxError_NotFound);
+    FsSaveDataInfoReader reader;
+    if (R_SUCCEEDED(fsOpenSaveDataInfoReader(&reader, FsSaveDataSpaceId_User))) {
+        FsSaveDataInfo info;
+        s64 entries = 0;
+        while (R_SUCCEEDED(fsSaveDataInfoReaderRead(&reader, &info, 1, &entries)) && entries) {
+            if (info.save_data_type == FsSaveDataType_Account &&
+                info.application_id == g_progid && info.uid.uid[0] == g_uid.uid[0] &&
+                info.uid.uid[1] == g_uid.uid[1]) {
+                rc = fsExtendSaveDataFileSystem(info.save_data_space_id, info.save_data_id,
+                                                total + grow, journal);
+                break;
+            }
+        }
+        fsSaveDataInfoReaderClose(&reader);
+    }
+    if (R_SUCCEEDED(fsdevMountSaveData("save", g_progid, g_uid))) g_save_mounted = true;
+    return rc;
+}
+
+void nxshim_save_unmount(void) {
+    if (!g_save_mounted) return;
+    fsdevCommitDevice("save");
+    fsdevUnmountDevice("save");
+    g_save_mounted = false;
 }
 
 // ---- Audio (audout) ----------------------------------------------------------------------

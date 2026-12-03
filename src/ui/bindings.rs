@@ -27,6 +27,9 @@ pub enum BindingAction {
 pub enum HeldInput {
     Key(PhysicalKey),
     Mouse(MouseButton),
+    /// A game controller's fast-forward button (src/ui/gamepad.rs).
+    #[cfg(target_os = "horizon")]
+    Pad,
 }
 
 #[derive(Default)]

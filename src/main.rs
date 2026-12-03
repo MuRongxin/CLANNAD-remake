@@ -10,6 +10,8 @@ mod settings;
 mod ui;
 mod title_lettering;
 mod window_size;
+#[cfg(target_os = "horizon")]
+mod switch_input;
 use anyhow::{Context, Result};
 use clannad_remake::story::{OPENING_SHOTS, Scene};
 use std::{
@@ -98,62 +100,9 @@ struct App {
     native_aspect: bool,
     consumed_window_press: bool,
     #[cfg(target_os = "horizon")]
-    pad: Option<clannad_remake::switch::Pad>,
+    switch: switch_input::SwitchState,
 }
 impl App {
-    /// Joy-Con / Pro Controller, mapped onto the keyboard shortcuts the UI already knows:
-    /// A confirm/advance, B or + menu/back, D-pad or left stick choose, L/ZL rewind,
-    /// R/ZR hold to fast-forward, X hide the text box, Y history, − quick save.
-    #[cfg(target_os = "horizon")]
-    fn poll_pad(&mut self, events: &ActiveEventLoop) {
-        use clannad_remake::switch::{Pad, button};
-        use winit::keyboard::{KeyCode, PhysicalKey};
-        let edges = self.pad.get_or_insert_with(Pad::new).poll();
-        let skip = ui::HeldInput::Key(PhysicalKey::Code(KeyCode::ControlLeft));
-        if edges.released & (button::R | button::ZR) != 0 {
-            self.ui.release_input(skip);
-        }
-        let mut keys: Vec<NamedKey> = Vec::new();
-        let pressed = edges.pressed;
-        if pressed & button::A != 0 {
-            keys.push(NamedKey::Enter);
-        }
-        if pressed & (button::B | button::PLUS) != 0 {
-            keys.push(NamedKey::Escape);
-        }
-        if pressed & button::X != 0 {
-            keys.push(NamedKey::Space);
-        }
-        if pressed & (button::L | button::ZL) != 0 {
-            keys.push(NamedKey::Backspace);
-        }
-        if pressed & button::MINUS != 0 {
-            keys.push(NamedKey::F5);
-        }
-        let directions = pressed | edges.repeated;
-        for (bits, key) in [
-            (button::UP, NamedKey::ArrowUp),
-            (button::DOWN, NamedKey::ArrowDown),
-            (button::LEFT, NamedKey::ArrowLeft),
-            (button::RIGHT, NamedKey::ArrowRight),
-        ] {
-            if directions & bits != 0 {
-                keys.push(key);
-            }
-        }
-        if pressed & (button::R | button::ZR) != 0
-            && !self.ui.hold_skip_input("Ctrl", skip)
-        {
-            keys.push(NamedKey::Control);
-        }
-        if pressed & button::Y != 0 && self.ui.view == View::Play {
-            self.ui.perform(Action::Open(View::History));
-        }
-        for key in keys {
-            let signal = self.ui.key_pressed(&Key::Named(key));
-            self.signal(signal, events);
-        }
-    }
     fn signal(&mut self, signal: Signal, events: &ActiveEventLoop) {
         match signal {
             Signal::Quit => events.exit(),
@@ -292,6 +241,9 @@ impl ApplicationHandler for App {
             )
             .with_min_inner_size(window_size::MIN_SIZE)
             .with_visible(false);
+        // The Switch: a 1920x1080 framebuffer when docked, if chosen (before the EGL surface).
+        #[cfg(target_os = "horizon")]
+        self.switch.prepare_window();
         let result = (|| -> Result<render::Renderer> {
             #[cfg(target_os = "linux")]
             let attributes = {
@@ -326,7 +278,12 @@ impl ApplicationHandler for App {
             pollster::block_on(render::Renderer::new(window, events))
         })();
         match result {
-            Ok(renderer) => {
+            #[cfg_attr(not(target_os = "horizon"), allow(unused_mut))]
+            Ok(mut renderer) => {
+                #[cfg(target_os = "horizon")]
+                if let Some((width, height)) = self.switch.render_size {
+                    renderer.resize(width, height);
+                }
                 self.ui.set_available_fonts(renderer.font_families());
                 // Decode/upload the scene library before starting real-time audio.
                 self.ui.start_audio();
@@ -350,6 +307,11 @@ impl ApplicationHandler for App {
                 events.exit();
             }
             WindowEvent::Resized(size) => {
+                #[cfg(target_os = "horizon")]
+                let size = self
+                    .switch
+                    .render_size
+                    .map_or(size, |(w, h)| winit::dpi::PhysicalSize::new(w, h));
                 if let Some(r) = &mut self.renderer {
                     let size = if self.native_aspect {
                         size
@@ -373,6 +335,11 @@ impl ApplicationHandler for App {
                 }
             }
             WindowEvent::CursorMoved { position, .. } => {
+                #[cfg(target_os = "horizon")]
+                let position = {
+                    let scale = self.switch.touch_scale();
+                    PhysicalPosition::new(position.x * scale, position.y * scale)
+                };
                 if let Some(r) = &self.renderer {
                     let pointer = r.logical_pointer(position.x as f32, position.y as f32);
                     let mut grip = WindowGrip::at(&r.window, position);
@@ -490,7 +457,10 @@ impl ApplicationHandler for App {
             }
             WindowEvent::RedrawRequested => {
                 self.ui.update();
-                let frame = self.ui.frame();
+                #[cfg_attr(not(target_os = "horizon"), allow(unused_mut))]
+                let mut frame = self.ui.frame();
+                #[cfg(target_os = "horizon")]
+                self.draw_switch_overlay(&mut frame);
                 if let Some(renderer) = &mut self.renderer {
                     let ime_rect = self.ui.text_search_rect().map(|[x, y, w, h]| {
                         let (scale, ox, oy) = renderer.geometry();
@@ -628,9 +598,12 @@ fn main() -> Result<()> {
         native_aspect: false,
         consumed_window_press: false,
         #[cfg(target_os = "horizon")]
-        pad: None,
+        switch: switch_input::SwitchState::new(),
     };
     event_loop.run_app(&mut app)?;
+    // The Switch: commit and close the console save data.
+    #[cfg(target_os = "horizon")]
+    clannad_remake::switch::close_saves();
     if smoke {
         let _ = std::fs::remove_dir_all(save_dir);
     }
