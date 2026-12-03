@@ -1,3 +1,7 @@
+extern crate self as clannad_remake;
+pub mod asset_data;
+#[cfg(target_os = "horizon")]
+pub mod switch;
 pub mod profile;
 pub mod captions;
 pub mod movies;

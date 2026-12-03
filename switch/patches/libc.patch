@@ -1,0 +1,280 @@
+diff -ruN a/src/unix/mod.rs b/src/unix/mod.rs
+--- a/src/unix/mod.rs
++++ b/src/unix/mod.rs
+@@ -626,6 +626,13 @@
+         #[link(name = "root")]
+         #[link(name = "network")]
+         extern "C" {}
++    } else if #[cfg(all(target_os = "horizon", target_arch = "aarch64"))] {
++        // Switch: libnx must precede newlib libc (fcntl, sockets); link it first.
++        #[link(name = "nx")]
++        #[link(name = "c")]
++        #[link(name = "m")]
++        #[link(name = "sysbase")]
++        extern "C" {}
+     } else if #[cfg(target_env = "newlib")] {
+         #[link(name = "c")]
+         #[link(name = "m")]
+diff -ruN a/src/unix/newlib/horizon/mod.rs b/src/unix/newlib/horizon/mod.rs
+--- a/src/unix/newlib/horizon/mod.rs
++++ b/src/unix/newlib/horizon/mod.rs
+@@ -30,21 +30,34 @@
+ 
+     pub struct pollfd {
+         pub fd: c_int,
+-        pub events: c_int,
+-        pub revents: c_int,
++        pub events: PollFlags,
++        pub revents: PollFlags,
+     }
+ 
+     pub struct sockaddr {
++        #[cfg(all(target_os = "horizon", target_arch = "aarch64"))]
++        pub sa_len: u8,
+         pub sa_family: crate::sa_family_t,
++        #[cfg(all(target_os = "horizon", target_arch = "aarch64"))]
++        pub sa_data: [c_char; 14usize],
++        #[cfg(not(all(target_os = "horizon", target_arch = "aarch64")))]
+         pub sa_data: [c_char; 26usize],
+     }
+ 
++    #[cfg_attr(all(target_os = "horizon", target_arch = "aarch64"), repr(align(8)))]
+     pub struct sockaddr_storage {
++        #[cfg(all(target_os = "horizon", target_arch = "aarch64"))]
++        pub ss_len: u8,
+         pub ss_family: crate::sa_family_t,
++        #[cfg(all(target_os = "horizon", target_arch = "aarch64"))]
++        __ss_padding: Padding<[c_char; 126usize]>,
++        #[cfg(not(all(target_os = "horizon", target_arch = "aarch64")))]
+         __ss_padding: Padding<[c_char; 26usize]>,
+     }
+ 
+     pub struct sockaddr_in {
++        #[cfg(all(target_os = "horizon", target_arch = "aarch64"))]
++        pub sin_len: u8,
+         pub sin_family: crate::sa_family_t,
+         pub sin_port: crate::in_port_t,
+         pub sin_addr: crate::in_addr,
+@@ -52,6 +65,8 @@
+     }
+ 
+     pub struct sockaddr_in6 {
++        #[cfg(all(target_os = "horizon", target_arch = "aarch64"))]
++        pub sin6_len: u8,
+         pub sin6_family: crate::sa_family_t,
+         pub sin6_port: crate::in_port_t,
+         pub sin6_flowinfo: u32,
+@@ -140,28 +155,46 @@
+ pub const SOL_SOCKET: c_int = 65535;
+ pub const MSG_OOB: c_int = 1;
+ pub const MSG_PEEK: c_int = 2;
+-pub const MSG_DONTWAIT: c_int = 4;
+-pub const MSG_DONTROUTE: c_int = 0;
+-pub const MSG_WAITALL: c_int = 0;
+ pub const MSG_MORE: c_int = 0;
+-pub const MSG_NOSIGNAL: c_int = 0;
++// The Switch: libnx's sys/socket.h (FreeBSD's values).
++cfg_if! {
++    if #[cfg(all(target_os = "horizon", target_arch = "aarch64"))] {
++        pub const MSG_DONTWAIT: c_int = 0x80;
++        pub const MSG_DONTROUTE: c_int = 0x4;
++        pub const MSG_WAITALL: c_int = 0x40;
++        pub const MSG_NOSIGNAL: c_int = 0x20000;
++    } else {
++        pub const MSG_DONTWAIT: c_int = 4;
++        pub const MSG_DONTROUTE: c_int = 0;
++        pub const MSG_WAITALL: c_int = 0;
++        pub const MSG_NOSIGNAL: c_int = 0;
++    }
++}
+ pub const SOL_CONFIG: c_uint = 65534;
+ 
+ pub const PTHREAD_STACK_MIN: size_t = 4096;
+ pub const WNOHANG: c_int = 1;
+ 
+-pub const POLLIN: c_int = 0x0001;
+-pub const POLLPRI: c_int = 0x0002;
+-pub const POLLOUT: c_int = 0x0008;
+-pub const POLLRDNORM: c_int = 0x0040;
+-pub const POLLWRNORM: c_int = POLLOUT;
+-pub const POLLRDBAND: c_int = 0x0080;
+-pub const POLLWRBAND: c_int = 0x0100;
++// The Switch's poll.h: short flags, POLLOUT 0x4, and POLLERR 0x8 apart from it.
++#[cfg(all(target_os = "horizon", target_arch = "aarch64"))]
++pub type PollFlags = crate::c_short;
++#[cfg(not(all(target_os = "horizon", target_arch = "aarch64")))]
++pub type PollFlags = c_int;
++pub const POLLIN: PollFlags = 0x0001;
++pub const POLLPRI: PollFlags = 0x0002;
++#[cfg(all(target_os = "horizon", target_arch = "aarch64"))]
++pub const POLLOUT: PollFlags = 0x0004;
++#[cfg(not(all(target_os = "horizon", target_arch = "aarch64")))]
++pub const POLLOUT: PollFlags = 0x0008;
++pub const POLLRDNORM: PollFlags = 0x0040;
++pub const POLLWRNORM: PollFlags = POLLOUT;
++pub const POLLRDBAND: PollFlags = 0x0080;
++pub const POLLWRBAND: PollFlags = 0x0100;
+ /// POLLERR behavior on 3DS+HorizonOS is unclear, and it may be unsupported.
+-pub const POLLERR: c_int = 0x0008;
++pub const POLLERR: PollFlags = 0x0008;
+ /// POLLHUP behavior on 3DS+HorizonOS is unclear, and it may be unsupported.
+-pub const POLLHUP: c_int = 0x0010;
+-pub const POLLNVAL: c_int = 0x0020;
++pub const POLLHUP: PollFlags = 0x0010;
++pub const POLLNVAL: PollFlags = 0x0020;
+ 
+ pub const EAI_AGAIN: c_int = 2;
+ pub const EAI_BADFLAGS: c_int = 3;
+@@ -177,8 +210,15 @@
+ pub const EAI_MAX: c_int = 15;
+ 
+ pub const AF_UNIX: c_int = 1;
++#[cfg(all(target_os = "horizon", target_arch = "aarch64"))]
++pub const AF_INET6: c_int = 28;
++#[cfg(not(all(target_os = "horizon", target_arch = "aarch64")))]
+ pub const AF_INET6: c_int = 23;
+ 
++// libnx's sys/filio.h: _IOW('f', 126, int).
++#[cfg(all(target_os = "horizon", target_arch = "aarch64"))]
++pub const FIONBIO: c_ulong = 0x8004_667e;
++#[cfg(not(all(target_os = "horizon", target_arch = "aarch64")))]
+ pub const FIONBIO: c_ulong = 1;
+ 
+ pub const RTLD_DEFAULT: *mut c_void = ptr::null_mut();
+diff -ruN a/src/unix/newlib/mod.rs b/src/unix/newlib/mod.rs
+--- a/src/unix/newlib/mod.rs
++++ b/src/unix/newlib/mod.rs
+@@ -1,7 +1,14 @@
+ use crate::prelude::*;
+ 
+-pub type blkcnt_t = i32;
+-pub type blksize_t = i32;
++cfg_if! {
++    if #[cfg(all(target_os = "horizon", target_arch = "aarch64"))] {
++        pub type blkcnt_t = c_long;
++        pub type blksize_t = c_long;
++    } else {
++        pub type blkcnt_t = i32;
++        pub type blksize_t = i32;
++    }
++}
+ 
+ cfg_if! {
+     if #[cfg(target_os = "rtems")] {
+@@ -20,6 +27,10 @@
+         pub type dev_t = u64;
+         pub type ino_t = u64;
+         pub type off_t = i64;
++    } else if #[cfg(all(target_os = "horizon", target_arch = "aarch64"))] {
++        pub type dev_t = c_short;
++        pub type ino_t = c_ushort;
++        pub type off_t = i64;
+     } else if #[cfg(any(target_arch = "arm", target_arch = "powerpc"))] {
+         pub type dev_t = u32;
+         pub type ino_t = u32;
+@@ -48,7 +59,9 @@
+ }
+ 
+ cfg_if! {
+-    if #[cfg(target_os = "horizon")] {
++    if #[cfg(all(target_os = "horizon", target_arch = "aarch64"))] {
++        pub type sa_family_t = u8;
++    } else if #[cfg(target_os = "horizon")] {
+         pub type sa_family_t = u16;
+     } else {
+         pub type sa_family_t = u8;
+@@ -57,6 +70,9 @@
+ 
+ pub type socklen_t = u32;
+ pub type speed_t = u32;
++#[cfg(all(target_os = "horizon", target_arch = "aarch64"))]
++pub type suseconds_t = c_long;
++#[cfg(not(all(target_os = "horizon", target_arch = "aarch64")))]
+ pub type suseconds_t = i32;
+ cfg_if! {
+     if #[cfg(target_os = "espidf")] {
+@@ -334,7 +350,8 @@
+         size: [u8; crate::__SIZEOF_PTHREAD_COND_T],
+     }
+ 
+-    #[repr(align(4))]
++    #[cfg_attr(all(target_os = "horizon", target_arch = "aarch64"), repr(align(8)))]
++    #[cfg_attr(not(all(target_os = "horizon", target_arch = "aarch64")), repr(align(4)))]
+     pub struct pthread_condattr_t {
+         // Unverified
+         size: [u8; crate::__SIZEOF_PTHREAD_CONDATTR_T],
+@@ -403,6 +420,16 @@
+         pub const __SIZEOF_PTHREAD_RWLOCK_T: usize = 4;
+         pub const __SIZEOF_PTHREAD_RWLOCKATTR_T: usize = 12;
+         pub const __SIZEOF_PTHREAD_BARRIER_T: usize = 32;
++    } else if #[cfg(all(target_os = "horizon", target_arch = "aarch64"))] {
++        const __PTHREAD_INITIALIZER_BYTE: u8 = 0;
++        pub const __SIZEOF_PTHREAD_ATTR_T: usize = 24;
++        pub const __SIZEOF_PTHREAD_MUTEX_T: usize = 12;
++        pub const __SIZEOF_PTHREAD_MUTEXATTR_T: usize = 4;
++        pub const __SIZEOF_PTHREAD_COND_T: usize = 16;
++        pub const __SIZEOF_PTHREAD_CONDATTR_T: usize = 8;
++        pub const __SIZEOF_PTHREAD_RWLOCK_T: usize = 16;
++        pub const __SIZEOF_PTHREAD_RWLOCKATTR_T: usize = 4;
++        pub const __SIZEOF_PTHREAD_BARRIER_T: usize = 20;
+     } else if #[cfg(target_os = "vita")] {
+         const __PTHREAD_INITIALIZER_BYTE: u8 = 0xff;
+         pub const __SIZEOF_PTHREAD_ATTR_T: usize = 4;
+@@ -679,7 +706,9 @@
+ pub const SO_SNDTIMEO: c_int = 0x1005;
+ pub const SO_RCVTIMEO: c_int = 0x1006;
+ cfg_if! {
+-    if #[cfg(target_os = "horizon")] {
++    if #[cfg(all(target_os = "horizon", target_arch = "aarch64"))] {
++        pub const SO_ERROR: c_int = 0x1007;
++    } else if #[cfg(target_os = "horizon")] {
+         pub const SO_ERROR: c_int = 0x1009;
+     } else {
+         pub const SO_ERROR: c_int = 0x1007;
+@@ -717,7 +746,7 @@
+ pub const IFF_MULTICAST: c_int = 0x8000; // supports multicast
+ 
+ cfg_if! {
+-    if #[cfg(any(target_os = "vita", target_os = "rtems"))] {
++    if #[cfg(any(target_os = "vita", target_os = "rtems", all(target_os = "horizon", target_arch = "aarch64")))] {
+         pub const TCP_NODELAY: c_int = 1;
+         pub const TCP_MAXSEG: c_int = 2;
+     } else if #[cfg(target_os = "espidf")] {
+@@ -744,7 +773,9 @@
+ }
+ 
+ cfg_if! {
+-    if #[cfg(target_os = "horizon")] {
++    if #[cfg(all(target_os = "horizon", target_arch = "aarch64"))] {
++        pub const IP_TOS: c_int = 3;
++    } else if #[cfg(target_os = "horizon")] {
+         pub const IP_TOS: c_int = 7;
+     } else if #[cfg(target_os = "espidf")] {
+         pub const IP_TOS: c_int = 1;
+@@ -753,7 +784,7 @@
+     }
+ }
+ cfg_if! {
+-    if #[cfg(any(target_os = "vita", target_os = "rtems"))] {
++    if #[cfg(any(target_os = "vita", target_os = "rtems", all(target_os = "horizon", target_arch = "aarch64")))] {
+         pub const IP_TTL: c_int = 4;
+     } else if #[cfg(target_os = "espidf")] {
+         pub const IP_TTL: c_int = 2;
+@@ -775,7 +806,7 @@
+ }
+ 
+ cfg_if! {
+-    if #[cfg(any(target_os = "vita", target_os = "rtems"))] {
++    if #[cfg(any(target_os = "vita", target_os = "rtems", all(target_os = "horizon", target_arch = "aarch64")))] {
+         pub const IP_ADD_MEMBERSHIP: c_int = 12;
+         pub const IP_DROP_MEMBERSHIP: c_int = 13;
+     } else if #[cfg(target_os = "espidf")] {
+@@ -868,7 +899,7 @@
+         pub const EAI_MEMORY: c_int = 203;
+         pub const EAI_NONAME: c_int = 200;
+         pub const EAI_SOCKTYPE: c_int = 10;
+-    } else if #[cfg(target_os = "rtems")] {
++    } else if #[cfg(any(target_os = "rtems", all(target_os = "horizon", target_arch = "aarch64")))] {
+         pub const EAI_FAMILY: c_int = 5;
+         pub const EAI_MEMORY: c_int = 6;
+         pub const EAI_NONAME: c_int = 8;

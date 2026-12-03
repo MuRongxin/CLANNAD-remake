@@ -1,4 +1,11 @@
-use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player, Source};
+use rodio::{Decoder, Player, Source};
+#[cfg(not(target_os = "horizon"))]
+use rodio::{DeviceSinkBuilder, MixerDeviceSink};
+// The Switch: rodio has no output backend there; its mixer feeds audout (audio/horizon.rs).
+#[cfg(target_os = "horizon")]
+mod horizon;
+#[cfg(target_os = "horizon")]
+use horizon::HorizonOutput as MixerDeviceSink;
 use std::io::Cursor;
 mod music;
 mod settings;
@@ -119,11 +126,15 @@ impl Audio {
     }
     pub fn new() -> Self {
         let mut result = Self::inactive();
-        result.device = match DeviceSinkBuilder::open_default_sink() {
-            Ok(mut device) => {
-                device.log_on_drop(false);
-                Some(device)
-            }
+        #[cfg(not(target_os = "horizon"))]
+        let opened = DeviceSinkBuilder::open_default_sink().map(|mut device| {
+            device.log_on_drop(false);
+            device
+        });
+        #[cfg(target_os = "horizon")]
+        let opened = MixerDeviceSink::open();
+        result.device = match opened {
+            Ok(device) => Some(device),
             Err(error) => {
                 eprintln!("Audio device unavailable: {error}");
                 None
@@ -905,6 +916,19 @@ impl Audio {
     }
 }
 
+/// The Switch reads music from the asset banks; the aliases match build.rs's bindings.
+#[cfg(target_os = "horizon")]
+fn music_bytes(theme: &str) -> &'static [u8] {
+    let resource = match theme {
+        "title" => return include_bytes!("../assets/audio/title.ogg"),
+        "fantasy" => "BGM26A",
+        "town" => "BGM01",
+        "nagisa" => "BGM02A",
+        id => id,
+    };
+    clannad_remake::assets::music_bytes(resource).expect("unbound music theme")
+}
+#[cfg(not(target_os = "horizon"))]
 fn music_bytes(theme: &str) -> &'static [u8] {
     match theme {
         "fantasy" => include_bytes!("../assets/audio/fantasy.ogg"),

@@ -1151,7 +1151,7 @@ impl Director {
     }
 
     pub fn embedded() -> Result<Self> {
-        Self::parse(include_str!("../assets/direction/opening.json"))
+        Self::parse(&crate::bundled_text!("assets/direction/opening.json")?)
     }
 
     pub fn validate_nodes(&self, nodes: &[String]) -> Result<()> {
@@ -1184,8 +1184,8 @@ impl Director {
                     "未绑定的影片"
                 ),
                 Step::TrueCredits { .. } => ensure!(
-                    !crate::movies::TV_FILM.pictures.is_empty()
-                        && crate::assets::music_bytes(crate::movies::TV_ENDING).is_some(),
+                    crate::movies::has_tv_film()
+                        && crate::assets::has_music(crate::movies::TV_ENDING),
                     "未绑定的真结局片尾资源"
                 ),
                 Step::RouteCredits { .. } => ensure!(
@@ -1198,7 +1198,7 @@ impl Director {
                 }
                 Step::Music { resource, .. } => {
                     ensure!(
-                        crate::assets::music_bytes(resource).is_some(),
+                        crate::assets::has_music(resource),
                         "未绑定的配乐"
                     )
                 }
@@ -2331,7 +2331,7 @@ impl Director {
                 .music
                 .resource
                 .as_ref()
-                .is_none_or(|r| crate::assets::music_bytes(r).is_some()),
+                .is_none_or(|r| crate::assets::has_music(r)),
             "存档中的配乐资源无效"
         );
         if let Gate::Time { until_ms, .. } = saved.gate {

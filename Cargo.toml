@@ -10,17 +10,28 @@ description = "A new cross-platform visual novel runtime and reimagined CLANNAD 
 anyhow = "1"
 bytemuck = { version = "1", features = ["derive"] }
 chrono = { version = "0.4.42", default-features = false, features = ["clock"] }
-directories = "6"
 glyphon = "0.12"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 pollster = "0.4"
-rodio = "0.23"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
 unicode-segmentation = "1"
-wgpu = "30"
 winit = "0.30.13"
+
+[target.'cfg(not(target_os = "horizon"))'.dependencies]
+directories = "6"
+rodio = "0.23"
+wgpu = "30"
+
+# Nintendo Switch homebrew (switch/README.md), built only by switch/scripts/build.sh with a
+# custom target. These name the same crates as above with fewer features, so Cargo.lock and
+# desktop builds are unchanged.
+[target.'cfg(target_os = "horizon")'.dependencies]
+# No cpal backend on Horizon: rodio mixes, src/audio/horizon.rs feeds audout.
+rodio = { version = "0.23", default-features = false, features = ["vorbis", "wav"] }
+# GLES through switch-mesa's EGL only (no Vulkan/NVK).
+wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "gles", "wgsl"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 x11rb = "0.13"

@@ -107,7 +107,7 @@ impl HdCache {
 pub(super) struct TextureCache {
     layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
-    bytes: Vec<Option<&'static [u8]>>,
+    bytes: Vec<Option<clannad_remake::asset_data::AssetData>>,
     artwork_paths: Vec<Option<&'static str>>,
     groups: Vec<Option<wgpu::BindGroup>>,
     last_used: Vec<u64>,
@@ -120,7 +120,7 @@ impl TextureCache {
     pub fn new(
         layout: wgpu::BindGroupLayout,
         sampler: wgpu::Sampler,
-        bytes: Vec<Option<&'static [u8]>>,
+        bytes: Vec<Option<clannad_remake::asset_data::AssetData>>,
         sources: Vec<Option<&'static str>>,
     ) -> Result<Self> {
         let count = bytes.len();
@@ -208,7 +208,7 @@ impl TextureCache {
                     && let Some(standard) = self.bytes[quad.texture]
                     && hd.pending.insert(key)
                 {
-                    if hd.requests.send(HdRequest { key, standard }).is_err() {
+                    if hd.requests.send(HdRequest { key, standard: clannad_remake::asset_data::resolve(standard) }).is_err() {
                         hd.pending.remove(&key);
                         hd.unavailable.insert(key.entry);
                     }
@@ -241,7 +241,7 @@ impl TextureCache {
                     index - clannad_remake::credits::texture_start(),
                 )?)
             } else if let Some(bytes) = self.bytes[index] {
-                Cow::Owned(image::load_from_memory(bytes)?.to_rgba8())
+                Cow::Owned(image::load_from_memory(&clannad_remake::asset_data::load(bytes))?.to_rgba8())
             } else {
                 Cow::Owned(image::RgbaImage::from_pixel(
                     1,
