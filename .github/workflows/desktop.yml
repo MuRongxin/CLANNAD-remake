@@ -18,6 +18,7 @@ on:
         type: boolean
         default: false
   push:
+    branches: ['**']
     paths-ignore:
       - '**.[mM][dD]'
   workflow_call:
