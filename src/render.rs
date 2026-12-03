@@ -871,7 +871,7 @@ impl Renderer {
     pub fn canvas_bounds(&self, ignore_safe_area: bool) -> Rect {
         self.screen_layout(ignore_safe_area).canvas_bounds()
     }
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     pub fn touch_in_bounds(&self, x: f32, y: f32, ignore_safe_area: bool) -> bool {
         self.screen_layout(ignore_safe_area).contains([x, y])
     }
@@ -893,8 +893,24 @@ impl Renderer {
                 bounds
             }
         };
+        // UIKit hands the surface the whole screen; the safe area comes from the
+        // window's own insets pushed in by the platform shim.
+        #[cfg(target_os = "ios")]
+        let bounds = {
+            let [il, it, ir, ib] = layout::insets();
+            let left = il.clamp(0., width);
+            let top = it.clamp(0., height);
+            let right = (width - ir).clamp(0., width);
+            let bottom = (height - ib).clamp(0., height);
+            if right > left && bottom > top {
+                [left, top, right, bottom]
+            } else {
+                bounds
+            }
+        };
         let [left, top, right, bottom] = bounds;
-        let layout = Layout::new([width, height], [left, top, right - left, bottom - top], cfg!(target_os = "android"));
+        let adaptive = cfg!(any(target_os = "android", target_os = "ios"));
+        let layout = Layout::new([width, height], [left, top, right - left, bottom - top], adaptive);
         if ignore_safe_area { layout.without_safe_area() } else { layout }
     }
     pub fn draw(&mut self, frame: &Frame) -> Result<()> {

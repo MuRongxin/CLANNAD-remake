@@ -7,6 +7,14 @@ use std::path::{Path, PathBuf};
 /// Full stage snapshots and rollback history span both completed days.
 pub const MAX_SAVE_BYTES: u64 = 16 * 1024 * 1024;
 
+/// iOS keeps saves next to the media pack in the container's Documents folder,
+/// so both can be copied, backed up, or replaced from the Files app.
+#[cfg(target_os = "ios")]
+pub fn save_directory() -> Result<PathBuf> {
+    Ok(crate::asset_data::documents()?.join("saves"))
+}
+
+#[cfg(not(target_os = "ios"))]
 pub fn save_directory() -> Result<PathBuf> {
     let dirs = directories::ProjectDirs::from("org", "springhill", "clannad-remake")
         .context("无法定位用户存档目录")?;

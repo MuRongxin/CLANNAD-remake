@@ -1,4 +1,4 @@
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 use crate::settings;
 use crate::ui::{Action, Signal, Ui, View};
 use crate::{bindings, render, ui, window_size};
@@ -90,11 +90,11 @@ struct App {
     native_aspect: bool,
     consumed_window_press: bool,
     mouse_position: Option<(f32, f32)>,
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     touch: Option<(u64, (f32, f32), bool)>,
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     gestures: crate::touch::Gestures,
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     active: bool,
 }
 impl App {
@@ -115,18 +115,18 @@ impl App {
             native_aspect: false,
             consumed_window_press: false,
             mouse_position: None,
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             touch: None,
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             gestures: crate::touch::Gestures::default(),
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             active: false,
         }
     }
     fn signal(&mut self, signal: Signal, events: &ActiveEventLoop) {
         match signal {
             Signal::Quit => events.exit(),
-            Signal::Fullscreen if cfg!(target_os = "android") => {}
+            Signal::Fullscreen if cfg!(any(target_os = "android", target_os = "ios")) => {}
             Signal::Fullscreen => {
                 self.ui.settings.fullscreen = !self.ui.settings.fullscreen;
                 self.ui.save_settings();
@@ -250,9 +250,9 @@ impl ApplicationHandler for App {
         if self.renderer.is_some() {
             return;
         }
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         let attributes = Window::default_attributes();
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         let attributes = Window::default_attributes()
             .with_title("CLANNAD")
             .with_decorations(false)
@@ -292,6 +292,15 @@ impl ApplicationHandler for App {
                 }
             };
             let window = Arc::new(events.create_window(attributes)?);
+            #[cfg(target_os = "ios")]
+            {
+                use winit::platform::ios::WindowExtIOS;
+                // The runtime owns every pixel: no status bar, no home pill, and
+                // the safe area is folded into the layout instead.
+                window.set_prefers_status_bar_hidden(true);
+                window.set_prefers_home_indicator_hidden(true);
+                sync_insets();
+            }
             #[cfg(target_os = "linux")]
             if winit::platform::x11::ActiveEventLoopExtX11::is_x11(events) {
                 match window_size::set_x11_aspect(&window) {
@@ -305,10 +314,13 @@ impl ApplicationHandler for App {
             Ok(renderer) => {
                 self.ui.set_available_fonts(renderer.font_families());
                 // Decode/upload the scene library before starting real-time audio.
-                #[cfg(not(target_os = "android"))]
+                #[cfg(not(any(target_os = "android", target_os = "ios")))]
                 self.ui.start_audio();
                 #[cfg(target_os = "android")]
-                self.set_android_active(renderer.window.has_focus());
+                self.set_active(renderer.window.has_focus());
+                // UIKit reports Resumed when the scene becomes active.
+                #[cfg(target_os = "ios")]
+                self.set_active(true);
                 eprintln!("Renderer: {}", renderer.adapter_name);
                 renderer.window.set_visible(true);
                 renderer.window.request_redraw();
@@ -320,9 +332,9 @@ impl ApplicationHandler for App {
             }
         }
     }
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     fn suspended(&mut self, _: &ActiveEventLoop) {
-        self.set_android_active(false);
+        self.set_active(false);
         self.renderer = None;
         self.font_ime = None;
     }
@@ -343,8 +355,10 @@ impl ApplicationHandler for App {
                 events.exit();
             }
             WindowEvent::Resized(size) => {
-                #[cfg(target_os = "android")]
-                self.cancel_android_touch();
+                #[cfg(target_os = "ios")]
+                sync_insets();
+                #[cfg(any(target_os = "android", target_os = "ios"))]
+                self.cancel_touch();
                 if let Some(r) = &mut self.renderer {
                     let size = if cfg!(target_os = "android") || self.native_aspect {
                         size
@@ -360,9 +374,9 @@ impl ApplicationHandler for App {
             }
             WindowEvent::Focused(focused) => {
                 self.ui.audio.set_focused(focused);
-                #[cfg(target_os = "android")]
+                #[cfg(any(target_os = "android", target_os = "ios"))]
                 if self.renderer.is_some() {
-                    self.set_android_active(focused);
+                    self.set_active(focused);
                 }
                 if !focused {
                     self.ui.blur_text_search();
@@ -371,8 +385,8 @@ impl ApplicationHandler for App {
                     self.ui.set_settings_shift(false);
                 }
             }
-            #[cfg(target_os = "android")]
-            WindowEvent::Touch(touch) if self.active => self.android_touch(touch, events),
+            #[cfg(any(target_os = "android", target_os = "ios"))]
+            WindowEvent::Touch(touch) if self.active => self.touch_event(touch, events),
             WindowEvent::CursorMoved { position, .. } => {
                 self.mouse_position = Some((position.x as f32, position.y as f32));
                 if let Some(r) = &self.renderer {
@@ -464,7 +478,7 @@ impl ApplicationHandler for App {
                 #[cfg(target_os = "android")]
                 if event.logical_key == Key::Named(NamedKey::BrowserBack) {
                     if event.state == ElementState::Pressed && !event.repeat {
-                        self.android_back(events);
+                        self.system_back(events);
                     }
                     return;
                 }
@@ -503,7 +517,7 @@ impl ApplicationHandler for App {
                 self.signal(signal, events);
             }
             WindowEvent::RedrawRequested => {
-                #[cfg(target_os = "android")]
+                #[cfg(any(target_os = "android", target_os = "ios"))]
                 if !self.active || self.renderer.is_none() {
                     return;
                 }
@@ -548,7 +562,7 @@ impl ApplicationHandler for App {
         }
     }
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         if !self.active {
             events.set_control_flow(ControlFlow::Wait);
             return;
@@ -568,8 +582,8 @@ impl ApplicationHandler for App {
 }
 impl App {
     #[cfg(target_os = "android")]
-    fn android_back(&mut self, events: &ActiveEventLoop) {
-        self.cancel_android_touch();
+    fn system_back(&mut self, events: &ActiveEventLoop) {
+        self.cancel_touch();
         let signal = if self.ui.view == View::Title {
             self.ui.perform(Action::Open(View::QuitConfirm))
         } else {
@@ -658,27 +672,32 @@ fn run(event_loop: EventLoop<()>, ui: Ui, smoke: bool, save_dir: std::path::Path
     Ok(())
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 impl App {
-    fn cancel_android_touch(&mut self) {
+    fn cancel_touch(&mut self) {
         self.touch = None;
         self.gestures.clear();
         self.ui.cancel_touch();
     }
 
-    fn set_android_active(&mut self, active: bool) {
+    fn set_active(&mut self, active: bool) {
         if self.active == active {
             return;
         }
         self.active = active;
         self.next_frame = Instant::now();
         if active {
+            #[cfg(target_os = "android")]
             if !self.ui.audio.set_stream_active(true) {
                 self.ui.start_audio();
             }
+            // CoreAudio tears the stream down when the scene is suspended.
+            #[cfg(target_os = "ios")]
+            self.ui.start_audio();
             self.ui.reset_frame_clock();
         } else {
-            self.cancel_android_touch();
+            self.cancel_touch();
+            #[cfg(target_os = "android")]
             self.ui.audio.set_stream_active(false);
             if self.ui.view != View::Title {
                 self.ui.autosave();
@@ -686,7 +705,7 @@ impl App {
         }
     }
 
-    fn android_touch(&mut self, touch: winit::event::Touch, events: &ActiveEventLoop) {
+    fn touch_event(&mut self, touch: winit::event::Touch, events: &ActiveEventLoop) {
         use winit::event::TouchPhase;
         let Some(renderer) = self.renderer.as_ref() else {
             return;
@@ -795,18 +814,18 @@ extern "system" fn Java_org_springhill_clannadremake_GameActivity_requestExit(
     }
 }
 
-// Android synchronously waits for lifecycle acknowledgements. Keep polling while
-// the 100k-node story and direction indexes are being prepared on a worker.
-#[cfg(target_os = "android")]
-struct AndroidStartup {
+// Touch platforms keep polling while the 100k-node story and direction indexes
+// are being prepared on a worker.
+#[cfg(any(target_os = "android", target_os = "ios"))]
+struct Startup {
     story: std::sync::mpsc::Receiver<Result<ui::LoadedStory>>,
     saves: std::path::PathBuf,
     surface_ready: bool,
     game: Option<App>,
 }
 
-#[cfg(target_os = "android")]
-impl ApplicationHandler for AndroidStartup {
+#[cfg(any(target_os = "android", target_os = "ios"))]
+impl ApplicationHandler for Startup {
     fn resumed(&mut self, events: &ActiveEventLoop) {
         self.surface_ready = true;
         if let Some(game) = &mut self.game {
@@ -828,13 +847,15 @@ impl ApplicationHandler for AndroidStartup {
     }
 
     fn user_event(&mut self, events: &ActiveEventLoop, _: ()) {
+        #[cfg(target_os = "android")]
         if EXIT_REQUESTED.load(std::sync::atomic::Ordering::Acquire) {
             events.exit();
             return;
         }
         if let Some(game) = &mut self.game {
+            #[cfg(target_os = "android")]
             if BACK_REQUESTED.swap(false, std::sync::atomic::Ordering::AcqRel) {
-                game.android_back(events);
+                game.system_back(events);
             }
             if let Some(renderer) = &game.renderer { renderer.window.request_redraw(); }
             return;
@@ -842,7 +863,7 @@ impl ApplicationHandler for AndroidStartup {
         let result = match self.story.try_recv() {
             Ok(result) => result,
             Err(std::sync::mpsc::TryRecvError::Empty) => return,
-            Err(error) => Err(error).context("Android story loader stopped"),
+            Err(error) => Err(error).context("story loader stopped"),
         };
         let loaded = result.and_then(|story| Ui::from_story(self.saves.clone(), story));
         match loaded {
@@ -851,8 +872,9 @@ impl ApplicationHandler for AndroidStartup {
                 if self.surface_ready {
                     game.resumed(events);
                 }
+                #[cfg(target_os = "android")]
                 if BACK_REQUESTED.swap(false, std::sync::atomic::Ordering::AcqRel) {
-                    game.android_back(events);
+                    game.system_back(events);
                 }
                 self.game = Some(game);
             }
@@ -898,7 +920,7 @@ fn android_main(app: android_activity::AndroidApp) {
                 let _ = tx.send(ui::LoadedStory::load());
                 let _ = proxy.send_event(());
             })?;
-        let mut startup = AndroidStartup {
+        let mut startup = Startup {
             story,
             saves,
             surface_ready: false,
@@ -912,5 +934,55 @@ fn android_main(app: android_activity::AndroidApp) {
     };
     if let Err(error) = launch() {
         eprintln!("CLANNAD startup: {error:#}");
+    }
+}
+
+/// UIKit's safe area, in physical pixels, as reported by `packaging/ios/main.m`.
+#[cfg(target_os = "ios")]
+fn sync_insets() {
+    unsafe extern "C" {
+        fn clannad_ios_insets(out: *mut f64);
+    }
+    let mut insets = [0f64; 4];
+    unsafe { clannad_ios_insets(insets.as_mut_ptr()) };
+    render::layout::set_insets(insets.map(|value| value.round() as i32));
+}
+
+/// Entry point called from `packaging/ios/main.m`. `run_app` hands control to
+/// `UIApplicationMain`, so this never returns.
+#[cfg(target_os = "ios")]
+#[unsafe(no_mangle)]
+pub extern "C" fn clannad_ios_start() {
+    let launch = || -> Result<()> {
+        crate::asset_data::mount()?;
+        let saves = crate::asset_data::documents()?.join("saves");
+        let events = EventLoop::builder().build()?;
+        let proxy = events.create_proxy();
+        let (tx, story) = std::sync::mpsc::channel();
+        std::thread::Builder::new()
+            .name("story-loader".into())
+            .spawn(move || {
+                let _ = tx.send(ui::LoadedStory::load());
+                let _ = proxy.send_event(());
+            })?;
+        let mut startup = Startup {
+            story,
+            saves,
+            surface_ready: false,
+            game: None,
+        };
+        events.run_app(&mut startup)?;
+        if let Some(error) = startup.game.and_then(|game| game.error) {
+            anyhow::bail!(error);
+        }
+        Ok(())
+    };
+    if let Err(error) = launch() {
+        eprintln!("CLANNAD startup: {error:#}");
+        // There is no window to draw on yet, so leave the reason where the Files
+        // app can show it.
+        if let Ok(documents) = crate::asset_data::documents() {
+            let _ = std::fs::write(documents.join("startup-error.txt"), format!("{error:#}\n"));
+        }
     }
 }
