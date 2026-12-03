@@ -7,10 +7,11 @@ use std::path::{Path, PathBuf};
 /// Full stage snapshots and rollback history span both completed days.
 pub const MAX_SAVE_BYTES: u64 = 16 * 1024 * 1024;
 
-/// The Switch keeps saves on the SD card, next to the game's optional data folder.
+/// The Switch keeps saves in the console's save data when installed as a title (NSP), or on
+/// the SD card for the .nro (src/switch.rs).
 #[cfg(target_os = "horizon")]
 pub fn save_directory() -> Result<PathBuf> {
-    Ok(PathBuf::from("sdmc:/switch/clannad-remake/saves"))
+    Ok(crate::switch::save_root())
 }
 
 #[cfg(not(target_os = "horizon"))]
@@ -31,6 +32,8 @@ pub fn write_snapshot(path: &Path, snapshot: &Snapshot) -> Result<()> {
     file.sync_all()?;
     drop(file);
     fs::rename(&temporary, path).context("无法完成存档写入")?;
+    #[cfg(target_os = "horizon")]
+    crate::switch::commit_saves();
     Ok(())
 }
 

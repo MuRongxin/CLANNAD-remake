@@ -780,6 +780,13 @@ impl Audio {
         self.refresh_mix();
     }
 
+    /// The Switch's HOME menu and sleep: stop feeding audout until the game is back.
+    #[cfg(target_os = "horizon")]
+    pub fn pause_output(&self, paused: bool) {
+        if let Some(device) = &self.device {
+            device.set_paused(paused);
+        }
+    }
     pub fn set_focused(&mut self, focused: bool) {
         self.focused = focused;
         self.refresh_mix();

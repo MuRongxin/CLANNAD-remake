@@ -1,5 +1,6 @@
 extern crate self as clannad_remake;
 pub mod asset_data;
+pub mod gamepad;
 #[cfg(target_os = "horizon")]
 pub mod switch;
 pub mod profile;

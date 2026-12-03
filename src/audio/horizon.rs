@@ -22,6 +22,8 @@ unsafe extern "C" {
 pub(super) struct HorizonOutput {
     mixer: Mixer,
     running: Arc<AtomicBool>,
+    /// HOME menu / sleep: the feeder stops pulling from the mixer, so playback holds its place.
+    paused: Arc<AtomicBool>,
     worker: Option<JoinHandle<()>>,
 }
 
@@ -32,19 +34,25 @@ impl HorizonOutput {
         anyhow::ensure!(rate != 0, "audout unavailable");
         let (mixer, source) = mixer(2.try_into().unwrap(), rate.try_into().unwrap());
         let running = Arc::new(AtomicBool::new(true));
-        let flag = running.clone();
+        let paused = Arc::new(AtomicBool::new(false));
+        let (flag, hold) = (running.clone(), paused.clone());
         let worker = thread::Builder::new()
             .name("game-audio".into())
-            .spawn(move || play(source, flag))?;
+            .spawn(move || play(source, flag, hold))?;
         Ok(Self {
             mixer,
             running,
+            paused,
             worker: Some(worker),
         })
     }
 
     pub fn mixer(&self) -> &Mixer {
         &self.mixer
+    }
+
+    pub fn set_paused(&self, paused: bool) {
+        self.paused.store(paused, Ordering::SeqCst);
     }
 }
 
@@ -59,9 +67,14 @@ impl Drop for HorizonOutput {
     }
 }
 
-fn play(mut source: MixerSource, running: Arc<AtomicBool>) {
+fn play(mut source: MixerSource, running: Arc<AtomicBool>, paused: Arc<AtomicBool>) {
     let mut buffer = vec![0i16; FRAMES * 2];
     while running.load(Ordering::Relaxed) {
+        if paused.load(Ordering::Relaxed) {
+            // audout plays out what is queued and then idles; nothing is lost from the mix.
+            thread::sleep(std::time::Duration::from_millis(10));
+            continue;
+        }
         for sample in buffer.iter_mut() {
             *sample = (source.next().unwrap_or(0.).clamp(-1., 1.) * 32767.).round() as i16;
         }
