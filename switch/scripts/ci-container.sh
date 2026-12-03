@@ -20,3 +20,4 @@ fi
 rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component rust-src
 rustc +"$RUST_TOOLCHAIN" -V
 switch/scripts/build.sh
+switch/scripts/make-nsp-kit.sh
