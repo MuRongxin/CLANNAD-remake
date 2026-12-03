@@ -43,10 +43,22 @@ jobs:
           key: switch-${{ hashFiles('Cargo.lock', 'switch/patches/*.patch', 'switch/std/std.patch', 'switch/scripts/env.sh') }}-${{ github.sha }}
           restore-keys: |
             switch-${{ hashFiles('Cargo.lock', 'switch/patches/*.patch', 'switch/std/std.patch', 'switch/scripts/env.sh') }}-
-      - name: Build clannad-remake.nro in devkitpro/devkita64
+      - name: Build hacBrewPack from source (for the NSP kit; runs on the player's machine)
+        run: |
+          git clone -q https://github.com/rlaphoenix/hacBrewPack "$RUNNER_TEMP/hacbrewpack"
+          cd "$RUNNER_TEMP/hacbrewpack"
+          git checkout -q 745b16ecfc9ce055743067d200572204cb2aac6c
+          cp config.mk.template config.mk
+          make -j4 LDFLAGS="-static -lmbedtls -lmbedx509 -lmbedcrypto" >/dev/null
+          mkdir -p "$GITHUB_WORKSPACE/.ci-cache"
+          cp hacbrewpack "$GITHUB_WORKSPACE/.ci-cache/hacbrewpack"
+          file "$GITHUB_WORKSPACE/.ci-cache/hacbrewpack"
+      - name: Build clannad-remake.nro and the NSP kit in devkitpro/devkita64
         run: |
           docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work \
             -e CARGO_BUILD_JOBS=4 -e CARGO_TERM_COLOR=always \
+            -e HACBREWPACK=/work/.ci-cache/hacbrewpack -e ASSET_COMMIT=${{ github.sha }} \
+            -e ASSET_REPO=${{ github.server_url }}/${{ github.repository }}.git \
             devkitpro/devkita64:latest bash switch/scripts/ci-container.sh
           sudo chown -R "$(id -u):$(id -g)" .ci-cache target switch/build
           df -h /
@@ -56,4 +68,15 @@ jobs:
           path: |
             switch/build/clannad-remake.nro
             switch/build/assets.txt
+          if-no-files-found: error
+      - name: Check the RomFS the kit builds (all assets present; size)
+        run: |
+          python3 switch/scripts/pack_assets.py --root . --list switch/build/assets.txt \
+            --generated switch/build --out "$RUNNER_TEMP/romfs"
+          du -sh "$RUNNER_TEMP/romfs"
+          rm -rf "$RUNNER_TEMP/romfs"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nsp-kit
+          path: switch/build/nsp-kit
           if-no-files-found: error
