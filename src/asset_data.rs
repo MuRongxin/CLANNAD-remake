@@ -2,14 +2,16 @@
 //!
 //! Desktop builds keep them inside the executable (build.rs), so an asset is a plain
 //! `&'static [u8]`. The Nintendo Switch build (`target_os = "horizon"`) embeds nothing large:
-//! build.rs turns every asset into a slot in banks written by `switch/scripts/make-romfs.sh`,
+//! build.rs turns every asset into a slot in banks written by `switch/scripts/pack_assets.py`,
 //! read on demand from the NSP's RomFS (`romfs:/`) or from the SD card
-//! (`sdmc:/switch/clannad-remake/data/`).
+//! (`sdmc:/switch/clannad-remake/data/`). A few files the program reads whole at start-up
+//! (fonts, the opening's artwork, large JSON) sit next to the banks under `text/`, named by
+//! their repository path, so the program itself stays small.
 //!
 //! The approach follows the android_platform branch's packed APK banks; the Switch has no
 //! file mmap, so slots are read with ordinary file I/O instead.
 
-/// Large JSON documents: embedded on desktop, read at run time on the Switch.
+/// Large JSON documents: embedded on desktop, read at run time on the Switch (`text/<path>`).
 #[macro_export]
 macro_rules! bundled_text {
     ($path:literal) => {{
@@ -24,6 +26,32 @@ macro_rules! bundled_text {
             ))
         }
     }};
+}
+
+/// A file's bytes for the rest of the process: embedded on desktop, read once from the data
+/// folder (`text/<path>`) on the Switch. build.rs collects these paths for the data folder.
+#[macro_export]
+macro_rules! bundled_bytes {
+    ($path:literal) => {{
+        #[cfg(target_os = "horizon")]
+        {
+            $crate::asset_data::bundled_file($path)
+        }
+        #[cfg(not(target_os = "horizon"))]
+        {
+            let bytes: &'static [u8] =
+                include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/", $path));
+            bytes
+        }
+    }};
+}
+
+/// [`bundled_bytes!`] as an [`AssetData`] (texture tables).
+#[macro_export]
+macro_rules! bundled_asset {
+    ($path:literal) => {
+        $crate::asset_data::embedded($crate::bundled_bytes!($path))
+    };
 }
 
 #[cfg(not(target_os = "horizon"))]
@@ -73,10 +101,22 @@ mod horizon {
     }
 
     /// Slots build.rs assigned; the index file must describe exactly this many.
-    const COUNT: usize = include!(concat!(env!("OUT_DIR"), "/horizon-count.rs"));
+    pub const COUNT: usize = include!(concat!(env!("OUT_DIR"), "/horizon-count.rs"));
+    /// Files read whole from `text/` (every `bundled_text!` / `bundled_bytes!` path).
+    pub const FILES: &[&str] = &include!(concat!(env!("OUT_DIR"), "/horizon-files.rs"));
+    /// FNV-1a 64 of the slot list (assets.txt) this program was built with. pack_assets.py
+    /// writes the same number as `list=` into the data folder's ASSETS_VERSION.
+    pub const LIST_FINGERPRINT: u64 = include!(concat!(env!("OUT_DIR"), "/horizon-fingerprint.rs"));
+    /// The commit this program was built from (switch/scripts/build.sh), for messages.
+    pub const BUILD_COMMIT: &str = match option_env!("CLANNAD_BUILD_COMMIT") {
+        Some(commit) => commit,
+        None => "unknown",
+    };
 
-    /// Where the data is looked for, in order: the NSP's RomFS, then the SD card.
-    const ROOTS: [&str; 2] = ["romfs:/", "sdmc:/switch/clannad-remake/data/"];
+    /// The SD card data folder (the slim NSP and the .nro read the game data from here).
+    pub const SD_DATA: &str = "sdmc:/switch/clannad-remake/data/";
+    /// Where the data is looked for, in order: the NSP's RomFS (full NSP), then the SD card.
+    const ROOTS: [&str; 2] = ["romfs:/", SD_DATA];
 
     struct Pack {
         root: PathBuf,
@@ -87,29 +127,113 @@ mod horizon {
     }
 
     static PACK: OnceLock<Pack> = OnceLock::new();
+    static FILE_CACHE: Mutex<Option<HashMap<&'static str, &'static [u8]>>> = Mutex::new(None);
 
     /// The data folder in use (`romfs:/` or the SD card folder), once mounted.
     pub fn data_root() -> Option<&'static Path> {
         PACK.get().map(|p| p.root.as_path())
     }
 
+    /// What this program needs, for messages.
+    pub fn expected_version() -> String {
+        format!("程序 {BUILD_COMMIT}，{COUNT} 个资源，清单 {LIST_FINGERPRINT:016x}")
+    }
+
     /// Opens `standard.idx` and its banks. Call once before the UI starts.
-    pub fn mount() -> Result<()> {
+    ///
+    /// `Ok(None)`: ready. `Ok(Some(warning))`: ready, but the data folder's ASSETS_VERSION is
+    /// missing or names another version while the index still fits this program (the player
+    /// may continue). `Err(message)`: no usable data folder; the game cannot start.
+    pub fn mount() -> std::result::Result<Option<String>, String> {
         if PACK.get().is_some() {
-            return Ok(());
+            return Ok(None);
         }
-        let mut last = None;
+        let mut problems = Vec::new();
         for root in ROOTS {
-            match open(Path::new(root)) {
-                Ok(pack) => {
-                    let _ = PACK.set(pack);
-                    return Ok(());
-                }
-                Err(error) => last = Some(error),
+            let root = Path::new(root);
+            if !root.join("standard.idx").is_file() {
+                continue;
             }
+            let pack = match open(root) {
+                Ok(pack) => pack,
+                Err(error) => {
+                    problems.push(format!("{}：{error:#}{}", root.display(), found_version(root)));
+                    continue;
+                }
+            };
+            let missing: Vec<&str> = FILES
+                .iter()
+                .copied()
+                .filter(|file| !root.join("text").join(file).is_file())
+                .collect();
+            if !missing.is_empty() {
+                problems.push(format!(
+                    "{}：缺少 {} 个文件（例如 text/{}）{}",
+                    root.display(),
+                    missing.len(),
+                    missing[0],
+                    found_version(root)
+                ));
+                continue;
+            }
+            let warning = check_version(root);
+            let _ = PACK.set(pack);
+            return Ok(warning);
         }
-        Err(last.unwrap().context(
-            "找不到游戏数据：请安装包含 RomFS 的 NSP，或把 make-romfs.sh 生成的 data 文件夹复制到 sdmc:/switch/clannad-remake/data/",
+        Err(if problems.is_empty() {
+            format!(
+                "找不到游戏数据。\n\n请把 data 文件夹复制到 SD 卡：\n{SD_DATA}\n\
+                 （里面应有 standard.idx、standard-0.bin 等和 text 文件夹，\n\
+                 用 nsp-kit 里的 make-data.sh 生成）\n\n需要的数据版本：{}",
+                expected_version()
+            )
+        } else {
+            format!(
+                "游戏数据与本程序不匹配，无法启动。\n\n{}\n\n需要的数据版本：{}\n\
+                 请用与本程序同一版本的 nsp-kit 运行 make-data.sh，\n重新生成 data 文件夹并复制到 {SD_DATA}",
+                problems.join("\n"),
+                expected_version()
+            )
+        })
+    }
+
+    fn manifest_field<'a>(text: &'a str, key: &str) -> Option<&'a str> {
+        text.lines().find_map(|line| {
+            let (k, v) = line.split_once('=')?;
+            (k.trim() == key).then(|| v.trim())
+        })
+    }
+
+    /// " (data 的版本：…)" from ASSETS_VERSION, or nothing.
+    fn found_version(root: &Path) -> String {
+        match std::fs::read_to_string(root.join("ASSETS_VERSION")) {
+            Ok(text) => format!(
+                "（data 的版本：{}，{} 个资源，清单 {}）",
+                manifest_field(&text, "commit").unwrap_or("未知"),
+                manifest_field(&text, "slots").unwrap_or("?"),
+                manifest_field(&text, "list").unwrap_or("?")
+            ),
+            Err(_) => "（data 没有 ASSETS_VERSION）".into(),
+        }
+    }
+
+    fn check_version(root: &Path) -> Option<String> {
+        let Ok(text) = std::fs::read_to_string(root.join("ASSETS_VERSION")) else {
+            return Some(format!(
+                "{} 没有 ASSETS_VERSION，无法确认数据版本；资源数量相符，继续运行。\
+                 可用 make-data.sh --update 补上。",
+                root.display()
+            ));
+        };
+        let list = manifest_field(&text, "list")
+            .and_then(|v| u64::from_str_radix(v.trim_start_matches("0x"), 16).ok());
+        if list == Some(LIST_FINGERPRINT) {
+            return None;
+        }
+        Some(format!(
+            "数据版本与程序不一致{}，需要：{}。资源数量相符，继续运行；如画面或声音错乱，请重新生成 data 文件夹。",
+            found_version(root),
+            expected_version()
         ))
     }
 
@@ -118,18 +242,20 @@ mod horizon {
         File::open(root.join("standard.idx"))
             .with_context(|| format!("{}standard.idx", root.display()))?
             .read_to_end(&mut index)?;
+        ensure!(index.len() >= 8 && &index[..4] == b"CLN1", "standard.idx 格式无效");
         ensure!(
-            index.len() == 8 + COUNT * 12 && &index[..4] == b"CLN1",
-            "standard.idx 与本程序不匹配（需要 {COUNT} 个资源）：请用同一版本重新运行 make-romfs.sh"
+            index.len() == 8 + COUNT * 12,
+            "standard.idx 有 {} 个资源，本程序需要 {COUNT} 个",
+            index.len().saturating_sub(8) / 12
         );
         let word = |b: &[u8]| u32::from_le_bytes(b.try_into().unwrap());
         let count = word(&index[4..8]) as usize;
-        ensure!((1..=64).contains(&count), "Invalid asset bank count");
+        ensure!((1..=64).contains(&count), "standard.idx 的 bank 数量无效");
         let mut banks = Vec::with_capacity(count);
         let mut lengths = Vec::with_capacity(count);
         for i in 0..count {
             let path = root.join(format!("standard-{i}.bin"));
-            let file = File::open(&path).with_context(|| format!("{}", path.display()))?;
+            let file = File::open(&path).with_context(|| format!("缺少 {}", path.display()))?;
             lengths.push(file.metadata()?.len());
             banks.push(Mutex::new(file));
         }
@@ -140,7 +266,7 @@ mod horizon {
                 lengths
                     .get(bank as usize)
                     .is_some_and(|&len| u64::from(start) + u64::from(length) <= len),
-                "Asset outside bank"
+                "standard-{bank}.bin 不完整（文件被截断或复制未完成）"
             );
             ranges.push((bank, start, length));
         }
@@ -193,13 +319,35 @@ mod horizon {
         }
     }
 
-    /// Large JSON copied by make-romfs.sh under `text/`, parsed then dropped by the caller.
+    fn mounted_root() -> Result<&'static Path> {
+        if PACK.get().is_none() {
+            let _ = mount();
+        }
+        data_root().context("游戏数据尚未加载")
+    }
+
+    /// Large JSON copied by pack_assets.py under `text/`, parsed then dropped by the caller.
     pub fn read_text(path: &str) -> Result<Cow<'static, str>> {
-        mount()?;
-        let root = data_root().context("Switch data not mounted")?;
-        let file = root.join("text").join(path);
+        let file = mounted_root()?.join("text").join(path);
         let text = std::fs::read_to_string(&file)
             .with_context(|| format!("读取 {}", file.display()))?;
         Ok(Cow::Owned(text))
+    }
+
+    /// A `bundled_bytes!` file from `text/`, read once and kept (fonts, start-up artwork).
+    pub fn bundled_file(path: &'static str) -> &'static [u8] {
+        let mut cache = FILE_CACHE.lock().unwrap();
+        let cache = cache.get_or_insert_with(HashMap::new);
+        if let Some(&bytes) = cache.get(path) {
+            return bytes;
+        }
+        let file = mounted_root()
+            .unwrap_or_else(|error| panic!("{path}: {error:#}"))
+            .join("text")
+            .join(path);
+        let bytes = std::fs::read(&file).unwrap_or_else(|error| panic!("读取 {}: {error}", file.display()));
+        let bytes: &'static [u8] = Vec::leak(bytes);
+        cache.insert(path, bytes);
+        bytes
     }
 }

@@ -1,6 +1,6 @@
 # CLANNAD Remake · Nintendo Switch 移植（Atmosphère 自制软件）
 
-这是 `switch_platform` 分支：把本项目移植到装有 [Atmosphère](https://github.com/Atmosphere-NX/Atmosphere) 的 Nintendo Switch。**主要产物是可安装的独立 `.nsp`**（程序 + 全部标准资源都在 NSP 的 RomFS 里，不是转发器）；`.nro` 仍可用于调试。
+这是 `switch_platform` 分支：把本项目移植到装有 [Atmosphère](https://github.com/Atmosphere-NX/Atmosphere) 的 Nintendo Switch。**主要产物是可安装的 `.nsp`**。默认是**精简 NSP**：NSP 里只有程序（几十 MB，不是转发器，直接从 HOME 菜单启动），约 4.8 GB 的游戏数据放在 SD 卡 `sdmc:/switch/clannad-remake/data/`，以后更新只需重装这个小 NSP。也可以用 `--full` 做旧式的完整 NSP（数据在 RomFS 里，约 5 GB）。`.nro` 仍可用于调试，和精简 NSP 共用同一个 SD 卡 data 文件夹。
 
 > **状态：能在 GitHub Actions 中编译、打包；尚未在真机上验证。** 下面标“未验证”的部分都还没有在 Switch 上跑过。
 
@@ -12,7 +12,7 @@
 |---|---|
 | 编译（GitHub Actions） | `.github/workflows/switch.yml`，devkitA64 容器；产物 `nsp-kit`（主要）与 `clannad-remake-switch-nro` |
 | 渲染 | wgpu GLES + devkitPro switch-mesa（EGL），1280×720；底座模式可选 1920×1080（下次启动生效）。**未验证** |
-| 资源 | NSP：RomFS（`romfs:/`）；`.nro`：SD 卡 `sdmc:/switch/clannad-remake/data/` |
+| 资源 | 先找 RomFS（`romfs:/`，仅完整 NSP），再找 SD 卡 `sdmc:/switch/clannad-remake/data/`（精简 NSP、`.nro`）；启动时检查数据版本，见“数据文件夹与版本检查” |
 | 音频 | rodio 混音 → libnx audout；按 HOME / 休眠时暂停供音线程。**未验证** |
 | 手柄 | 可重新绑定，见下表与“按键设置”。**未验证** |
 | 触屏 | 当作鼠标左键（点按 = 点击/推进） |
@@ -94,32 +94,75 @@
 
 ## 制作 NSP（推荐：用 CI 的 nsp-kit）
 
-CI 不接触任何主机密钥，也不上传原作资源。它产出一个小巧的 **`nsp-kit`**：已编译的程序（`exefs/main`、`main.npdm`）、`control/`（NACP 和各语言图标）、打包 RomFS 所需的清单与脚本、以及从源码编译的 `hacbrewpack`（Linux x86-64 静态程序）。最终 NSP 在**你自己的电脑上**用**你自己的密钥**生成：
+CI 不接触任何主机密钥，也不上传原作资源。它产出一个 **`nsp-kit`**：已编译的程序（`exefs/main`、`main.npdm`）、`control/`（NACP 和各语言图标）、生成 data 文件夹所需的清单与脚本（`romfs-src/`）、`make-nsp.sh`、`make-data.sh`，以及从源码编译的 `hacbrewpack`（Linux x86-64 静态程序）。最终 NSP 在**你自己的电脑上**用**你自己的密钥**生成。
 
 1. 用 [Lockpick_RCM](https://github.com/shchmue/Lockpick_RCM) 从**你自己的主机**导出 `prod.keys`（通常在 SD 卡 `switch/prod.keys`）。
 2. 打开仓库的 Actions → “Nintendo Switch homebrew” 最新成功的运行，下载产物 **`nsp-kit`** 并解压。
-3. 在 Linux 或 Windows 的 WSL 中（需要 `git`、`python3`，约 15 GB 空间）：
+3. 在 Linux 或 Windows 的 WSL 中：
 
 ```bash
 cd nsp-kit
-chmod +x make-nsp.sh hacbrewpack
-./make-nsp.sh /path/to/prod.keys
+chmod +x make-nsp.sh make-data.sh hacbrewpack
+./make-nsp.sh /path/to/prod.keys          # → nsp-kit/CLANNAD.nsp（精简，只含程序）
 ```
 
-脚本会：按 `romfs-src/COMMIT` 只稀疏下载需要的素材（约 5.5 GB）→ 打包完整 RomFS → 用 hacbrewpack 生成 **`nsp-kit/CLANNAD.nsp`**（约 5 GB，独立运行，不需要 SD 卡上的 data 文件夹）。
+精简模式不下载素材、不需要 git，几秒钟完成（hacbrewpack 的 `--noromfs`：程序 NCA 不带 RomFS 段）。
 
-- 已经有同一提交的完整仓库时，可跳过下载：`./make-nsp.sh /path/to/prod.keys /path/to/CLANNAD-remake-Switch`
+### 准备 SD 卡上的 data 文件夹（第一次，或数据版本变化时）
+
+```bash
+./make-data.sh                            # → nsp-kit/data/（约 4.8 GB；需要 git、python3，约 11 GB 空间）
+```
+
+脚本按 `romfs-src/COMMIT` 只稀疏下载需要的素材（约 5.5 GB，放在 `work/src`，以后可删）→ 打包到 `data/`。把 **`data/` 里的全部内容**（`standard.idx`、`standard-0.bin`…`standard-8.bin`、`text/`、`ASSETS_VERSION`）复制到 SD 卡 **`sdmc:/switch/clannad-remake/data/`**。bank 文件每个不超过 512 MiB，FAT32 也能放。
+
+- 已有同一提交的完整仓库时：`./make-data.sh --assets /path/to/CLANNAD-remake-Switch`
+- 输出到别处：`./make-data.sh --out /path/to/data`
+
+### 已经做过完整 NSP（手里有 `nsp-kit/work/romfs`）
+
+以前的完整构建留下的 `work/romfs` 就是 data 文件夹的主体（4.5 GB 的 bank 不用重做），但还缺两样：新版程序启动时读取的 `text/` 文件（字体、开场美术、大型 JSON，已从程序中移出，所以 NSP 才这么小）和 `ASSETS_VERSION`。在**新 kit** 里运行一条命令补上：
+
+```bash
+./make-data.sh --update /path/to/旧nsp-kit/work/romfs
+```
+
+它会先检查旧 `standard.idx` 的资源数量是否与新程序一致（不一致就拒绝，请改用 `./make-data.sh` 重新生成），然后只稀疏下载 `romfs-src/files.txt` 里列出的文件（约 300 MB）写进 `text/`，并写入 `ASSETS_VERSION`。之后把这个 `romfs` 文件夹的全部内容复制到 `sdmc:/switch/clannad-remake/data/` 即可。
+
+### 完整 NSP（旧方式）
+
+```bash
+./make-nsp.sh --full /path/to/prod.keys   # → nsp-kit/CLANNAD-full.nsp（约 5 GB，独立运行）
+./make-nsp.sh --full /path/to/prod.keys /path/to/CLANNAD-remake-Switch   # 用现成仓库的素材
+```
+
 - 想用自己编译的 hacbrewpack：`HACBREWPACK=/path/to/hacbrewpack ./make-nsp.sh ...`
 - macOS 请自行编译 [hacBrewPack](https://github.com/rlaphoenix/hacBrewPack) 后用 `HACBREWPACK=` 指定。
 
 **`prod.keys` 绝不能提交到仓库或分享给任何人。** 它只在你本地被 hacbrewpack 读取。
 
-## 安装 NSP
+## 安装 NSP 与更新
 
 1. 在 Switch 上打开 [DBI](https://github.com/rashevskyv/dbi)（或 Tinfoil、Awoo Installer 等同类安装器）。
-2. 推荐通过 USB 安装（DBI 的 “Run MTP responder” 或 DBIbackend），因为 NSP 超过 4 GB，FAT32 的 SD 卡放不下单个文件。
-3. 装到 SD 卡（空间约 5 GB），完成后从 HOME 菜单启动“CLANNAD 重制版”。
-4. 更新：用新 kit 重新生成 NSP，直接覆盖安装即可，主机存档会保留。
+2. 安装 `CLANNAD.nsp`（精简版很小，USB 或直接放 SD 卡安装都可以；完整版超过 4 GB，FAT32 放不下，建议 USB 安装）。
+3. 确认 SD 卡上有 `sdmc:/switch/clannad-remake/data/`（完整 NSP 不需要），然后从 HOME 菜单启动“CLANNAD 重制版”。
+4. **更新**：下载新的 `nsp-kit`，运行 `./make-nsp.sh /path/to/prod.keys`，用 DBI 覆盖安装新的 `CLANNAD.nsp`。data 文件夹不用动，主机存档保留。只有当启动时提示数据版本不匹配（或更新说明要求）时，才需要用新 kit 重新运行 `make-data.sh`。
+5. 精简版与完整版标题 ID 相同（`01004C414E4E0000`），可以互相覆盖安装；精简版覆盖完整版后，旧的 RomFS 随之删除，改读 SD 卡。两者都在时优先使用 RomFS。
+
+## 数据文件夹与版本检查
+
+```
+sdmc:/switch/clannad-remake/data/
+├── standard.idx          资源索引（CLN1 格式，每个资源一行：bank、偏移、长度）
+├── standard-0.bin …      资源 bank（每个 ≤ 512 MiB）
+├── text/assets/…         启动时整块读取的文件：字体、开场美术、title.ogg、剧本/演出 JSON
+└── ASSETS_VERSION        commit、资源数量、清单指纹（list=）、standard.idx 的 SHA-256
+```
+
+程序启动时（还没初始化图形之前）依次检查 RomFS 和 SD 卡：
+
+- **找不到数据**、`standard.idx` 资源数量与程序不符、bank 缺失或被截断、`text/` 缺文件：这些都是**无法运行**的情况，屏幕上用系统中文字体显示原因（期望路径、找到的版本与需要的版本），**按 + 退出**；同样内容写入 `sdmc:/switch/clannad-remake/fatal.txt`。
+- **资源数量相符但 `ASSETS_VERSION` 缺失或清单指纹不同**：只是警告，游戏照常运行，右侧弹出提示，详情写在 `fatal.txt`。如果画面或声音错乱，请用当前 kit 重新运行 `make-data.sh`。
 
 ## 风险提示
 
@@ -138,7 +181,7 @@ chmod +x make-nsp.sh hacbrewpack
 
 ## 运行 `.nro`（调试用）
 
-1. Actions 产物 `clannad-remake-switch-nro` 里有 `clannad-remake.nro` 与 `assets.txt`。资源需本地打包：在完整仓库里运行 `switch/scripts/build.sh` 后 `switch/scripts/make-romfs.sh`，把 `switch/build/romfs/` 的**全部内容**复制到 `sdmc:/switch/clannad-remake/data/`。
+1. Actions 产物 `clannad-remake-switch-nro` 里有 `clannad-remake.nro`、`assets.txt` 与 `files.txt`。`.nro` 与精简 NSP 读同一个 `sdmc:/switch/clannad-remake/data/`，用同一次运行的 nsp-kit 的 `make-data.sh` 生成即可；或在完整仓库里运行 `switch/scripts/build.sh` 后 `switch/scripts/make-romfs.sh`，把 `switch/build/romfs/` 的**全部内容**复制过去。
 2. 把 `.nro` 放到 `sdmc:/switch/`，**用“标题接管”方式启动**（按住 R 打开任意游戏进入 hbmenu），不要从相册启动（内存不够）。
 3. 程序与 data 必须来自同一次构建。
 
@@ -148,15 +191,18 @@ chmod +x make-nsp.sh hacbrewpack
 
 ```bash
 switch/scripts/build.sh                          # → switch/build/clannad-remake.nro / .elf
-switch/scripts/make-nsp.sh /path/to/prod.keys    # → switch/build/nsp-kit/CLANNAD.nsp（用本仓库的素材）
+switch/scripts/make-romfs.sh                     # → switch/build/romfs/（SD 卡 data 文件夹的内容）
+switch/scripts/make-nsp.sh /path/to/prod.keys    # → switch/build/nsp-kit/CLANNAD.nsp（精简）
+switch/scripts/make-nsp.sh --full /path/to/prod.keys   # → CLANNAD-full.nsp（用本仓库的素材）
 ```
 
 ## 工作原理（简述）
 
 - **目标平台**：`target_os = "horizon"`，`-Z build-std` 从打过补丁的 `rust-src` 构建 std，devkitA64 链接 libnx、switch-mesa 与 `nxshim`。
-- **资源**（`src/asset_data.rs`）：每个资源一个槽位号，运行时从 `standard.idx` 查 bank 与偏移读取。
+- **资源**（`src/asset_data.rs`）：每个资源一个槽位号，运行时从 `standard.idx` 查 bank 与偏移读取。字体、开场美术等启动时整块读取的文件用 `bundled_bytes!` / `bundled_text!` 标记：桌面版仍嵌入程序，Switch 版从 `text/` 读取（build.rs 扫描 `src/` 生成 `files.txt`），所以 NSP 里的程序很小。`build.rs` 还把槽位清单的 FNV-1a 指纹编进程序，与 `ASSETS_VERSION` 的 `list=` 比对。
+- **启动检查画面**（`src/switch.rs` 的 `show_fatal_message`）：在 winit/EGL 之前用 libnx framebuffer + 系统共享字体（简体中文、标准）和 cosmic-text 绘制；没有共享字体时退回 libnx 文本控制台（英文）。
 - **音频**（`src/audio/horizon.rs`）：rodio 混音，独立线程转 16 位 PCM 交给 audout；失去焦点时停止供音。
 - **输入**（`src/gamepad.rs` → `src/switch_input.rs` → `src/ui/gamepad.rs`）：libnx 读取按键与摇杆，映射成游戏动作；菜单沿用键盘导航路径，阅读画面直接执行动作。
 - **系统事件**（`switch/nxshim/nxshim.c`）：`SuspendHomeSleepNotify` + applet hook 报告焦点、休眠恢复、底座切换与退出请求。
 - **存档**（`src/switch.rs`）：`envIsNso()` 时 `accountGetPreselectedUser` / `pselShowUserSelector` → `fsdevMountSaveData("save", …)`，失败则 `fsCreateSaveDataFileSystem` 后重试；写入后 `fsdevCommitDevice`，空间不足时 `fsExtendSaveDataFileSystem`。
-- **NSP**：`switch/scripts/make_nacp.py`（NACP）、`npdmtool`（npdm）、`switch/scripts/make-nsp-kit.sh`（kit）、`switch/nsp-kit/make-nsp.sh`（本地一条命令）。
+- **NSP**：`switch/scripts/make_nacp.py`（NACP）、`npdmtool`（npdm）、`switch/scripts/make-nsp-kit.sh`（kit）、`switch/nsp-kit/make-nsp.sh`（精简 / `--full`）、`switch/nsp-kit/make-data.sh`（data 文件夹）、`switch/scripts/pack_assets.py`（打包、`--update`、`ASSETS_VERSION`）。NACP 与 npdm 不需要为 SD 卡改动：npdm 的文件系统权限是全开（`0xFFFFFFFFFFFFFFFF`），libnx 启动时自动挂载 `sdmc:`；没有 RomFS 时 `romfsInit` 失败被忽略。

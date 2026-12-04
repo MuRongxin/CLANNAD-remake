@@ -87,6 +87,30 @@ impl EmbeddedBytes {
             }
             println!("cargo:rerun-if-env-changed=CLANNAD_ASSET_LIST");
             fs::write(out.join("horizon-count.rs"), self.files.len().to_string()).unwrap();
+            // The data folder's ASSETS_VERSION carries the same fingerprint (pack_assets.py).
+            fs::write(
+                out.join("horizon-fingerprint.rs"),
+                format!("0x{:016x}u64", fnv1a64(list.as_bytes())),
+            )
+            .unwrap();
+            // Files the program reads whole from the data folder's text/ (bundled_text!,
+            // bundled_bytes!): fonts, the opening's artwork, large JSON.
+            let files = horizon_bundled_files(&root.join("src"));
+            for file in &files {
+                assert!(root.join(file).is_file(), "bundled file {file} is missing");
+            }
+            let file_list: String = files.iter().map(|f| format!("{f}\n")).collect();
+            fs::write(out.join("horizon-files.txt"), &file_list).unwrap();
+            if let Some(copy) = env::var_os("CLANNAD_FILE_LIST") {
+                fs::write(copy, &file_list).unwrap();
+            }
+            println!("cargo:rerun-if-env-changed=CLANNAD_FILE_LIST");
+            println!("cargo:rerun-if-changed=src");
+            fs::write(
+                out.join("horizon-files.rs"),
+                format!("[{}]", files.iter().map(|f| format!("{f:?}")).collect::<Vec<_>>().join(", ")),
+            )
+            .unwrap();
             return;
         }
         if !self.native {
@@ -139,6 +163,42 @@ impl EmbeddedBytes {
         println!("cargo:rustc-link-lib=static=clannad_bytes");
     }
 }
+/// FNV-1a, 64 bit (also in switch/scripts/pack_assets.py).
+fn fnv1a64(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, &byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)
+    })
+}
+
+/// Repository paths named by `bundled_text!("...")`, `bundled_bytes!("...")`,
+/// `bundled_asset!("...")` and render.rs's `artwork!("...")` anywhere under `src`.
+fn horizon_bundled_files(src: &Path) -> Vec<String> {
+    fn walk(dir: &Path, found: &mut std::collections::BTreeSet<String>) {
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                walk(&path, found);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                let text = fs::read_to_string(&path).unwrap();
+                for marker in ["bundled_text!(", "bundled_bytes!(", "bundled_asset!(", "artwork!("] {
+                    for (at, _) in text.match_indices(marker) {
+                        let Some(rest) = text[at + marker.len()..].trim_start().strip_prefix('"')
+                        else {
+                            continue;
+                        };
+                        if let Some(end) = rest.find('"') {
+                            found.insert(rest[..end].to_owned());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let mut found = std::collections::BTreeSet::new();
+    walk(src, &mut found);
+    found.into_iter().collect()
+}
+
 fn main() {
     let base = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     for input in ["assets/ui/timeline", "assets/story/timeline.json", "assets/story/opening.json",

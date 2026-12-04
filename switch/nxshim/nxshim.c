@@ -88,14 +88,19 @@ __attribute__((constructor)) static void nxshim_keep_stderr(void) {
 }
 
 // libnx calls this weak hook once its services are up, before constructors and main.
-// The NSP's RomFS holds the game data; an NRO has none and reads the SD card instead.
+// A full NSP's RomFS holds the game data. The slim NSP (no RomFS section) and the NRO have
+// none: romfsInit fails, which is fine, and the game reads sdmc:/switch/clannad-remake/data/.
+static bool g_romfs;
+
 void userAppInit(void) {
-    romfsInit();
+    g_romfs = R_SUCCEEDED(romfsInit());
 }
 
 void userAppExit(void) {
-    romfsExit();
+    if (g_romfs) romfsExit();
 }
+
+bool nxshim_romfs_mounted(void) { return g_romfs; }
 
 // pthread keys (-Wl,--wrap=pthread_key_*, pthread_[gs]etspecific): libnx keeps keys in about 27
 // TLS slots and Rust gives every thread_local! its own key. These keys live in a per-thread
@@ -295,6 +300,67 @@ bool nxshim_nintendo_ext_font(const void **data, size_t *size) {
     *data = font.address;
     *size = font.size;
     return true;
+}
+
+// Any shared font (PlSharedFontType_*), for the start-up message screen.
+bool nxshim_shared_font(int type, const void **data, size_t *size) {
+    const void *ext;
+    size_t ext_size;
+    if (!nxshim_nintendo_ext_font(&ext, &ext_size)) return false; // initializes pl
+    PlFontData font;
+    if (R_FAILED(plGetSharedFontByType(&font, (PlSharedFontType)type))) return false;
+    *data = font.address;
+    *size = font.size;
+    return true;
+}
+
+// ---- Start-up message screen ---------------------------------------------------------------
+// Before winit / EGL take the window: a plain linear framebuffer the Rust side fills with
+// rendered text (missing or mismatched game data), closed again before the game starts.
+static Framebuffer g_fb;
+static bool g_fb_open;
+
+bool nxshim_fb_open(u32 width, u32 height) {
+    if (g_fb_open) return true;
+    if (R_FAILED(framebufferCreate(&g_fb, nwindowGetDefault(), width, height, PIXEL_FORMAT_RGBA_8888, 2)))
+        return false;
+    if (R_FAILED(framebufferMakeLinear(&g_fb))) {
+        framebufferClose(&g_fb);
+        return false;
+    }
+    g_fb_open = true;
+    return true;
+}
+
+// pixels: width*height RGBA8 rows.
+void nxshim_fb_present(const u32 *pixels, u32 width, u32 height) {
+    if (!g_fb_open) return;
+    u32 stride;
+    u8 *dst = framebufferBegin(&g_fb, &stride);
+    for (u32 y = 0; y < height; y++) memcpy(dst + (size_t)y * stride, pixels + (size_t)y * width, width * 4);
+    framebufferEnd(&g_fb);
+}
+
+void nxshim_fb_close(void) {
+    if (g_fb_open) framebufferClose(&g_fb);
+    g_fb_open = false;
+}
+
+// False once the system asks the program to close (HOME menu "close", power off).
+bool nxshim_main_loop(void) { return appletMainLoop(); }
+
+// Fallback when no shared font is available: libnx's text console (ASCII only).
+void nxshim_console_message(const char *ascii) {
+    consoleInit(NULL);
+    printf("%s\n\nPress + to exit.\n", ascii);
+    consoleUpdate(NULL);
+    nxshim_pad_init();
+    while (appletMainLoop()) {
+        if (nxshim_pad_buttons() & HidNpadButton_Plus) break;
+        consoleUpdate(NULL);
+        svcSleepThread(16000000);
+    }
+    consoleExit(NULL);
 }
 
 // ---- Applet events -------------------------------------------------------------------------

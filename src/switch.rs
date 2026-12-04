@@ -34,6 +34,14 @@ unsafe extern "C" {
     fn nxshim_save_free() -> i64;
     fn nxshim_save_extend(grow: i64, journal: i64) -> u32;
     fn nxshim_save_unmount();
+    fn nxshim_romfs_mounted() -> bool;
+    fn nxshim_shared_font(kind: i32, data: *mut *const u8, size: *mut usize) -> bool;
+    fn nxshim_fb_open(width: u32, height: u32) -> bool;
+    fn nxshim_fb_present(pixels: *const u32, width: u32, height: u32);
+    fn nxshim_fb_close();
+    fn nxshim_main_loop() -> bool;
+    fn nxshim_console_message(ascii: *const std::ffi::c_char);
+    fn nxshim_pad_buttons() -> u64;
 }
 
 static SAVE_ROOT: OnceLock<PathBuf> = OnceLock::new();
@@ -41,12 +49,14 @@ static CONSOLE_SAVE: AtomicBool = AtomicBool::new(false);
 static NOTICE: OnceLock<String> = OnceLock::new();
 
 /// Mounts the save data, creates the SD folders and opens the asset banks. Call before the UI
-/// is built.
+/// is built. Without usable game data (RomFS or the SD card data folder) it shows why on screen,
+/// waits for +, and returns an error so the program ends.
 pub fn init() -> anyhow::Result<()> {
     // SAFETY: applet hook registration on the main thread, before the event loop.
     unsafe { nxshim_events_init() };
     let _ = std::fs::create_dir_all(SD_ROOT);
     let sd_saves = PathBuf::from(format!("{SD_ROOT}/saves"));
+    let mut notices = Vec::new();
     let mut rc = 0;
     // SAFETY: account / save-data services, main thread, before anything reads saves.
     let mounted = unsafe { nxshim_save_mount(SAVE_SIZE, SAVE_JOURNAL, &mut rc) };
@@ -59,13 +69,134 @@ pub fn init() -> anyhow::Result<()> {
         if mounted < 0 {
             let message = format!("无法打开主机存档（0x{rc:x}），本次使用 SD 卡存档");
             eprintln!("{message}");
-            let _ = NOTICE.set(message);
+            notices.push(message);
         }
         let _ = std::fs::create_dir_all(&sd_saves);
         sd_saves
     };
     let _ = SAVE_ROOT.set(root);
-    crate::asset_data::mount()
+    match crate::asset_data::mount() {
+        Ok(None) => {}
+        Ok(Some(warning)) => {
+            // The index fits this program: continue, and say so in game and in fatal.txt.
+            eprintln!("{warning}");
+            write_fatal(&format!("警告（游戏继续运行）：\n{warning}\n"));
+            notices.push(format!("数据版本与程序不一致，继续运行（详见 {SD_ROOT}/fatal.txt）"));
+        }
+        Err(message) => {
+            // SAFETY: reads a flag set in userAppInit.
+            let romfs = unsafe { nxshim_romfs_mounted() };
+            let detail = format!(
+                "{message}\n\nRomFS：{}",
+                if romfs { "已挂载（完整 NSP）" } else { "无（精简 NSP 或 .nro，从 SD 卡读取）" }
+            );
+            eprintln!("{detail}");
+            write_fatal(&detail);
+            show_fatal_message("无法启动 CLANNAD", &detail);
+            close_saves();
+            anyhow::bail!("game data unavailable: {message}");
+        }
+    }
+    if !notices.is_empty() {
+        let _ = NOTICE.set(notices.join("\n"));
+    }
+    Ok(())
+}
+
+fn write_fatal(text: &str) {
+    let _ = std::fs::write(format!("{SD_ROOT}/fatal.txt"), format!("{text}\n"));
+}
+
+/// The system's shared font of one kind (PlSharedFontType: 0 Standard, 1 Simplified Chinese).
+fn shared_font(kind: i32) -> Option<&'static [u8]> {
+    let mut data = std::ptr::null();
+    let mut size = 0;
+    // SAFETY: shared fonts stay mapped for the life of the process.
+    unsafe {
+        (nxshim_shared_font(kind, &mut data, &mut size) && !data.is_null())
+            .then(|| std::slice::from_raw_parts(data, size))
+    }
+}
+
+/// A full-screen message drawn before winit / EGL own the window (nothing of the game's own
+/// data is needed: the text uses the system's Chinese font). Returns once + is pressed or the
+/// system asks the program to close.
+pub fn show_fatal_message(title: &str, body: &str) {
+    use glyphon::{Attrs, Buffer, Color, Family, FontSystem, Metrics, Shaping, SwashCache, Wrap, fontdb};
+    const W: u32 = 1280;
+    const H: u32 = 720;
+    const LEFT: i32 = 80;
+    const PLUS: u64 = 1 << 10; // HidNpadButton_Plus
+    let fonts: Vec<&'static [u8]> = [1, 0].into_iter().filter_map(shared_font).collect();
+    // SAFETY: the window is still free: winit and EGL start after this.
+    if fonts.is_empty() || !unsafe { nxshim_fb_open(W, H) } {
+        let text = std::ffi::CString::new(format!(
+            "CLANNAD: the game data is missing or does not match this program.\n\
+             Copy the data folder to {}\nDetails: {SD_ROOT}/fatal.txt",
+            crate::asset_data::SD_DATA
+        ))
+        .unwrap_or_default();
+        // SAFETY: NUL-terminated ASCII; the console owns the window until it returns.
+        unsafe { nxshim_console_message(text.as_ptr()) };
+        return;
+    }
+    let mut db = fontdb::Database::new();
+    for bytes in &fonts {
+        db.load_font_source(fontdb::Source::Binary(std::sync::Arc::new(*bytes)));
+    }
+    let family = db.faces().next().map(|face| face.families[0].0.clone()).unwrap_or_default();
+    let mut font_system = FontSystem::new_with_locale_and_db("zh-CN".into(), db);
+    let mut cache = SwashCache::new();
+    // RGBA8 in memory (R first), so 0xAABBGGRR as a little-endian u32.
+    let mut pixels = vec![0xff18_1010u32; (W * H) as usize];
+    let mut draw = |pixels: &mut [u32], text: &str, size: f32, top: i32, color: Color| -> i32 {
+        let mut buffer = Buffer::new(&mut font_system, Metrics::new(size, size * 1.45));
+        buffer.set_size(Some((W as i32 - 2 * LEFT) as f32), None);
+        buffer.set_wrap(Wrap::WordOrGlyph);
+        buffer.set_text(text, &Attrs::new().family(Family::Name(&family)), Shaping::Advanced, None);
+        buffer.draw(&mut font_system, &mut cache, color, |x, y, w, h, c| {
+            let alpha = u32::from(c.a());
+            if alpha == 0 {
+                return;
+            }
+            for py in (top + y)..(top + y + h as i32) {
+                for px in (LEFT + x)..(LEFT + x + w as i32) {
+                    if px < 0 || py < 0 || px >= W as i32 || py >= H as i32 {
+                        continue;
+                    }
+                    let pixel = &mut pixels[(py as u32 * W + px as u32) as usize];
+                    let mix = |dst: u32, src: u8| (u32::from(src) * alpha + dst * (255 - alpha)) / 255;
+                    let (r, g, b) = (*pixel & 0xff, (*pixel >> 8) & 0xff, (*pixel >> 16) & 0xff);
+                    *pixel = 0xff00_0000 | mix(b, c.b()) << 16 | mix(g, c.g()) << 8 | mix(r, c.r());
+                }
+            }
+        });
+        let height = buffer
+            .layout_runs()
+            .map(|run| run.line_top + run.line_height)
+            .fold(0f32, f32::max);
+        top + height.ceil() as i32
+    };
+    let mut top = draw(&mut pixels[..], title, 40., 60, Color::rgb(0xff, 0xd8, 0x80));
+    top = draw(&mut pixels[..], body, 22., top + 24, Color::rgb(0xee, 0xee, 0xee));
+    let footer = format!("按 + 键退出。此信息也写在 {SD_ROOT}/fatal.txt");
+    draw(&mut pixels[..], &footer, 22., (top + 32).max(H as i32 - 90), Color::rgb(0x9a, 0xc8, 0xff));
+    // SAFETY: libnx pad / applet / framebuffer calls on the main thread.
+    unsafe {
+        nxshim_pad_init();
+        // + held since launch does not count: wait for a fresh press.
+        let mut previous = u64::MAX;
+        while nxshim_main_loop() {
+            nxshim_fb_present(pixels.as_ptr(), W, H);
+            let buttons = nxshim_pad_buttons();
+            if buttons & PLUS != 0 && previous & PLUS == 0 {
+                break;
+            }
+            previous = buttons;
+            std::thread::sleep(Duration::from_millis(16));
+        }
+        nxshim_fb_close();
+    }
 }
 
 /// Where saves, settings and records go: the console's save data (installed NSP) or the SD

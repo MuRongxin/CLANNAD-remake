@@ -58,6 +58,7 @@ jobs:
           docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work \
             -e CARGO_BUILD_JOBS=4 -e CARGO_TERM_COLOR=always \
             -e HACBREWPACK=/work/.ci-cache/hacbrewpack -e ASSET_COMMIT=${{ github.sha }} \
+            -e CLANNAD_BUILD_COMMIT=${{ github.sha }} \
             -e ASSET_REPO=${{ github.server_url }}/${{ github.repository }}.git \
             devkitpro/devkita64:latest bash switch/scripts/ci-container.sh
           sudo chown -R "$(id -u):$(id -g)" .ci-cache target switch/build
@@ -68,13 +69,23 @@ jobs:
           path: |
             switch/build/clannad-remake.nro
             switch/build/assets.txt
+            switch/build/files.txt
           if-no-files-found: error
-      - name: Check the RomFS the kit builds (all assets present; size)
+      - name: Check the data folder the kit builds (all assets present; sizes)
         run: |
           python3 switch/scripts/pack_assets.py --root . --list switch/build/assets.txt \
-            --generated switch/build --out "$RUNNER_TEMP/romfs"
-          du -sh "$RUNNER_TEMP/romfs"
-          rm -rf "$RUNNER_TEMP/romfs"
+            --generated switch/build --files switch/build/files.txt \
+            --commit ${{ github.sha }} --out "$RUNNER_TEMP/data"
+          cat "$RUNNER_TEMP/data/ASSETS_VERSION"
+          du -sh "$RUNNER_TEMP/data" "$RUNNER_TEMP/data/text"
+          # --update keeps compatible banks and rewrites text/ + ASSETS_VERSION.
+          rm -rf "$RUNNER_TEMP/data/text" "$RUNNER_TEMP/data/ASSETS_VERSION"
+          python3 switch/scripts/pack_assets.py --update "$RUNNER_TEMP/data" --root . \
+            --list switch/build/assets.txt --files switch/build/files.txt --commit ${{ github.sha }}
+          rm -rf "$RUNNER_TEMP/data"
+          # The slim NSP is exefs + control: report what goes into it.
+          ls -la switch/build/nsp-kit/exefs
+          du -sh switch/build/nsp-kit/exefs switch/build/nsp-kit/control
       - uses: actions/upload-artifact@v4
         with:
           name: nsp-kit

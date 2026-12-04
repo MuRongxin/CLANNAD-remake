@@ -2657,9 +2657,9 @@ pub struct AnimationFrame {
 }
 impl AnimationBank {
     pub fn embedded() -> Result<Self> {
-        Ok(serde_json::from_str(include_str!(
-            "../assets/direction/animations.json"
-        ))?)
+        Ok(serde_json::from_str(&crate::bundled_text!(
+            "assets/direction/animations.json"
+        )?)?)
     }
     pub fn sample(&self, name: &str, set: usize, elapsed: u64) -> Option<&AnimationFrame> {
         let animation = self.animations.get(&name.to_ascii_lowercase())?;

@@ -1,48 +1,66 @@
-"""Write the Switch asset banks in exactly the slot order build.rs generated.
+"""Write the Switch game data folder: the asset banks in exactly the slot order build.rs
+generated, the files the program reads whole (text/), and ASSETS_VERSION.
 
 Same index format as the android_platform branch's packaging/android/assets.py ("CLN1", bank
 count, then one (bank, offset, length) row of little-endian u32 per slot), without its WebP
 transcode: PNG/JPEG stay as they are, so decoding on the Switch is unchanged.
+
+The folder is either the full NSP's RomFS or sdmc:/switch/clannad-remake/data/ (slim NSP,
+.nro). Modes:
+
+  pack (default)  --root REPO --list assets.txt --generated DIR --files files.txt --out DIR
+  --update DIR    keep the banks of an existing folder whose standard.idx already has the
+                  right slot count (e.g. nsp-kit/work/romfs from an earlier full build); add the
+                  text/ files and ASSETS_VERSION. Needs --root only for the text/ files.
 """
 import argparse
+import hashlib
 import shutil
 import struct
-from hashlib import sha256
 from pathlib import Path
 
 BANK_LIMIT = 512 * 1024 * 1024
-# Parsed at start-up through clannad_remake::bundled_text! (src/asset_data.rs).
-TEXTS = [
+# Read through clannad_remake::bundled_text! (src/asset_data.rs) by every build so far; used when
+# no --files list is given (kits made before the list existed).
+DEFAULT_FILES = [
     "assets/story/opening.json",
     "assets/story/japanese.json",
     "assets/direction/opening.json",
 ]
+MANIFEST = "ASSETS_VERSION"
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--root", type=Path, required=True)
-    parser.add_argument("--list", type=Path, required=True)
-    parser.add_argument("--generated", type=Path, required=True,
-                        help="folder holding tv-ending/ from switch/scripts/build.sh")
-    parser.add_argument("--out", type=Path, required=True)
-    args = parser.parse_args()
+def fnv1a64(data: bytes) -> int:
+    """Same as build.rs: the program compares it with the manifest's list=."""
+    h = 0xCBF29CE484222325
+    for byte in data:
+        h = ((h ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return h
 
+
+def read_list(path: Path):
+    return [line for line in path.read_text().splitlines() if line]
+
+
+def slot_paths(args):
     paths = []
-    for line in args.list.read_text().splitlines():
-        if not line:
-            continue
+    for line in read_list(args.list):
         if line.startswith("@OUT/"):
+            if not args.generated:
+                raise SystemExit("--generated is required for @OUT/ entries")
             paths.append(args.generated / line[len("@OUT/"):])
         else:
             path = Path(line)
             paths.append(path if path.is_absolute() else args.root / path)
+    return paths
+
+
+def write_banks(paths, out: Path):
     missing = [p for p in paths if not p.is_file()]
     if missing:
         raise SystemExit(f"{len(missing)} assets missing, e.g. {missing[0]}")
-
-    args.out.mkdir(parents=True, exist_ok=True)
-    for old in args.out.glob("standard-*.bin"):
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("standard-*.bin"):
         old.unlink()
     entries = bytearray()
     seen = {}
@@ -51,12 +69,12 @@ def main():
     try:
         for path in paths:
             data = path.read_bytes()
-            digest = sha256(data).digest()
+            digest = hashlib.sha256(data).digest()
             if digest not in seen:
                 if bank is None or bank.tell() + len(data) > BANK_LIMIT:
                     if bank:
                         bank.close()
-                    banks.append(args.out / f"standard-{len(banks)}.bin")
+                    banks.append(out / f"standard-{len(banks)}.bin")
                     bank = banks[-1].open("wb")
                 seen[digest] = struct.pack("<III", len(banks) - 1, bank.tell(), len(data))
                 bank.write(data)
@@ -64,15 +82,94 @@ def main():
     finally:
         if bank:
             bank.close()
-    (args.out / "standard.idx").write_bytes(struct.pack("<4sI", b"CLN1", len(banks)) + entries)
-
-    for text in TEXTS:
-        dest = args.out / "text" / text
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(args.root / text, dest)
-
+    (out / "standard.idx").write_bytes(struct.pack("<4sI", b"CLN1", len(banks)) + entries)
     total = sum(p.stat().st_size for p in banks)
     print(f"{len(paths)} asset slots, {len(seen)} unique payloads, {len(banks)} banks, {total:,} bytes")
+
+
+def check_index(out: Path, slots: int):
+    """The existing folder's standard.idx must describe exactly `slots` slots in its banks."""
+    idx = out / "standard.idx"
+    if not idx.is_file():
+        raise SystemExit(f"{idx} not found")
+    data = idx.read_bytes()
+    if data[:4] != b"CLN1" or len(data) < 8:
+        raise SystemExit(f"{idx}: not a CLN1 index")
+    found = (len(data) - 8) // 12
+    if len(data) != 8 + slots * 12:
+        raise SystemExit(
+            f"{idx} has {found} slots, this kit's program needs {slots}: the folder is from an "
+            "incompatible version; run make-data.sh without --update to rebuild it")
+    banks = struct.unpack_from("<I", data, 4)[0]
+    lengths = []
+    for i in range(banks):
+        bank = out / f"standard-{i}.bin"
+        if not bank.is_file():
+            raise SystemExit(f"{bank} is missing")
+        lengths.append(bank.stat().st_size)
+    for row in range(slots):
+        b, start, length = struct.unpack_from("<III", data, 8 + row * 12)
+        if b >= banks or start + length > lengths[b]:
+            raise SystemExit(f"slot {row} lies outside standard-{b}.bin (truncated copy?)")
+    print(f"{idx}: {slots} slots in {banks} banks, compatible")
+
+
+def copy_files(root: Path, files, out: Path):
+    for name in files:
+        src = root / name
+        if not src.is_file():
+            raise SystemExit(f"{src} missing")
+        dest = out / "text" / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, dest)
+    print(f"{len(files)} files in text/")
+
+
+def write_manifest(out: Path, list_path: Path, files, commit: str, mode: str):
+    slots = len(read_list(list_path))
+    idx = (out / "standard.idx").read_bytes()
+    lines = [
+        "format=1",
+        f"commit={commit}",
+        f"slots={slots}",
+        f"list={fnv1a64(list_path.read_bytes()):016x}",
+        f"files={len(files)}",
+        f"standard_idx_sha256={hashlib.sha256(idx).hexdigest()}",
+        f"made_by={mode}",
+    ]
+    (out / MANIFEST).write_text("\n".join(lines) + "\n")
+    print(f"{out / MANIFEST}: commit {commit}, list {lines[3][5:]}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--root", type=Path, help="repository checkout holding assets/")
+    parser.add_argument("--list", type=Path, required=True, help="assets.txt (slot order)")
+    parser.add_argument("--generated", type=Path,
+                        help="folder holding tv-ending/ from switch/scripts/build.sh")
+    parser.add_argument("--files", type=Path,
+                        help="files.txt: files the program reads whole (copied under text/)")
+    parser.add_argument("--commit", default="unknown", help="asset commit, recorded in ASSETS_VERSION")
+    parser.add_argument("--out", type=Path, help="output folder (pack mode)")
+    parser.add_argument("--update", type=Path, metavar="DIR",
+                        help="existing data folder: keep its banks, add text/ files and ASSETS_VERSION")
+    args = parser.parse_args()
+    files = read_list(args.files) if args.files else DEFAULT_FILES
+
+    if args.update:
+        out = args.update
+        check_index(out, len(read_list(args.list)))
+        if not args.root:
+            raise SystemExit("--root is required to copy the text/ files")
+        copy_files(args.root, files, out)
+        write_manifest(out, args.list, files, args.commit, "update")
+        return
+
+    if not (args.out and args.root):
+        raise SystemExit("--root and --out are required")
+    write_banks(slot_paths(args), args.out)
+    copy_files(args.root, files, args.out)
+    write_manifest(args.out, args.list, files, args.commit, "pack")
 
 
 if __name__ == "__main__":

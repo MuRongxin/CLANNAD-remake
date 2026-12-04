@@ -302,22 +302,22 @@ impl FontPreferences {
 pub fn font_system() -> FontSystem {
     let mut fonts = FontSystem::new_with_fonts([
         glyphon::fontdb::Source::Binary(Arc::new(
-            include_bytes!("../assets/fonts/EBGaramond12-Regular.ttf").as_slice(),
+            clannad_remake::bundled_bytes!("assets/fonts/EBGaramond12-Regular.ttf"),
         )),
         glyphon::fontdb::Source::Binary(Arc::new(
-            include_bytes!("../assets/fonts/EBGaramond12-Italic.ttf").as_slice(),
+            clannad_remake::bundled_bytes!("assets/fonts/EBGaramond12-Italic.ttf"),
         )),
         glyphon::fontdb::Source::Binary(Arc::new(
-            include_bytes!("../assets/fonts/NotoSansSC-Regular.otf").to_vec(),
+            clannad_remake::bundled_bytes!("assets/fonts/NotoSansSC-Regular.otf"),
         )),
         glyphon::fontdb::Source::Binary(Arc::new(
-            include_bytes!("../assets/fonts/NotoSansSC-Bold.otf").to_vec(),
+            clannad_remake::bundled_bytes!("assets/fonts/NotoSansSC-Bold.otf"),
         )),
         glyphon::fontdb::Source::Binary(Arc::new(
-            include_bytes!("../assets/fonts/NotoSerifSC.otf").to_vec(),
+            clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC.otf"),
         )),
         glyphon::fontdb::Source::Binary(Arc::new(
-            include_bytes!("../assets/fonts/NotoSerifSC-SemiBold.otf").to_vec(),
+            clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC-SemiBold.otf"),
         )),
     ]);
     let db = fonts.db_mut();
@@ -337,7 +337,7 @@ pub fn load_title_face(db: &mut glyphon::fontdb::Database) {
     // The 08 and 12 optical sizes share a family name. Give the preview's bundled
     // face its own lookup name so an installed 08 face cannot win the match.
     let title_id = db.load_font_source(glyphon::fontdb::Source::Binary(Arc::new(
-        include_bytes!("../assets/fonts/EBGaramondSC12-Regular.otf").as_slice(),
+        clannad_remake::bundled_bytes!("assets/fonts/EBGaramondSC12-Regular.otf"),
     )))[0];
     let mut title_face = db.face(title_id).unwrap().clone();
     title_face
