@@ -155,7 +155,7 @@ impl TextureCache {
         scale: f32,
     ) -> Result<()> {
         self.frame += 1;
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             let installed = hd_art::installed();
             let same = match (&self.hd, &installed) {

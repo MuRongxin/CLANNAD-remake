@@ -8,8 +8,16 @@ use std::{
 };
 
 const EDGE: u32 = 384;
-const CACHE_BYTES: u64 = if cfg!(target_os = "android") { 16 } else { 32 } * 1024 * 1024;
-const PENDING_LIMIT: usize = if cfg!(target_os = "android") { 1 } else { 2 };
+// Phone and tablet memory budgets are tighter than a desktop's, so the cache
+// holds one preview and decodes one at a time there.
+#[cfg(any(target_os = "android", target_os = "ios"))]
+const CACHE_BYTES: u64 = 16 * 1024 * 1024;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+const CACHE_BYTES: u64 = 32 * 1024 * 1024;
+#[cfg(any(target_os = "android", target_os = "ios"))]
+const PENDING_LIMIT: usize = 1;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+const PENDING_LIMIT: usize = 2;
 
 struct Request {
     index: usize,
@@ -127,7 +135,7 @@ impl Cache {
                 }
             }
         }
-        // Keep mobile decoding and per-frame uploads to one outstanding image.
+        // At most two decodes can be in flight, including completed results.
         // Every frame picks from what is visible now, without an offscreen backlog.
         for quad in quads.iter().filter(|q| q.thumbnail) {
             let index = quad.texture;
@@ -191,7 +199,7 @@ mod tests {
     }
 
     #[test]
-    fn apk_lossless_webp_uses_the_same_preview_path_and_keeps_alpha() {
+    fn packed_lossless_webp_keeps_its_alpha() {
         let image = RgbaImage::from_pixel(900, 450, Rgba([40, 80, 120, 128]));
         let mut bytes = Vec::new();
         image::codecs::webp::WebPEncoder::new_lossless(&mut bytes)

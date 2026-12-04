@@ -3264,6 +3264,16 @@
     "reference": "reference/original/images/cgak10/cgak10.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK10.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-7dfc5984-893e-4dbb-a1a9-be96e485abaa.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "253f7323fb0ad30f57e5fbf38b42856f6fb12faa8496184b16dc023a5c67aa50",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3300,6 +3310,16 @@
     "reference": "reference/original/images/cgak10e/cgak10e.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK10E.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-acd96950-445c-48dd-92ae-230862cf393b.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "c197bb89a893e5dfaafec5d05f15323e13fa20c1d513257cae150902d418d4d7",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3336,6 +3356,16 @@
     "reference": "reference/original/images/cgak11e/cgak11e.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK11E.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-bba7ce05-87ec-4c63-adae-f37143e5dfbd.png",
+    "size": [
+      1491,
+      1055
+    ],
+    "sha256": "3c7321c4973a8881e9268507c9fb3c9b4c4a283e7653a84fff3b412328aa970b",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3372,6 +3402,16 @@
     "reference": "reference/original/images/cgak12/cgak12.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK12.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-44a2003a-1f3b-4aa0-b197-0dfdcbf2073d.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "e838acb15526334f12879ee07e15c6e595e3d5e00e911f7681f2067ab564d9f8",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3408,6 +3448,16 @@
     "reference": "reference/original/images/cgak12e/cgak12e.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK12E.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-72f0b7bc-1e06-45ad-b0b0-5becdf9023ed.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "e8302bf45061d1abe31cc8c7f906c0d7a24475a9449042699d269faa264d37b6",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3444,6 +3494,16 @@
     "reference": "reference/original/images/cgak13/cgak13.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK13.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-165e8883-e555-4961-8356-8542f7628190.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "3e0b0e2b7e0a489e53aa1440b157ac6da5877edd6ba26f4a385c81c154b79761",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3480,6 +3540,16 @@
     "reference": "reference/original/images/cgak13e/cgak13e.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK13E.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-2b7f1d68-b0f3-4dbf-9afc-f5658df62982.png",
+    "size": [
+      1450,
+      1085
+    ],
+    "sha256": "10bbdfd73973a04a3a166951e4274633ec71858af73e94b0e951a71384b01009",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3516,6 +3586,16 @@
     "reference": "reference/original/images/cgak13t/cgak13t.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK13T.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-508ec116-4d6e-453a-bac1-13128f6c4078.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "725ac87c9726f8c623093dd1e6dbe2fd38015cf8520cc7f5e1afa892ff9a2c7b",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3552,6 +3632,16 @@
     "reference": "reference/original/images/cgak14e/cgak14e.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK14E.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-046a98f1-2bf3-40c9-836e-3b28962c9445.png",
+    "size": [
+      1450,
+      1085
+    ],
+    "sha256": "f187cb19a9bbe9e1ec88d11f4268d971f75c494f8dc2b9ac582b3597dc6d34d4",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3588,6 +3678,16 @@
     "reference": "reference/original/images/cgak14t/cgak14t.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK14T.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-a17b97eb-2f2b-4688-9525-793f42f9ce05.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "f6b59c22536c94305c97288008ad76ea39e857e3a0ca7e3fbafec6218ecb97e2",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3624,6 +3724,16 @@
     "reference": "reference/original/images/cgak15/cgak15.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK15.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-5a2d7fad-00cf-4558-80b5-4f370e3ede15.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "b00fc7cf97249e3f054f7c6409759623e9f09084ee21d31578a828e6c51c5c67",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3660,6 +3770,16 @@
     "reference": "reference/original/images/cgak15e/cgak15e.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK15E.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-ff79b443-cee1-41c7-886b-efbe1cc3fcae.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "cf40de074ee274297e4d755009a7047b6bc2c2307a28e312fc934634ceb4c2d0",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3696,6 +3816,16 @@
     "reference": "reference/original/images/cgak17/cgak17.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK17.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-3847dac9-367d-4ed6-90ea-56c8d3425e74.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "30afb52f73feb118dfea4e3520d727c4c2f4cca795fdab25d551b816bee1acd3",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3732,6 +3862,16 @@
     "reference": "reference/original/images/cgak17t/cgak17t.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK17T.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-5c37c666-38b4-460e-bd44-79d9c322a7d3.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "b43717e1a1ef222556dcf43398efce321e6ae3b806b10b57660fabe35005e738",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3768,6 +3908,16 @@
     "reference": "reference/original/images/cgak18e/cgak18e.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK18E.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-e69772a9-71c0-46fb-a6eb-1724e1f98f84.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "d56bc8e49b96abba1c30a14cc42d5dfaba7d98231abf58766af8cb8e7e176b61",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3804,6 +3954,16 @@
     "reference": "reference/original/images/cgak19/cgak19.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK19.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-17b9bff2-3d41-475e-9595-6666277972c7.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "bb4886de81947819a55fec5ac6ff84ea953127ff0a714ab0391b665781173818",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3840,6 +4000,16 @@
     "reference": "reference/original/images/cgak19e/cgak19e.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK19E.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-1bfda3c4-3e3c-4af6-9114-265a0959c267.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "d63b24dd2d206d90a27a0fcea4886fcef0532421a2c734b41f6ee79555cbf4ee",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3876,6 +4046,16 @@
     "reference": "reference/original/images/cgak19t/cgak19t.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK19T.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-b5cf6388-f1f8-48a5-b295-384fd34838cb.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "536f59ae94fdcf11ee2c43e480869f4cab443682cee775d631c44d8cbf45ff28",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3912,6 +4092,16 @@
     "reference": "reference/original/images/cgak20e/cgak20e.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK20E.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-4159d5bb-5c39-406a-86e7-12ba707160e1.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "19f9bf69fe44694368f02eb354daaa19b192373501509fd1822967c403ef59dc",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3948,6 +4138,16 @@
     "reference": "reference/original/images/cgak22/cgak22.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK22.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-16a9e1b1-210a-4568-8ee2-7ba67c4b3047.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "c52f850556c9ccea4575393b89f7285aadf3fa286aef920885e7f510069f40a9",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -3984,6 +4184,16 @@
     "reference": "reference/original/images/cgak22t/cgak22t.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK22T.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-e119143c-d7b5-4d4f-92ef-90ae1de29184.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "dd17d92895b18816ec37b088db6ec40ad8645d0198d4e608675bf97aff94176c",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -4020,6 +4230,16 @@
     "reference": "reference/original/images/cgak23/cgak23.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK23.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-80f7bebd-e34d-4a4a-b032-af3583d4cbee.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "c00525644dc095d0aaa93a7d1826c1ec679a0f9128c7455d6694267a1a407d07",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -4056,6 +4276,16 @@
     "reference": "reference/original/images/cgak23t/cgak23t.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK23T.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-3bb23d9b-3227-4881-a35b-540c66da5b20.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "696a30747985f491ca1e90963aa8815967b47640c973031ffe8abaeb04b6f594",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -4092,6 +4322,16 @@
     "reference": "reference/original/images/cgak25t/cgak25t.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGAK25T.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-7d088733-f872-46c3-b9fb-fa84a5bc39bf.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "40ca3da7f7a63356af611b5e4068051e2a8d6fa12e74bc738bae6d5e8f255ab1",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -4550,6 +4790,16 @@
     "reference": "reference/original/images/cgny10/cgny10.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGNY10.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-7f682a50-172b-4564-a880-f68692fb63ff.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "475e0a1975d2ac9631992d58dc5ea644f0fd5bbc771b5c67e855b3a3c0910296",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       363,
       0,
@@ -7561,6 +7811,16 @@
     "reference": "reference/original/images/cgny11/cgny11.png",
     "alpha": true,
     "output": "assets/art/april16-18/CGNY11.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-3a1bd7f8-9b9e-4731-b897-bca394453bed.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "1b94cea686db1eaf3d45d76d80fd00a8caba2db34715d91153569d5d8a2f5096",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       363,
       0,
@@ -10638,6 +10898,17 @@
     "reference": "reference/original/images/cgak16e/cgak16e.png",
     "alpha": true,
     "output": "assets/art/april19-21/CGAK16E.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-d34dc0b6-803b-4edb-ab24-353ee63d1ef2.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "6762b47020928597b79dab1ef9c904cbce1cb85fd55420d5b75ea09b3375481d",
+    "mode": "RGBA",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -10674,6 +10945,17 @@
     "reference": "reference/original/images/cgak25e/cgak25e.png",
     "alpha": true,
     "output": "assets/art/april19-21/CGAK25E.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-03717c69-f2ab-45e1-8218-85e0bf09fc47.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "36ef8551ba4a4ee4bc013b98f136770b8bc131f013a90726d0e5eb223ea4bedd",
+    "mode": "RGBA",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -13399,6 +13681,17 @@
     "reference": "reference/original/images/cgys10/cgys10.png",
     "alpha": true,
     "output": "assets/art/april19-21/CGYS10.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e330-7a42-7b42-8ad2-2c24a3eae09e/exec-011a9515-d3e8-45ef-9388-20fecda2fb5a.png",
+    "size": [
+      1447,
+      1087
+    ],
+    "sha256": "69ebfbd9e338a4d34f77937b35fef7ae6d0758824cfee53909591750cc850b64",
+    "mode": "RGBA",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       245,
       0,
@@ -13435,6 +13728,17 @@
     "reference": "reference/original/images/cgys10h/cgys10h.png",
     "alpha": true,
     "output": "assets/art/april19-21/CGYS10H.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-635381c0-413d-4378-a908-8f7bd39306b3.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "0d722a44d1ce128b26eba3c4792c4a863276932d278b9cd9085bbd61f87b8e87",
+    "mode": "RGBA",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       245,
       0,
@@ -13471,6 +13775,17 @@
     "reference": "reference/original/images/cgys11/cgys11.png",
     "alpha": true,
     "output": "assets/art/april19-21/CGYS11.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e330-7a42-7b42-8ad2-2c24a3eae09e/exec-b998f8d2-4aee-4c98-9a15-1ae5c85d7dcc.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "41797b7290515881146742748e660e0397b3bc8a675186ccd39a5104a26b282d",
+    "mode": "RGBA",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       245,
       0,
@@ -13507,6 +13822,17 @@
     "reference": "reference/original/images/cgys11h/cgys11h.png",
     "alpha": true,
     "output": "assets/art/april19-21/CGYS11H.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-eb5f7130-ac8d-4901-a06f-1fe2b427a011.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "181dec8f16451a83753420fcd52a6078348dbb61ff32b32a7a1ca647e8acee4c",
+    "mode": "RGBA",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       245,
       0,
@@ -13616,6 +13942,17 @@
     "reference": "reference/original/images/cgys12h/cgys12h.png",
     "alpha": true,
     "output": "assets/art/april19-21/CGYS12H.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-bdfa43af-c75f-427d-a562-de2e23815f07.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "81c30dfc25d62efe5e72906d1f80e4599f59012b9733aa336f72c5a074956509",
+    "mode": "RGBA",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       245,
       0,
@@ -13652,6 +13989,17 @@
     "reference": "reference/original/images/cgys13h/cgys13h.png",
     "alpha": true,
     "output": "assets/art/april19-21/CGYS13H.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-926c1522-88af-4a5e-8c42-2bb472bec5f4.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "5512b8166d20ab14b63f974295486414175f3025801bc6093f881ae3ecb8deb4",
+    "mode": "RGBA",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       245,
       0,
@@ -13688,6 +14036,17 @@
     "reference": "reference/original/images/cgys14/cgys14.png",
     "alpha": true,
     "output": "assets/art/april19-21/CGYS14.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e330-7a42-7b42-8ad2-2c24a3eae09e/exec-5b2a7e18-8171-4d37-a5c2-3e71a202a6ca.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "b1d30a71b83f73ca6dc3b60e6c04e7f75d60f60cf96185a3f2499b4fcb782deb",
+    "mode": "RGBA",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       245,
       0,
@@ -13795,6 +14154,17 @@
     "reference": "reference/original/images/cgys15h/cgys15h.png",
     "alpha": true,
     "output": "assets/art/april19-21/CGYS15H.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-720f3988-c585-4922-9f52-6e8935cb6340.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "446faedb78c1230ce968180e419322d60145a68a0b9be3212ce6cb39cdc18019",
+    "mode": "RGBA",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       245,
       0,
@@ -13937,6 +14307,17 @@
     "reference": "reference/original/images/cgys17h/cgys17h.png",
     "alpha": true,
     "output": "assets/art/april19-21/CGYS17H.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-2cea39ab-c428-490b-a857-2984477c4c44.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "20f491d7f3ad537319da1db85808e102341131307ff8f4e9fa7ef207f5c9e016",
+    "mode": "RGBA",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       245,
       0,
@@ -13973,6 +14354,17 @@
     "reference": "reference/original/images/cgys18h/cgys18h.png",
     "alpha": true,
     "output": "assets/art/april19-21/CGYS18H.png",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-ccd1923e-969a-43c3-8453-88d9e5abe307.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "23d04bea0682e516a4753d9e558fd0ae128b2bba1cea38c9a1be146d8fe53bf2",
+    "mode": "RGBA",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       252,
       0,
@@ -16217,6 +16609,17 @@
       "Akio Furukawa"
     ],
     "variant": "open mouth shout",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Production CLANNAD remake transparent sprite CGAK11H. IMAGE ROLE: this resource original verifies its exact identity, age, facial geometry, expression, pose, clothing and props. Freshly redraw as polished Japanese anime visual novel art. CHARACTER: Akio Furukawa, adult man with spiky burgundy red hair, dark sunglasses, beige polo shirt with dark blue collar. Keep individual brow and mouth emotion, adult masculine face. VARIANT LOCK: open mouth shout. Preserve exact reference eye openness, gaze, brows, mouth shape and size, blush/tears/comedic marks, body proportions, head angle, visible ears, hands, fingers and all props. Do not turn closed eyes into open eyes, neutral/sad faces into smiles, enlarge eyes or shrink chin. Clean confident thick-to-thin contour, refined restrained interior lines, layered large and medium hair locks with moderate selected tapered strands, soft broad low-contrast curved highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, rigid plastic hair or blurry flat hair mass. Matte clothing with coherent restrained folds and collar thickness. Soft broadly neutral reusable lighting, no baked sunset rims or colored light. OUTPUT one isolated character on genuinely transparent RGBA PNG, target 1448x1086 landscape 4:3 canvas; preserve original crop and full visible body, margin above hair. No background, painted checkerboard, white rectangle, halo, floating specks, text, UI, watermark or collage.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-7d5b7fd5-f54f-428a-874c-10516add0bd0.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "d65ec8ddac60aa46c86401610cde571b762fd220e68b60c625f937afeca1ff84",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -16257,6 +16660,17 @@
       "Akio Furukawa"
     ],
     "variant": "closed mouth slight confident smirk",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Production CLANNAD remake transparent sprite CGAK13H. IMAGE ROLE: this resource original verifies its exact identity, age, facial geometry, expression, pose, clothing and props. Freshly redraw as polished Japanese anime visual novel art. CHARACTER: Akio Furukawa, adult man with spiky burgundy red hair, dark sunglasses, beige polo shirt with dark blue collar. Keep individual brow and mouth emotion, adult masculine face. VARIANT LOCK: closed mouth slight confident smirk. Preserve exact reference eye openness, gaze, brows, mouth shape and size, blush/tears/comedic marks, body proportions, head angle, visible ears, hands, fingers and all props. Do not turn closed eyes into open eyes, neutral/sad faces into smiles, enlarge eyes or shrink chin. Clean confident thick-to-thin contour, refined restrained interior lines, layered large and medium hair locks with moderate selected tapered strands, soft broad low-contrast curved highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, rigid plastic hair or blurry flat hair mass. Matte clothing with coherent restrained folds and collar thickness. Soft broadly neutral reusable lighting, no baked sunset rims or colored light. OUTPUT one isolated character on genuinely transparent RGBA PNG, target 1448x1086 landscape 4:3 canvas; preserve original crop and full visible body, margin above hair. No background, painted checkerboard, white rectangle, halo, floating specks, text, UI, watermark or collage.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-d6a2d3d0-52b8-4ebf-bc00-660c574344e5.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "f5302b3161f029812585f0dde7defd8178fe418205c4ba110c8a45e388e024a4",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -16297,6 +16711,17 @@
       "Akio Furukawa"
     ],
     "variant": "closed mouth stern expression",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Production CLANNAD remake transparent sprite CGAK14H. IMAGE ROLE: this resource original verifies its exact identity, age, facial geometry, expression, pose, clothing and props. Freshly redraw as polished Japanese anime visual novel art. CHARACTER: Akio Furukawa, adult man with spiky burgundy red hair, dark sunglasses, beige polo shirt with dark blue collar. Keep individual brow and mouth emotion, adult masculine face. VARIANT LOCK: closed mouth stern expression. Preserve exact reference eye openness, gaze, brows, mouth shape and size, blush/tears/comedic marks, body proportions, head angle, visible ears, hands, fingers and all props. Do not turn closed eyes into open eyes, neutral/sad faces into smiles, enlarge eyes or shrink chin. Clean confident thick-to-thin contour, refined restrained interior lines, layered large and medium hair locks with moderate selected tapered strands, soft broad low-contrast curved highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, rigid plastic hair or blurry flat hair mass. Matte clothing with coherent restrained folds and collar thickness. Soft broadly neutral reusable lighting, no baked sunset rims or colored light. OUTPUT one isolated character on genuinely transparent RGBA PNG, target 1448x1086 landscape 4:3 canvas; preserve original crop and full visible body, margin above hair. No background, painted checkerboard, white rectangle, halo, floating specks, text, UI, watermark or collage.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-9d3f8eda-0ced-401d-9602-e4ad5f920615.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "68e6ae5551e263088c242a2696a873021b2379d48e4e4ea31d063211dd1b5903",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -16337,6 +16762,17 @@
       "Akio Furukawa"
     ],
     "variant": "teeth visible tense grimace",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Production CLANNAD remake transparent sprite CGAK19H. IMAGE ROLE: this resource original verifies its exact identity, age, facial geometry, expression, pose, clothing and props. Freshly redraw as polished Japanese anime visual novel art. CHARACTER: Akio Furukawa, adult man with spiky burgundy red hair, dark sunglasses, beige polo shirt with dark blue collar. Keep individual brow and mouth emotion, adult masculine face. VARIANT LOCK: teeth visible tense grimace. Preserve exact reference eye openness, gaze, brows, mouth shape and size, blush/tears/comedic marks, body proportions, head angle, visible ears, hands, fingers and all props. Do not turn closed eyes into open eyes, neutral/sad faces into smiles, enlarge eyes or shrink chin. Clean confident thick-to-thin contour, refined restrained interior lines, layered large and medium hair locks with moderate selected tapered strands, soft broad low-contrast curved highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, rigid plastic hair or blurry flat hair mass. Matte clothing with coherent restrained folds and collar thickness. Soft broadly neutral reusable lighting, no baked sunset rims or colored light. OUTPUT one isolated character on genuinely transparent RGBA PNG, target 1448x1086 landscape 4:3 canvas; preserve original crop and full visible body, margin above hair. No background, painted checkerboard, white rectangle, halo, floating specks, text, UI, watermark or collage.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-8d013fba-f63d-44bd-83ad-e576bcb0e931.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "d5cc3626a4a9a17fd8927cd52fda2ddd8b556a8956ab169343054d7f5f38fb22",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -16377,6 +16813,17 @@
       "Akio Furukawa"
     ],
     "variant": "level mouth neutral",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Production CLANNAD remake transparent sprite CGAK20H. IMAGE ROLE: this resource original verifies its exact identity, age, facial geometry, expression, pose, clothing and props. Freshly redraw as polished Japanese anime visual novel art. CHARACTER: Akio Furukawa, adult man with spiky burgundy red hair, dark sunglasses, beige polo shirt with dark blue collar. Keep individual brow and mouth emotion, adult masculine face. VARIANT LOCK: level mouth neutral. Preserve exact reference eye openness, gaze, brows, mouth shape and size, blush/tears/comedic marks, body proportions, head angle, visible ears, hands, fingers and all props. Do not turn closed eyes into open eyes, neutral/sad faces into smiles, enlarge eyes or shrink chin. Clean confident thick-to-thin contour, refined restrained interior lines, layered large and medium hair locks with moderate selected tapered strands, soft broad low-contrast curved highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, rigid plastic hair or blurry flat hair mass. Matte clothing with coherent restrained folds and collar thickness. Soft broadly neutral reusable lighting, no baked sunset rims or colored light. OUTPUT one isolated character on genuinely transparent RGBA PNG, target 1448x1086 landscape 4:3 canvas; preserve original crop and full visible body, margin above hair. No background, painted checkerboard, white rectangle, halo, floating specks, text, UI, watermark or collage.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-15980fa4-827a-4766-a8ea-87680e4fc3eb.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "179406d78c08309e70191d7a3ad697145ef002769547b0b8823705afd4b7e33a",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -16417,6 +16864,17 @@
       "Akio Furukawa"
     ],
     "variant": "blushing uneasy small mouth",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Production CLANNAD remake transparent sprite CGAK22H. IMAGE ROLE: this resource original verifies its exact identity, age, facial geometry, expression, pose, clothing and props. Freshly redraw as polished Japanese anime visual novel art. CHARACTER: Akio Furukawa, adult man with spiky burgundy red hair, dark sunglasses, beige polo shirt with dark blue collar. Keep individual brow and mouth emotion, adult masculine face. VARIANT LOCK: blushing uneasy small mouth. Preserve exact reference eye openness, gaze, brows, mouth shape and size, blush/tears/comedic marks, body proportions, head angle, visible ears, hands, fingers and all props. Do not turn closed eyes into open eyes, neutral/sad faces into smiles, enlarge eyes or shrink chin. Clean confident thick-to-thin contour, refined restrained interior lines, layered large and medium hair locks with moderate selected tapered strands, soft broad low-contrast curved highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, rigid plastic hair or blurry flat hair mass. Matte clothing with coherent restrained folds and collar thickness. Soft broadly neutral reusable lighting, no baked sunset rims or colored light. OUTPUT one isolated character on genuinely transparent RGBA PNG, target 1448x1086 landscape 4:3 canvas; preserve original crop and full visible body, margin above hair. No background, painted checkerboard, white rectangle, halo, floating specks, text, UI, watermark or collage.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-53070910-65cd-4c03-bea2-9b97dba77300.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "8ded75d2e69934000f339699f741168e3bdb01220fbe62cd3c077be59c2db835",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -16457,6 +16915,17 @@
       "Akio Furukawa"
     ],
     "variant": "small open speaking mouth",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Production CLANNAD remake transparent sprite CGAK23H. IMAGE ROLE: this resource original verifies its exact identity, age, facial geometry, expression, pose, clothing and props. Freshly redraw as polished Japanese anime visual novel art. CHARACTER: Akio Furukawa, adult man with spiky burgundy red hair, dark sunglasses, beige polo shirt with dark blue collar. Keep individual brow and mouth emotion, adult masculine face. VARIANT LOCK: small open speaking mouth. Preserve exact reference eye openness, gaze, brows, mouth shape and size, blush/tears/comedic marks, body proportions, head angle, visible ears, hands, fingers and all props. Do not turn closed eyes into open eyes, neutral/sad faces into smiles, enlarge eyes or shrink chin. Clean confident thick-to-thin contour, refined restrained interior lines, layered large and medium hair locks with moderate selected tapered strands, soft broad low-contrast curved highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, rigid plastic hair or blurry flat hair mass. Matte clothing with coherent restrained folds and collar thickness. Soft broadly neutral reusable lighting, no baked sunset rims or colored light. OUTPUT one isolated character on genuinely transparent RGBA PNG, target 1448x1086 landscape 4:3 canvas; preserve original crop and full visible body, margin above hair. No background, painted checkerboard, white rectangle, halo, floating specks, text, UI, watermark or collage.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-ea8d08eb-d998-4c4d-9101-270dc1852050.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "0f57dd0c0fdab5cb3b01cf959e35b10852b9edc397354932776b010dac00d87b",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -16497,6 +16966,17 @@
       "Akio Furukawa"
     ],
     "variant": "tight mouth serious",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Production CLANNAD remake transparent sprite CGAK24H. IMAGE ROLE: this resource original verifies its exact identity, age, facial geometry, expression, pose, clothing and props. Freshly redraw as polished Japanese anime visual novel art. CHARACTER: Akio Furukawa, adult man with spiky burgundy red hair, dark sunglasses, beige polo shirt with dark blue collar. Keep individual brow and mouth emotion, adult masculine face. VARIANT LOCK: tight mouth serious. Preserve exact reference eye openness, gaze, brows, mouth shape and size, blush/tears/comedic marks, body proportions, head angle, visible ears, hands, fingers and all props. Do not turn closed eyes into open eyes, neutral/sad faces into smiles, enlarge eyes or shrink chin. Clean confident thick-to-thin contour, refined restrained interior lines, layered large and medium hair locks with moderate selected tapered strands, soft broad low-contrast curved highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, rigid plastic hair or blurry flat hair mass. Matte clothing with coherent restrained folds and collar thickness. Soft broadly neutral reusable lighting, no baked sunset rims or colored light. OUTPUT one isolated character on genuinely transparent RGBA PNG, target 1448x1086 landscape 4:3 canvas; preserve original crop and full visible body, margin above hair. No background, painted checkerboard, white rectangle, halo, floating specks, text, UI, watermark or collage.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-a308dba8-7527-4ffd-8915-86fe08f321b3.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "86167f36bd66b9a59448b04412a38a27cf3728ec7133d2b01ee9ef526992fd3c",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -16537,6 +17017,17 @@
       "Akio Furukawa"
     ],
     "variant": "small round surprised mouth",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Production CLANNAD remake transparent sprite CGAK26H. IMAGE ROLE: this resource original verifies its exact identity, age, facial geometry, expression, pose, clothing and props. Freshly redraw as polished Japanese anime visual novel art. CHARACTER: Akio Furukawa, adult man with spiky burgundy red hair, dark sunglasses, beige polo shirt with dark blue collar. Keep individual brow and mouth emotion, adult masculine face. VARIANT LOCK: small round surprised mouth. Preserve exact reference eye openness, gaze, brows, mouth shape and size, blush/tears/comedic marks, body proportions, head angle, visible ears, hands, fingers and all props. Do not turn closed eyes into open eyes, neutral/sad faces into smiles, enlarge eyes or shrink chin. Clean confident thick-to-thin contour, refined restrained interior lines, layered large and medium hair locks with moderate selected tapered strands, soft broad low-contrast curved highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, rigid plastic hair or blurry flat hair mass. Matte clothing with coherent restrained folds and collar thickness. Soft broadly neutral reusable lighting, no baked sunset rims or colored light. OUTPUT one isolated character on genuinely transparent RGBA PNG, target 1448x1086 landscape 4:3 canvas; preserve original crop and full visible body, margin above hair. No background, painted checkerboard, white rectangle, halo, floating specks, text, UI, watermark or collage.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-83aa5d22-c6c4-4522-8ac1-066d674dc210.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "8d8e866ba0f96b86329e71c4cc34ce3cbc3ba69a89ff1cae6f99c54db36cb7b7",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -19206,6 +19697,17 @@
     "output": "assets/art/april26/CGAK14.png",
     "alpha": true,
     "variant": "narrow open amber eyes with the original stern brow angle; mouth slightly open around the cigarette with a small white tooth line; original adult face, head angle, cream pullover and blue stand collar",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / precise-object-edit. Production CLANNAD remake transparent sprite CGAK14. Image 1 is the EDIT TARGET, the newly rendered sprite; preserve its current clean anime rendering, moderately detailed hair locks, soft low-contrast highlights, matte cloth, neutral soft light and all unaffected features. Image 2 is the corresponding original-game reference for the exact variant expression, proportions, pose and crop. Change ONLY the facial expression to the original: BOTH EYES OPEN, narrowed amber eyes with the original stern brow angle; mouth slightly open around the cigarette, with the small white tooth line. Do not close either eye. Keep original adult facial geometry and cigarette placement. Output one transparent PNG 1448x1086, genuine alpha and clean antialiased edges, no backdrop, checkerboard, text or UI. No collage or multiple characters. Keep the original face, identity, costume and variant gesture.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-dc052a4b-08ec-4b00-b8cd-3fcaea0678f0.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "09c96ae93b7951e510a6219558907bdfc8cb722487aa3f8331fd087e50fb9175",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -19227,6 +19729,7 @@
       1175,
       1189
     ],
+<<<<<<< HEAD
     "revision": "head-completion-v1",
     "integration_status": "integrated",
     "review_status": "approved",
@@ -19236,6 +19739,15 @@
     "runtime_output": "assets/art/april26/CGAK14.png",
     "runtime_sha256": "ddb71907c1e14d44f6d87a12eb2932dba021fdf9b0cf5aea664b55e5a26b93f0",
     "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
+=======
+    "references": [
+      "artifacts/april26/corrections-before/CGAK14.png",
+      "reference/original/images/cgak14/cgak14.png"
+    ],
+    "correction": "Change ONLY the facial expression to the original: BOTH EYES OPEN, narrowed amber eyes with the original stern brow angle; mouth slightly open around the cigarette, with the small white tooth line. Do not close either eye. Keep original adult facial geometry and cigarette placement.",
+    "previous_sha256": "1ce9422ced6374da8513f4f615a306dd39aa3d9607566f684294071cfd63c882",
+    "previous_generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-3582c4e8-8bff-40a5-bb6e-d5d43d07aec9.png"
+>>>>>>> upstream/ios_platform
   },
   {
     "resource": "CGAK17E",
@@ -19244,6 +19756,17 @@
     "output": "assets/art/april26/CGAK17E.png",
     "alpha": true,
     "variant": "both eyes joyfully closed, eyebrows raised, mouth wide open laughing with visible teeth; green white striped bakery apron with its small chest flower motif",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGAK17E, Akio Furukawa.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: adult man with tousled short burgundy-red hair, narrow amber eyes, original angular adult male facial proportions, cigarette in the corner of his mouth. Cream collared pullover over a blue stand collar. Preserve cigarette and original casual posture.\nEXACT VARIANT: both eyes joyfully closed, eyebrows raised, mouth wide open laughing with visible teeth; green white striped bakery apron with its small chest flower motif. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-4a541c5f-be23-4cfb-9df7-9a36711ceea8.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "b36a3739a3edf388d06e34188c0275318d8250f7cca3dce6fa0aa778bb8f85e6",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -19282,6 +19805,17 @@
     "output": "assets/art/april26/CGAK20.png",
     "alpha": true,
     "variant": "brows slightly drawn down, narrowed open amber eyes and a firm straight closed mouth",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGAK20, Akio Furukawa.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: adult man with tousled short burgundy-red hair, narrow amber eyes, original angular adult male facial proportions, cigarette in the corner of his mouth. Cream collared pullover over a blue stand collar. Preserve cigarette and original casual posture.\nEXACT VARIANT: brows slightly drawn down, narrowed open amber eyes and a firm straight closed mouth. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-ea371d56-6bf2-4cc1-a678-61d002ff8eed.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "e65c5499fe77b3c15119e434867f51f55f302ed08a2721cc9fb1003eb5875b9c",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -19320,6 +19854,17 @@
     "output": "assets/art/april26/CGAK22E.png",
     "alpha": true,
     "variant": "open eyes with confident sly brow, subtle one-sided grin; green white striped bakery apron with its small chest flower motif",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGAK22E, Akio Furukawa.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: adult man with tousled short burgundy-red hair, narrow amber eyes, original angular adult male facial proportions, cigarette in the corner of his mouth. Cream collared pullover over a blue stand collar. Preserve cigarette and original casual posture.\nEXACT VARIANT: open eyes with confident sly brow, subtle one-sided grin; green white striped bakery apron with its small chest flower motif. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-76d44c69-1b2b-45c7-a261-2d7efe302e6c.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "1ab051daf0c57b7d25f59ef636b04ae71bc40b7736e3ad9867c41bb81b2bde3a",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -19358,6 +19903,17 @@
     "output": "assets/art/april26/CGAK23E.png",
     "alpha": true,
     "variant": "looking straight ahead with open amber eyes, calm attentive expression and a tiny closed mouth; green white striped bakery apron with its small chest flower motif",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGAK23E, Akio Furukawa.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: adult man with tousled short burgundy-red hair, narrow amber eyes, original angular adult male facial proportions, cigarette in the corner of his mouth. Cream collared pullover over a blue stand collar. Preserve cigarette and original casual posture.\nEXACT VARIANT: looking straight ahead with open amber eyes, calm attentive expression and a tiny closed mouth; green white striped bakery apron with its small chest flower motif. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-dfd44321-b6f1-4249-8aba-df877b8e9b8d.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "0ee86bd2a79e6051ddd6a32cb28da743b9e34e6c843bc68f5dbde810f4278bd8",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -19396,6 +19952,17 @@
     "output": "assets/art/april26/CGAK24.png",
     "alpha": true,
     "variant": "both eyes closed, self-satisfied slight closed-mouth smile",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGAK24, Akio Furukawa.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: adult man with tousled short burgundy-red hair, narrow amber eyes, original angular adult male facial proportions, cigarette in the corner of his mouth. Cream collared pullover over a blue stand collar. Preserve cigarette and original casual posture.\nEXACT VARIANT: both eyes closed, self-satisfied slight closed-mouth smile. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-44afcf97-fa38-4108-b85f-ae1af4eaadba.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "b7d91832b22a6e14dbfeafcbf85d823dcb9a0564e099a82c86f1f088ab0e41e7",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -19434,6 +20001,17 @@
     "output": "assets/art/april26/CGAK24E.png",
     "alpha": true,
     "variant": "both eyes closed, self-satisfied slight closed-mouth smile; green white striped bakery apron with its small chest flower motif",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGAK24E, Akio Furukawa.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: adult man with tousled short burgundy-red hair, narrow amber eyes, original angular adult male facial proportions, cigarette in the corner of his mouth. Cream collared pullover over a blue stand collar. Preserve cigarette and original casual posture.\nEXACT VARIANT: both eyes closed, self-satisfied slight closed-mouth smile; green white striped bakery apron with its small chest flower motif. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-c6908898-6c3f-48a9-a268-e4c0a9092eb5.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "3171dde3d78aba1c6c710069f1a6b7bb0f7d5da9f3d5595d665986c7b173ad77",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -19472,6 +20050,17 @@
     "output": "assets/art/april26/CGAK25.png",
     "alpha": true,
     "variant": "furrowed eyebrows, eyes open and forceful wide-open shouting mouth, visible teeth",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGAK25, Akio Furukawa.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: adult man with tousled short burgundy-red hair, narrow amber eyes, original angular adult male facial proportions, cigarette in the corner of his mouth. Cream collared pullover over a blue stand collar. Preserve cigarette and original casual posture.\nEXACT VARIANT: furrowed eyebrows, eyes open and forceful wide-open shouting mouth, visible teeth. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-7976446e-2fe2-4725-b4e1-c931d4069b02.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "3f3ac776f08dd38bc05a27e65d878e3373afcd30434e3db62d7c1f5abb4c7d4f",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -19510,6 +20099,17 @@
     "output": "assets/art/april26/CGAK26.png",
     "alpha": true,
     "variant": "open eyes, modest confident smile, same slight forward head angle",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGAK26, Akio Furukawa.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: adult man with tousled short burgundy-red hair, narrow amber eyes, original angular adult male facial proportions, cigarette in the corner of his mouth. Cream collared pullover over a blue stand collar. Preserve cigarette and original casual posture.\nEXACT VARIANT: open eyes, modest confident smile, same slight forward head angle. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-f5144b03-7e67-4085-b41f-53e52f31f534.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "7cc7007a7c170ceb34863b69961544fd9e47a2a4239ebce69fdde2f5fcd634d6",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       197,
       0,
@@ -22703,6 +23303,17 @@
     "alpha": true,
     "character": "Akio Furukawa",
     "variant": "Adult man, reddish brown spiky layered hair, golden brown eyes. Keep rolled white T-shirt sleeves and exact visible casual outfit. Preserve the visible cigarette.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / style-transfer. One production transparent CLANNAD remake sprite CGAK10A, Akio Furukawa. IMAGE 1 is the exact ORIGINAL variant, used only for identity, exact expression, pose, clothing and props. Rebuild as a refined contemporary anime visual novel sprite. Adult man, reddish brown spiky layered hair, golden brown eyes. Keep rolled white T-shirt sleeves and exact visible casual outfit. Preserve the visible cigarette.\nLock this exact variant: preserve original eye openness, gaze, face proportions, brows, exact mouth shape/opening, blush, tears, sweat and emotional acting. Closed eyes remain closed; small pupils remain small; never replace with a generic smile or beautify again. Preserve head tilt, arms, fingers, hand gesture, original visible crop and all actual props. Single person, original composition centered on a 1448x1086 transparent canvas; full original visible head/hair, shoulders and torso, no extra unseen limbs. Clean thick-to-thin outlines, precise restrained internal lines, layered broad/medium hair locks with clear overlaps, moderate selected tapered strands, soft coherent cel shading and controlled non-metallic highlights. Matte clothing with natural cloth folds and accurate seams. Soft neutral diffuse lighting for reuse indoors and outdoors; no fixed sunset rim or dramatic directional light. Genuine alpha outside silhouette, no shadow plane, no background, text, logo, collage, border or watermark. Do not copy original low-resolution raster texture or dense shiny hair hatching.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-ff4dbd54-48d7-4338-aca5-3b386108fe16.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "b39672317c2b9dd49b853cab50828ede8816f7b89d6a409fca15ca5fd347adfb",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       266,
       0,
@@ -25819,6 +26430,17 @@
     "alpha": true,
     "character": "Yusuke Yoshino",
     "variant": "Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / style-transfer. One production transparent CLANNAD remake sprite CGYS10A, Yusuke Yoshino. IMAGE 1 is the exact ORIGINAL variant, used only for identity, exact expression, pose, clothing and props. Rebuild as a refined contemporary anime visual novel sprite. Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.\nLock this exact variant: preserve original eye openness, gaze, face proportions, brows, exact mouth shape/opening, blush, tears, sweat and emotional acting. Closed eyes remain closed; small pupils remain small; never replace with a generic smile or beautify again. Preserve head tilt, arms, fingers, hand gesture, original visible crop and all actual props. Single person, original composition centered on a 1448x1086 transparent canvas; full original visible head/hair, shoulders and torso, no extra unseen limbs. Clean thick-to-thin outlines, precise restrained internal lines, layered broad/medium hair locks with clear overlaps, moderate selected tapered strands, soft coherent cel shading and controlled non-metallic highlights. Matte clothing with natural cloth folds and accurate seams. Soft neutral diffuse lighting for reuse indoors and outdoors; no fixed sunset rim or dramatic directional light. Genuine alpha outside silhouette, no shadow plane, no background, text, logo, collage, border or watermark. Do not copy original low-resolution raster texture or dense shiny hair hatching.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-5dc7a61b-d218-447d-96a4-6edba13c40e9.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "f4ac88423f04ee7f25cd2bb4c92aafeaa4adc0b5eab2544dce49a77fd0645ffb",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       243,
       0,
@@ -25971,6 +26593,17 @@
     "alpha": true,
     "character": "Yusuke Yoshino",
     "variant": "Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / style-transfer. One production transparent CLANNAD remake sprite CGYS13A, Yusuke Yoshino. IMAGE 1 is the exact ORIGINAL variant, used only for identity, exact expression, pose, clothing and props. Rebuild as a refined contemporary anime visual novel sprite. Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.\nLock this exact variant: preserve original eye openness, gaze, face proportions, brows, exact mouth shape/opening, blush, tears, sweat and emotional acting. Closed eyes remain closed; small pupils remain small; never replace with a generic smile or beautify again. Preserve head tilt, arms, fingers, hand gesture, original visible crop and all actual props. Single person, original composition centered on a 1448x1086 transparent canvas; full original visible head/hair, shoulders and torso, no extra unseen limbs. Clean thick-to-thin outlines, precise restrained internal lines, layered broad/medium hair locks with clear overlaps, moderate selected tapered strands, soft coherent cel shading and controlled non-metallic highlights. Matte clothing with natural cloth folds and accurate seams. Soft neutral diffuse lighting for reuse indoors and outdoors; no fixed sunset rim or dramatic directional light. Genuine alpha outside silhouette, no shadow plane, no background, text, logo, collage, border or watermark. Do not copy original low-resolution raster texture or dense shiny hair hatching.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-da31c6f0-cf6b-4f54-8991-1eca47dd3130.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "d426f371b33b996c49e18849992d41f58b9ef7aa25e696d0803585194f1ef325",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       243,
       0,
@@ -27487,6 +28120,23 @@
     "reference": "reference/original/images/cgny12/cgny12.png",
     "alpha": true,
     "variant": "Naoyuki Okazaki, middle-aged Japanese father, short charcoal hair, rectangular glasses, small jaw stubble. Eyes gently CLOSED behind glasses and tiny almost-closed subdued neutral mouth exactly as original; weary subdued expression and slightly slumped shoulders. White collared shirt, no tie, arms lowered.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGNY12. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Naoyuki Okazaki, middle-aged Japanese father, short charcoal hair, rectangular glasses, small jaw stubble. Eyes gently CLOSED behind glasses and tiny almost-closed subdued neutral mouth exactly as original; weary subdued expression and slightly slumped shoulders. White collared shirt, no tie, arms lowered. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-10df1ea1-1df6-4493-8fcf-e8ccdbece924.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "ae50bb62ba92efc82490c367eb97948e0095e4ea1cb8f19a399d9cfab928b236",
+    "opaque_bounds": [
+      407,
+      0,
+      1112,
+      1086
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       363,
       0,
@@ -30133,6 +30783,25 @@
     "reference": "reference/original/images/cgak11p/cgak11p.png",
     "alpha": true,
     "variant": "Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGAK11P. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+    "size": [
+      1448,
+      1086
+    ],
+    "mode": "RGBA",
+    "sha256": "ff15b4a5d97924df1258a9adef79e498cb3bcad1f502ad77f03f2c43ab744cf6",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-cbf37fc3-a1ef-4b7a-9eef-63cd0c6446fa.png",
+    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "opaque_bounds": [
+      290,
+      0,
+      1195,
+      1086
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       260,
       0,
@@ -30170,6 +30839,25 @@
     "reference": "reference/original/images/cgak12p/cgak12p.png",
     "alpha": true,
     "variant": "Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGAK12P. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+    "size": [
+      1448,
+      1086
+    ],
+    "mode": "RGBA",
+    "sha256": "0fa3a0fd85fab4a040fdd8423fc6c2a3f130313526080b062cc735f2201dcc23",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7bd1fb39-9a17-43e4-9dd8-f564ba029514.png",
+    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "opaque_bounds": [
+      289,
+      0,
+      1191,
+      1086
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       260,
       0,
@@ -30207,6 +30895,25 @@
     "reference": "reference/original/images/cgak12pt/cgak12pt.png",
     "alpha": true,
     "variant": "Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGAK12PT. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+    "size": [
+      1448,
+      1086
+    ],
+    "mode": "RGBA",
+    "sha256": "b402541b0804960c1c23d5971be17d21f23bd1356ea2542b88098e1a52865259",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-d5545f00-195e-4695-8131-97d0b3939b4d.png",
+    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "opaque_bounds": [
+      289,
+      0,
+      1199,
+      1086
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       260,
       0,
@@ -30244,6 +30951,25 @@
     "reference": "reference/original/images/cgak13p/cgak13p.png",
     "alpha": true,
     "variant": "Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGAK13P. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+    "size": [
+      1448,
+      1086
+    ],
+    "mode": "RGBA",
+    "sha256": "41c4ac65a1e5984137f471032ccf0081aa421a515078f1b3a89f388139f834f1",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-07347ba3-ad4e-4887-8ea7-c9840f2cef84.png",
+    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "opaque_bounds": [
+      287,
+      0,
+      1196,
+      1086
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       260,
       0,
@@ -30281,6 +31007,25 @@
     "reference": "reference/original/images/cgak13pt/cgak13pt.png",
     "alpha": true,
     "variant": "Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGAK13PT. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+    "size": [
+      1448,
+      1086
+    ],
+    "mode": "RGBA",
+    "sha256": "288efdfba07adb8af8673a4b4130eca5222e75c61257a8559a9cd4f40c3b74ff",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ddb8eb41-193f-4a53-aaf4-94dc929d210c.png",
+    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "opaque_bounds": [
+      287,
+      0,
+      1196,
+      1086
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       260,
       0,
@@ -30318,6 +31063,25 @@
     "reference": "reference/original/images/cgak14p/cgak14p.png",
     "alpha": true,
     "variant": "Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGAK14P. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+    "size": [
+      1448,
+      1086
+    ],
+    "mode": "RGBA",
+    "sha256": "181cafdd66ff82662cb15e8cd3defb2c3afff2854f6d3da48d9040bcee0ac6aa",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-997eb7c5-841b-4138-ac2e-21fe5e012062.png",
+    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "opaque_bounds": [
+      291,
+      0,
+      1195,
+      1086
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       260,
       0,
@@ -30355,6 +31119,25 @@
     "reference": "reference/original/images/cgak14pt/cgak14pt.png",
     "alpha": true,
     "variant": "Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGAK14PT. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+    "size": [
+      1448,
+      1086
+    ],
+    "mode": "RGBA",
+    "sha256": "f5462029defc0d887e671f4ad9ada984551339e3b475702ae7302dac0aec0815",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-3f280682-943a-473b-80bc-572cf2bdc7cf.png",
+    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "opaque_bounds": [
+      289,
+      0,
+      1186,
+      1086
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       260,
       0,
@@ -30392,6 +31175,25 @@
     "reference": "reference/original/images/cgak15p/cgak15p.png",
     "alpha": true,
     "variant": "Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGAK15P. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+    "size": [
+      1448,
+      1086
+    ],
+    "mode": "RGBA",
+    "sha256": "100ca4af4dc703e3405d43b2ec8a75d53707d8b9aa05db3da8e9867600872edd",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-a5e90d0d-2adb-48f4-bf50-9b74fa549129.png",
+    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "opaque_bounds": [
+      286,
+      0,
+      1196,
+      1086
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       260,
       0,
@@ -30429,6 +31231,25 @@
     "reference": "reference/original/images/cgak15pt/cgak15pt.png",
     "alpha": true,
     "variant": "Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGAK15PT. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+    "size": [
+      1448,
+      1086
+    ],
+    "mode": "RGBA",
+    "sha256": "23c8ef2ccb998615d086ce4736c1ef7fbfb49ee23a09b2421931d971056b7755",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-c3283003-697b-4b8f-bb0c-4146e8014495.png",
+    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "opaque_bounds": [
+      289,
+      0,
+      1196,
+      1086
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       260,
       0,
@@ -30466,6 +31287,25 @@
     "reference": "reference/original/images/cgak16pt/cgak16pt.png",
     "alpha": true,
     "variant": "Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGAK16PT. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+    "size": [
+      1448,
+      1086
+    ],
+    "mode": "RGBA",
+    "sha256": "883936c0ffe565edd0bc732dc6b701605bbec1dc470ce7ff72341c10d39ceae7",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-c58e2f54-09b8-4812-95be-ff9e13f23593.png",
+    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "opaque_bounds": [
+      279,
+      0,
+      1190,
+      1086
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       260,
       0,
@@ -30503,6 +31343,25 @@
     "reference": "reference/original/images/cgak19p/cgak19p.png",
     "alpha": true,
     "variant": "Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGAK19P. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+    "size": [
+      1448,
+      1086
+    ],
+    "mode": "RGBA",
+    "sha256": "d30cc1975fdf26f0ae6a9b497dfaddec55b652d918f4983b87947fd3daf1f1d8",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7aafa424-9c98-4e9e-9cf7-9bbd5955f5ca.png",
+    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "opaque_bounds": [
+      289,
+      0,
+      1193,
+      1086
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       260,
       0,
@@ -30540,6 +31399,25 @@
     "reference": "reference/original/images/cgak20p/cgak20p.png",
     "alpha": true,
     "variant": "Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGAK20P. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+    "size": [
+      1448,
+      1086
+    ],
+    "mode": "RGBA",
+    "sha256": "350aa1ad300852492ad4264c72471c0bd125447997a83d9addde04820fc7d412",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-39355795-50b7-4645-9c4f-de3e4278a276.png",
+    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "opaque_bounds": [
+      290,
+      0,
+      1201,
+      1086
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       260,
       0,
@@ -30577,6 +31455,25 @@
     "reference": "reference/original/images/cgak20pt/cgak20pt.png",
     "alpha": true,
     "variant": "Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGAK20PT. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+    "size": [
+      1448,
+      1086
+    ],
+    "mode": "RGBA",
+    "sha256": "ce7208711cb3580de2388c895d9c1e73d1ec99b4bf1703ec2c5f39c918907af6",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-210a08b6-20f7-413e-a0ef-fa330f0eca7a.png",
+    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "opaque_bounds": [
+      290,
+      0,
+      1189,
+      1086
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       260,
       0,
@@ -30614,6 +31511,25 @@
     "reference": "reference/original/images/cgak22p/cgak22p.png",
     "alpha": true,
     "variant": "Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGAK22P. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+    "size": [
+      1448,
+      1086
+    ],
+    "mode": "RGBA",
+    "sha256": "ca1d7614ae4d23d3212c03c19afc5df9a91027ef8558045f3a8672974c38711e",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-dc2ba7d4-d652-4d9f-992c-35662558ba13.png",
+    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "opaque_bounds": [
+      290,
+      0,
+      1191,
+      1086
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       260,
       0,
@@ -30651,6 +31567,25 @@
     "reference": "reference/original/images/cgak23p/cgak23p.png",
     "alpha": true,
     "variant": "Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGAK23P. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+    "size": [
+      1448,
+      1086
+    ],
+    "mode": "RGBA",
+    "sha256": "b9c65b8f875795c53f25cdfb14c3458bda0f158ef7f77baf63e9da903f0a65c1",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-8e9ed1e8-86fd-4ff2-8a47-21bd13cf0edb.png",
+    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "opaque_bounds": [
+      287,
+      0,
+      1195,
+      1086
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       260,
       0,
@@ -30688,6 +31623,25 @@
     "reference": "reference/original/images/cgak24p/cgak24p.png",
     "alpha": true,
     "variant": "Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGAK24P. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+    "size": [
+      1447,
+      1087
+    ],
+    "mode": "RGBA",
+    "sha256": "54354fce5c448fba634419438222ce1d798f4f186fdd9457494286144aa67e62",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-c14ae224-bb96-4156-94be-9c7ed8100583.png",
+    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "opaque_bounds": [
+      289,
+      0,
+      1189,
+      1087
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       260,
       0,
@@ -30725,6 +31679,25 @@
     "reference": "reference/original/images/cgak26p/cgak26p.png",
     "alpha": true,
     "variant": "Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGAK26P. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+    "size": [
+      1448,
+      1086
+    ],
+    "mode": "RGBA",
+    "sha256": "6d2fefb02fec5d2103b8060a50fe310da0508de78854ae67b54c2cff42316034",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-001b548f-84d3-43d4-8959-f75aeaec136d.png",
+    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "opaque_bounds": [
+      285,
+      0,
+      1193,
+      1086
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       260,
       0,
@@ -30762,6 +31735,25 @@
     "reference": "reference/original/images/cgak26pt/cgak26pt.png",
     "alpha": true,
     "variant": "Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories.",
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGAK26PT. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Akio Furukawa, recognizable adult father with burgundy red short spiky hair and brown eyes, masculine adult face and sturdy neck/shoulders. Pale blue buttoned PAJAMA shirt with broad folded collar. Match this original exact eye openness, brow angle, mouth opening and emotion. P variants retain the thin TOOTHPICK at the corner of his mouth where shown; PT variants have NO toothpick. Never confuse toothpick with a cigarette, fang or cheek bandage. Do not add tears or other accessories. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+    "size": [
+      1448,
+      1086
+    ],
+    "mode": "RGBA",
+    "sha256": "5987705c128441506d8f4efa6f36b4ce3095852888a1d54efc4d121aa85f7b8f",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-b94839ed-7827-4fe3-8a80-980552810551.png",
+    "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+    "opaque_bounds": [
+      286,
+      0,
+      1195,
+      1086
+    ],
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       260,
       0,
@@ -42181,6 +43173,34 @@
     "output": "assets/art/after17/CGAK18.png",
     "reference": "reference/original/images/cgak18/cgak18.png",
     "alpha": true,
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: precise-object-edit / identity-preserve. Create one transparent visual novel sprite variant CGAK18. Image 1 is the edit target, the approved adult Akio sprite. Image 2 specifies ONLY the authored facial expression. Change the eyebrows, eyelids and mouth to image 2's flustered expression: slightly raised uneven brows, brown eyes with the same original gaze, an open wavy speaking mouth and one small sweat droplet on the screen-right cheek. Preserve image 1's mature face shape, nose, head angle, burgundy hair silhouette, individual hair rendering, skin shading, cream pullover, blue plaid inner collar, posture, shoulders, soft neutral lighting, canvas proportions and placement. Keep the same cigarette at the left corner of his mouth and the existing fine translucent smoke; only adjust its mouth contact if needed. No new cigarette or extra smoke. Match the established polished 2D anime drawing; do not beautify, restyle or change identity. Only the original expression difference. Genuine transparent alpha, preserving clean hair, clothing and smoke edges; no solid backdrop, checkerboard, text, watermark, border, extra figure or prop.",
+    "reference_inputs": [
+      {
+        "path": "assets/art/april16-18/CGAK19.png",
+        "role": "edit target: approved Akio identity, body, hair, costume, cigarette and canvas",
+        "sha256": "bb4886de81947819a55fec5ac6ff84ea953127ff0a714ab0391b665781173818"
+      },
+      {
+        "path": "reference/original/images/cgak18/cgak18.png",
+        "role": "original flustered open-mouth expression and single cheek sweat mark",
+        "sha256": "d4de31d3fcea97b9ac22e70a9893cc1906ec166236f9c3a1b3ba70c82bbc917b"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-58d7ced4-3605-4a47-bced-0afa07097a68.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "c06d35d55b23cfa6b3cc34e4f0f9610b02b2629e2f0a6f2d9cd3fe897bba8962",
+    "references": [
+      "assets/art/april16-18/CGAK19.png",
+      "reference/original/images/cgak18/cgak18.png"
+    ],
+    "generation_reference": "assets/art/april16-18/CGAK19.png",
+>>>>>>> upstream/ios_platform
     "layout_reference": "CGAK19",
     "generator": "built-in image_gen",
     "generated_source": "assets/art/style-trials/head-completion-v1/CGAK18.png",
@@ -42212,6 +43232,34 @@
     "output": "assets/art/after17/CGAK21E.png",
     "reference": "reference/original/images/cgak21e/cgak21e.png",
     "alpha": true,
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: precise-object-edit / identity-preserve. Create CGAK21E, a transparent expression variant of the approved adult Akio sprite in image 1. Image 2 is the original expression reference. Change ONLY the eyes, brows and mouth to the relaxed confident expression in image 2: gently open brown eyes, subtly raised relaxed brows and a small closed-mouth smile. Preserve image 1's exact mature facial proportions, nose, head angle, burgundy hair silhouette and highlights, ear, cream shirt and blue plaid collar, green striped/check apron, white straps and knots, frog oval badge including its existing lettering, cigarette and fine smoke, shoulders, body posture, material texture, soft neutral lighting and canvas placement. Keep his established adult identity and anime drawing. Do not redesign the face, hair, clothes, frog emblem or framing. The cigarette still sits naturally at the left mouth corner with the same angle and scale. Single fully clothed adult only, genuine transparent background and clean alpha including fine smoke; no solid backdrop, checkerboard, new text, watermark, border or extra elements.",
+    "reference_inputs": [
+      {
+        "path": "assets/art/april16-18/CGAK20E.png",
+        "role": "edit target: approved apron Akio, exact body, hair, outfit and frog badge",
+        "sha256": "19f9bf69fe44694368f02eb354daaa19b192373501509fd1822967c403ef59dc"
+      },
+      {
+        "path": "reference/original/images/cgak21e/cgak21e.png",
+        "role": "original relaxed confident closed-mouth smile and eye/brow expression",
+        "sha256": "b612899122158c9dccb5bcfb5818456bbaa42d632cad71eca05c625feb38c211"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-1b4bbf58-d008-4bb1-b9d8-6ec541b4497f.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "36c61cb6c85c77190e81ca5e98f19712680915b15936496dbb244335fc3cd3ca",
+    "references": [
+      "assets/art/april16-18/CGAK20E.png",
+      "reference/original/images/cgak21e/cgak21e.png"
+    ],
+    "generation_reference": "assets/art/april16-18/CGAK20E.png",
+>>>>>>> upstream/ios_platform
     "layout_reference": "CGAK20E",
     "generator": "built-in image_gen",
     "generated_source": "assets/art/style-trials/head-completion-v1/CGAK21E.png",
@@ -44442,6 +45490,31 @@
       "芳野祐介"
     ],
     "layout_reference": "CGYS13A",
+<<<<<<< HEAD
+=======
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-1e39b128-9488-48f1-97f9-96b76bbe0261.png",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys14a/cgys14a.png",
+        "role": "Original exact resource: identity, acting, clothing, geometry and authored variant reference only.",
+        "sha256": "16b9caeeb0c8b8886d353db086962bf904e9e6d5d8fbf34f46bfd52a10529acc"
+      }
+    ],
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      272,
+      0,
+      1232,
+      1086
+    ],
+    "sha256": "97c53cfbea25357621084bba1bfe180f063ab66a5b95ae5d2502ee1bf6e67f0a",
+    "raw_generated_png_preserved": true,
+    "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       242,
       0,
@@ -48743,6 +49816,37 @@
     "people": [
       "Akio Furukawa"
     ],
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. One transparent 1448x1086 Akio Furukawa upper-body sprite CGAK10H. IMAGE1 is adopted exact same-pose H disguise EDIT TARGET: preserve its robust adult male face, reddish-purple asymmetric layered hair, black narrow sunglasses and frame, cream polo over blue plaid shirt collar, wide connected shoulders, exact torso/crop and original top hair cutoff. IMAGE2 is ONLY original exact CGAK10H expression reference. Change only expression to IMAGE2: clenched teeth in broad horizontal grimace with tense jaw, original worried/angry brow, NO added tears or sweat not present in IMAGE2. Keep sunglasses shape/placement and all clothing unchanged. Soft neutral diffuse light, clean coherent anime lines and restrained matte shading. No zoom-out, legs, added hands/props, pose/body change, hard spotlight, glow, backing color, checkerboard, halo, lettering, watermark, borders or collage. Genuine transparent alpha with clean edges.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-5b0cf9bc-b75b-484a-a6bd-31a0352aeab7.png",
+    "reference_inputs": [
+      {
+        "path": "assets/art/april23-25/CGAK11H.png",
+        "role": "adopted same-pose disguise edit target; preserve geometry, clothing and style",
+        "sha256": "d65ec8ddac60aa46c86401610cde571b762fd220e68b60c625f937afeca1ff84"
+      },
+      {
+        "path": "reference/original/images/cgak10h/cgak10h.png",
+        "role": "original exact expression reference",
+        "sha256": "9c3372d31fc535e1bcae95e270aca8f46f43b19cf69f66417803544d0462b506"
+      }
+    ],
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      212,
+      0,
+      1244,
+      1086
+    ],
+    "sha256": "22b9fddc5e3c65a7dc00989da6eb8c62cb126303e2b56a1ff35136714f4161a1",
+    "raw_generated_png_preserved": true,
+    "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       196,
       0,
@@ -49398,6 +50502,37 @@
     "people": [
       "Akio Furukawa"
     ],
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. One genuinely transparent1448x1086 Akio Furukawa upper-body sprite CGAK12H. IMAGE1 is the adopted exact SAME-POSE EDIT TARGET CGAK10H; IMAGE2 is ONLY the original exact expression reference. Change only facial expression into IMAGE2: original smaller and less wide horizontal clenched-teeth grimace than10H, exact upper/lower lip shape and relaxed lower jaw from source; no added sweat, tears or fang. Lock IMAGE1 same adult male identity, reddish-purple hair, black sunglasses and cream polo/blue plaid collar, exact face size, head-neck-shoulder anatomy, body shape, framing/crop, costume colors, materials, pose (front robust male upper body, arms outside crop), finger contacts if present and alpha silhouette. No zoom-out, legs, extra hands, torso rotation, head enlargement or body proportion change. Preserve subtle original expression differences rather than copying mother smile. Soft neutral diffuse portrait light, fine coherent polished anime lines, restrained matte shading, no hard spotlight or color cast. Clean actual alpha without colored fringe, halo, backing color/checkerboard, scenery, text/logo/watermark, border or collage.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-a88f2f42-0006-4ba9-9e6f-0e57aa519ecb.png",
+    "reference_inputs": [
+      {
+        "path": "assets/art/after48/CGAK10H.png",
+        "role": "adopted exact same-pose mother edit target; lock body, costume and rendering",
+        "sha256": "22b9fddc5e3c65a7dc00989da6eb8c62cb126303e2b56a1ff35136714f4161a1"
+      },
+      {
+        "path": "reference/original/images/cgak12h/cgak12h.png",
+        "role": "original exact expression reference only",
+        "sha256": "8861387bcd4096865a6f3757263cb41a22bdca72e6f0159b3a0b2847aba6a1f8"
+      }
+    ],
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      212,
+      0,
+      1245,
+      1086
+    ],
+    "sha256": "14d521539ad6c15a5af27169910fc5e6ecaea76ce7ce929c2263ba79efed1a84",
+    "raw_generated_png_preserved": true,
+    "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       196,
       0,
@@ -49441,6 +50576,37 @@
     "people": [
       "Akio Furukawa"
     ],
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. One genuinely transparent1448x1086 Akio Furukawa upper-body sprite CGAK15H. IMAGE1 is the adopted exact SAME-POSE EDIT TARGET CGAK10H; IMAGE2 is ONLY the original exact expression reference. Change only facial expression into IMAGE2: wide vertically OPEN angry shouting mouth with dark red interior exactly as original15H; no horizontal clenched teeth and no added fang, sweat or tears. Lock IMAGE1 same adult male identity, reddish-purple hair, black sunglasses and cream polo/blue plaid collar, exact face size, head-neck-shoulder anatomy, body shape, framing/crop, costume colors, materials, pose (front robust male upper body, arms outside crop), finger contacts if present and alpha silhouette. No zoom-out, legs, extra hands, torso rotation, head enlargement or body proportion change. Preserve subtle original expression differences rather than copying mother smile. Soft neutral diffuse portrait light, fine coherent polished anime lines, restrained matte shading, no hard spotlight or color cast. Clean actual alpha without colored fringe, halo, backing color/checkerboard, scenery, text/logo/watermark, border or collage.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ebe9dc5f-0bc3-4d07-b08e-d01094d364f2.png",
+    "reference_inputs": [
+      {
+        "path": "assets/art/after48/CGAK10H.png",
+        "role": "adopted exact same-pose mother edit target; lock body, costume and rendering",
+        "sha256": "22b9fddc5e3c65a7dc00989da6eb8c62cb126303e2b56a1ff35136714f4161a1"
+      },
+      {
+        "path": "reference/original/images/cgak15h/cgak15h.png",
+        "role": "original exact expression reference only",
+        "sha256": "68bbcc3ea7a800e486568d668eb5fb06a48959069203a9c52f5f513750ab9950"
+      }
+    ],
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      213,
+      0,
+      1246,
+      1086
+    ],
+    "sha256": "e9a4d0b800276d0e10eb0b5336117a7cf4227f5b3e5f0b1ea1fe0480ebc07852",
+    "raw_generated_png_preserved": true,
+    "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       196,
       0,
@@ -50712,6 +51878,37 @@
     "people": [
       "Akio Furukawa"
     ],
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Asset type: single transparent4:3 CLANNAD visual-novel upper-body sprite CGAK13C, Akio Furukawa. Image1 existing remake Akio13 is identity, hair/face rendering, exact body pose/proportions and soft neutral lighting reference. Image2 original13C is AUTHORITATIVE winter outfit and expression. Keep same adult slim male, burgundy layered spiky hair and antenna strand, closed eyes, gently furrowed brows, small tense sideways slightly parted mouth, cigarette held at mouth's left with short soft smoke curl. Replace summer clothing with source dark olive charcoal winter jacket, thick ivory sheepskin collar/lapels, dark gray-brown high turtleneck, original jacket seams/flap chest pocket/buttons and diagonal zipper. Keep source chest/shoulders perspective, connected anatomy and adult proportions; no hands or new gestures. Refined clean painted anime style matching image1, soft neutral even light usable outdoors; no baked sunset/night tint. Preserve cigarettes/smoke exactly as original. Full hair silhouette within transparent canvas with slight margin, crop lower torso only at bottom. True transparent background, no checkerboard, halo, text or props. One4:3 PNG.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f0842aaa-8b60-4b25-b3ff-98fd00cdb224.png",
+    "reference_inputs": [
+      {
+        "path": "assets/art/april16-18/CGAK13.png",
+        "role": "Edit target and identity/style",
+        "sha256": "3e0b0e2b7e0a489e53aa1440b157ac6da5877edd6ba26f4a385c81c154b79761"
+      },
+      {
+        "path": "reference/original/images/cgak13c/cgak13c.png",
+        "role": "Original source expression/outfit/composition",
+        "sha256": "5df640d3fcd425ab5394bcb8a53f93def8911d7191feb3503393112a1dcd0df7"
+      }
+    ],
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      230,
+      0,
+      1217,
+      1086
+    ],
+    "sha256": "66738e7d05887916ad2a1c5074862e807952551ddf095349d5ce3c22daccd6aa",
+    "raw_generated_png_preserved": true,
+    "visual_review": "Raw full output viewed before adoption. Adult identity, closed eyes/tense small mouth, connected head-neck-shoulders and winter olive jacket/shearling/turtleneck retained, cigarette/smoke as original, no hands. Raw PNG bytes unchanged.",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       208,
       0,
@@ -50802,6 +51999,37 @@
     "people": [
       "Akio Furukawa"
     ],
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Asset type: one transparent4:3 CLANNAD Akio Furukawa upper-body sprite CGAK14C. Image1 is the selected newly drawn winter13C EDIT TARGET; image2 original CGAK14C is expression reference. Change ONLY the face expression: open amber-brown eyes, serious narrow gaze and slightly furrowed brows, same small tense sideways mouth as original image2. Keep image1 exact identity, burgundy hair silhouette/antenna, head/neck/body pose and proportions, dark olive jacket with ivory shearling collar, high gray-brown turtleneck, every seam/pocket/zipper/button, cigarette at mouth left and short smoke curl, crop and all soft neutral lighting/rendering. Do not redesign body, add hands/gestures or change clothes. Mouth/cigarette connection anatomically plausible. Preserve canvas layout and alpha, lower torso crops at bottom. Genuine transparent background, no checkerboard/text/halo, no new props. One4:3 PNG.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-eee616d6-7718-4539-8588-c5ddf83abd82.png",
+    "reference_inputs": [
+      {
+        "path": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f0842aaa-8b60-4b25-b3ff-98fd00cdb224.png",
+        "role": "Edit target and identity/style",
+        "sha256": "66738e7d05887916ad2a1c5074862e807952551ddf095349d5ce3c22daccd6aa"
+      },
+      {
+        "path": "reference/original/images/cgak14c/cgak14c.png",
+        "role": "Original source expression/outfit/composition",
+        "sha256": "82bbb38c822bcb4a2898b2820204ab2c4057ea1a5937f08da9bb83d9b453702b"
+      }
+    ],
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      230,
+      0,
+      1221,
+      1086
+    ],
+    "sha256": "d496728cd47df437affefa4cf2adc2a711489051a3b5e93a24ab5edd334f1662",
+    "raw_generated_png_preserved": true,
+    "visual_review": "Raw full output viewed before adoption. Same chosen13C body/outfit/hair and cigarette/smoke; open amber eyes and serious small tense mouth differ as original, no hands. Raw PNG bytes unchanged.",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       208,
       0,
@@ -50845,6 +52073,37 @@
     "people": [
       "Akio Furukawa"
     ],
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Asset type: one transparent4:3 CLANNAD Akio Furukawa upper-body sprite CGAK26C. Image1 is the selected newly drawn winter13C EDIT TARGET; image2 original CGAK26C is expression reference. Change ONLY the face expression: open amber-brown eyes with thoughtful/serious narrow gaze, subtly raised inner brows and slightly open sideways speaking mouth as original image2. Keep image1 exact identity, burgundy hair silhouette/antenna, head/neck/body pose and proportions, dark olive jacket with ivory shearling collar, high gray-brown turtleneck, every seam/pocket/zipper/button, cigarette at mouth left and short smoke curl, crop and all soft neutral lighting/rendering. Do not redesign body, add hands/gestures or change clothes. Mouth/cigarette connection anatomically plausible. Preserve canvas layout and alpha, lower torso crops at bottom. Genuine transparent background, no checkerboard/text/halo, no new props. One4:3 PNG.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f640766d-682d-4509-a885-8196e162cf43.png",
+    "reference_inputs": [
+      {
+        "path": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f0842aaa-8b60-4b25-b3ff-98fd00cdb224.png",
+        "role": "Edit target and identity/style",
+        "sha256": "66738e7d05887916ad2a1c5074862e807952551ddf095349d5ce3c22daccd6aa"
+      },
+      {
+        "path": "reference/original/images/cgak26c/cgak26c.png",
+        "role": "Original source expression/outfit/composition",
+        "sha256": "0dd6244bb27474b2e04cba36737316e4db01635aae8c7706113580c59e4bcce6"
+      }
+    ],
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      231,
+      0,
+      1219,
+      1086
+    ],
+    "sha256": "e9c8bfbbfdf0be09ae1a34785590c534563b2738a587ba902f96d5085727eb5d",
+    "raw_generated_png_preserved": true,
+    "visual_review": "Raw full output viewed before adoption. Same chosen13C body/outfit/hair and cigarette/smoke; open amber eyes and slightly open speaking mouth differ as original, no hands. Raw PNG bytes unchanged.",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       208,
       0,
@@ -51155,6 +52414,37 @@
     "people": [
       "Akio Furukawa"
     ],
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Asset type: one transparent4:3 CLANNAD upper-body Akio Furukawa winter sprite CGAK12C. Image1 selected winter14C is EDIT TARGET for exact identity, burgundy layered hair/antenna, adult male proportions, head tilt/body pose, jacket/turtleneck and rendering. Image2 original CGAK12C is AUTHORITATIVE expression and cigarette orientation. Change ONLY expression/associated cigarette placement to angry sharply lowered brows, narrow glaring open eyes and wide sideways clenched TEETH mouth, cigarette held at left corner with original short smoke as image2. Keep exact dark olive winter jacket with ivory shearling collar/lapels, gray-brown high turtleneck, seams/flap pockets/silver buttons/diagonal zipper, shoulders and lower-torso crop, hidden hands. Soft neutral reusable light, clean refined painted anime style matching image1, no new sun/night tint. Preserve connected anatomy and cigarette/mouth relationship, no new props or gesture. Same4:3 canvas/alpha and scale, do not resize body or add hands. True transparent background, no checkerboard, colored matte fringe, text, external shadow or background. One PNG.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7a1097ad-75ba-4c81-ba62-1b504da59903.png",
+    "reference_inputs": [
+      {
+        "path": "assets/art/after61/CGAK14C.png",
+        "role": "Edit target and identity/style",
+        "sha256": "d496728cd47df437affefa4cf2adc2a711489051a3b5e93a24ab5edd334f1662"
+      },
+      {
+        "path": "reference/original/images/cgak12c/cgak12c.png",
+        "role": "Original source expression/outfit/composition",
+        "sha256": "0740b0ac1069e05e8c8ae794485b477a25aab98031359fc1bfd8ef9376959086"
+      }
+    ],
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      231,
+      0,
+      1221,
+      1086
+    ],
+    "sha256": "254573de1c409ab62bb60d46656759ba402d9f1e95ba7dbb46fd014188a8b1a1",
+    "raw_generated_png_preserved": true,
+    "visual_review": "Raw full output viewed before adoption. Same winter Akio identity/body/jacket/turtleneck and cigarette/smoke; sharp angry brows/open glaring eyes and wide clenched-teeth mouth preserved, no added hands. Raw PNG bytes unchanged.",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       208,
       0,
@@ -51198,6 +52488,37 @@
     "people": [
       "Akio Furukawa"
     ],
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Asset type: one transparent4:3 CLANNAD upper-body Akio Furukawa winter sprite CGAK19C. Image1 selected winter14C is EDIT TARGET for exact identity, burgundy layered hair/antenna, adult male proportions, head tilt/body pose, jacket/turtleneck and rendering. Image2 original CGAK19C is AUTHORITATIVE expression and cigarette orientation. Change ONLY expression/associated cigarette placement to surprised slightly raised inner brows/open amber eyes and small curved OPEN speaking mouth with light interior; cigarette angles downward-left from left corner with short smoke as image2. Keep exact dark olive winter jacket with ivory shearling collar/lapels, gray-brown high turtleneck, seams/flap pockets/silver buttons/diagonal zipper, shoulders and lower-torso crop, hidden hands. Soft neutral reusable light, clean refined painted anime style matching image1, no new sun/night tint. Preserve connected anatomy and cigarette/mouth relationship, no new props or gesture. Same4:3 canvas/alpha and scale, do not resize body or add hands. True transparent background, no checkerboard, colored matte fringe, text, external shadow or background. One PNG.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ba690cff-8fdc-4956-b00f-e8fc42e5bb6b.png",
+    "reference_inputs": [
+      {
+        "path": "assets/art/after61/CGAK14C.png",
+        "role": "Edit target and identity/style",
+        "sha256": "d496728cd47df437affefa4cf2adc2a711489051a3b5e93a24ab5edd334f1662"
+      },
+      {
+        "path": "reference/original/images/cgak19c/cgak19c.png",
+        "role": "Original source expression/outfit/composition",
+        "sha256": "b9d7981b77ba0823e5ea7ad8e12fb2a69ecf12f52d2ce349615863420d7f1f73"
+      }
+    ],
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      229,
+      0,
+      1222,
+      1086
+    ],
+    "sha256": "ad317bed793540392c9dff89e8406b9fcaf015dc2d5d9e70c2ca55eb28a3f460",
+    "raw_generated_png_preserved": true,
+    "visual_review": "Raw full output viewed before adoption. Same winter Akio identity/body/clothes, original surprised open eyes and small open speaking mouth, cigarette angled down-left/short smoke, no added hands. Raw PNG bytes unchanged.",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       208,
       0,
@@ -51241,6 +52562,37 @@
     "people": [
       "Akio Furukawa"
     ],
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Asset type: one transparent4:3 CLANNAD upper-body Akio Furukawa winter sprite CGAK20C. Image1 selected winter14C is EDIT TARGET for exact identity, burgundy layered hair/antenna, adult male proportions, head tilt/body pose, jacket/turtleneck and rendering. Image2 original CGAK20C is AUTHORITATIVE expression and cigarette orientation. Change ONLY expression/associated cigarette placement to calm/flat slightly stern open amber eyes, relaxed brows and small CLOSED nearly straight mouth; cigarette angles downward-left at left corner and short smoke as image2. Keep exact dark olive winter jacket with ivory shearling collar/lapels, gray-brown high turtleneck, seams/flap pockets/silver buttons/diagonal zipper, shoulders and lower-torso crop, hidden hands. Soft neutral reusable light, clean refined painted anime style matching image1, no new sun/night tint. Preserve connected anatomy and cigarette/mouth relationship, no new props or gesture. Same4:3 canvas/alpha and scale, do not resize body or add hands. True transparent background, no checkerboard, colored matte fringe, text, external shadow or background. One PNG.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ab1865fb-226e-44da-9566-2beb3c6c7868.png",
+    "reference_inputs": [
+      {
+        "path": "assets/art/after61/CGAK14C.png",
+        "role": "Edit target and identity/style",
+        "sha256": "d496728cd47df437affefa4cf2adc2a711489051a3b5e93a24ab5edd334f1662"
+      },
+      {
+        "path": "reference/original/images/cgak20c/cgak20c.png",
+        "role": "Original source expression/outfit/composition",
+        "sha256": "5889717c56adc57b59f76cdd17dcee4110f32e37989ed5dbad42726d89a35283"
+      }
+    ],
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      231,
+      0,
+      1221,
+      1086
+    ],
+    "sha256": "4ef3d46a84406b1d497d64edb00f0456bc6c9f382846a67935b23eafb7dad2ce",
+    "raw_generated_png_preserved": true,
+    "visual_review": "Raw full output viewed before adoption. Same winter Akio identity/body/clothes, original calm flat open eyes and small closed straight mouth, cigarette angled down-left/short smoke, no added hands. Raw PNG bytes unchanged.",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       208,
       0,
@@ -53830,6 +55182,37 @@
     "people": [
       "Naoyuki Okazaki"
     ],
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: lighting-weather. Asset type: one transparent Naoyuki Okazaki CGNY12A light variant. Image1 selected CGNY12 is SAME-DRAWING EDIT TARGET; image2 ORIGINAL CGNY12A is exact pale cool A-variant color/light and expression authority. Preserve selected older adult father identity,headtilt,pose,crop,proportions,gray/darkgrayshort layered hair,rectangularglasses,closedeyes,slight worried/neutral brow and tiny CLOSED neutral mouth,agecreases/mustache/chinstubble,white collaredshirt overwhiteundershirt,buttons andbreastpocket. Change ONLY rendering color/light to original A variant: soft pale cool morning fill,slightly lower skin saturation/grayblue hair and gentle whitecloth shading,not harshbluecast or glowingtransparency. Do not change hair roots/head silhouette,face shape,clothes or expression,do not turn into a young smiling man. Hands stay outside crop. Same calm bust with original crop and natural shoulders/neck, moderate refined anime drawing, transparent3:4 RGBA canvas with unchanged visible figure/crop/pose and neutralsoftedges. No background/floorshadow/newgesture/text/UI/collage.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-07db1a4f-f422-4fc4-bc35-6c928b20c3fc.png",
+    "reference_inputs": [
+      {
+        "path": "assets/art/may01-02/CGNY12.png",
+        "role": "Selected edit target, preserve unchanged drawing",
+        "sha256": "ae50bb62ba92efc82490c367eb97948e0095e4ea1cb8f19a399d9cfab928b236"
+      },
+      {
+        "path": "reference/original/images/cgny12a/cgny12a.png",
+        "role": "Original exact variant authority",
+        "sha256": "c42caee804b170e39cfbd589ba60f3fc2aa07d47c34ea5784f92a839a560368c"
+      }
+    ],
+    "size": [
+      1086,
+      1448
+    ],
+    "opaque_bounds": [
+      160,
+      0,
+      1083,
+      1448
+    ],
+    "sha256": "e0dc97acef9a5fd2baf349f3235a1446dca1e8af90500b03629b99550f655850",
+    "raw_generated_png_preserved": true,
+    "visual_review": "Full raw PNG viewed before adoption.  Raw bytes unchanged.",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       363,
       0,
@@ -53958,6 +55341,37 @@
     "people": [
       "Naoyuki Okazaki"
     ],
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Asset type: one transparent3:4 Naoyuki Okazaki expression CGNY10A. Image1 selected CGNY12A is EDIT TARGET; image2 ORIGINAL CGNY10A is exact expression authority. Change ONLY brows/mouth from worried-neutral to source gentle contentment: original BOTH eyes remain CLOSED behind rectangular glasses,soft relaxed brows,tiny CLOSED kind smile line. Preserve selected older male identity/face/headtilt/pose/scale/crop,gray-blue layeredhair and all stubble/agecreases/glasses,whitecollaredshirt/whiteundershirt/pocket/buttons/folds,all soft pale cool A-variant lighting and existing transparency unchanged. No openeyes/pupils/teeth/openmouth/newhands/gesture/props,not youngerface,bigsmile or feminizedfeatures. Rawportrait3:4 truly transparent RGBA; no background/floorshadow/UI/text/collage.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-b829e916-fd73-43ad-8bc5-ff78429f3fc0.png",
+    "reference_inputs": [
+      {
+        "path": "assets/art/after74/CGNY12A.png",
+        "role": "Selected edit target, preserve unchanged drawing",
+        "sha256": "e0dc97acef9a5fd2baf349f3235a1446dca1e8af90500b03629b99550f655850"
+      },
+      {
+        "path": "reference/original/images/cgny10a/cgny10a.png",
+        "role": "Original exact variant authority",
+        "sha256": "e049f62f786501e12b0ca4b65a81cf7770c73ba57bee987afc0966ee3f46a40e"
+      }
+    ],
+    "size": [
+      1086,
+      1448
+    ],
+    "opaque_bounds": [
+      161,
+      0,
+      1084,
+      1448
+    ],
+    "sha256": "cdabfc1641ebec61c7030b36e859bfbc4696d30b878da065ea1b54ecbc1f580f",
+    "raw_generated_png_preserved": true,
+    "visual_review": "Full raw PNG viewed before adoption.  Raw bytes unchanged.",
+>>>>>>> upstream/ios_platform
     "source_opaque_bounds": [
       363,
       0,
@@ -57431,6 +58845,24 @@
     "people": [
       "Akio Furukawa"
     ],
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Asset: transparent RGBA game sprite CGAK14BT,1448x1086 LANDSCAPE 4:3 canvas,matching the original source canvas and current edit target. Image1 is the exact existing Akio Furukawa B costume/pose/identity to edit;image2 is the original BT close-up variant and is the FINAL authority for framing,eye/brow/mouth expression and absence of cigarette. Derive this BT close-up from image1: remove the cigarette AND all smoke completely,and reframe/enlarge into the original image2 broad head-and-chest crop. Preserve this adult father's angular face,age,warm brown eyes,reddish chestnut spiky hair with long diagonal bangs,plain dark taupe/charcoal-brown turtleneck and relaxed shoulder/arm pose. Crucial source framing: the upper crown/hair/ahoge is intentionally CUT by the top canvas edge,not a complete head with empty margin. Torso is cut by the bottom edge;no hands,hips,legs or feet are visible. Keep the original broad bust proportions,not a thin full-body portrait. The active character spans about 63% of canvas width with transparent margins left/right;center the bust as image2,alpha touches top and bottom. Expression must match original image2: both brown eyes OPEN,firm inward-slanting brows,restrained uneasy/gruff look,and a small asymmetric slightly OPEN mouth with a tiny white tooth sliver at one corner. Do not use image1's cigarette pose or shut/narrow the eyes beyond image2;no smile,blush or broad grin. Same high quality clean variable linework,coherent hair locks,soft neutral skin/shirt shading and visible controlled hair sheen as the exact current edit target. True transparent background,not black or checkerboard;no scene,UI,text,borders,props,extra limbs or cast shadow. Keep final raw PNG unmodified.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2290ecd7-818c-4e40-80c1-70137b0a8ed9.png",
+    "reference_inputs": [
+      {
+        "path": "assets/art/after42/CGAK14B.png",
+        "role": "matching existing Akio B outfit/pose/identity edit target",
+        "sha256": "efdb398e9be54b7411fd2e63d8b792eb60e7657d417e3f2b7f6801fdd5532fd0"
+      },
+      {
+        "path": "reference/original/images/cgak14bt/cgak14bt.png",
+        "role": "original BT close-up framing,expression and no-cigarette authority",
+        "sha256": "57ab8b6ae0aba9ad729be622548b7ac711f01f6c4cb1399b74a2d38c50cc5739"
+      }
+    ],
+>>>>>>> upstream/ios_platform
     "source_g00": "g00/cgak14bt.g00",
     "source_g00_sha256": "b6c92852651a2bf650833bdc94390d10bcd6f353d1b1ba89699a1856d0811880",
     "source_opaque_bounds": [
@@ -57475,6 +58907,24 @@
     "people": [
       "Akio Furukawa"
     ],
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Asset: transparent RGBA game sprite CGAK19BT,1448x1086 landscape4:3. Image1 is the EXACT selected new BT mother to edit;image2 is original CGAK19BT expression authority. Change ONLY eyes,brows and mouth of image1 to match image2. Preserve EXACT same adult Akio identity,reddish chestnut spiky hair/bang shapes and sheen,face geometry,plain dark taupe-brown turtleneck,body/shoulder/arm pose,folds,neutral shading,size,canvas,transparent silhouette,and original close-up crop with hair CUT by top edge and torso CUT by bottom edge. Original19BT has both brown eyes OPEN but more half-lidded/tired than14BT,less sharply stern brows and a small horizontal OPEN speaking mouth showing a thin pale tooth/interior sliver. Quiet reluctant/weary expression,not sleeping,angry shouting,smiling or a large round mouth. No cigarette,smoke,hands,extra limbs,props or scene. Do not restore the full head above the cropped crown or extend the torso to hips/legs. Keep all areas outside the character truly transparent;no black/checkerboard background,text,border or watermark. Keep finalrawPNG unchanged.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-c309bf9a-379a-4e8c-8807-f79fc02289d1.png",
+    "reference_inputs": [
+      {
+        "path": "assets/art/after84/CGAK14BT.png",
+        "role": "exact selected new CGAK14BT mother edit target",
+        "sha256": "2462209e2c9e8b23f7f00a38f8d91a197c32fc14fc37f0bf51004b6b2f315fa0"
+      },
+      {
+        "path": "reference/original/images/cgak19bt/cgak19bt.png",
+        "role": "original CGAK19BT facial expression authority",
+        "sha256": "420696940dc23bbc35f568231491e7ee2538ba7ecd5afc935682fd8cf574f411"
+      }
+    ],
+>>>>>>> upstream/ios_platform
     "source_g00": "g00/cgak19bt.g00",
     "source_g00_sha256": "7124fe5402997da88483ca791733cb0ab123ec81fb81578707d181c0a092fc79",
     "source_opaque_bounds": [
@@ -57519,6 +58969,24 @@
     "people": [
       "Akio Furukawa"
     ],
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: identity-preserve. Asset: transparent RGBA game sprite CGAK20BT,1448x1086 landscape4:3. Image1 is the EXACT selected new BT mother to edit;image2 is original CGAK20BT expression authority. Change ONLY the facial expression to image2:both warm brown eyes OPEN with firm slightly inward-slanting brows,and a very small CLOSED nearly horizontal neutral mouth. No teeth or mouth opening,no smile. Reserved/serious adult father's calm look. Preserve EXACT same Akio identity,age,face geometry,reddish chestnut spiky hair/bang shapes and sheen,plain dark taupe-brown turtleneck,body/shoulder/arm pose,folds,soft neutral light,size,canvas,transparent silhouette and original broad close-up crop. Hair/crown remains intentionally CUT by top edge,torso cut at bottom edge;do not reveal a full head or extend to hands/hips/legs. No cigarette,smoke,props,extra limbs or scene. True transparent RGBA outside the character,not black/checkerboard,no text,borders or watermark. Keep finalrawPNG unchanged.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-12feb60e-2b5b-41df-8892-e833c77d92d8.png",
+    "reference_inputs": [
+      {
+        "path": "assets/art/after84/CGAK14BT.png",
+        "role": "exact selected new CGAK14BT mother edit target",
+        "sha256": "2462209e2c9e8b23f7f00a38f8d91a197c32fc14fc37f0bf51004b6b2f315fa0"
+      },
+      {
+        "path": "reference/original/images/cgak20bt/cgak20bt.png",
+        "role": "original CGAK20BT facial expression authority",
+        "sha256": "ffff77b63c408b03fc0f66e5a01b0776143b84ea68555f81f622a9ac59254524"
+      }
+    ],
+>>>>>>> upstream/ios_platform
     "source_g00": "g00/cgak20bt.g00",
     "source_g00_sha256": "9aa7d3ec14a649d2446981f476ac55f6d49a5dbe92497cb596272aba66e793a8",
     "source_opaque_bounds": [
@@ -57810,6 +59278,26 @@
     "people": [
       "Akio Furukawa"
     ],
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: precise expression variant edit. Asset: ONE transparent1448x1086 landscape4:3 CLANNAD sprite of ADULT Akio Furukawa in light blue cotton hospital pajamas. IMAGE1 is the exact current CGAK13PT pajama bust edit target;IMAGE2 is the original requested variant expression/prop authority. Preserve image1's same adult facial structure,head tilt,chestnut-red layered spiky hair,brown eyes,ears,neck,shoulder width,relaxed arms and soft blue pajama collar/placket/buttons/texture. Keep the original intentional crop at the TOP of the hair/crown and BOTTOM of the torso,wide bust framing and proportions;no full-head margin,no hands,hips,legs or feet. Refined confident thick-to-thin contours,uncluttered internal detail,layered medium/broad hair locks with natural soft highlights,coherent neutral soft lighting and soft cotton shading;no oily narrow white hair bands,metallic fabric,blur or added scenery. Genuine RGBA transparent background and clean natural alpha edges. No text,UI,watermark,borders or halo. Match source OPEN eyes and sharply lifted/tense brows with a wide gruff baring-TEETH mouth,not a relaxed smile. Retain the lit cigarette at the viewer-LEFT corner of his teeth,angled diagonally left/down,with a short natural white smoke curl rising at viewer-left. Cigarette/smoke are REQUIRED in this P variant. Do not add a hand holding it or blood.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-cc2e8936-92fb-4841-b1a4-a7f02a2ae20f.png",
+    "reference_inputs": [
+      {
+        "path": "assets/art/may04-06/CGAK13PT.png",
+        "role": "exact current same-costume pajama bust edit target",
+        "sha256": "288efdfba07adb8af8673a4b4130eca5222e75c61257a8559a9cd4f40c3b74ff"
+      },
+      {
+        "path": "reference/original/images/cgak10p/cgak10p.png",
+        "role": "original variant expression and prop authority",
+        "sha256": "4bbbb0b4a9095bde6b6e5f980aad98391fda3f899f1a49a435941487108c5d8d"
+      }
+    ],
+    "generation_reference": "assets/art/may04-06/CGAK13PT.png",
+    "generation_reference_sha256": "288efdfba07adb8af8673a4b4130eca5222e75c61257a8559a9cd4f40c3b74ff",
+>>>>>>> upstream/ios_platform
     "source_g00": "g00/cgak10p.g00",
     "source_g00_sha256": "3c01566aa318b025798afda7ab4f1c93dd047b8a23a602a90cb3a8f00e7b684f",
     "source_opaque_bounds": [
@@ -57854,6 +59342,26 @@
     "people": [
       "Akio Furukawa"
     ],
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: precise expression variant edit. Asset: ONE transparent1448x1086 landscape4:3 CLANNAD sprite of ADULT Akio Furukawa in light blue cotton hospital pajamas. IMAGE1 is the exact current CGAK13PT pajama bust edit target;IMAGE2 is the original requested variant expression/prop authority. Preserve image1's same adult facial structure,head tilt,chestnut-red layered spiky hair,brown eyes,ears,neck,shoulder width,relaxed arms and soft blue pajama collar/placket/buttons/texture. Keep the original intentional crop at the TOP of the hair/crown and BOTTOM of the torso,wide bust framing and proportions;no full-head margin,no hands,hips,legs or feet. Refined confident thick-to-thin contours,uncluttered internal detail,layered medium/broad hair locks with natural soft highlights,coherent neutral soft lighting and soft cotton shading;no oily narrow white hair bands,metallic fabric,blur or added scenery. Genuine RGBA transparent background and clean natural alpha edges. No text,UI,watermark,borders or halo. Match source strained/wincing OPEN eyes and tense brows,large OPEN asymmetric anguished mouth with red interior,plus ONE visible sweat bead on his viewer-RIGHT cheek. No cigarette or smoke. This source bust has no visible hand or wound;do not add abdominal blood or a hand from the narration.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e0e514c2-d5c7-41e8-b801-77f8f6d0652e.png",
+    "reference_inputs": [
+      {
+        "path": "assets/art/may04-06/CGAK13PT.png",
+        "role": "exact current same-costume pajama bust edit target",
+        "sha256": "288efdfba07adb8af8673a4b4130eca5222e75c61257a8559a9cd4f40c3b74ff"
+      },
+      {
+        "path": "reference/original/images/cgak18pt/cgak18pt.png",
+        "role": "original variant expression and prop authority",
+        "sha256": "8da6694a40b9c3d3138d8ced478b2eae7edca5cd8d0c1d2f6c82ee151d16e4d6"
+      }
+    ],
+    "generation_reference": "assets/art/may04-06/CGAK13PT.png",
+    "generation_reference_sha256": "288efdfba07adb8af8673a4b4130eca5222e75c61257a8559a9cd4f40c3b74ff",
+>>>>>>> upstream/ios_platform
     "source_g00": "g00/cgak18pt.g00",
     "source_g00_sha256": "07464bdd1cec0a0a2c3e745d5eada2b4285e0e44bc2fb52b57d3c0510a26d071",
     "source_opaque_bounds": [
@@ -57898,6 +59406,26 @@
     "people": [
       "Akio Furukawa"
     ],
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: precise expression variant edit. Asset: ONE transparent1448x1086 landscape4:3 CLANNAD sprite of ADULT Akio Furukawa in light blue cotton hospital pajamas. IMAGE1 is the exact current CGAK13PT pajama bust edit target;IMAGE2 is the original requested variant expression/prop authority. Preserve image1's same adult facial structure,head tilt,chestnut-red layered spiky hair,brown eyes,ears,neck,shoulder width,relaxed arms and soft blue pajama collar/placket/buttons/texture. Keep the original intentional crop at the TOP of the hair/crown and BOTTOM of the torso,wide bust framing and proportions;no full-head margin,no hands,hips,legs or feet. Refined confident thick-to-thin contours,uncluttered internal detail,layered medium/broad hair locks with natural soft highlights,coherent neutral soft lighting and soft cotton shading;no oily narrow white hair bands,metallic fabric,blur or added scenery. Genuine RGBA transparent background and clean natural alpha edges. No text,UI,watermark,borders or halo. Match source tired half-lidded but OPEN brown eyes,slightly pinched/raised brows and a small thin horizontally OPEN speaking mouth with a pale interior. No cigarette or smoke;no smile,closed eyes or large shouting mouth.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2809df76-209c-4838-99fb-755ac99a262e.png",
+    "reference_inputs": [
+      {
+        "path": "assets/art/may04-06/CGAK13PT.png",
+        "role": "exact current same-costume pajama bust edit target",
+        "sha256": "288efdfba07adb8af8673a4b4130eca5222e75c61257a8559a9cd4f40c3b74ff"
+      },
+      {
+        "path": "reference/original/images/cgak19pt/cgak19pt.png",
+        "role": "original variant expression and prop authority",
+        "sha256": "59ab2374914349641a3aaa6f3b28d975e2b198ae5cdc592e64c4c4f2d04382a9"
+      }
+    ],
+    "generation_reference": "assets/art/may04-06/CGAK13PT.png",
+    "generation_reference_sha256": "288efdfba07adb8af8673a4b4130eca5222e75c61257a8559a9cd4f40c3b74ff",
+>>>>>>> upstream/ios_platform
     "source_g00": "g00/cgak19pt.g00",
     "source_g00_sha256": "9cb66d7349edf8bf1c3772cedee1d9253f4507703213b8fc2a461ce9907e77a3",
     "source_opaque_bounds": [
@@ -57942,6 +59470,26 @@
     "people": [
       "Akio Furukawa"
     ],
+<<<<<<< HEAD
+=======
+    "prompt": "Use case: precise expression variant edit. Asset: ONE transparent1448x1086 landscape4:3 CLANNAD sprite of ADULT Akio Furukawa in light blue cotton hospital pajamas. IMAGE1 is the exact current CGAK13PT pajama bust edit target;IMAGE2 is the original requested variant expression/prop authority. Preserve image1's same adult facial structure,head tilt,chestnut-red layered spiky hair,brown eyes,ears,neck,shoulder width,relaxed arms and soft blue pajama collar/placket/buttons/texture. Keep the original intentional crop at the TOP of the hair/crown and BOTTOM of the torso,wide bust framing and proportions;no full-head margin,no hands,hips,legs or feet. Refined confident thick-to-thin contours,uncluttered internal detail,layered medium/broad hair locks with natural soft highlights,coherent neutral soft lighting and soft cotton shading;no oily narrow white hair bands,metallic fabric,blur or added scenery. Genuine RGBA transparent background and clean natural alpha edges. No text,UI,watermark,borders or halo. Match source BOTH EYES CLOSED in calm/tired lines,softly drawn brows and a small straight CLOSED neutral mouth. No visible teeth,open mouth,smile,cigarette or smoke. This closed mouth must differ clearly from the corner-tooth mouth in13PT.",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-9e34a314-58b5-4a73-aca1-385d7301ee52.png",
+    "reference_inputs": [
+      {
+        "path": "assets/art/may04-06/CGAK13PT.png",
+        "role": "exact current same-costume pajama bust edit target",
+        "sha256": "288efdfba07adb8af8673a4b4130eca5222e75c61257a8559a9cd4f40c3b74ff"
+      },
+      {
+        "path": "reference/original/images/cgak24pt/cgak24pt.png",
+        "role": "original variant expression and prop authority",
+        "sha256": "d1f26730a5065113564657aee2191cacd86e5ab09203a73b2ec4c31be1a8ee2e"
+      }
+    ],
+    "generation_reference": "assets/art/may04-06/CGAK13PT.png",
+    "generation_reference_sha256": "288efdfba07adb8af8673a4b4130eca5222e75c61257a8559a9cd4f40c3b74ff",
+>>>>>>> upstream/ios_platform
     "source_g00": "g00/cgak24pt.g00",
     "source_g00_sha256": "a1068aaece29dc93563c36ba183269d8cf2d3ffc7a99401560d51322a4a654d2",
     "source_opaque_bounds": [

@@ -51,7 +51,15 @@ pub const TIMELINE_NAV_TEXTURE: usize = ACHIEVEMENT_ICONS_TEXTURE + 1;
 pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
 pub const TV_ENDING_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
 #[derive(Clone, Copy)]
-pub enum UiIcon { Reset, Selected, ChevronDown, Folder, Spinner }
+pub enum UiIcon {
+    // The sheet of controls that the settings screens draw from, one cell per
+    // glyph, in this order. The timeline keeps its chevron in the third cell.
+    Reset = 0,
+    Selected = 1,
+    ChevronDown = 2,
+    Folder = 3,
+    Spinner = 4,
+}
 pub type Rect = [f32; 4];
 
 pub fn scene_texture(scene: Scene) -> usize {
@@ -766,21 +774,13 @@ impl Renderer {
             Some(include_bytes!("../assets/art/title-v1/lights.png").as_slice()),
             Some(include_bytes!("../assets/cg-gallery/thumbnails.jpg").as_slice()),
             Some(include_bytes!("../assets/ui/achievements/icons.png").as_slice()),
-            None,
-            None,
-            None, // Three navigation maps, rasterized from the story layout on demand.
+            None, None, None, // Three navigation maps, rasterized from the story layout on demand.
             Some(include_bytes!("../assets/ui/icons/controls.png").as_slice()),
         ]);
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
-        texture_bytes.extend(
-            clannad_remake::movies::TV_FILM
-                .pictures
-                .iter()
-                .copied()
-                .map(Some),
-        );
+        texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));
         let textures = textures::TextureCache::new(layout, sampler, texture_bytes, hd_sources)?;
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         eprintln!("Graphics pipeline: text");
         let fonts = fonts::font_system();
         let cache = Cache::new(&device);

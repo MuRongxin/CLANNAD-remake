@@ -45,7 +45,9 @@ impl Ui {
                             self.notify(format!("无法打开文件选择器：{error}"));
                         }
                     }
-                    #[cfg(not(target_os = "android"))]
+                    #[cfg(target_os = "ios")]
+                    self.notify("iOS 版暂不支持高清素材包");
+                    #[cfg(not(any(target_os = "android", target_os = "ios")))]
                     self.notify("请到游戏发布页下载高清素材包，解压到 assets 后重启游戏");
                     return Signal::None;
                 }
