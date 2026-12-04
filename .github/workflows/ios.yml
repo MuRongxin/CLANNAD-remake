@@ -6,6 +6,8 @@ name: Build iOS app
 on:
   push:
     branches: [ios_platform]
+    # A version tag publishes the media pack next to the release assets.
+    tags: ['v[0-9]*']
     paths-ignore: ['**/*.md']
   pull_request:
     # The app is only useful with a media pack, so a pull request that touches
@@ -20,11 +22,15 @@ on:
   workflow_dispatch:
     inputs:
       upload_pak:
-        description: Also upload standard.pak, split into 1.8 GB parts
+        description: Also upload standard.pak as a single file
         type: boolean
         default: true
       build_number:
         description: CFBundleVersion override
+        type: string
+        required: false
+      release_tag:
+        description: Attach the split media pack to an existing release, for example v2.0.0
         type: string
         required: false
 
@@ -162,21 +168,19 @@ jobs:
           retention-days: 30
 
       - name: Upload the media pack
-        if: inputs.upload_pak
-        run: |
-          cd dist
-          split -b 1800m standard.pak standard.pak.part-
-          ls -lh standard.pak.part-*
-
-      - name: Upload the media pack parts
-        if: inputs.upload_pak
+        # One file, not a volume set: the artifact service zips it itself, and
+        # the download unpacks to standard.pak with nothing to reassemble.
+        # Storing instead of deflating saves several minutes for no size gain,
+        # since the pack is already full of WebP, Ogg and MP4.
+        if: inputs.upload_pak || startsWith(github.ref, 'refs/tags/v') || inputs.release_tag
         uses: actions/upload-artifact@v4
         with:
           name: clannad-ios-media-pack
           path: |
-            dist/standard.pak.part-*
+            dist/standard.pak
             dist/standard.pak.sha256
           if-no-files-found: error
+          compression-level: 0
           retention-days: 7
 
       - name: Summarize
@@ -191,6 +195,83 @@ jobs:
             echo "| media pack | $(du -h dist/standard.pak | cut -f1) |"
             echo "| pack sha256 | \`$(cut -d' ' -f1 dist/standard.pak.sha256)\` |"
             echo
-            echo "The .ipa is unsigned. Re-sign it before installing, and copy"
-            echo "\`standard.pak\` into the app's Documents folder."
+            echo "The .ipa is unsigned. Re-sign it before installing, then pick"
+            echo "\`standard.pak\` from the app's file picker on first launch."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  media-pack:
+    name: media pack release
+    needs: ios
+    # Release assets are capped at 2 GiB per file, so the pack ships as 7-Zip
+    # volumes: pointing an extractor at the .001 rebuilds standard.pak in one
+    # step, with nothing to concatenate by hand. Info-ZIP's `zip -s` splits are
+    # not an option -- macOS reads them only after the pieces are cat'd.
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag
+    runs-on: macos-15
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.release_tag || github.ref_name }}
+    steps:
+      - name: Report free space
+        run: df -h /
+
+      - name: Free simulator runtimes
+        run: |
+          rm -rf ~/Library/Developer/CoreSimulator/Devices || true
+          rm -rf ~/Library/Developer/Xcode/DerivedData || true
+          df -h /
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: clannad-ios-media-pack
+          path: dist
+
+      - name: Check the pack survived the download
+        run: |
+          cd dist
+          shasum -a 256 -c standard.pak.sha256
+          ls -lh
+
+      - name: Install 7-Zip
+        # The only split format whose volumes reassemble during extraction;
+        # Homebrew's bottle takes seconds, a source build would not.
+        run: |
+          brew install sevenzip
+          command -v 7zz
+          7zz --help > /dev/null 2>&1 || true
+
+      - name: Pack the pack into volumes
+        run: |
+          cd dist
+          # Stored, not deflated: the media inside is already compressed, so
+          # this costs a fraction of the time for the same bytes. 1800 MiB per
+          # volume keeps every asset under the 2 GiB limit, tagging on 4.4 GiB
+          # of pack to three files.
+          7zz a -bd -mx=0 -v1800m "clannad-media-pack-${TAG}.7z" standard.pak
+          rm standard.pak
+          ls -lh
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          exists() {
+            gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+              --jq "[.[] | select(.tag_name == \"${TAG}\")] | length > 0"
+          }
+          # The desktop release workflow drafts a release for this tag; wait for
+          # it instead of creating a second one, which would collide.
+          for _ in $(seq 1 60); do
+            [ "$(exists)" = "true" ] && break
+            sleep 10
+          done
+          if [ "$(exists)" != "true" ]; then
+            echo "No release for ${TAG} yet. Draft it (or let the release workflow" >&2
+            echo "do it), then re-run this job with release_tag=${TAG}." >&2
+            exit 1
+          fi
+          gh release upload "${TAG}" dist/*.7z.0* dist/standard.pak.sha256 --clobber
+          gh release view "${TAG}" --json assets \
+            --jq '.assets[] | "\(.name)  \(.size / 1048576 | floor) MB"'
