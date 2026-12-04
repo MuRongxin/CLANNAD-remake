@@ -176,6 +176,12 @@ def bundle(app, library, native, simulator, version, build):
         icons["CFBundleIcons"] = {"CFBundlePrimaryIcon": {"CFBundleIconFiles": ["icon-152", "icon-167"]}}
         icons["CFBundleIcons~ipad"] = {"CFBundlePrimaryIcon": {"CFBundleIconFiles": ["icon-152", "icon-167"]}}
         (app / "Info.plist").write_bytes(plistlib.dumps(icons))
+    # The app switcher snapshots a Metal layer as black, so the host fades this
+    # still in when the scene resigns active.
+    cover = ROOT / "assets/art/hill.png"
+    if cover.is_file():
+        run("sips", "-Z", "1400", str(cover), "--out", str(app / "cover.png"),
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return app
 
 
@@ -198,6 +204,10 @@ def main():
     parser.add_argument("--release", action="store_true", help="use the release profile")
     parser.add_argument("--skip-pack", action="store_true",
                         help="reuse an existing standard.pak")
+    parser.add_argument("--no-pack", action="store_true",
+                        help="skip the media pack entirely; the .ipa never "
+                             "contains it, so a code-only change does not need "
+                             "another 4.5 GB copy")
     parser.add_argument("--plan", type=Path,
                         help="pack plan to use instead of the one cargo just wrote")
     parser.add_argument("--prune-sources", action="store_true",
@@ -215,8 +225,6 @@ def main():
     library, plan, native = rust_library(target, args.profile)
     if args.plan:
         plan = args.plan
-    if plan is None:
-        raise SystemExit("build script did not write ios-pack-plan.json")
     dist = ROOT / "dist"
     if not dist.is_dir():
         dist.mkdir(parents=True)
@@ -225,11 +233,16 @@ def main():
     if not work.is_dir():
         work.mkdir(parents=True)
     pack = dist / "standard.pak"
-    if not args.skip_pack or not pack.is_file():
-        size = build_pack(plan, pack, args.prune_sources)
-        print(f"{pack} ({size:,} bytes)")
+    if args.no_pack:
+        print(f"{pack} (skipped)")
     else:
-        print(f"{pack} (reused)")
+        if plan is None:
+            raise SystemExit("build script did not write ios-pack-plan.json")
+        if not args.skip_pack or not pack.is_file():
+            size = build_pack(plan, pack, args.prune_sources)
+            print(f"{pack} ({size:,} bytes)")
+        else:
+            print(f"{pack} (reused)")
 
     app = bundle(work / BUNDLE, library, native, args.simulator, version, args.build_number)
     if args.sign:
