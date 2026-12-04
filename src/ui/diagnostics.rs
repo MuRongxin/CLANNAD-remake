@@ -65,7 +65,7 @@ impl Logger {
         let score: Score =
             serde_json::from_str(&clannad_remake::bundled_text!("assets/direction/opening.json")?)?;
         let assets: Vec<AudioAsset> =
-            serde_json::from_str(include_str!("../../assets/audio/provenance.json"))?;
+            serde_json::from_str(&clannad_remake::bundled_text!("assets/audio/provenance.json")?)?;
         let mut messages = HashMap::new();
         let mut voices = HashMap::new();
         for (i, event) in score.steps.iter().enumerate() {

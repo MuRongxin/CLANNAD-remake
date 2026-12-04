@@ -927,7 +927,7 @@ impl Audio {
 #[cfg(target_os = "horizon")]
 fn music_bytes(theme: &str) -> &'static [u8] {
     let resource = match theme {
-        "title" => return include_bytes!("../assets/audio/title.ogg"),
+        "title" => return clannad_remake::bundled_bytes!("assets/audio/title.ogg"),
         "fantasy" => "BGM26A",
         "town" => "BGM01",
         "nagisa" => "BGM02A",

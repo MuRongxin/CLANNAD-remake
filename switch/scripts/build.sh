@@ -18,13 +18,16 @@ sed -e "s|@SWITCH_DIR@|$SWITCH_DIR|g" -e "s|@SWITCH_BUILD@|$SWITCH_BUILD|g" \
     "$SWITCH_DIR/cargo-config.toml" > "$SWITCH_BUILD/cargo-config.toml"
 
 PROFILE=${PROFILE:-release}
-CLANNAD_ASSET_LIST="$SWITCH_BUILD/assets.txt" \
+# The commit shown by the start-up data check (src/asset_data.rs).
+export CLANNAD_BUILD_COMMIT=${CLANNAD_BUILD_COMMIT:-$(git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)}
+CLANNAD_ASSET_LIST="$SWITCH_BUILD/assets.txt" CLANNAD_FILE_LIST="$SWITCH_BUILD/files.txt" \
 cargo +"$RUST_TOOLCHAIN" build --profile "$PROFILE" \
     --config "$SWITCH_BUILD/cargo-config.toml" --bin clannad-remake "$@"
 OUT_TARGET=target/aarch64-nintendo-switch-newlib/$PROFILE
 cp "$OUT_TARGET/clannad-remake.elf" "$SWITCH_BUILD/clannad-remake.elf"
 
-# The ending film build.rs cut with FFmpeg, for make-romfs.sh (newest build of this profile).
+# The slot list, the text/ file list and the ending film build.rs cut with FFmpeg, for
+# pack_assets.py (newest build of this profile).
 # Cargo's build-dir layout differs between versions (build/<pkg>-<hash>/out or
 # build/<pkg>/<hash>/out), so look the file up instead of globbing one layout.
 LIST=$(find target -path "*/$PROFILE/build/*" -name horizon-assets.txt -printf '%T@ %p\n' \
@@ -33,6 +36,7 @@ LIST=$(find target -path "*/$PROFILE/build/*" -name horizon-assets.txt -printf '
 rm -rf "$SWITCH_BUILD/tv-ending"
 cp -r "$(dirname "$LIST")/tv-ending" "$SWITCH_BUILD/tv-ending"
 cp "$LIST" "$SWITCH_BUILD/assets.txt"
+cp "$(dirname "$LIST")/horizon-files.txt" "$SWITCH_BUILD/files.txt"
 
 # Home-menu icon (256x256 JPEG) and metadata.
 VERSION=${VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)}
@@ -42,4 +46,4 @@ nacptool --create "CLANNAD" "Murongxin (Switch port)" "$VERSION" "$SWITCH_BUILD/
 elf2nro "$SWITCH_BUILD/clannad-remake.elf" "$SWITCH_BUILD/clannad-remake.nro" \
     --icon="$SWITCH_BUILD/icon.jpg" --nacp="$SWITCH_BUILD/clannad-remake.nacp"
 ls -la "$SWITCH_BUILD/clannad-remake.nro"
-echo "built $SWITCH_BUILD/clannad-remake.nro ($(wc -l < "$SWITCH_BUILD/assets.txt") asset slots)"
+echo "built $SWITCH_BUILD/clannad-remake.nro ($(wc -l < "$SWITCH_BUILD/assets.txt") asset slots, $(wc -l < "$SWITCH_BUILD/files.txt") text/ files)"
