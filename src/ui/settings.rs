@@ -183,25 +183,30 @@ impl Ui {
     }
     fn draw_display_settings(&mut self, f: &mut Frame) {
         let row_y = |row: u8| 236. + 54. * f32::from(row);
-        Self::settings_label(f, "display_mode_label", "画面模式", row_y(0));
         let animated = !self.settings.no_window_animation;
-        let selected = usize::from(self.settings.fullscreen);
-        let motion = self
-            .settings_design
-            .display_mode_selection
-            .selection_sample(selected, animated);
-        self.draw_segmented_choices(
-            f,
-            "display_mode",
-            [375., row_y(0), 216., 40.],
-            [
-                ("窗口", Action::Setting(SettingChange::Fullscreen(false))),
-                ("全屏", Action::Setting(SettingChange::Fullscreen(true))),
-            ],
-            selected,
-            motion,
-        );
-        Self::settings_label(f, "transition_speed_label", "场景转场", row_y(1));
+        // The Switch has no window / fullscreen distinction: drop the display-mode row
+        // and shift the remaining rows up so the page keeps its original spacing.
+        let off: u8 = if cfg!(target_os = "horizon") { 0 } else { 1 };
+        if !cfg!(target_os = "horizon") {
+            Self::settings_label(f, "display_mode_label", "画面模式", row_y(0));
+            let selected = usize::from(self.settings.fullscreen);
+            let motion = self
+                .settings_design
+                .display_mode_selection
+                .selection_sample(selected, animated);
+            self.draw_segmented_choices(
+                f,
+                "display_mode",
+                [375., row_y(0), 216., 40.],
+                [
+                    ("窗口", Action::Setting(SettingChange::Fullscreen(false))),
+                    ("全屏", Action::Setting(SettingChange::Fullscreen(true))),
+                ],
+                selected,
+                motion,
+            );
+        }
+        Self::settings_label(f, "transition_speed_label", "场景转场", row_y(1 - off));
         let selected = if self.settings.no_transition_animation {
             2
         } else {
@@ -214,7 +219,7 @@ impl Ui {
         self.draw_segmented_choices(
             f,
             "transition_speed",
-            [375., row_y(1), 320., 40.],
+            [375., row_y(1 - off), 320., 40.],
             [("正常", 0), ("加快", 1), ("无动画", 2)].map(|(label, speed)| {
                 (
                     label,
@@ -224,53 +229,53 @@ impl Ui {
             selected,
             motion,
         );
-        Self::settings_label(f, "window_animation_label", "文本窗与菜单动画", row_y(2));
+        Self::settings_label(f, "window_animation_label", "文本窗与菜单动画", row_y(2 - off));
         self.settings_toggle(
             f,
             "window_animation",
             375.,
-            row_y(2),
+            row_y(2 - off),
             !self.settings.no_window_animation,
             SettingChange::NoWindowAnimation,
         );
-        Self::settings_label(f, "click_skip_label", "单击跳过转场", row_y(3));
+        Self::settings_label(f, "click_skip_label", "单击跳过转场", row_y(3 - off));
         self.settings_toggle(
             f,
             "click_skip",
             375.,
-            row_y(3),
+            row_y(3 - off),
             self.settings.click_skip_transitions,
             SettingChange::ClickSkipTransitions,
         );
-        Self::settings_label(f, "window_opacity_label", "对话框不透明度", row_y(4));
+        Self::settings_label(f, "window_opacity_label", "对话框不透明度", row_y(4 - off));
         self.settings_slider(
             f,
             "window_opacity",
-            [375., row_y(4), 420., 40.],
+            [375., row_y(4 - off), 420., 40.],
             SliderTarget::Opacity,
             true,
         );
-        Self::settings_label(f, "reduce_cpu_label", "限制帧率（30 FPS）", row_y(5));
+        Self::settings_label(f, "reduce_cpu_label", "限制帧率（30 FPS）", row_y(5 - off));
         self.settings_toggle(
             f,
             "reduce_cpu",
             375.,
-            row_y(5),
+            row_y(5 - off),
             self.settings.reduce_cpu,
             SettingChange::ReduceCpu,
         );
         let available = crate::render::hd_art::available();
-        Self::settings_label(f, "hd_art_label", "高清素材", row_y(6));
+        Self::settings_label(f, "hd_art_label", "高清素材", row_y(6 - off));
         self.settings_toggle(
-            f, "hd_art", 375., row_y(6), available && self.settings.hd_art,
+            f, "hd_art", 375., row_y(6 - off), available && self.settings.hd_art,
             SettingChange::HdArt,
         );
         if !available {
-            f.text("hd_art_missing", "未安装高清包", [505., row_y(6) + 9., 225., 30.], 16., MUTED);
+            f.text("hd_art_missing", "未安装高清包", [505., row_y(6 - off) + 9., 225., 30.], 16., MUTED);
         }
         let preview = [835., 236., 310., 310. * 9. / 16.];
         self.settings_preview(f, "display", preview, false);
-        if !self.settings.fullscreen {
+        if !self.settings.fullscreen && !cfg!(target_os = "horizon") {
             f.text(
                 "window_drag_note",
                 "拖动窗口边缘即可调整大小",
@@ -317,71 +322,79 @@ impl Ui {
             selected,
             motion,
         );
-        for (row, id, label, value, change) in [
+        let mut row = 0u8;
+        for (id, label, value, change) in [
             (
-                0,
                 "skip_unread",
                 "允许快进未读文字",
                 self.settings.skip_unread,
                 SettingChange::SkipUnread,
             ),
             (
-                1,
                 "wheel_advance",
                 "滚轮向下推进",
                 self.settings.wheel_advance,
                 SettingChange::WheelAdvance,
             ),
             (
-                2,
                 "continue_voice",
                 "换句时继续配音",
                 self.settings.audio.continue_voice,
                 SettingChange::ContinueVoice,
             ),
             (
-                3,
                 "show_date",
                 "剧情日期显示",
                 self.settings.show_date,
                 SettingChange::ShowDate,
             ),
         ] {
-            let y = 386. + row as f32 * 50.;
+            // Switch ignores wheel scroll while reading, so this toggle does nothing.
+            if id == "wheel_advance" && cfg!(target_os = "horizon") {
+                continue;
+            }
+            let y = 386. + f32::from(row) * 50.;
             Self::settings_label(f, &format!("{id}_label"), label, y);
             self.settings_toggle(f, id, 375., y, value, change);
+            row += 1;
         }
         let skip = self.settings.bindings.get(crate::bindings::Shortcut::Skip);
+        let skip_help: String = if cfg!(target_os = "horizon") {
+            // Fast-forward is a held controller action, not a keyboard key.
+            "按住快进键可连续快进".into()
+        } else if skip.is_empty() {
+            "快进尚未绑定键位".into()
+        } else {
+            format!(
+                "按住 {} 快进",
+                skip.iter()
+                    .map(|s| crate::bindings::label(s))
+                    .collect::<Vec<_>>()
+                    .join(" / ")
+            )
+        };
         f.text(
             "skip_help",
-            if skip.is_empty() {
-                "快进尚未绑定键位".into()
-            } else {
-                format!(
-                    "按住 {} 快进",
-                    skip.iter()
-                        .map(|s| crate::bindings::label(s))
-                        .collect::<Vec<_>>()
-                        .join(" / ")
-                )
-            },
+            skip_help,
             [510., 394., 280., 30.],
             18.,
             MUTED,
         );
-        f.text(
-            "wheel_help",
-            match self.settings.bindings.owner("WheelDown") {
-                Some((crate::bindings::Shortcut::Advance, _)) => {
-                    "控制向下滚动是否推进对话。".into()
-                }
-                Some((group, _)) => format!("向下滚动可{}", group.title()),
-                None => "滚轮向下未绑定".into(),
-            },
-            [510., 444., 290., 30.],
-            18.,
-            MUTED,
-        );
+        if !cfg!(target_os = "horizon") {
+            f.text(
+                "wheel_help",
+                match self.settings.bindings.owner("WheelDown") {
+                    Some((crate::bindings::Shortcut::Advance, _)) => {
+                        "控制向下滚动是否推进对话。".into()
+                    }
+                    Some((group, _)) => format!("向下滚动可{}", group.title()),
+                    None => "滚轮向下未绑定".into(),
+                },
+                [510., 444., 290., 30.],
+                18.,
+                MUTED,
+            );
+        }
         self.settings_preview(f, "reading", [835., 236., 310., 250.], true);
         self.button(
             f,

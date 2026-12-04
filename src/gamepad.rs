@@ -137,6 +137,22 @@ impl Button {
             other => other.name(),
         }
     }
+    /// A compact plain-text symbol that renders in any font (no private-use area).
+    /// Used for all on-screen hints so nothing shows as a missing-glyph box.
+    pub fn symbol(self) -> &'static str {
+        match self {
+            Self::Plus => "+",
+            Self::Minus => "-",
+            Self::DUp => "↑",
+            Self::DDown => "↓",
+            Self::DLeft => "←",
+            Self::DRight => "→",
+            Self::LStick => "L3",
+            Self::RStick => "R3",
+            Self::NavUp | Self::NavDown | Self::NavLeft | Self::NavRight => "摇杆",
+            other => other.name(),
+        }
+    }
     fn lowest(mask: u32) -> Option<Self> {
         (mask != 0).then(|| Self::ALL[mask.trailing_zeros() as usize])
     }
@@ -993,12 +1009,12 @@ impl Overlay {
         Self {
             message: format!(
                 "{}{} 选择  {}{} 调整  {} 清除  {} 关闭并保存",
-                Button::DUp.glyph(),
-                Button::DDown.glyph(),
-                Button::A.glyph(),
-                Button::DRight.glyph(),
-                Button::X.glyph(),
-                Button::B.glyph()
+                Button::DUp.symbol(),
+                Button::DDown.symbol(),
+                Button::A.symbol(),
+                Button::DRight.symbol(),
+                Button::X.symbol(),
+                Button::B.symbol()
             ),
             ..Self::default()
         }
@@ -1012,16 +1028,16 @@ impl Overlay {
                 match cfg.bind(action, button, false) {
                     Ok(()) => {
                         cfg.preset_changed();
-                        self.message = format!("「{}」→ {}", action.title(), button.glyph());
+                        self.message = format!("「{}」→ {}", action.title(), button.symbol());
                     }
                     Err(BindError::Conflict(others)) => {
                         let names: Vec<_> = others.iter().map(|a| a.title()).collect();
                         self.message = format!(
                             "{} 已用于「{}」：{} 替换  {} 取消",
-                            button.glyph(),
+                            button.symbol(),
                             names.join("、"),
-                            B::A.glyph(),
-                            B::B.glyph()
+                            B::A.symbol(),
+                            B::B.symbol()
                         );
                         self.conflict = Some((action, button, others));
                     }
@@ -1041,7 +1057,7 @@ impl Overlay {
                 self.message = match cfg.bind(action, button, true) {
                     Ok(()) => {
                         cfg.preset_changed();
-                        format!("「{}」→ {}", action.title(), button.glyph())
+                        format!("「{}」→ {}", action.title(), button.symbol())
                     }
                     Err(BindError::Essential(lost)) => format!("「{}」必须保留按键", lost.title()),
                     Err(BindError::Conflict(_)) => unreachable!(),
@@ -1124,7 +1140,7 @@ impl Overlay {
                             value = "（未设置）".into();
                         }
                         if conflicts.iter().any(|&(a, b, _)| a == action || b == action) {
-                            value.push_str("  ⚠冲突");
+                            value.push_str("（冲突）");
                         }
                         (action.title().to_owned(), value)
                     }
@@ -1132,8 +1148,8 @@ impl Overlay {
                     Row::Layout => (
                         "确认键位置".into(),
                         match cfg.layout {
-                            Layout::Nintendo => format!("任天堂（{} 确认）", Button::A.glyph()),
-                            Layout::Xbox => format!("Xbox（{} 确认）", Button::B.glyph()),
+                            Layout::Nintendo => format!("任天堂（{} 确认）", Button::A.symbol()),
+                            Layout::Xbox => format!("Xbox（{} 确认）", Button::B.symbol()),
                         },
                     ),
                     Row::Deadzone => ("摇杆死区".into(), format!("{:.0}%", cfg.deadzone * 100.)),
@@ -1156,7 +1172,7 @@ fn on_off(value: bool) -> String {
     if value { "开" } else { "关" }.into()
 }
 
-/// The glyphs of every physical button in `mask` (stick directions shown once).
+/// The plain-text symbols of every physical button in `mask` (stick directions shown once).
 pub fn glyphs(mask: u32) -> String {
     let mut out = String::new();
     for button in Button::ALL {
@@ -1171,7 +1187,7 @@ pub fn glyphs(mask: u32) -> String {
         if !out.is_empty() {
             out.push(' ');
         }
-        out.push_str(button.glyph());
+        out.push_str(button.symbol());
     }
     out
 }
