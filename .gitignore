@@ -39,3 +39,9 @@
 *.log
 *.tmp
 __pycache__/
+
+# Original-game audio stays on the developer's machine; public builds use the player's copy.
+/assets/audio/*
+!/assets/audio/*.json
+!/assets/audio/menu-hover.wav
+!/tools/verify_audio_policy.py

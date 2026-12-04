@@ -25,6 +25,12 @@ public final class GameActivity extends NativeActivity {
     static native long hdZipEntrySize(long archive, String name) throws java.io.IOException;
     static native byte[] readHdZip(long archive, String name, int limit) throws java.io.IOException;
     static native void closeHdZip(long archive);
+    static native void selectOriginalDirectory(String tree, boolean accelerate);
+    private final OriginalAudio originalAudio = new OriginalAudio(this);
+    public String openingAudioTool() { return getApplicationInfo().nativeLibraryDir + "/libclannad_op_audio.so"; }
+    public String listOriginalResources(String uri) throws Exception { return originalAudio.list(uri); }
+    public int openOriginalResource(String uri) throws java.io.IOException { return originalAudio.open(uri); }
+    public void originalAudioStatus(String state, String detail) { originalAudio.status(state,detail); }
     private final HdArtwork hdArtwork = new HdArtwork(this);
 
     public void chooseHdPacks(boolean supplement) { hdArtwork.choose(supplement); }
@@ -36,6 +42,7 @@ public final class GameActivity extends NativeActivity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == OriginalAudio.REQUEST) originalAudio.result(result,data);
         if (request == HdArtwork.REQUEST) hdArtwork.result(result, data);
     }
 
@@ -56,6 +63,12 @@ public final class GameActivity extends NativeActivity {
         }
         window.setNavigationBarColor(Color.TRANSPARENT);
         if (Build.VERSION.SDK_INT >= 29) window.setNavigationBarContrastEnforced(false);
+        window.getDecorView().addOnLayoutChangeListener((view, left, top, right, bottom,
+                oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+                view.post(originalAudio::resize);
+            }
+        });
         window.getDecorView().setOnApplyWindowInsetsListener((view, insets) -> {
             int left, top, right, bottom;
             if (Build.VERSION.SDK_INT >= 30) {
@@ -77,6 +90,7 @@ public final class GameActivity extends NativeActivity {
             // System gestures remain available over fullscreen content. Only
             // visible bars and physical cutouts need layout space.
             setInsets(left, top, right, bottom);
+            view.post(originalAudio::resize);
             return insets;
         });
         window.getDecorView().requestApplyInsets();
@@ -114,6 +128,7 @@ public final class GameActivity extends NativeActivity {
     protected void onDestroy() {
         // Wake winit before NativeActivity waits for the Rust thread to return.
         requestExit();
+        originalAudio.close();
         hdArtwork.close();
         super.onDestroy();
         // winit allows one event loop per process. The next launch gets a fresh

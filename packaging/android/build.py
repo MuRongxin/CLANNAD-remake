@@ -57,7 +57,7 @@ def native_library(sdk):
             library = next((Path(p) for p in message["filenames"] if p.endswith(".so")), None)
     if not library or not manifest:
         raise RuntimeError("Cargo did not produce the Android library and asset manifest")
-    return library, [Path(p) for p in manifest.read_text().splitlines()]
+    return library, [Path(p) for p in manifest.read_text().splitlines()], ndk
 
 
 def signing_key(release, work, identity=None):
@@ -95,7 +95,15 @@ def main():
     work = ROOT / "target/android-packaging"
     work.mkdir(parents=True, exist_ok=True)
     signing = signing_key(args.release_key, work, identity)
-    library, paths = native_library(sdk)
+    from verify_audio_policy import check_source, check_binary_marker
+    check_source(ROOT)
+    library, paths, ndk = native_library(sdk)
+    check_binary_marker(library)
+    forbidden = [p for p in paths if (ROOT / "assets/audio") in p.resolve().parents]
+    if forbidden:
+        raise RuntimeError(f"Original audio entered an APK asset bank: {forbidden[0]}")
+    helper = ROOT / "target/android-audio-helper"
+    run("bash", ROOT / "packaging/android/build-audio-helper.sh", helper, ndk)
 
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
@@ -125,6 +133,10 @@ def main():
         with zipfile.ZipFile(unsigned, "a", allowZip64=False) as apk:
             apk.write(stage / "classes.dex", "classes.dex")
             apk.write(library, "lib/arm64-v8a/libclannad_remake.so", zipfile.ZIP_DEFLATED, compresslevel=6)
+            apk.write(helper / "libclannad_op_audio.so", "lib/arm64-v8a/libclannad_op_audio.so", zipfile.ZIP_DEFLATED)
+            for item in ("COPYING.LGPLv2.1", "ffmpeg-8.1.4.tar.xz"):
+                apk.write(helper / item, "assets/licenses/ffmpeg/" + item)
+            apk.write(ROOT / "packaging/android/build-audio-helper.sh", "assets/licenses/ffmpeg/build-audio-helper.sh")
             apk.write(ROOT / "assets/fonts/OFL.txt", "assets/licenses/OFL.txt", zipfile.ZIP_DEFLATED)
             apk.write(ROOT / "vendor/glyphon/LICENSE-MIT", "assets/licenses/glyphon-MIT.txt", zipfile.ZIP_DEFLATED)
             for path in RUNTIME_TEXT:

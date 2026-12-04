@@ -96,6 +96,8 @@ struct App {
     gestures: crate::touch::Gestures,
     #[cfg(target_os = "android")]
     active: bool,
+    #[cfg(target_os = "android")]
+    original_audio: crate::audio::documents::Gate,
 }
 impl App {
     fn new(ui: Ui, smoke: bool) -> Self {
@@ -121,6 +123,8 @@ impl App {
             gestures: crate::touch::Gestures::default(),
             #[cfg(target_os = "android")]
             active: false,
+            #[cfg(target_os = "android")]
+            original_audio: Default::default(),
         }
     }
     fn signal(&mut self, signal: Signal, events: &ActiveEventLoop) {
@@ -328,6 +332,8 @@ impl ApplicationHandler for App {
     }
 
     fn window_event(&mut self, events: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        #[cfg(target_os = "android")]
+        if !self.original_audio.ready && matches!(&event, WindowEvent::Touch(_) | WindowEvent::MouseInput{..} | WindowEvent::MouseWheel{..} | WindowEvent::KeyboardInput{..} | WindowEvent::Ime(_)) { return; }
         // A page switch can change its geometry while the mouse stays still.
         // Re-map the physical position before the next click or scroll.
         if matches!(&event, WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. })
@@ -507,7 +513,11 @@ impl ApplicationHandler for App {
                 if !self.active || self.renderer.is_none() {
                     return;
                 }
-                self.ui.update();
+                #[cfg(target_os = "android")]
+                let advance = self.original_audio.ready || self.ui.view == View::Title;
+                #[cfg(not(target_os = "android"))]
+                let advance = true;
+                if advance { self.ui.update(); }
                 let ignore_safe_area = self.ui.ignores_safe_area();
                 if let Some(renderer) = &self.renderer {
                     self.ui.set_display_bounds(
@@ -535,7 +545,10 @@ impl ApplicationHandler for App {
                         self.font_ime = ime_rect;
                     }
                     renderer.window.set_cursor_visible(self.ui.cursor_visible());
-                    if let Err(error) = renderer.draw(&frame) {
+                    let drawn = renderer.draw(&frame);
+                    #[cfg(target_os = "android")]
+                    if matches!(&drawn, Ok(true)) { self.original_audio.after_present(&mut self.ui); }
+                    if let Err(error) = drawn {
                         self.error = Some(format!("{error:#}"));
                         events.exit();
                         return;
@@ -548,6 +561,10 @@ impl ApplicationHandler for App {
         }
     }
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
+        #[cfg(target_os = "android")]
+        if let Err(error)=self.original_audio.poll(&mut self.ui,self.active) {
+            self.error=Some(error.to_string());events.exit();return;
+        }
         #[cfg(target_os = "android")]
         if !self.active {
             events.set_control_flow(ControlFlow::Wait);
@@ -569,6 +586,7 @@ impl ApplicationHandler for App {
 impl App {
     #[cfg(target_os = "android")]
     fn android_back(&mut self, events: &ActiveEventLoop) {
+        if !self.original_audio.ready {return;}
         self.cancel_android_touch();
         let signal = if self.ui.view == View::Title {
             self.ui.perform(Action::Open(View::QuitConfirm))
@@ -673,7 +691,7 @@ impl App {
         self.active = active;
         self.next_frame = Instant::now();
         if active {
-            if !self.ui.audio.set_stream_active(true) {
+            if self.original_audio.ready && !self.ui.audio.set_stream_active(true) {
                 self.ui.start_audio();
             }
             self.ui.reset_frame_clock();
@@ -878,9 +896,12 @@ fn android_main(app: android_activity::AndroidApp) {
     use winit::platform::android::EventLoopBuilderExtAndroid;
     let launch = || -> Result<()> {
         crate::asset_data::mount(&app)?;
-        if let Err(error) = render::hd_art::android::init(&app) {
+        eprintln!("CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1");
+        crate::android_bridge::init(&app)?;
+        if let Err(error) = render::hd_art::android::restore() {
             eprintln!("Android HD initialization: {error:#}; using bundled artwork");
         }
+        crate::audio::documents::init(&app)?;
         let saves = app
             .internal_data_path()
             .context("Missing application files directory")?

@@ -1,0 +1,35 @@
+//! Access the current NativeActivity from Rust worker threads.
+use anyhow::{Context, Result};
+use jni::{
+    JNIEnv, JavaVM,
+    objects::{GlobalRef, JObject},
+};
+use std::sync::OnceLock;
+
+struct Bridge {
+    vm: JavaVM,
+    activity: GlobalRef,
+}
+static BRIDGE: OnceLock<Bridge> = OnceLock::new();
+pub(crate) fn with_env<T>(f: impl FnOnce(&mut JNIEnv, &GlobalRef) -> Result<T>) -> Result<T> {
+    let bridge = BRIDGE.get().context("Android activity is unavailable")?;
+    let mut env = bridge.vm.attach_current_thread()?;
+    let result = env.with_local_frame(16, |env| f(env, &bridge.activity));
+    // A failed Java read must not poison the attached background thread.
+    if env.exception_check()? {
+        env.exception_clear()?;
+    }
+    result
+}
+
+pub(crate) fn init(app: &android_activity::AndroidApp) -> Result<()> {
+    let vm = unsafe { JavaVM::from_raw(app.vm_as_ptr().cast())? };
+    let activity = {
+        let env = vm.attach_current_thread()?;
+        // Copy the activity's borrowed global reference; never delete the original.
+        let object = unsafe { JObject::from_raw(app.activity_as_ptr().cast()) };
+        env.new_global_ref(object)?
+    };
+    let _ = BRIDGE.set(Bridge { vm, activity });
+    Ok(())
+}

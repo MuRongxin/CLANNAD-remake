@@ -230,14 +230,6 @@ impl LoadedStory {
     pub(crate) fn load() -> anyhow::Result<Self> {
         let mut engine = Engine::parse(&clannad_remake::bundled_text!("assets/story/opening.json")?)?;
         engine.attach_japanese(&clannad_remake::bundled_text!("assets/story/japanese.json")?)?;
-        for node in &engine.story.nodes {
-            if let Some(id) = &node.voice {
-                anyhow::ensure!(
-                    crate::audio::voice_bytes(id).is_some(),
-                    "Missing retained audio: {id}"
-                );
-            }
-        }
         let director = Director::embedded()?;
         director.validate_nodes(
             &engine
@@ -363,7 +355,7 @@ impl Ui {
             read_dirty: false,
         })
     }
-    fn notify(&mut self, text: impl Into<String>) {
+    pub(crate) fn notify(&mut self, text: impl Into<String>) {
         self.toast = Some((text.into(), Instant::now()));
     }
     pub fn start_audio(&mut self) {
@@ -376,7 +368,13 @@ impl Ui {
         } else {
             self.audio.set_theme("title");
         }
+        self.reset_frame_clock();
+    }
+    pub fn reset_frame_clock(&mut self) {
         self.last_tick = Instant::now();
+    }
+    pub fn title_menu_ready(&self) -> bool {
+        self.view == View::Title && self.title.ready()
     }
     pub fn complete(&self) -> bool {
         if self.director.state.effects.message_instant {
@@ -1183,9 +1181,6 @@ impl Ui {
             self.perform(Action::Back);
         }
     }
-    #[cfg(target_os = "android")]
-    pub fn reset_frame_clock(&mut self) { self.last_tick = Instant::now(); }
-
     #[cfg(target_os = "android")]
     pub fn cancel_touch(&mut self) {
         self.clear_held_inputs();
@@ -2160,10 +2155,10 @@ fn music_theme(resource: &str) -> &'static str {
         "BGM09B" => "BGM09B",
         "BGM11" => "BGM11",
         "BGM15" => "BGM15",
-        _ => clannad_remake::assets::MUSIC_ASSETS
+        _ => clannad_remake::assets::MUSIC_IDS
             .iter()
-            .find(|(id, _)| *id == resource)
-            .map(|(id, _)| *id)
+            .find(|id| **id == resource)
+            .copied()
             .expect("unmapped music"),
     }
 }
