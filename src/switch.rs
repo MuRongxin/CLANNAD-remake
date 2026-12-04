@@ -34,6 +34,7 @@ unsafe extern "C" {
     fn nxshim_save_free() -> i64;
     fn nxshim_save_extend(grow: i64, journal: i64) -> u32;
     fn nxshim_save_unmount();
+    fn nxshim_time_now(out: *mut u64) -> bool;
     fn nxshim_romfs_mounted() -> bool;
     fn nxshim_shared_font(kind: i32, data: *mut *const u8, size: *mut usize) -> bool;
     fn nxshim_fb_open(width: u32, height: u32) -> bool;
@@ -206,6 +207,22 @@ pub fn save_root() -> PathBuf {
         .get()
         .cloned()
         .unwrap_or_else(|| PathBuf::from(format!("{SD_ROOT}/saves")))
+}
+
+/// Console wall clock in Unix seconds, or None when the time service is not up.
+///
+/// Saves record this instead of trusting the file's mtime: the account-save
+/// filesystem reports no timestamps, so `modified()` is 1970 there while the SD
+/// path used by the .nro does report them.
+pub fn wall_clock_secs() -> Option<u64> {
+    let mut now = 0u64;
+    // SAFETY: `now` is a live local that outlives the call, and nxshim only writes
+    // it after the time service reported success.
+    if unsafe { nxshim_time_now(&mut now) } {
+        Some(now)
+    } else {
+        None
+    }
 }
 
 /// True when saves are in the console's save data (Data Management, JKSV, Checkpoint).

@@ -152,6 +152,11 @@ pub struct Snapshot {
     /// Last visited scene or choice, and the chosen exit pending its next scene.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeline_visit: Option<(u64, Option<usize>)>,
+    /// Unix seconds captured when this save was written. A console account save
+    /// lives in a filesystem that reports no timestamps, so the save has to carry
+    /// its own clock or the UI would date every slot to 1970.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub saved_at: Option<u64>,
 }
 
 pub struct Engine {
@@ -338,6 +343,7 @@ impl Engine {
             direction_history: Vec::new(),
             direction_pending: None,
             timeline_visit: None,
+            saved_at: None,
         }
     }
 

@@ -267,6 +267,8 @@ impl Ui {
         slot: usize,
         modified: Option<std::time::SystemTime>,
     ) -> Option<Card> {
+        // Copy the recorded clock before `snapshot.direction` is moved below.
+        let saved_at = snapshot.saved_at;
         let node = self.engine.node_by_id(&snapshot.node_id)?;
         if snapshot.version != 1 || snapshot.story_id != self.engine.story.id {
             return None;
@@ -312,7 +314,9 @@ impl Ui {
                 |s| caption(&s.title, w - 26., 20.),
             ),
             line: caption(&line, w - 26., 15.),
-            saved_at: modified
+            saved_at: saved_at
+                .map(|secs| std::time::UNIX_EPOCH + Duration::from_secs(secs))
+                .or(modified)
                 .map(|time| {
                     DateTime::<Local>::from(time)
                         .format("保存于  %Y.%m.%d   %H:%M")
@@ -337,13 +341,27 @@ impl Ui {
     }
 
     fn newest_archive_slot(&self) -> Option<(usize, Slot)> {
-        // Rank by the same file timestamp shown on each card. Decode newest first so
-        // a damaged or incompatible slot cannot hide an older readable save.
+        // Rank by the clock recorded inside the save, falling back to the file timestamp
+        // for saves written before it existed. Account saves report no timestamps, so
+        // ranking on mtime alone leaves every slot tied at 1970. Decode newest first so a
+        // damaged or incompatible slot cannot hide an older readable save.
+        #[derive(Deserialize)]
+        struct Stamp {
+            #[serde(default)]
+            saved_at: Option<u64>,
+        }
         let mut candidates: Vec<_> = MANUAL_SLOTS
             .filter_map(|slot| {
-                let meta = std::fs::metadata(self.slot(slot)).ok()?;
-                meta.is_file()
-                    .then(|| (std::cmp::Reverse(meta.modified().ok()), slot))
+                let path = self.slot(slot);
+                let meta = std::fs::metadata(&path).ok()?;
+                if !meta.is_file() {
+                    return None;
+                }
+                let recorded = std::fs::read(&path)
+                    .ok()
+                    .and_then(|raw| serde_json::from_slice::<Stamp>(&raw).ok())
+                    .and_then(|stamp| stamp.saved_at);
+                Some((std::cmp::Reverse((recorded, meta.modified().ok())), slot))
             })
             .collect();
         candidates.sort_unstable();
@@ -741,8 +759,7 @@ mod tests {
 
     #[test]
     fn reopening_archive_locates_the_latest_manual_save_or_first_free_slot() {
-        use std::fs::{self, File};
-        use std::time::SystemTime;
+        use std::fs;
         let (mut ui, path) = super::super::tests::temporary_ui("archive-entry-pages");
         ui.settings.no_window_animation = true;
         ui.perform(Action::Jump("hill.question".into()));
@@ -751,11 +768,12 @@ mod tests {
 
         let snapshot = ui.engine.snapshot();
         for (slot, seconds) in [(0, 500), (9, 100), (74, 200)] {
-            persistence::write_snapshot(&ui.slot(slot), &snapshot).unwrap();
-            File::open(ui.slot(slot))
-                .unwrap()
-                .set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(seconds))
-                .unwrap();
+            // Stamp the save's own clock. Account saves report no file timestamps, so
+            // the ordering must not rely on set_modified(), which that filesystem
+            // does not implement.
+            let mut stamped = snapshot.clone();
+            stamped.saved_at = Some(seconds);
+            persistence::write_snapshot(&ui.slot(slot), &stamped).unwrap();
         }
         for slot in 1..=8 {
             fs::write(ui.slot(slot), "invalid").unwrap();
