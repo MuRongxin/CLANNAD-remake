@@ -1,7 +1,9 @@
 """Bundle a native binary and its notices on the platform that built it."""
 from pathlib import Path
-import argparse,json,platform,shutil,subprocess,plistlib,tarfile,zipfile
+import argparse,hashlib,json,os,platform,shutil,subprocess,plistlib,tarfile,zipfile
 from release_metadata import metadata, signing_identity, sign_archive, sign_windows_executable
+from verify_audio_policy import check_binary, check_binary_marker, check_package
+
 
 base=Path(__file__).resolve().parents[1]
 FONT_NOTICES = [
@@ -43,6 +45,22 @@ if system == 'windows' or args.target:
     if binary is None or package_id not in build_dirs:
         raise SystemExit('Cargo did not produce the Windows binary and standard.pak')
     pack = build_dirs[package_id] / 'standard.pak'
+    check_binary_marker(binary)
+    helper = base / 'target/windows-audio-helper'
+    recipe = base / 'packaging/windows/build-audio-helper.sh'
+    if system == 'linux':
+        subprocess.run(['bash', str(recipe), str(helper)], check=True)
+    if (not (helper/'recipe.sha256').is_file() or
+            (helper/'recipe.sha256').read_text().strip() != hashlib.sha256(recipe.read_bytes()).hexdigest()):
+        raise SystemExit('Prepare the audio helper in MSYS2 MINGW64: bash packaging/windows/build-audio-helper.sh')
+    # Include the exact upstream source and build recipe used for this standalone program.
+    source_archive = helper / (helper/'source.name').read_text().strip()
+    helper_files = [
+        (helper / 'ffmpeg.exe', 'tools/ffmpeg.exe'),
+        (helper / 'COPYING.LGPLv2.1', 'licenses/ffmpeg/COPYING.LGPLv2.1'),
+        (source_archive, 'licenses/ffmpeg/' + source_archive.name),
+        (recipe, 'licenses/ffmpeg/build-audio-helper.sh'),
+    ]
     folder = 'clannad-remake-windows-x64'
     archive = base / 'dist' / f'clannad-remake-v{release.version}-windows-x64.zip'
     archive.parent.mkdir(exist_ok=True)
@@ -59,7 +77,7 @@ if system == 'windows' or args.target:
             for source, name in [
                 (binary, 'clannad-remake.exe'), (pack, 'standard.pak'),
                 (base/'docs/windows.md', 'Windows使用说明.txt'),
-            ] + [(base/source, name) for source, name in FONT_NOTICES]:
+            ] + helper_files + [(base/source, name) for source, name in FONT_NOTICES]:
                 bundle.write(source, folder + '/' + name)
         temporary.replace(archive)
     finally:
@@ -77,6 +95,7 @@ output.mkdir(parents=True,exist_ok=True)
 package_files=[]
 source=base/'target'/args.profile/('clannad-remake.exe' if system=='windows' else 'clannad-remake')
 if not source.exists():raise SystemExit(f'Build the executable first: {source}')
+check_binary(source)
 if system=='darwin':
     app=output/'CLANNAD.app/Contents'
     (app/'MacOS').mkdir(parents=True,exist_ok=True)
@@ -107,12 +126,14 @@ for relative, name_ in FONT_NOTICES:
     shutil.copy2(base/relative,destination)
     package_files.append(destination)
 if system=='linux':
+    check_package(output)
     archive=output.with_name(output.name+'.tar.gz')
     # Most of the embedded PNG/OGG data is already compressed.
     with tarfile.open(archive,'w:gz',compresslevel=1) as f:
         for p in package_files:
             f.add(p,arcname=p.relative_to(output.parent),recursive=False)
 else:
+    check_package(output)
     archive=output.with_name(output.name+'.zip')
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as f:
         for p in package_files:
