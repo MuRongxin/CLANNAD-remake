@@ -277,6 +277,10 @@ impl ApplicationHandler for App {
             }
             pollster::block_on(render::Renderer::new(window, events))
         })();
+        clannad_remake::startup_mark("渲染器就绪");
+        // FastLoad also slows the GPU: back to normal clocks before anything is drawn.
+        #[cfg(target_os = "horizon")]
+        clannad_remake::switch::cpu_boost(false);
         match result {
             #[cfg_attr(not(target_os = "horizon"), allow(unused_mut))]
             Ok(mut renderer) => {
@@ -486,6 +490,10 @@ impl ApplicationHandler for App {
                         return;
                     }
                 }
+                {
+                    static FIRST_FRAME: std::sync::Once = std::sync::Once::new();
+                    FIRST_FRAME.call_once(|| clannad_remake::startup_mark("第一帧"));
+                }
                 self.smoke_step(events);
                 self.next_frame = Instant::now() + self.frame_interval();
             }
@@ -522,7 +530,14 @@ fn main() -> Result<()> {
     }
     // The Switch: open the asset banks (RomFS or SD card) before anything reads them.
     #[cfg(target_os = "horizon")]
-    clannad_remake::switch::init()?;
+    {
+        clannad_remake::startup_mark("main");
+        let boosted = clannad_remake::switch::cpu_boost(true);
+        clannad_remake::startup_mark(if boosted { "CPU 加速开启" } else { "CPU 加速不可用" });
+        clannad_remake::switch::init()?;
+        // The fonts (~85 MB) load on core 2 while the story and direction parse.
+        fonts::prefetch();
+    }
     let smoke = std::env::args().any(|a| a == "--smoke-test");
     anyhow::ensure!(
         !(std::env::args().any(|a| a == "--x11") && std::env::args().any(|a| a == "--wayland")),
@@ -534,6 +549,7 @@ fn main() -> Result<()> {
         clannad_remake::persistence::save_directory()?
     };
     let mut ui = Ui::new(save_dir.clone())?;
+    clannad_remake::startup_mark("剧本与演出就绪");
     if std::env::args().any(|a| a == "--preview") {
         ui.perform(Action::Start(true));
     }

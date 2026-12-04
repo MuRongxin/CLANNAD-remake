@@ -25,6 +25,9 @@ unsafe extern "C" {
     fn nxshim_pad_single(single: bool);
     fn nxshim_rumble(amplitude: f32);
     fn nxshim_is_docked() -> bool;
+    fn nxshim_cpu_boost(on: bool) -> bool;
+    fn nxshim_pin_thread(core: i32) -> bool;
+    fn nxshim_full_memory() -> bool;
     fn nxshim_nintendo_ext_font(data: *mut *const u8, size: *mut usize) -> bool;
     fn nxshim_events_init();
     fn nxshim_take_events() -> u32;
@@ -52,6 +55,38 @@ static NOTICE: OnceLock<String> = OnceLock::new();
 /// Mounts the save data, creates the SD folders and opens the asset banks. Call before the UI
 /// is built. Without usable game data (RomFS or the SD card data folder) it shows why on screen,
 /// waits for +, and returns an error so the program ends.
+/// CPU boost (1785 MHz) for loading; off again before the first frame (it also slows the GPU).
+pub fn cpu_boost(on: bool) -> bool {
+    // SAFETY: applet service call, no pointers.
+    unsafe { nxshim_cpu_boost(on) }
+}
+
+/// Moves the calling thread to CPU core 0-2 (new threads all start on core 0).
+pub fn pin_current_thread(core: i32) -> bool {
+    // SAFETY: changes the calling thread's own affinity.
+    unsafe { nxshim_pin_thread(core) }
+}
+
+/// Running as a full application (not the .nro in applet mode, which has little memory).
+pub fn full_memory() -> bool {
+    // SAFETY: reads the applet type libnx recorded at start-up.
+    unsafe { nxshim_full_memory() }
+}
+
+static STARTUP_LOG: std::sync::Mutex<Option<(std::time::Instant, String)>> =
+    std::sync::Mutex::new(None);
+
+/// Start-up timing: stderr and `sdmc:/switch/clannad-remake/startup-times.txt` (rewritten on
+/// every launch), so a slow start can be traced to one stage.
+pub fn startup_mark(stage: &str) {
+    let mut log = STARTUP_LOG.lock().unwrap_or_else(|e| e.into_inner());
+    let (start, text) = log.get_or_insert_with(|| (std::time::Instant::now(), String::new()));
+    let line = format!("{:8.3}s  {stage}\n", start.elapsed().as_secs_f64());
+    eprint!("[startup] {line}");
+    text.push_str(&line);
+    let _ = std::fs::write(format!("{SD_ROOT}/startup-times.txt"), text.as_bytes());
+}
+
 pub fn init() -> anyhow::Result<()> {
     // SAFETY: applet hook registration on the main thread, before the event loop.
     unsafe { nxshim_events_init() };
@@ -101,6 +136,7 @@ pub fn init() -> anyhow::Result<()> {
     if !notices.is_empty() {
         let _ = NOTICE.set(notices.join("\n"));
     }
+    startup_mark("存档与数据已挂载");
     Ok(())
 }
 

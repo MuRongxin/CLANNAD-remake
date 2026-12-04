@@ -299,6 +299,28 @@ impl FontPreferences {
     }
 }
 
+/// The Switch reads the fonts (~85 MB) from the SD card. Reading them on core 2 at start-up
+/// lets the renderer find them in memory instead of waiting on the card after the story parse.
+#[cfg(target_os = "horizon")]
+pub fn prefetch() {
+    let files: [fn() -> &'static [u8]; 7] = [
+        || clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC.otf"),
+        || clannad_remake::bundled_bytes!("assets/fonts/NotoSansSC-Regular.otf"),
+        || clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC-SemiBold.otf"),
+        || clannad_remake::bundled_bytes!("assets/fonts/NotoSansSC-Bold.otf"),
+        || clannad_remake::bundled_bytes!("assets/fonts/EBGaramond12-Regular.ttf"),
+        || clannad_remake::bundled_bytes!("assets/fonts/EBGaramond12-Italic.ttf"),
+        || clannad_remake::bundled_bytes!("assets/fonts/EBGaramondSC12-Regular.otf"),
+    ];
+    let _ = std::thread::Builder::new().name("font-prefetch".into()).spawn(move || {
+        clannad_remake::switch::pin_current_thread(2);
+        for read in files {
+            read();
+        }
+        clannad_remake::startup_mark("字体已读入内存");
+    });
+}
+
 pub fn font_system() -> FontSystem {
     let mut fonts = FontSystem::new_with_fonts([
         glyphon::fontdb::Source::Binary(Arc::new(

@@ -211,6 +211,31 @@ size_t nxshim_cpu_count(void) {
     return (size_t)__builtin_popcountll(mask & 0xF);
 }
 
+// ---- Start-up speed ------------------------------------------------------------------------
+// Loading parses ~150 MB of JSON and reads ~85 MB of fonts. Official games raise the CPU from
+// 1020 MHz to 1785 MHz while loading (FastLoad); it also drops the GPU to its lowest clock, so
+// src/main.rs turns it off again before the first frame. Applications only (7.0.0+); the .nro
+// in applet mode gets false and runs at the normal clock.
+bool nxshim_cpu_boost(bool on) {
+    AppletType type = appletGetAppletType();
+    if (type != AppletType_Application && type != AppletType_SystemApplication) return false;
+    return R_SUCCEEDED(appletSetCpuBoostMode(on ? ApmCpuBoostMode_FastLoad : ApmCpuBoostMode_Normal));
+}
+
+// libnx starts every new thread on the process's default core (0), so start-up workers ask for
+// a core of their own (the npdm allows 0-2).
+bool nxshim_pin_thread(int core) {
+    if (core < 0 || core > 2) return false;
+    return R_SUCCEEDED(svcSetThreadCoreMask(CUR_THREAD_HANDLE, core, 1u << core));
+}
+
+// A full application has ~3 GB; the .nro in applet mode has far less, so it loads one file at a
+// time.
+bool nxshim_full_memory(void) {
+    AppletType type = appletGetAppletType();
+    return type == AppletType_Application || type == AppletType_SystemApplication;
+}
+
 bool nxshim_is_docked(void) {
     return appletGetOperationMode() == AppletOperationMode_Console;
 }
