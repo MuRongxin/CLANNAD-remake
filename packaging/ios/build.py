@@ -25,6 +25,10 @@ EXECUTABLE = "CLANNAD"
 MAGIC = b"CLNPKR1\n"
 MINIMUM_OS = "15.0"
 
+# Frameworks that main.m uses directly. They are not in the Rust archive's own
+# link line, so the host has to name them itself.
+HOST_FRAMEWORKS = ("UniformTypeIdentifiers",)
+
 
 def run(*args, **kwargs):
     return subprocess.run(args, check=True, **kwargs)
@@ -155,9 +159,10 @@ def bundle(app, library, native, simulator, version, build):
     sysroot = sdk_path(sdk)
     flags = ["-arch", "arm64", "-isysroot", sysroot, "-fobjc-arc", "-O2",
              f"-mios{'-simulator' if simulator else ''}-version-min={MINIMUM_OS}"]
+    host = [flag for name in HOST_FRAMEWORKS for flag in ("-framework", name)]
     run("xcrun", "--sdk", sdk, "clang", *flags,
         str(PACKAGING / "main.m"), str(library),
-        "-o", str(app / EXECUTABLE), *link_flags(native), "-Wl,-dead_strip")
+        "-o", str(app / EXECUTABLE), *link_flags(native), *host, "-Wl,-dead_strip")
     info = plistlib.loads((PACKAGING / "Info.plist").read_bytes())
     info["CFBundleShortVersionString"] = version
     info["CFBundleVersion"] = str(build)
