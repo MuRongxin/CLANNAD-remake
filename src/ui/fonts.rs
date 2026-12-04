@@ -391,7 +391,9 @@ impl Ui {
         frame.text(
             "font_arrow",
             if self.font_dropdown == Some(target) {
-                "▴"
+                if cfg!(target_os = "horizon") { "▲" } else { "▴" }
+            } else if cfg!(target_os = "horizon") {
+                "▼"
             } else {
                 "▾"
             },
@@ -746,7 +748,13 @@ impl Ui {
                 .unwrap()
                 .set_family_override(&family.name, target);
             if family.name == self.font_preferences.family(target) {
-                f.text("font_saved_mark", "✓", [628., text_y, 22., 24.], 15., INK);
+                f.text(
+                    "font_saved_mark",
+                    if cfg!(target_os = "horizon") { "√" } else { "✓" },
+                    [628., text_y, 22., 24.],
+                    15.,
+                    INK,
+                );
             }
             self.buttons.push(Button {
                 rect,
@@ -872,7 +880,13 @@ impl Ui {
         {
             f.text(
                 "font_picker_keys",
-                if cfg!(target_os = "android") { "轻点字体即可使用" } else { "↑ ↓ 预览　Enter 选用　Esc 取消" },
+                if cfg!(target_os = "android") {
+                    "轻点字体即可使用"
+                } else if cfg!(target_os = "horizon") {
+                    "↑ ↓ 预览　A 选用　B 取消"
+                } else {
+                    "↑ ↓ 预览　Enter 选用　Esc 取消"
+                },
                 [912., 551., 252., 23.],
                 11.,
                 MUTED,

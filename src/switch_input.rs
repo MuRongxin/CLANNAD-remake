@@ -94,7 +94,7 @@ impl App {
 
         if pad_events.contains(&Event::Emergency) {
             self.switch.save_config(&mapper.cfg);
-            self.ui.show_notice("按键已恢复默认（+ 与 − 同时按住 3 秒）");
+            self.ui.show_notice("按键已恢复默认（+ 与 - 同时按住 3 秒）");
         }
         if let Some(mut overlay) = self.switch.overlay.take() {
             let mut cfg = mapper.cfg.clone();

@@ -1008,7 +1008,13 @@ impl Ui {
         rounded_all_corners(f, thumb, color(accent, opacity), radius, 1.7);
 
         for (suffix, glyph, left, delta, in_range) in [
-            ("minus", "−", x, -step, value > min),
+            (
+                "minus",
+                if cfg!(target_os = "horizon") { "-" } else { "−" },
+                x,
+                -step,
+                value > min,
+            ),
             (
                 "plus",
                 "+",
@@ -1238,12 +1244,17 @@ impl Ui {
         for (id, caption, x, scope) in [
             (
                 "settings_page_reset",
-                "↶  恢复本页默认",
+                if cfg!(target_os = "horizon") { "恢复本页默认" } else { "↶  恢复本页默认" },
                 337.,
                 ResetScope::Page(self.settings_tab),
             ),
             ("settings_reset", "恢复全部设置…", 510., ResetScope::All),
         ] {
+            // The Switch system page is a read-only controller guide, and this reset
+            // only restored keyboard bindings, so it is not offered there.
+            if cfg!(target_os = "horizon") && matches!(scope, ResetScope::Page(4)) {
+                continue;
+            }
             if matches!(scope, ResetScope::All) {
                 if self.settings_tab != 4 {
                     continue;
@@ -1330,7 +1341,7 @@ impl Ui {
         rounded_all_corners(f, key, color([65, 102, 84], 0.4), 4., 1.);
         f.styled_text(
             "settings_return_key",
-            "Esc",
+            if cfg!(target_os = "horizon") { "B" } else { "Esc" },
             [key[0], mid - 9., key[2], 18.],
             12.,
             [56, 89, 75, 255],
@@ -1508,7 +1519,11 @@ impl Ui {
         let (ink, scale, lift) = self.settings_hover_style(restore_rect);
         f.styled_text(
             "voice_restore",
-            "↶  恢复该角色默认",
+            if cfg!(target_os = "horizon") {
+                "恢复该角色默认"
+            } else {
+                "↶  恢复该角色默认"
+            },
             [
                 restore_rect[0],
                 restore_rect[1] + 8. - lift,
@@ -1642,7 +1657,11 @@ impl Ui {
         label(
             f,
             "voice_scroll_hint",
-            "滚轮 / PgUp PgDn 浏览全部 20 位角色",
+            if cfg!(target_os = "horizon") {
+                "右摇杆浏览全部 20 位角色"
+            } else {
+                "滚轮 / PgUp PgDn 浏览全部 20 位角色"
+            },
             [489., 445., 660., 28.],
             14.,
             false,
@@ -1650,7 +1669,58 @@ impl Ui {
         f.rect([489., 473., 656., 1.], color([32, 105, 81], 0.22));
     }
 
+    /// Switch-only system page: a controller layout (mirroring the reference artwork,
+    /// X top / A right / B bottom / Y left) plus a plain-text button-to-action table.
+    /// Read-only; rebinding lives in the controller overlay.
+    pub(super) fn draw_switch_guide(&mut self, f: &mut Frame) {
+        label(f, "system_heading", "Switch 按键说明", [120., 235., 885., 36.], 24., true);
+        f.text.last_mut().unwrap().append_caption(
+            "默认布局：A 确认 / B 返回。表中为默认按键，改键请打开手柄设置。",
+            13.,
+        );
+        // --- controller diagram (left) ---
+        let blue = color([54, 169, 217], 0.85);
+        let red = color([239, 57, 72], 0.85);
+        let body = color([35, 39, 44], 0.9);
+        rounded_all_corners(f, [250., 300., 260., 160.], body, 8., 0.);
+        rounded_all_corners(f, [180., 295., 70., 280.], blue, 24., 0.);
+        rounded_all_corners(f, [510., 295., 70., 280.], red, 24., 0.);
+        // left stick + d-pad + minus
+        rounded_all_corners(f, [197., 318., 36., 36.], color([21, 25, 29], 0.9), 18., 0.);
+        for (t, r) in [("↑", [205., 372., 20., 20.]), ("←", [183., 396., 20., 20.]), ("→", [227., 396., 20., 20.]), ("↓", [205., 420., 20., 20.])] {
+            f.text(format!("sw_dpad{t}"), t, r, 15., INK);
+        }
+        f.text("sw_minus", "-", [205., 452., 20., 20.], 15., INK);
+        // right face buttons (X top / A right / B bottom / Y left) + stick + plus
+        for (t, r) in [("X", [535., 316., 20., 20.]), ("Y", [513., 340., 20., 20.]), ("A", [557., 340., 20., 20.]), ("B", [535., 364., 20., 20.])] {
+            f.text(format!("sw_face{t}"), t, r, 15., INK);
+        }
+        rounded_all_corners(f, [527., 396., 36., 36.], color([21, 25, 29], 0.9), 18., 0.);
+        f.text("sw_plus", "+", [535., 452., 20., 20.], 15., INK);
+        f.text("sw_shoulder_l", "ZL / L", [180., 272., 70., 20.], 13., MUTED);
+        f.text("sw_shoulder_r", "ZR / R", [510., 272., 70., 20.], 13., MUTED);
+        f.text("sw_stick_l", "左摇杆", [180., 480., 70., 20.], 12., MUTED);
+        f.text("sw_stick_r", "右摇杆", [510., 480., 70., 20.], 12., MUTED);
+        // --- button-to-action table (right), default Nintendo mapping ---
+        // 14 rows must stay above the footer rule at y=613.
+        let cfg = crate::gamepad::Config::default();
+        for (i, action) in crate::gamepad::Action::ALL.iter().enumerate() {
+            let y = 286. + i as f32 * 22.;
+            f.text(format!("sw_act{i}"), action.title(), [660., y, 220., 20.], 14., INK);
+            f.text(
+                format!("sw_key{i}"),
+                crate::gamepad::glyphs(cfg.binding(*action)),
+                [890., y, 270., 20.],
+                14.,
+                MUTED,
+            );
+        }
+    }
     pub(super) fn draw_system_designer(&mut self, f: &mut Frame) {
+        if cfg!(target_os = "horizon") {
+            self.draw_switch_guide(f);
+            return;
+        }
         label(
             f,
             "system_heading",
