@@ -1,4 +1,4 @@
-name: Build iPad app
+name: Build iOS app
 
 # The iPad targets are built here because the media pack needs ~10 GB of
 # transient space (5.5 GB of sources while the 4.4 GB pack is written), which
@@ -36,7 +36,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ipa:
+  ios:
+    name: build
     # macos-15 is the oldest image that still ships an iOS SDK new enough for
     # the Rust target; macos-26 exists but has less free disk on some plans.
     runs-on: macos-15
