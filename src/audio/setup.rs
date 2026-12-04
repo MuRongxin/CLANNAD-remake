@@ -1,0 +1,656 @@
+//! Startup availability checks: actual local files plus the player's original installation.
+//! Optionally import verified containers into the game directory.
+mod background;
+mod import;
+pub use background::BackgroundImport;
+mod index;
+use super::{music, original::OriginalAudio, sources};
+use index::{Index, Stamp};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs::File,
+    io::{self, Read},
+    path::{Path, PathBuf},
+    process::Stdio,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
+    time::{Duration, Instant},
+};
+
+pub const LABELS: [&str; 4] = ["音乐", "角色语音", "音效与环境声", "片头音轨"];
+#[derive(Clone, Default, Debug)]
+pub struct Progress {
+    pub done: [usize; 4],
+    pub total: [usize; 4],
+    pub active: Option<usize>,
+    pub errors: Vec<String>,
+    pub message: String,
+}
+pub struct Verified {
+    pub(super) sources: sources::Sources,
+    pub root: Option<PathBuf>,
+    plan: Option<background::Plan>,
+}
+pub enum Event {
+    Progress(Progress),
+    Finished(Result<Verified, Progress>),
+}
+pub struct Job {
+    pub receiver: mpsc::Receiver<Event>,
+    pub cancel: Arc<AtomicBool>,
+}
+impl Drop for Job {
+    fn drop(&mut self) {
+        self.cancel.store(true, Ordering::Relaxed);
+    }
+}
+
+struct Required {
+    group: usize,
+    id: String,
+    paths: Vec<String>,
+}
+fn requirements() -> Vec<Required> {
+    let mut required = Vec::new();
+    for spec in music::specifications() {
+        required.push(Required {
+            group: if spec.resource == "OP00" { 3 } else { 0 },
+            id: spec.resource.clone(),
+            paths: vec![spec.asset.clone()],
+        });
+    }
+    for &id in super::VOICE_IDS {
+        required.push(Required {
+            group: 1,
+            id: id.into(),
+            paths: vec![format!("assets/audio/voice-{id}.ogg")],
+        });
+    }
+    let mut effects: BTreeSet<_> = super::EFFECT_IDS.iter().copied().collect();
+    effects.extend(["TRET", "S00"]);
+    for id in effects {
+        required.push(Required {
+            group: 2,
+            id: id.into(),
+            paths: super::effect_paths(id),
+        });
+    }
+    required.sort_by_key(|r| r.group);
+    required
+}
+
+const INDEX_FILE: &str = "audio-validation-v1.json";
+
+pub fn startup_directory(saved: Option<PathBuf>) -> Option<PathBuf> {
+    if saved
+        .as_ref()
+        .is_none_or(|p| p.ends_with(Path::new(import::FOLDER).join("current")))
+        && let Ok(store) = import::store()
+        && store.join("current").is_dir()
+    {
+        return Some(store.join("current"));
+    }
+    saved
+}
+
+pub fn check(directory: Option<PathBuf>, force: bool, copy: bool, config: Option<&Path>) -> Job {
+    let (sender, receiver) = mpsc::channel();
+    let cancel = Arc::new(AtomicBool::new(false));
+    let cancellation = Arc::clone(&cancel);
+    let cache = config.map(|path| path.with_file_name(INDEX_FILE));
+    std::thread::spawn(move || {
+        let outcome = (|| {
+            let store = import::store().map_err(|e| failure("无法定位 remake 目录", e))?;
+            import::cleanup(&store);
+            run_check(
+                sources::local_roots(),
+                directory,
+                force,
+                copy.then_some(store.as_path()),
+                cache.as_deref(),
+                &cancellation,
+                |progress| {
+                    let _ = sender.send(Event::Progress(progress.clone()));
+                    #[cfg(target_os = "android")]
+                    crate::runtime::wake_android();
+                },
+                &requirements(),
+            )
+        })();
+        if !cancellation.load(Ordering::Relaxed) {
+            let _ = sender.send(Event::Finished(outcome));
+            #[cfg(target_os = "android")]
+            crate::runtime::wake_android();
+        }
+    });
+    Job { receiver, cancel }
+}
+fn failure(message: &str, error: impl ToString) -> Progress {
+    Progress {
+        message: message.into(),
+        errors: vec![error.to_string()],
+        ..Default::default()
+    }
+}
+#[cfg(test)]
+fn verify_required(
+    roots: Vec<PathBuf>,
+    directory: Option<PathBuf>,
+    force: bool,
+    cancel: &AtomicBool,
+    report: impl FnMut(&Progress),
+    required: &[Required],
+) -> Result<Verified, Progress> {
+    run_check(
+        roots, directory, force, None, None, cancel, report, required,
+    )
+}
+fn run_check(
+    roots: Vec<PathBuf>,
+    directory: Option<PathBuf>,
+    force: bool,
+    destination: Option<&Path>,
+    cache_path: Option<&Path>,
+    cancel: &AtomicBool,
+    mut report: impl FnMut(&Progress),
+    required: &[Required],
+) -> Result<Verified, Progress> {
+    let local = sources::Sources::verified(roots.clone(), None, false, None);
+    let mut cache = cache_path.map(Index::load).unwrap_or_default();
+    if let Some(root) = &directory
+        && cache.source.as_ref() != Some(root)
+        && root.ends_with(Path::new(import::FOLDER).join("current"))
+    {
+        cache = Index::load(&root.join(INDEX_FILE));
+    }
+    let mut next = Index::default();
+    let mut progress = Progress {
+        message: "正在检查本地音频…".into(),
+        ..Default::default()
+    };
+    for item in required {
+        progress.total[item.group] += 1;
+    }
+    report(&progress);
+    let mut missing = Vec::new();
+    if force {
+        missing.extend(required);
+    } else {
+        // Loose installations can contain over 42,000 small files. Overlap the
+        // header reads on cold storage while keeping work and open files bounded.
+        let workers = std::thread::available_parallelism().map_or(1, |n| n.get().min(8));
+        let chunk_size = required.len().div_ceil(workers).max(1);
+        std::thread::scope(|scope| {
+            let (sender, receiver) = mpsc::channel();
+            let local = &local;
+            for chunk in required.chunks(chunk_size) {
+                let sender = sender.clone();
+                let cache = &cache;
+                scope.spawn(move || {
+                    for item in chunk {
+                        if cancel.load(Ordering::Relaxed) {
+                            break;
+                        }
+                        let result = local.local_path(&item.paths).and_then(|path| {
+                            path.map(|path| {
+                                let stamp = Stamp::read(&path)?;
+                                if cache.local.get(&path) != Some(&stamp) {
+                                    check_local(&path)
+                                        .and_then(|()| stamp.ensure_same(&path))
+                                        .map_err(|e| {
+                                            io::Error::new(
+                                                e.kind(),
+                                                format!("{}：{e}", path.display()),
+                                            )
+                                        })?;
+                                }
+                                Ok::<_, io::Error>((path, stamp))
+                            })
+                            .transpose()
+                        });
+                        if sender.send((item, result)).is_err() {
+                            break;
+                        }
+                    }
+                });
+            }
+            drop(sender);
+            for (index, (item, result)) in receiver.iter().enumerate() {
+                progress.active = Some(item.group);
+                match result {
+                    Ok(Some((path, stamp))) => {
+                        next.local.insert(path, stamp);
+                        progress.done[item.group] += 1;
+                    }
+                    Ok(None) => missing.push(item),
+                    Err(error) => record(&mut progress, format!("本地音频 {}：{error}", item.id)),
+                }
+                if index % 256 == 0 {
+                    report(&progress);
+                }
+            }
+        });
+    }
+    missing.sort_unstable_by(|a, b| (a.group, &a.id).cmp(&(b.group, &b.id)));
+    if cancel.load(Ordering::Relaxed) {
+        progress.message = "检查已取消".into();
+        return Err(progress);
+    }
+    if !progress.errors.is_empty() {
+        progress.message = "本地音频存在损坏或读取错误，请修复相应文件。".into();
+        return Err(progress);
+    }
+    if missing.is_empty() {
+        save_index(cache_path, &cache, &next);
+        return Ok(Verified {
+            // Retain a supplied fallback lazily, without touching the original directory.
+            sources: sources::Sources::verified(roots, directory, false, None),
+            root: None,
+            plan: None,
+        });
+    }
+    let Some(directory) = directory else {
+        progress.message = "请选择原版游戏安装目录。".into();
+        progress.active = None;
+        return Err(progress);
+    };
+    progress.message = "正在定位原版音频资源…".into();
+    report(&progress);
+    let root = match super::original::canonical_directory(&directory) {
+        Ok(root) => root,
+        Err(error) => {
+            progress.message = "原版游戏位置无法访问，请重新选择。".into();
+            record(&mut progress, format!("{}：{error}", directory.display()));
+            return Err(progress);
+        }
+    };
+    next.source = Some(root.clone());
+    let original = match OriginalAudio::open_cancellable(&root, cancel) {
+        Ok(original) => original,
+        Err(error) => {
+            progress.message = "无法识别所选目录中的原版资源。".into();
+            record(&mut progress, error.to_string());
+            return Err(progress);
+        }
+    };
+    progress.message = "正在核验原版音频…".into();
+    report(&progress);
+    // Verify each physical container once. A voice archive serves many dialogue bindings.
+    let mut groups = BTreeMap::new();
+    for item in missing {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(failure("检查已取消", "已停止当前核验"));
+        }
+        match original.resource_file(item.group, &item.id) {
+            Ok((name, path)) => groups
+                .entry((item.group, name))
+                .or_insert_with(|| (path, Vec::new()))
+                .1
+                .push(item),
+            Err(e) => record(
+                &mut progress,
+                format!("{}／{}：{e}", LABELS[item.group], item.id),
+            ),
+        }
+    }
+    let mut files = Vec::new();
+    for ((group, name), (path, items)) in groups {
+        let checked = (|| -> io::Result<_> {
+            import::interrupted(cancel)?;
+            let stamp = Stamp::read(path)?;
+            let mut signature = Sha256::new();
+            for item in &items {
+                signature.update(item.id.as_bytes());
+                signature.update([0]);
+            }
+            if group == 0 {
+                signature.update(include_str!("../../assets/audio/music-loops.json").as_bytes());
+            }
+            let entry = (stamp.clone(), format!("{:x}", signature.finalize()));
+            if cache.original.get(path) != Some(&entry) {
+                for item in &items {
+                    import::interrupted(cancel)?;
+                    check_binding(&original, item, cancel)
+                        .map_err(|e| io::Error::new(e.kind(), format!("{}：{e}", item.id)))?;
+                }
+                stamp.ensure_same(path)?;
+            }
+            next.original.insert(path.to_owned(), entry);
+            Ok(import::Input {
+                path: path.to_owned(),
+                name,
+                stamp,
+                movie: group == 3,
+            })
+        })();
+        progress.active = Some(group);
+        match checked {
+            Ok(file) => {
+                files.push(file);
+                progress.done[group] += items.len();
+            }
+            Err(e) => record(
+                &mut progress,
+                format!("{}／{}：{e}", LABELS[group], path.display()),
+            ),
+        }
+        report(&progress);
+    }
+    progress.active = None;
+    if !progress.errors.is_empty() {
+        progress.message = "部分资源未通过核验，请检查所选目录中的文件是否完整。".into();
+        return Err(progress);
+    }
+    save_index(cache_path, &cache, &next);
+    let plan = destination
+        .filter(|store| store.join("current").canonicalize().ok().as_ref() != Some(&root))
+        .map(|store| background::Plan {
+            store: store.to_owned(),
+            source: root.clone(),
+            roots: roots.clone(),
+            force,
+            files,
+            index: next,
+        });
+    Ok(Verified {
+        sources: sources::Sources::verified(roots, Some(root.clone()), force, Some(original)),
+        root: Some(root),
+        plan,
+    })
+}
+
+fn save_index(path: Option<&Path>, old: &Index, new: &Index) {
+    if old != new
+        && let Some(path) = path
+        && let Err(e) = new.save(path)
+    {
+        eprintln!("音频核验索引未能保存：{e}");
+    }
+}
+fn check_binding(original: &OriginalAudio, item: &Required, cancel: &AtomicBool) -> io::Result<()> {
+    match item.group {
+        0 => original
+            .check_nwa(&item.id, true)
+            .and_then(|(channels, rate, frames)| {
+                let spec = music::specifications()
+                    .iter()
+                    .find(|s| s.resource == item.id)
+                    .unwrap();
+                if channels == spec.channels
+                    && rate == spec.sample_rate
+                    && frames == spec.frame_count
+                {
+                    Ok(())
+                } else {
+                    Err(io::Error::other("音轨长度、采样率或声道与受支持版本不符"))
+                }
+            }),
+        1 => original.contains_voice(&item.id).and_then(|found| {
+            if found {
+                Ok(())
+            } else {
+                Err(io::Error::other("缺少语音编号"))
+            }
+        }),
+        2 => original.check_nwa(&item.id, false).map(|_| ()),
+        _ => check_movie_path(original.opening_path()?, cancel),
+    }
+}
+
+fn record(progress: &mut Progress, error: String) {
+    if progress.errors.len() < 128 {
+        progress.errors.push(error);
+    }
+}
+fn check_local(path: &Path) -> io::Result<()> {
+    let mut file = File::open(path)?;
+    let size = file.metadata()?.len();
+    let mut header = [0; 12];
+    file.read_exact(&mut header)?;
+    if (header.starts_with(b"OggS") && header[4] == 0 && size >= 27)
+        || (header.starts_with(b"RIFF")
+            && &header[8..] == b"WAVE"
+            && size >= 44
+            && u64::from(u32::from_le_bytes(header[4..8].try_into().unwrap())) + 8 <= size)
+    {
+        Ok(())
+    } else {
+        Err(io::Error::other("无法识别 Ogg／WAV 音频头"))
+    }
+}
+fn check_movie_path(path: &Path, cancel: &AtomicBool) -> io::Result<()> {
+    let mut child = super::original::movie_input(path)?
+        .args(["-map", "0:a:0", "-t", "0", "-f", "null", "-"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| io::Error::other(format!("片头音轨检查需要可用的 FFmpeg：{e}")))?;
+    let started = Instant::now();
+    loop {
+        if cancel.load(Ordering::Relaxed) || started.elapsed() > Duration::from_secs(15) {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(io::Error::other("片头音轨检查已取消或超时"));
+        }
+        if let Some(status) = child.try_wait()? {
+            return if status.success() {
+                Ok(())
+            } else {
+                Err(io::Error::other("片头影片没有可解析的音轨"))
+            };
+        }
+        std::thread::sleep(Duration::from_millis(15));
+    }
+}
+
+impl Verified {
+    pub fn will_import(&self) -> bool {
+        self.plan.is_some()
+    }
+}
+pub fn install(verified: Verified) -> BackgroundImport {
+    sources::install(verified.sources);
+    BackgroundImport::new(verified.plan)
+}
+pub fn check_headless(directory: Option<PathBuf>, force: bool) -> anyhow::Result<()> {
+    let directory = if force {
+        directory
+    } else {
+        directory.or_else(|| startup_directory(None))
+    };
+    let job = check(directory, force, false, None);
+    loop {
+        match job.receiver.recv_timeout(Duration::from_secs(60))? {
+            Event::Progress(_) => continue,
+            Event::Finished(Ok(verified)) => {
+                install(verified);
+                println!("audio_setup result=passed embedded_original_fallback=disabled");
+                return Ok(());
+            }
+            Event::Finished(Err(progress)) => {
+                anyhow::bail!("{}\n{}", progress.message, progress.errors.join("\n"))
+            }
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct Saved {
+    version: u32,
+    pub original_directory: PathBuf,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub import_requested: bool,
+}
+pub fn remembered(path: &Path) -> Result<Option<Saved>, String> {
+    let saved: Option<Saved> = crate::settings::read_json(path).map_err(|e| e.to_string())?;
+    Ok(saved.filter(|s| s.version == 1))
+}
+pub fn remember(path: &Path, root: &Path, import_requested: bool) -> Result<(), String> {
+    index::write_atomic(
+        path,
+        &Saved {
+            version: 1,
+            original_directory: root.to_owned(),
+            import_requested,
+        },
+    )
+    .map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    #[test]
+    fn embedded_originals_do_not_bypass_the_setup_gate() {
+        let cancel = AtomicBool::new(false);
+        let result = verify_required(Vec::new(), None, false, &cancel, |_| {}, &requirements());
+        let Err(progress) = result else {
+            panic!("embedded bytes bypassed startup");
+        };
+        assert!(progress.done.iter().all(|n| *n == 0));
+        assert!(progress.total[1] > 40_000);
+        assert_eq!(progress.message, "请选择原版游戏安装目录。");
+    }
+    #[test]
+    fn every_story_and_conditional_voice_has_external_binding_metadata() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let story: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(root.join("assets/story/opening.json")).unwrap(),
+        )
+        .unwrap();
+        for node in story["nodes"].as_array().unwrap() {
+            if let Some(id) = node["voice"].as_str() {
+                assert!(super::super::voice_bound(id), "missing voice metadata {id}");
+            }
+        }
+        let score: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(root.join("assets/direction/opening.json")).unwrap(),
+        )
+        .unwrap();
+        for step in score["steps"].as_array().unwrap() {
+            if step["kind"] == "voice" {
+                let id = step["clip_id"].as_str().unwrap();
+                assert!(
+                    super::super::voice_bound(id),
+                    "missing conditional voice metadata {id}"
+                );
+            }
+        }
+    }
+    #[test]
+    fn mixed_local_and_original_sources_only_require_the_missing_resource() {
+        let base =
+            std::env::temp_dir().join(format!("clannad-audio-setup-mixed-{}", std::process::id()));
+        fs::create_dir_all(base.join("local/assets/audio")).unwrap();
+        fs::create_dir_all(base.join("original/任意/音效")).unwrap();
+        let mut ogg = vec![0; 27];
+        ogg[..4].copy_from_slice(b"OggS");
+        fs::write(base.join("local/assets/audio/local.ogg"), ogg).unwrap();
+        let mut nwa = vec![0u8; 46];
+        nwa[..2].copy_from_slice(&1u16.to_le_bytes());
+        nwa[2..4].copy_from_slice(&16u16.to_le_bytes());
+        nwa[4..8].copy_from_slice(&22050u32.to_le_bytes());
+        nwa[8..12].copy_from_slice(&(-1i32).to_le_bytes());
+        nwa[20..24].copy_from_slice(&2u32.to_le_bytes());
+        nwa[28..32].copy_from_slice(&1u32.to_le_bytes());
+        fs::write(base.join("original/任意/音效/TRET.NWA"), nwa).unwrap();
+        let items = vec![
+            Required {
+                group: 2,
+                id: "S00".into(),
+                paths: vec!["assets/audio/local.ogg".into()],
+            },
+            Required {
+                group: 2,
+                id: "TRET".into(),
+                paths: vec!["assets/audio/missing.wav".into()],
+            },
+        ];
+        let cancel = AtomicBool::new(false);
+        let result = verify_required(
+            vec![base.join("local")],
+            Some(base.join("original")),
+            false,
+            &cancel,
+            |_| {},
+            &items,
+        );
+        assert!(result.is_ok());
+        let result = verify_required(
+            vec![base.join("local")],
+            Some(base.join("original")),
+            true,
+            &cancel,
+            |_| {},
+            &items,
+        );
+        assert!(result.is_err());
+        let result = verify_required(
+            vec![base.join("local")],
+            Some(base.join("not-an-install")),
+            false,
+            &cancel,
+            |_| {},
+            &items[..1],
+        );
+        assert!(result.is_ok());
+        assert!(result.ok().unwrap().root.is_none());
+        let store = base.join(import::FOLDER);
+        let run_import = || {
+            run_check(
+                vec![base.join("local")],
+                Some(base.join("original")),
+                false,
+                Some(&store),
+                None,
+                &cancel,
+                |_| {},
+                &items,
+            )
+            .unwrap()
+        };
+        let ready = run_import();
+        assert!(
+            ready
+                .sources
+                .original()
+                .unwrap()
+                .unwrap()
+                .effect("TRET")
+                .unwrap()
+                .starts_with(b"RIFF")
+        );
+        assert!(!store.exists());
+        drop(ready);
+        let plan = run_import().plan.unwrap();
+        let config = base.join("player/audio-sources.json");
+        remember(&config, &plan.source, true).unwrap();
+        let imported = plan.copy(&cancel, &config).unwrap();
+        fs::remove_dir_all(base.join("original")).unwrap();
+        let provider = imported.original().unwrap().unwrap();
+        assert!(provider.effect("TRET").unwrap().starts_with(b"RIFF"));
+        assert!(!store.join("current/S00.nwa").exists());
+        let live = store.join("current");
+        let saved = remembered(&config).unwrap().unwrap();
+        assert_eq!(saved.original_directory, live);
+        assert!(!saved.import_requested);
+        let restarted = run_check(
+            vec![base.join("local")],
+            Some(live.clone()),
+            false,
+            Some(&store),
+            None,
+            &cancel,
+            |_| {},
+            &items,
+        )
+        .unwrap();
+        assert_eq!(restarted.root, Some(live));
+        assert!(!restarted.will_import());
+        fs::remove_dir_all(base).unwrap();
+    }
+}

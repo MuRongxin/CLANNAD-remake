@@ -9,3 +9,6 @@ mod window_size;
 mod runtime;
 #[cfg(any(target_os = "android", test))]
 mod touch;
+
+#[cfg(target_os = "android")]
+mod android_bridge;

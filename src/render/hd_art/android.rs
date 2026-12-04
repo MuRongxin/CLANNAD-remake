@@ -1,14 +1,15 @@
 //! SAF owns the ZIP descriptors; only one requested WebP crosses JNI at a time.
+use crate::android_bridge::with_env;
 use super::zip_reader::Archive;
 use super::{INSTALLED, MAX_FILE_BYTES, Pack};
 use anyhow::{Context, Result, ensure};
 use jni::{
-    JNIEnv, JavaVM,
-    objects::{GlobalRef, JByteArray, JClass, JObject, JString, JValue},
+    JNIEnv,
+    objects::{JByteArray, JClass, JString, JValue},
     sys::{jboolean, jlong},
 };
 use std::sync::{
-    Arc, Mutex, OnceLock,
+    Arc, Mutex,
     atomic::{AtomicBool, Ordering},
 };
 use std::{
@@ -124,11 +125,6 @@ extern "system" fn Java_org_springhill_clannadremake_GameActivity_closeHdZip(
     }
 }
 
-struct Bridge {
-    vm: JavaVM,
-    activity: GlobalRef,
-}
-static BRIDGE: OnceLock<Bridge> = OnceLock::new();
 static BUSY: AtomicBool = AtomicBool::new(false);
 static NOTICE: Mutex<Option<Notice>> = Mutex::new(None);
 
@@ -155,26 +151,7 @@ fn notice(enable: bool, text: String) {
     crate::runtime::wake_android();
 }
 
-fn with_env<T>(f: impl FnOnce(&mut JNIEnv, &GlobalRef) -> Result<T>) -> Result<T> {
-    let bridge = BRIDGE.get().context("Android activity is unavailable")?;
-    let mut env = bridge.vm.attach_current_thread()?;
-    let result = env.with_local_frame(16, |env| f(env, &bridge.activity));
-    // A failed Java read must not poison the attached background thread.
-    if env.exception_check()? {
-        env.exception_clear()?;
-    }
-    result
-}
-
-pub(crate) fn init(app: &android_activity::AndroidApp) -> Result<()> {
-    let vm = unsafe { JavaVM::from_raw(app.vm_as_ptr().cast())? };
-    let activity = {
-        let env = vm.attach_current_thread()?;
-        // Copy the activity's borrowed global reference; never delete the original.
-        let object = unsafe { JObject::from_raw(app.activity_as_ptr().cast()) };
-        env.new_global_ref(object)?
-    };
-    let _ = BRIDGE.set(Bridge { vm, activity });
+pub(crate) fn restore() -> Result<()> {
     BUSY.store(true, Ordering::Release);
     with_env(|env, activity| {
         env.call_method(activity, "restoreHdPacks", "()V", &[])?;
