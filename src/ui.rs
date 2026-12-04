@@ -44,12 +44,20 @@ pub(crate) use timeline::navigator::texture as timeline_navigation_texture;
 const INK: [u8; 4] = [35, 51, 57, 255];
 const MUTED: [u8; 4] = [95, 109, 108, 255];
 const ROSE: [u8; 4] = [151, 65, 84, 255];
+#[derive(Clone, Copy)]
+pub struct AudioResume {
+    pub theme: &'static str,
+    pub position_ms: u64,
+    pub looping: bool,
+    pub paused: bool,
+}
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum View {
     Title,
     Play,
     Pause,
     TitleConfirm,
+    AfterStoryConfirm,
     Save,
     Load,
     History,
@@ -366,10 +374,35 @@ impl Ui {
     fn notify(&mut self, text: impl Into<String>) {
         self.toast = Some((text.into(), Instant::now()));
     }
+    /// Audio state captured before iOS suspends the process, so returning to
+    /// the app resumes the current track instead of restarting it.
+    pub fn audio_resume_point(&self) -> Option<AudioResume> {
+        // During reading the story clock owns the music position, and
+        // `start_audio` re-syncs it from the director.
+        if self.view == View::Play || !self.audio.available() {
+            return None;
+        }
+        let (theme, position_ms, paused) = self.audio.resume_point()?;
+        Some(AudioResume {
+            theme,
+            position_ms,
+            paused,
+            looping: theme != clannad_remake::movies::TV_ENDING,
+        })
+    }
     pub fn start_audio(&mut self) {
+        self.start_audio_resuming(None);
+    }
+    pub fn start_audio_resuming(&mut self, resume: Option<AudioResume>) {
         self.audio = Audio::new();
         self.audio.apply_settings(&self.settings.audio);
-        if self.view == View::Play {
+        if let Some(resume) = resume {
+            self.audio
+                .restore_music(resume.theme, resume.position_ms, resume.looping);
+            if resume.paused {
+                self.audio.pause_music();
+            }
+        } else if self.view == View::Play {
             self.sync_audio(true);
         } else if self.title_background() {
             self.start_title_audio();
@@ -1867,7 +1900,10 @@ impl Ui {
                 self.pause_menu(&mut f);
             } else if matches!(self.view, View::Save | View::Load) {
                 self.draw_archive(&mut f);
-            } else if matches!(self.view, View::QuitConfirm | View::TitleConfirm) {
+            } else if matches!(
+                self.view,
+                View::QuitConfirm | View::TitleConfirm | View::AfterStoryConfirm
+            ) {
                 self.draw_navigation_confirmation(&mut f);
             } else if self.view == View::History {
                 self.draw_history(&mut f);

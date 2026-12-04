@@ -8,6 +8,7 @@
 #import <UIKit/UIKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <objc/runtime.h>
+#include <stdlib.h>
 
 extern void clannad_ios_start(void);
 
@@ -112,6 +113,78 @@ static void ConfigureAudioSession(void) {
     // A visual novel keeps playing under the silent switch, like every other game.
     [session setCategory:AVAudioSessionCategoryPlayback mode:AVAudioSessionModeDefault options:0 error:nil];
     [session setActive:YES error:nil];
+}
+
+/// Called by the Rust runtime right before it rebuilds the audio stream on
+/// return from the background; the system deactivates the session meanwhile.
+void clannad_ios_audio_activate(void) {
+    [AVAudioSession.sharedInstance setActive:YES error:nil];
+}
+
+/// UIKit has no way to close an app. Backgrounding it is what users read as
+/// "quit" and it keeps the saves that were just flushed on disk intact.
+void clannad_ios_quit(void) {
+    UIApplication *app = UIApplication.sharedApplication;
+    SEL suspend = NSSelectorFromString(@"suspend");
+    if ([app respondsToSelector:suspend]) {
+        [app performSelector:suspend];
+        return;
+    }
+    exit(0);
+}
+
+static const NSInteger kCoverTag = 0x434C4E44;  // 'CLND'
+
+/// The app switcher cannot capture a CAMetalLayer, so it would show a black
+/// card. A still stands in for the live picture while the scene is inactive.
+static void ShowCover(void) {
+    UIWindow *window = KeyWindow();
+    if (window == nil) return;
+    UIImageView *cover = [window viewWithTag:kCoverTag];
+    if (cover == nil) {
+        UIImage *image = [UIImage imageNamed:@"cover"];
+        if (image == nil) return;
+        cover = [[UIImageView alloc] initWithImage:image];
+        cover.tag = kCoverTag;
+        cover.contentMode = UIViewContentModeScaleAspectFill;
+        cover.clipsToBounds = YES;
+        cover.autoresizingMask =
+            UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    }
+    cover.frame = window.bounds;
+    [window addSubview:cover];
+    [window bringSubviewToFront:cover];
+}
+
+static void HideCover(void) {
+    UIWindow *window = KeyWindow();
+    UIImageView *cover = [window viewWithTag:kCoverTag];
+    if (cover == nil) return;
+    [UIView animateWithDuration:0.18
+                     animations:^{
+                       cover.alpha = 0;
+                     }
+                     completion:^(BOOL finished) {
+                       [cover removeFromSuperview];
+                       cover.alpha = 1;
+                     }];
+}
+
+static void InstallLifecycleObservers(void) {
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    [center addObserverForName:UIApplicationWillResignActiveNotification
+                        object:nil
+                         queue:NSOperationQueue.mainQueue
+                    usingBlock:^(NSNotification *note) {
+                      ShowCover();
+                    }];
+    [center addObserverForName:UIApplicationDidBecomeActiveNotification
+                        object:nil
+                         queue:NSOperationQueue.mainQueue
+                    usingBlock:^(NSNotification *note) {
+                      HideCover();
+                      clannad_ios_audio_activate();
+                    }];
 }
 
 @interface ClannadSceneDelegate : UIResponder <UIWindowSceneDelegate, UIDocumentPickerDelegate>
@@ -256,6 +329,7 @@ static void ConfigureAudioSession(void) {
 int main(int argc, char *argv[]) {
     @autoreleasepool {
         InstallSceneShim();
+        InstallLifecycleObservers();
         ConfigureAudioSession();
         PreparePack();
         if (![NSFileManager.defaultManager fileExistsAtPath:PackPath()]) {
