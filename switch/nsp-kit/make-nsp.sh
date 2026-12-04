@@ -21,8 +21,10 @@
 #            dump, packed under that game's title ID: starts only if the ACID check is the blocker
 #
 # Options for a single NSP (combine freely; Python 3 is needed for --tid/--no-save/--signed-npdm):
-#   --logo[=DIR]      add a logo section: the kit's generated logo, or DIR with NintendoLogo.png +
+#   --logo[=DIR]      logo section (default: the kit's generated logo), or DIR with NintendoLogo.png +
 #                     StartupMovie.gif (e.g. extracted from your own game, see README)
+#   --no-logo         no logo section. Diag T (logo) starts but U (no logo) crashes am 2128-0007,
+#                     so the logo section is now on by default
 #   --tid HEX         another title ID (xx...000, first byte 01-ff); patches npdm (ACI0 + ACID range)
 #                     and NACP. renpy2nsp-style IDs (first byte 10-ff, e.g. 114C414E4E000000) work too
 #   --npdm-template   libnx/hacBrewPack template npdm instead of switch/npdm.json
@@ -36,7 +38,7 @@
 # Environment: HACBREWPACK=path (default ./hacbrewpack or hacbrewpack on PATH), WORK=dir.
 set -euo pipefail
 KIT=$(cd "$(dirname "$0")" && pwd)
-FULL= DIAG= LOGO= TID_ARG= NPDM_TEMPLATE= NO_SAVE= CANARY= SIGNED= OUTNAME=
+FULL= DIAG= LOGO=$KIT/diag/logo TID_ARG= NPDM_TEMPLATE= NO_SAVE= CANARY= SIGNED= OUTNAME=
 ARGS=()
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -44,6 +46,7 @@ while [ $# -gt 0 ]; do
         --slim) FULL= ;;
         --diag) DIAG=1 ;;
         --logo) LOGO=$KIT/diag/logo ;;
+        --no-logo) LOGO= ;;
         --logo=*) LOGO=$(cd "${1#--logo=}" && pwd) ;;
         --tid) TID_ARG=${2:?--tid needs a value}; shift ;;
         --tid=*) TID_ARG=${1#--tid=} ;;
@@ -53,7 +56,7 @@ while [ $# -gt 0 ]; do
         --signed-npdm) SIGNED=$(realpath "${2:?--signed-npdm needs a file}"); shift ;;
         --signed-npdm=*) SIGNED=$(realpath "${1#--signed-npdm=}") ;;
         --out) OUTNAME=${2:?--out needs a name}; shift ;;
-        -h|--help) sed -n '2,36p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,38p' "$0"; exit 0 ;;
         -*) echo "error: unknown option $1 (see --help)" >&2; exit 1 ;;
         *) ARGS+=("$1") ;;
     esac
