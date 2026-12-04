@@ -8,7 +8,12 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends \
     ca-certificates curl git make gcc libc6-dev python3 nodejs ffmpeg xz-utils >/dev/null
-dkp-pacman -Sy --noconfirm --needed switch-mesa switch-libdrm_nouveau >/dev/null
+# The image already ships these; only reach pkg.devkitpro.org (which may refuse CI runners)
+# when one is missing.
+if ! dkp-pacman -Q switch-mesa switch-libdrm_nouveau >/dev/null 2>&1; then
+    dkp-pacman -Sy --noconfirm --needed switch-mesa switch-libdrm_nouveau >/dev/null
+fi
+dkp-pacman -Q switch-mesa switch-libdrm_nouveau
 node --version
 ffmpeg -version | head -n1
 export CARGO_HOME=$PWD/.ci-cache/cargo RUSTUP_HOME=$PWD/.ci-cache/rustup
