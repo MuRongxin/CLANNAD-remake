@@ -23,7 +23,8 @@
 # Options for a single NSP (combine freely; Python 3 is needed for --tid/--no-save/--signed-npdm):
 #   --logo[=DIR]      add a logo section: the kit's generated logo, or DIR with NintendoLogo.png +
 #                     StartupMovie.gif (e.g. extracted from your own game, see README)
-#   --tid HEX         another title ID (0[1-f]....000); patches npdm (ACI0 + ACID range) and NACP
+#   --tid HEX         another title ID (xx...000, first byte 01-ff); patches npdm (ACI0 + ACID range)
+#                     and NACP. renpy2nsp-style IDs (first byte 10-ff, e.g. 114C414E4E000000) work too
 #   --npdm-template   libnx/hacBrewPack template npdm instead of switch/npdm.json
 #   --no-save         NACP without account save data / user selection (saves go to the SD card)
 #   --canary          pack the canary program instead of the game
@@ -174,7 +175,7 @@ SIGNED_FLAG=
 if [ -n "$TID_ARG" ]; then
     need_python --tid
     TID=$(echo "$TID_ARG" | tr 'a-f' 'A-F' | sed 's/^0X//')
-    [[ $TID =~ ^0[1-9A-F][0-9A-F]{11}000$ ]] || { echo "error: --tid must look like 0[1-f]xxxxxxxxxxx000 (16 hex digits)" >&2; exit 1; }
+    [[ $TID =~ ^(0[1-9A-F]|[1-9A-F][0-9A-F])[0-9A-F]{11}000$ ]] || { echo "error: --tid must be 16 hex digits, first byte 01-ff, ending in 000" >&2; exit 1; }
     NACP_MODE=full
 fi
 if [ -n "$SIGNED" ]; then
