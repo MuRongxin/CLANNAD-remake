@@ -162,6 +162,7 @@ chmod +x make-nsp.sh make-data.sh hacbrewpack
 3. npdm 的内容（变体 B 测试）。已修正一处：主线程可用核心原来写成 0–3，应用程序只能用 0–2（libnx/hacBrewPack 模板和 hbl 都是 2），现在与模板一致。
 4. 没有 logo 段（变体 A 测试）。可能性低：hacBrewPack 说明里 `--nologo` 只会让启动时黑屏，不影响运行。
 5. 标题 ID `01004C414E4E0000` 或旧安装残留。诊断 NSP 都用 `05…` 开头的独立标题 ID，如果它们都能启动、只有正式版不行，就是这一条：在“数据管理”里删除软件后重装。
+   - 参考 [renpy2nsp](https://github.com/ec666/renpy2nsp)：它同样用 hacBrewPack 3.05 默认参数打包（keygeneration 1，ACID 不签名，**总是带 logo 段**），但**强制标题 ID 首字节 10–ff**（避开官方 `01`–`0f` 段），据称这样打出的 Ren'Py 游戏 NSP 都能正常启动。想按它的方式试：`./make-nsp.sh --logo --tid 114C414E4E000000 /path/to/prod.keys`（新标题，和旧的 CLANNAD 并存，存档不共享）。
 6. 密钥世代 / SDK 版本：hacBrewPack 默认 keygeneration 1、SDK 12.17.0，任何固件都支持，几乎不可能。
 
 ### 先检查签名补丁（ldr 最重要）

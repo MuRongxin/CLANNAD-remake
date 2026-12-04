@@ -98,9 +98,10 @@ def main():
     parser.add_argument("--title-suffix", default="", help="appended to every title name")
     args = parser.parse_args()
     title_id = int(args.title_id, 16)
-    # hacBrewPack accepts 0100000000000000-0fffffffffffffff; an application ID keeps its low
-    # 12 bits clear (the patch ID is +0x800). Our own IDs end in 0000 (add-ons at +0x1000).
-    assert 0x01 <= title_id >> 56 <= 0x0F and title_id & 0xFFF == 0, "title ID 0[1-f]xxxxxxxxxxx000"
+    # An application ID keeps its low 12 bits clear (the patch ID is +0x800); our own IDs end in
+    # 0000 (add-ons at +0x1000). The first byte may be 01-ff: renpy2nsp-style homebrew NSPs use
+    # 10-ff (outside the official 01xx range) and launch fine under Atmosphere.
+    assert title_id >> 56 >= 0x01 and title_id & 0xFFF == 0, "title ID xx...000, first byte 01-ff"
     data = build(title_id, args.version, args.minimal, args.title_suffix)
     with open(args.out, "wb") as f:
         f.write(data)
