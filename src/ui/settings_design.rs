@@ -1703,13 +1703,13 @@ impl Ui {
         f.text("sw_stick_r", "右摇杆", [510., 480., 70., 20.], 12., MUTED);
         // --- button-to-action table (right), default Nintendo mapping ---
         // 14 rows must stay above the footer rule at y=613.
-        let cfg = crate::gamepad::Config::default();
-        for (i, action) in crate::gamepad::Action::ALL.iter().enumerate() {
+        let cfg = clannad_remake::gamepad::Config::default();
+        for (i, action) in clannad_remake::gamepad::Action::ALL.iter().enumerate() {
             let y = 286. + i as f32 * 22.;
             f.text(format!("sw_act{i}"), action.title(), [660., y, 220., 20.], 14., INK);
             f.text(
                 format!("sw_key{i}"),
-                crate::gamepad::glyphs(cfg.binding(*action)),
+                clannad_remake::gamepad::glyphs(cfg.binding(*action)),
                 [890., y, 270., 20.],
                 14.,
                 MUTED,
