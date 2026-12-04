@@ -25,5 +25,13 @@ CLANNAD 重制版 Switch NSP 制作包（nsp-kit）
 
     ./make-nsp.sh --full /你的/prod.keys     # → CLANNAD-full.nsp
 
+4) 装上后提示“无法启动软件。请在HOME菜单中再试一次”：
+
+    ./make-nsp.sh --diag /你的/prod.keys     # → diag-nsp/ 里 T、U、A、B、C、D 六个小 NSP
+
+   先检查 sys-patch 日志 sdmc:/config/sys-patch/log.ini 里 [ldr] noacidsigchk 是否 Patched
+   （最常见原因：loader 没有 ACID 签名补丁）。然后全部安装，先启动 T。结果含义见
+   diag-nsp/README.txt 和仓库 switch/README.md 的“NSP 无法启动”。
+
 两种 NSP 标题 ID 相同，可以互相覆盖安装，存档保留。
 生成的数据和完整 NSP 含原作素材，仅限自己的主机使用，不要分发。详见仓库 switch/README.md。

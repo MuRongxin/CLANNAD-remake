@@ -136,6 +136,7 @@ chmod +x make-nsp.sh make-data.sh hacbrewpack
 ./make-nsp.sh --full /path/to/prod.keys /path/to/CLANNAD-remake-Switch   # 用现成仓库的素材
 ```
 
+- NSP 装上后报“无法启动软件”：见下面的“NSP 无法启动”。
 - 想用自己编译的 hacbrewpack：`HACBREWPACK=/path/to/hacbrewpack ./make-nsp.sh ...`
 - macOS 请自行编译 [hacBrewPack](https://github.com/rlaphoenix/hacBrewPack) 后用 `HACBREWPACK=` 指定。
 
@@ -148,6 +149,74 @@ chmod +x make-nsp.sh make-data.sh hacbrewpack
 3. 确认 SD 卡上有 `sdmc:/switch/clannad-remake/data/`（完整 NSP 不需要），然后从 HOME 菜单启动“CLANNAD 重制版”。
 4. **更新**：下载新的 `nsp-kit`，运行 `./make-nsp.sh /path/to/prod.keys`，用 DBI 覆盖安装新的 `CLANNAD.nsp`。data 文件夹不用动，主机存档保留。只有当启动时提示数据版本不匹配（或更新说明要求）时，才需要用新 kit 重新运行 `make-data.sh`。
 5. 精简版与完整版标题 ID 相同（`01004C414E4E0000`），可以互相覆盖安装；精简版覆盖完整版后，旧的 RomFS 随之删除，改读 SD 卡。两者都在时优先使用 RomFS。
+
+## NSP 无法启动（“无法启动软件。请在HOME菜单中再试一次”，没有错误代码）
+
+`.nro` 能运行、NSP 却在 HOME 菜单报这句话，说明**程序本身没问题**，问题在“主机是否接受这个 NSP”。按可能性排序：
+
+1. **（最可能）Atmosphère 的 loader（ldr）没有打 ACID 签名补丁。** 自制 NSP 的 `main.npdm` 是自己生成的，里面的 ACID **没有任天堂签名**（hacBrewPack 只把 ACID 里的公钥换成它自己的，用来签 NCA 头的第二个签名）。系统 10.0.0 起，Atmosphère 的 loader 启动已安装软件时会校验 ACID 签名（`stratosphere/loader/source/ldr_meta.cpp` 的 `ValidateAcidSignature`），没打补丁就拒绝启动，HOME 菜单只显示这句话，通常没有错误代码。
+   - 改过的商业游戏 NSP（例如保留**原版已签名 npdm**、只重建 NCA/CNMT 哈希的那种）只用到 **fs/es** 补丁，所以“它们能玩”并不说明 ldr 补丁在。
+   - `.nro` 用标题接管启动时，Atmosphère 按 hbl 方式加载，**不校验 ACID 签名**，所以 `.nro` 正常。
+   - Atmosphère 1.7.0 起 fusee **不再给 KIP 打 IPS 补丁**（`atmosphere/kip_patches/` 对 fusee 无效），而 ldr 补丁每个 Atmosphère 版本都会变。
+2. NACP 的存档 / 启动时选用户 / 录像设置（变体 C 测试）。可能性低：这类问题一般会报错误代码或在选用户后才失败。
+3. npdm 的内容（变体 B 测试）。已修正一处：主线程可用核心原来写成 0–3，应用程序只能用 0–2（libnx/hacBrewPack 模板和 hbl 都是 2），现在与模板一致。
+4. 没有 logo 段（变体 A 测试）。可能性低：hacBrewPack 说明里 `--nologo` 只会让启动时黑屏，不影响运行。
+5. 标题 ID `01004C414E4E0000` 或旧安装残留。诊断 NSP 都用 `05…` 开头的独立标题 ID，如果它们都能启动、只有正式版不行，就是这一条：在“数据管理”里删除软件后重装。
+6. 密钥世代 / SDK 版本：hacBrewPack 默认 keygeneration 1、SDK 12.17.0，任何固件都支持，几乎不可能。
+
+### 先检查签名补丁（ldr 最重要）
+
+- **sys-patch**（`atmosphere/contents/420000000000000B`）：开机后看 SD 卡 `sdmc:/config/sys-patch/log.ini`，`[ldr]` 下 `noacidsigchk=Patched (sys-patch)` 或 `Patched (file)` 才对；`Unpatched` 表示没打上，多半是 sys-patch 比 Atmosphère 旧，更新 sys-patch 后重启。装了 Tesla 覆盖层的话，`sys-patch` 覆盖层显示同样的状态（绿色 = sys-patch 打的，黄色 = 已被 sigpatches 打过）。`[fs]` 和 `[es]` 也应是 Patched。
+- **hekate 启动（fss0）**：`bootloader/hekate_ipl.ini` 的启动项要有 `kip1patch=nosigchk`，而且 `bootloader/patches.ini` 必须有**当前 Atmosphère 版本**的 loader 条目。sigpatches 包比 Atmosphère 旧时，常见情况是 fs 补丁还在（改过的游戏能玩），ldr 补丁却缺失。
+- **fusee 直接启动**：只有 `atmosphere/exefs_patches/`（es、nifm 等）生效，fs 和 ldr 只能靠 sys-patch。
+- **版本**：Atmosphère 与固件版本在“系统设置 → 系统”里（形如 `20.x.x|AMS 1.x.x|E`）；诊断程序 T 也会显示。sys-patch 要支持这个 Atmosphère 版本。
+
+### 诊断 NSP（一次装好，逐个测试）
+
+```bash
+./make-nsp.sh --diag /path/to/prod.keys                     # → nsp-kit/diag-nsp/*.nsp（每个几十 MB 以内）
+./make-nsp.sh --diag /path/to/prod.keys --signed-npdm /path/to/main.npdm   # 另加 S（见下）
+```
+
+每个 NSP 标题 ID 不同，可以同时安装；HOME 菜单里名字后面带 `[T]` `[U]` `[A]` 等。
+
+| 变体 | 标题 ID | 内容 | 测什么 |
+|---|---|---|---|
+| **T** | `05004C414E540000` | 最小 libnx 测试程序 + libnx 模板 npdm + 无存档 NACP + logo | **任何自制 NSP 能否启动**（环境 / ldr 补丁） |
+| **U** | `05004C414E550000` | 测试程序 + **我们的** npdm + **我们的** NACP（存档、选用户） | 我们的元数据本身 |
+| A | `05004C414E410000` | 游戏 + 生成的 logo | 缺 logo 段 |
+| B | `05004C414E420000` | 游戏 + libnx 模板 npdm（主线程栈 1 MiB，与 hbl 下运行 `.nro` 时相同） | npdm |
+| C | `05004C414E430000` | 游戏 + 无存档 NACP（不选用户、无存档、无录像；存档改写 SD 卡） | NACP |
+| D | `05004C414E440000` | 游戏 + logo + libnx npdm + 无存档 NACP | 以上全部 |
+| S（可选） | 那款游戏的 ID | 测试程序 + **任天堂签名**的 `main.npdm` | 专门区分 ACID 签名问题 |
+
+**安装与测试顺序**：用 DBI 安装 → 先启动 **T** → 再 **U** → 再 **D** → 最后 A、B、C。游戏变体（A–D）也读 `sdmc:/switch/clannad-remake/data/`；没有数据时显示“数据缺失”画面——这也算**启动成功**。测试程序启动后显示固件、Atmosphère 版本等，按 + 退出，并写入 `sdmc:/switch/clannad-remake/nsp-canary-<标题ID>.txt`。
+
+| 结果 | 含义 / 下一步 |
+|---|---|
+| **T 失败**（同样的“无法启动软件”） | 主机拒绝**所有**自制 NSP：几乎可以肯定是 ldr ACID 补丁。按上节检查 sys-patch / hekate，修好后重启再试 T。 |
+| T 失败、**S 成功** | 确认就是 ACID 签名校验（S 的 npdm 有任天堂签名，绕过了这一检查）。 |
+| T 和 S 都失败 | 环境问题但不只是 ACID：检查 fs（NCA 签名）补丁、安装器设置，查看日志。 |
+| T 成功、U 失败 | 我们的 npdm 或 NACP 有问题：看 B（换 npdm）和 C（换 NACP）哪个能启动。 |
+| T、U 成功，A–D 中有的成功 | 能启动的那个变体的改动就是修复方法，告诉我结果，我改成默认。 |
+| T、U 成功，A–D 全失败 | 与游戏程序本身有关：看下面的日志。 |
+| 全部成功，只有正式 `CLANNAD.nsp` 不行 | 标题 ID / 旧安装残留：删除软件后重装用新 kit 做的 `CLANNAD.nsp`。 |
+
+**S 怎么做**：需要一个**你自己的**正版游戏程序 NCA 里的 `main.npdm`（ACID 带任天堂签名），例如用 hactool：`hactool -k prod.keys -t pfs0 --outdir nsp_out 游戏.nsp`，再对最大的程序 NCA 运行 `hactool -k prod.keys --exefsdir exefs_out 程序.nca`（有 rights ID 的游戏要加 `--titlekey=...`，或用 nxdumptool 在主机上直接导出 ExeFS）。S 使用**那款游戏的标题 ID**，安装 S 会**替换该游戏的程序**，请选一款没装或可以重装的游戏，测完删除 S 再重装原游戏。脚本会拒绝没有签名的 npdm。
+
+**单独组合选项**（可叠加；需要 python3）：`--logo`（用 kit 里生成的 logo）、`--logo=目录`（目录里放 `NintendoLogo.png` 和 `StartupMovie.gif`，例如用 `hactool -k prod.keys --section2dir=logo 程序.nca` 从自己的游戏里取出的 logo 段——任天堂原版 logo 不能随 kit 分发，但系统并不要求它）、`--tid 05004C414E4E0000`（换标题 ID，同时改 npdm 的 ACI0 和 ACID 范围，以及 NACP）、`--npdm-template`、`--no-save`、`--canary`、`--out 文件名`。例：`./make-nsp.sh --logo --no-save /path/to/prod.keys`。
+
+kit 里的 logo 是程序画的简单图形（`NintendoLogo.png` 160×40 RGBA PNG，`StartupMovie.gif` 256×80 动画 GIF），不是任天堂的文件。
+
+### 日志在哪里
+
+- `sdmc:/atmosphere/crash_reports/`：程序崩溃报告（程序已经启动过才会有）。
+- `sdmc:/atmosphere/fatal_reports/`：系统级致命错误。
+- `sdmc:/atmosphere/erpt_reports/`：系统错误报告，启动被拒时可能留下记录。
+- `sdmc:/config/sys-patch/log.ini`：补丁状态。
+- `sdmc:/switch/clannad-remake/fatal.txt`、`stderr.txt`：游戏自己的日志（游戏已启动才会有）；`nsp-canary-*.txt`：测试程序的输出。
+
+测完在“系统设置 → 数据管理 → 管理软件”里删除诊断软件。
 
 ## 数据文件夹与版本检查
 
@@ -194,6 +263,7 @@ switch/scripts/build.sh                          # → switch/build/clannad-rema
 switch/scripts/make-romfs.sh                     # → switch/build/romfs/（SD 卡 data 文件夹的内容）
 switch/scripts/make-nsp.sh /path/to/prod.keys    # → switch/build/nsp-kit/CLANNAD.nsp（精简）
 switch/scripts/make-nsp.sh --full /path/to/prod.keys   # → CLANNAD-full.nsp（用本仓库的素材）
+switch/scripts/make-nsp.sh --diag /path/to/prod.keys   # → switch/build/nsp-kit/diag-nsp/（启动诊断）
 ```
 
 ## 工作原理（简述）
@@ -205,4 +275,4 @@ switch/scripts/make-nsp.sh --full /path/to/prod.keys   # → CLANNAD-full.nsp（
 - **输入**（`src/gamepad.rs` → `src/switch_input.rs` → `src/ui/gamepad.rs`）：libnx 读取按键与摇杆，映射成游戏动作；菜单沿用键盘导航路径，阅读画面直接执行动作。
 - **系统事件**（`switch/nxshim/nxshim.c`）：`SuspendHomeSleepNotify` + applet hook 报告焦点、休眠恢复、底座切换与退出请求。
 - **存档**（`src/switch.rs`）：`envIsNso()` 时 `accountGetPreselectedUser` / `pselShowUserSelector` → `fsdevMountSaveData("save", …)`，失败则 `fsCreateSaveDataFileSystem` 后重试；写入后 `fsdevCommitDevice`，空间不足时 `fsExtendSaveDataFileSystem`。
-- **NSP**：`switch/scripts/make_nacp.py`（NACP）、`npdmtool`（npdm）、`switch/scripts/make-nsp-kit.sh`（kit）、`switch/nsp-kit/make-nsp.sh`（精简 / `--full`）、`switch/nsp-kit/make-data.sh`（data 文件夹）、`switch/scripts/pack_assets.py`（打包、`--update`、`ASSETS_VERSION`）。NACP 与 npdm 不需要为 SD 卡改动：npdm 的文件系统权限是全开（`0xFFFFFFFFFFFFFFFF`），libnx 启动时自动挂载 `sdmc:`；没有 RomFS 时 `romfsInit` 失败被忽略。
+- **NSP**：`switch/scripts/make_nacp.py`（NACP，`--minimal` 为无存档诊断版）、`npdmtool`（`switch/npdm.json`；诊断用 `switch/npdm-libnx.json`）、`switch/scripts/patch_npdm.py`（换标题 ID）、`switch/canary/canary.c`（诊断用最小程序）、`switch/scripts/make-nsp-kit.sh`（kit）、`switch/nsp-kit/make-nsp.sh`（精简 / `--full`）、`switch/nsp-kit/make-data.sh`（data 文件夹）、`switch/scripts/pack_assets.py`（打包、`--update`、`ASSETS_VERSION`）。NACP 与 npdm 不需要为 SD 卡改动：npdm 的文件系统权限是全开（`0xFFFFFFFFFFFFFFFF`），libnx 启动时自动挂载 `sdmc:`；没有 RomFS 时 `romfsInit` 失败被忽略。
