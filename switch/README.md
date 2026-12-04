@@ -158,9 +158,9 @@ chmod +x make-nsp.sh make-data.sh hacbrewpack
    - 改过的商业游戏 NSP（例如保留**原版已签名 npdm**、只重建 NCA/CNMT 哈希的那种）只用到 **fs/es** 补丁，所以“它们能玩”并不说明 ldr 补丁在。
    - `.nro` 用标题接管启动时，Atmosphère 按 hbl 方式加载，**不校验 ACID 签名**，所以 `.nro` 正常。
    - Atmosphère 1.7.0 起 fusee **不再给 KIP 打 IPS 补丁**（`atmosphere/kip_patches/` 对 fusee 无效），而 ldr 补丁每个 Atmosphère 版本都会变。
-2. NACP 的存档 / 启动时选用户 / 录像设置（变体 C 测试）。可能性低：这类问题一般会报错误代码或在选用户后才失败。
+2. **NACP（已有实机证据）**：用户自测 V1（换我们的 npdm）、V3（去掉 logo）都能启动，V2（换完整 NACP：选用户 + 存档 + 录像 Enable）让 `am` 崩溃 2128-0007。最可疑的是录像 `VideoCapture = 2`：此时 am 会通过 ns 提升系统内存并自己分配录像缓冲。现在默认改成 0（和 nacptool / 常见自制软件一致）。逐项确认：`--video-capture 2`、`--no-user-select`、`--no-account-save`。
 3. npdm 的内容（变体 B 测试）。已修正一处：主线程可用核心原来写成 0–3，应用程序只能用 0–2（libnx/hacBrewPack 模板和 hbl 都是 2），现在与模板一致。
-4. **没有 logo 段（已有实机证据）**：T（带 logo）能启动、U（我们的 npdm + NACP，无 logo）让 `am` 崩溃 2128-0007。hacBrewPack 会把 NACP 的 logo 处理改成 Auto，没有 logo 段时 `am` 显示启动 logo 可能直接出错。现在 `make-nsp.sh` **默认带 logo**，`--no-logo` 才去掉；用变体 A（只加了 logo）确认。
+4. 没有 logo 段：V3 证明**不是**原因。现在仍默认带 logo（`--no-logo` 去掉）。
 5. 标题 ID `01004C414E4E0000` 或旧安装残留。诊断 NSP 都用 `05…` 开头的独立标题 ID，如果它们都能启动、只有正式版不行，就是这一条：在“数据管理”里删除软件后重装。
    - 参考 [renpy2nsp](https://github.com/ec666/renpy2nsp)：它同样用 hacBrewPack 3.05 默认参数打包（keygeneration 1，ACID 不签名，**总是带 logo 段**），但**强制标题 ID 首字节 10–ff**（避开官方 `01`–`0f` 段），据称这样打出的 Ren'Py 游戏 NSP 都能正常启动。想按它的方式试：`./make-nsp.sh --logo --tid 114C414E4E000000 /path/to/prod.keys`（新标题，和旧的 CLANNAD 并存，存档不共享）。
 6. 密钥世代 / SDK 版本：hacBrewPack 默认 keygeneration 1、SDK 12.17.0，任何固件都支持，几乎不可能。
