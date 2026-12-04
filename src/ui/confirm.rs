@@ -297,6 +297,11 @@ impl Ui {
     pub(super) fn open_navigation_confirmation(&mut self) {
         self.confirmation.portrait = match self.view {
             View::QuitConfirm => self.confirmation.quit_portrait(self.last_tick),
+            View::AfterStoryConfirm => {
+                self.confirmation.portrait = None;
+                self.panel.focus = Some(self.navigation_confirmation().layout().1);
+                return;
+            }
             View::TitleConfirm => self.story_confirmation_portrait().and_then(|art| {
                 let state = &self.director.state;
                 let background = state
@@ -324,14 +329,19 @@ impl Ui {
 
     fn navigation_confirmation(&self) -> Dialog {
         let quit = self.view == View::QuitConfirm;
+        let ask = self.view == View::AfterStoryConfirm;
         let (question, accept, yes) = if quit {
             ("确定退出游戏吗？", "退出游戏", Action::Quit)
+        } else if ask {
+            ("直接进入 After Story？", "进入 After Story", Action::StartAfterStory)
         } else {
             ("返回标题画面？", "返回标题", Action::Open(View::Title))
         };
         Dialog {
             question: question.into(),
-            detail: if quit || self.review_mode || self.director.state.message.is_none() {
+            detail: if ask {
+                "将跳过学园篇，直接从 After Story 开头开始阅读。"
+            } else if quit || self.review_mode || self.director.state.message.is_none() {
                 ""
             } else {
                 "当前阅读位置将自动保存。"

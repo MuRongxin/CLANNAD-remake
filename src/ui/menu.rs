@@ -544,7 +544,10 @@ impl Ui {
         self.menu.palette(texture, bytes, fallback).dark
     }
     pub(super) fn menu_view_changed(&mut self) {
-        if matches!(self.view, View::TitleConfirm | View::QuitConfirm) {
+        if matches!(
+            self.view,
+            View::TitleConfirm | View::QuitConfirm | View::AfterStoryConfirm
+        ) {
             self.menu.stationary_start = None;
             self.open_navigation_confirmation();
         }
@@ -794,6 +797,7 @@ impl Ui {
                         | View::History
                         | View::TitleConfirm
                         | View::QuitConfirm
+                        | View::AfterStoryConfirm
                 ) || text.id.starts_with("confirm_")
                     || (self.panel.reset.is_some() && start.1 + index >= overlay_text)
                 {

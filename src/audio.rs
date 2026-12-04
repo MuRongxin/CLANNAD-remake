@@ -159,6 +159,24 @@ impl Audio {
     pub fn available(&self) -> bool {
         self.device.is_some()
     }
+    /// Where the currently playing track is, for resuming after iOS suspends
+    /// the process and tears the CoreAudio output down.
+    pub fn resume_point(&self) -> Option<(&'static str, u64, bool)> {
+        if self.theme.is_empty() {
+            return None;
+        }
+        let player = self.music.as_ref()?;
+        Some((
+            self.theme,
+            player.get_pos().as_millis() as u64,
+            player.is_paused(),
+        ))
+    }
+    pub fn pause_music(&mut self) {
+        if let Some(player) = &self.music {
+            player.pause();
+        }
+    }
     pub fn play_effect(&mut self, resource: &str, channel: usize) {
         if channel >= 8 {
             return;

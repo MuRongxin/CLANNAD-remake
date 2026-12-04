@@ -416,7 +416,7 @@ impl TitleState {
 const MENU_ITEMS: [(Word, Action); 6] = [
     (Word::NewGame, Action::Start(false)),
     (Word::Load, Action::Open(View::Load)),
-    (Word::AfterStory, Action::StartAfterStory),
+    (Word::AfterStory, Action::Open(View::AfterStoryConfirm)),
     (Word::Config, Action::Open(View::Settings)),
     (Word::Extras, Action::Open(View::Extras)),
     (Word::Quit, Action::Open(View::QuitConfirm)),
@@ -512,6 +512,7 @@ impl Ui {
                         | View::Timeline | View::MusicRoom | View::CgGallery | View::Achievements
                         | View::Credits
                         | View::QuitConfirm
+                        | View::AfterStoryConfirm
                 ))
     }
     pub fn pointer_moved(&mut self, pointer: (f32, f32)) {
@@ -601,7 +602,10 @@ impl Ui {
         if let Some(signal) = self.collection_key(key) {
             return Some(signal);
         }
-        if matches!(self.view, View::TitleConfirm | View::QuitConfirm) {
+        if matches!(
+            self.view,
+            View::TitleConfirm | View::QuitConfirm | View::AfterStoryConfirm
+        ) {
             return self.navigation_confirmation_key(key);
         }
         if matches!(self.view, View::Save | View::Load) {
@@ -678,7 +682,7 @@ impl Ui {
     #[cfg(test)]
     pub(super) fn after_story_button(&self) -> Action {
         self.buttons.iter().find(|button| matches!(button.action,
-            Action::TitleSelect(i) if matches!(MENU_ITEMS[i].1, Action::StartAfterStory)
+            Action::TitleSelect(i) if matches!(MENU_ITEMS[i].1, Action::Open(View::AfterStoryConfirm))
         )).expect("After Story title button").action.clone()
     }
 

@@ -96,6 +96,8 @@ struct App {
     gestures: crate::touch::Gestures,
     #[cfg(any(target_os = "android", target_os = "ios"))]
     active: bool,
+    #[cfg(target_os = "ios")]
+    audio_resume: Option<crate::ui::AudioResume>,
 }
 impl App {
     fn new(ui: Ui, smoke: bool) -> Self {
@@ -121,11 +123,13 @@ impl App {
             gestures: crate::touch::Gestures::default(),
             #[cfg(any(target_os = "android", target_os = "ios"))]
             active: false,
+            #[cfg(target_os = "ios")]
+            audio_resume: None,
         }
     }
     fn signal(&mut self, signal: Signal, events: &ActiveEventLoop) {
         match signal {
-            Signal::Quit => events.exit(),
+            Signal::Quit => self.quit(events),
             Signal::Fullscreen if cfg!(any(target_os = "android", target_os = "ios")) => {}
             Signal::Fullscreen => {
                 self.ui.settings.fullscreen = !self.ui.settings.fullscreen;
@@ -135,6 +139,24 @@ impl App {
             Signal::ApplyWindowSettings => self.apply_window_settings(),
             Signal::None => {}
         }
+    }
+    fn quit(&mut self, events: &ActiveEventLoop) {
+        // iOS has no supported way to close an app: leaving the foreground is
+        // what the user recognises as quitting, so everything is flushed first.
+        #[cfg(target_os = "ios")]
+        {
+            let _ = events;
+            if !self.smoke && self.ui.view != View::Title {
+                self.ui.autosave();
+            }
+            self.ui.save_settings();
+            unsafe extern "C" {
+                fn clannad_ios_quit();
+            }
+            unsafe { clannad_ios_quit() };
+        }
+        #[cfg(not(target_os = "ios"))]
+        events.exit();
     }
     fn apply_window_settings(&mut self) {
         if cfg!(target_os = "android") {
@@ -248,6 +270,15 @@ impl App {
 impl ApplicationHandler for App {
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if self.renderer.is_some() {
+            // iOS keeps the window and its surface across a background trip, so
+            // returning only needs to restart the frame clock and the audio.
+            #[cfg(target_os = "ios")]
+            if !self.active {
+                self.set_active(true);
+                if let Some(renderer) = &self.renderer {
+                    renderer.window.request_redraw();
+                }
+            }
             return;
         }
         #[cfg(any(target_os = "android", target_os = "ios"))]
@@ -335,8 +366,13 @@ impl ApplicationHandler for App {
     #[cfg(any(target_os = "android", target_os = "ios"))]
     fn suspended(&mut self, _: &ActiveEventLoop) {
         self.set_active(false);
-        self.renderer = None;
         self.font_ime = None;
+        // Android destroys the native surface; iOS only pauses the process, and
+        // recreating the window there would drop the Metal layer for nothing.
+        #[cfg(target_os = "android")]
+        {
+            self.renderer = None;
+        }
     }
 
     fn window_event(&mut self, events: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
@@ -691,12 +727,24 @@ impl App {
             if !self.ui.audio.set_stream_active(true) {
                 self.ui.start_audio();
             }
-            // CoreAudio tears the stream down when the scene is suspended.
+            // CoreAudio tears the output down while the app is suspended, so the
+            // stream is rebuilt here — at the position it stopped at.
             #[cfg(target_os = "ios")]
-            self.ui.start_audio();
+            {
+                unsafe extern "C" {
+                    fn clannad_ios_audio_activate();
+                }
+                unsafe { clannad_ios_audio_activate() };
+                let resume = self.audio_resume.take();
+                self.ui.start_audio_resuming(resume);
+            }
             self.ui.reset_frame_clock();
         } else {
             self.cancel_touch();
+            #[cfg(target_os = "ios")]
+            {
+                self.audio_resume = self.ui.audio_resume_point();
+            }
             #[cfg(target_os = "android")]
             self.ui.audio.set_stream_active(false);
             if self.ui.view != View::Title {
