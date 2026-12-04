@@ -19,6 +19,10 @@ Field offsets follow switchbrew's NACP layout (https://switchbrew.org/wiki/NACP)
   0x3148  user_account_save_data_size_max, 0x3150 user_account_save_data_journal_size_max
 
 Usage: make_nacp.py --title-id 01004C414E4E0000 --version 2.0.0 --out control.nacp
+       [--minimal] [--title-suffix " Diag A"]
+--minimal (NSP launch diagnostics): no account save data, no user selection at launch
+(startup_user_account = None), no video capture; everything else as normal. The game then keeps
+its saves on the SD card, as the .nro does.
 """
 import argparse
 import struct
@@ -47,37 +51,41 @@ SAVE_SIZE_MAX = 1024 * MIB
 SAVE_JOURNAL_MAX = 64 * MIB
 
 
-def build(title_id: int, version: str) -> bytes:
+def build(title_id: int, version: str, minimal: bool = False, suffix: str = "") -> bytes:
     nacp = bytearray(0x4000)
 
     def put(offset, fmt, *values):
         struct.pack_into(fmt, nacp, offset, *values)
 
     for index in range(16):
-        name = TITLES.get(index, TITLES[0]).encode("utf-8")
+        name = (TITLES.get(index, TITLES[0]) + suffix).encode("utf-8")
         publisher = PUBLISHER.encode("utf-8")
         assert len(name) < 0x200 and len(publisher) < 0x100
         base = index * 0x300
         nacp[base:base + len(name)] = name
         nacp[base + 0x200:base + 0x200 + len(publisher)] = publisher
-    put(0x3025, "<B", 1)                     # startup_user_account: Required
+    if not minimal:
+        put(0x3025, "<B", 1)                 # startup_user_account: Required
     put(0x302C, "<I", (1 << 16) - 1)         # every language slot has a title and icon
     put(0x3034, "<B", 0)                     # screenshots allowed
-    put(0x3035, "<B", 2)                     # video capture enabled
+    if not minimal:
+        put(0x3035, "<B", 2)                 # video capture enabled
     put(0x3038, "<Q", title_id)              # presence_group_id
     nacp[0x3040:0x3060] = b"\xff" * 0x20     # no age ratings
     display = version.encode("ascii")[:0xF]
     nacp[0x3060:0x3060 + len(display)] = display
     put(0x3070, "<Q", title_id + 0x1000)     # add_on_content_base_id
     put(0x3078, "<Q", title_id)              # save_data_owner_id
-    put(0x3080, "<q", SAVE_SIZE)
-    put(0x3088, "<q", SAVE_JOURNAL)
+    if not minimal:
+        put(0x3080, "<q", SAVE_SIZE)
+        put(0x3088, "<q", SAVE_JOURNAL)
     for i in range(8):
         put(0x30B0 + 8 * i, "<Q", title_id)  # local_communication_id
     put(0x30F0, "<B", 2)                     # logo_type: Nintendo
     put(0x30F8, "<Q", title_id)              # seed_for_pseudo_device_id
-    put(0x3148, "<q", SAVE_SIZE_MAX)
-    put(0x3150, "<q", SAVE_JOURNAL_MAX)
+    if not minimal:
+        put(0x3148, "<q", SAVE_SIZE_MAX)
+        put(0x3150, "<q", SAVE_JOURNAL_MAX)
     return bytes(nacp)
 
 
@@ -86,13 +94,18 @@ def main():
     parser.add_argument("--title-id", required=True, help="hex, e.g. 01004C414E4E0000")
     parser.add_argument("--version", required=True)
     parser.add_argument("--out", required=True)
+    parser.add_argument("--minimal", action="store_true", help="no save data / user selection")
+    parser.add_argument("--title-suffix", default="", help="appended to every title name")
     args = parser.parse_args()
     title_id = int(args.title_id, 16)
-    assert title_id >> 56 == 0x01 and title_id & 0xFFFF == 0, "homebrew range 01xxxxxxxxxx0000"
-    data = build(title_id, args.version)
+    # hacBrewPack accepts 0100000000000000-0fffffffffffffff; an application ID keeps its low
+    # 12 bits clear (the patch ID is +0x800). Our own IDs end in 0000 (add-ons at +0x1000).
+    assert 0x01 <= title_id >> 56 <= 0x0F and title_id & 0xFFF == 0, "title ID 0[1-f]xxxxxxxxxxx000"
+    data = build(title_id, args.version, args.minimal, args.title_suffix)
     with open(args.out, "wb") as f:
         f.write(data)
-    print(f"{args.out}: {len(data)} bytes, title {title_id:016X}, version {args.version}")
+    print(f"{args.out}: {len(data)} bytes, title {title_id:016X}, version {args.version}"
+          f"{', minimal (no save data, no user selection)' if args.minimal else ''}")
 
 
 if __name__ == "__main__":

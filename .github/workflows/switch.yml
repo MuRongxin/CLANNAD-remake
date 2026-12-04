@@ -86,6 +86,27 @@ jobs:
           # The slim NSP is exefs + control: report what goes into it.
           ls -la switch/build/nsp-kit/exefs
           du -sh switch/build/nsp-kit/exefs switch/build/nsp-kit/control
+      - name: Smoke-test make-nsp.sh (default, options, --diag) with throwaway random keys
+        run: |
+          # Random header/key-area keys: the NSPs are structurally complete but useless on a
+          # console. No console keys exist in CI. Runs on a copy so the artifact stays clean.
+          cp -r switch/build/nsp-kit "$RUNNER_TEMP/kit-test"
+          cd "$RUNNER_TEMP/kit-test"
+          printf 'header_key = %s\nkey_area_key_application_00 = %s\n' \
+            "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" > "$RUNNER_TEMP/dummy.keys"
+          sha256sum exefs/main.npdm control/control.nacp > "$RUNNER_TEMP/kit.sum"
+          file diag/logo/* diag/canary
+          python3 scripts/patch_npdm.py --print-tid exefs/main.npdm
+          python3 scripts/patch_npdm.py --print-tid diag/libnx-template.npdm
+          ./make-nsp.sh "$RUNNER_TEMP/dummy.keys"
+          ./make-nsp.sh --logo --tid 05004C414E4E0000 --npdm-template --no-save --out opts.nsp "$RUNNER_TEMP/dummy.keys"
+          ./make-nsp.sh --canary "$RUNNER_TEMP/dummy.keys"
+          ./make-nsp.sh --diag "$RUNNER_TEMP/dummy.keys"
+          for v in T-canary-environment U-canary-our-metadata A-game-logo B-game-libnx-npdm \
+              C-game-no-save D-game-all-combined; do test -s "diag-nsp/$v.nsp"; done
+          grep -h "Title ID\|Logo Section\|RomFS Section" work/hacbrewpack-*.log
+          sha256sum -c "$RUNNER_TEMP/kit.sum"   # hacBrewPack must not have edited the kit's files
+          rm -rf "$RUNNER_TEMP/kit-test" "$RUNNER_TEMP/dummy.keys"
       - uses: actions/upload-artifact@v4
         with:
           name: nsp-kit
