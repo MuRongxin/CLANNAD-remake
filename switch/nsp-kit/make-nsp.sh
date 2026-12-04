@@ -23,12 +23,14 @@
 # Options for a single NSP (combine freely; Python 3 is needed for --tid/--no-save/--signed-npdm):
 #   --logo[=DIR]      logo section (default: the kit's generated logo), or DIR with NintendoLogo.png +
 #                     StartupMovie.gif (e.g. extracted from your own game, see README)
-#   --no-logo         no logo section. Diag T (logo) starts but U (no logo) crashes am 2128-0007,
-#                     so the logo section is now on by default
+#   --no-logo         no logo section (logo is on by default; V3 showed it is not required)
 #   --tid HEX         another title ID (xx...000, first byte 01-ff); patches npdm (ACI0 + ACID range)
 #                     and NACP. renpy2nsp-style IDs (first byte 10-ff, e.g. 114C414E4E000000) work too
 #   --npdm-template   libnx/hacBrewPack template npdm instead of switch/npdm.json
 #   --no-save         NACP without account save data / user selection (saves go to the SD card)
+#   --video-capture N NACP video capture: 0 Disable (default), 1 Manual, 2 Enable (crashed am in V2?)
+#   --no-user-select  NACP: no user selection at launch (keeps account save sizes)
+#   --no-account-save NACP: no account save data (keeps user selection)
 #   --canary          pack the canary program instead of the game
 #   --signed-npdm F   use F (a Nintendo-signed main.npdm) untouched, its own title ID, and
 #                     hacBrewPack --nosignncasig2. Installs OVER that game if it is installed.
@@ -38,6 +40,7 @@
 # Environment: HACBREWPACK=path (default ./hacbrewpack or hacbrewpack on PATH), WORK=dir.
 set -euo pipefail
 KIT=$(cd "$(dirname "$0")" && pwd)
+NACP_OPTS=()
 FULL= DIAG= LOGO=$KIT/diag/logo TID_ARG= NPDM_TEMPLATE= NO_SAVE= CANARY= SIGNED= OUTNAME=
 ARGS=()
 while [ $# -gt 0 ]; do
@@ -52,11 +55,14 @@ while [ $# -gt 0 ]; do
         --tid=*) TID_ARG=${1#--tid=} ;;
         --npdm-template) NPDM_TEMPLATE=1 ;;
         --no-save) NO_SAVE=1 ;;
+        --video-capture) NACP_OPTS+=(--video-capture "${2:?--video-capture needs 0, 1 or 2}"); shift ;;
+        --no-user-select) NACP_OPTS+=(--no-user-select) ;;
+        --no-account-save) NACP_OPTS+=(--no-account-save) ;;
         --canary) CANARY=1 ;;
         --signed-npdm) SIGNED=$(realpath "${2:?--signed-npdm needs a file}"); shift ;;
         --signed-npdm=*) SIGNED=$(realpath "${1#--signed-npdm=}") ;;
         --out) OUTNAME=${2:?--out needs a name}; shift ;;
-        -h|--help) sed -n '2,38p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,40p' "$0"; exit 0 ;;
         -*) echo "error: unknown option $1 (see --help)" >&2; exit 1 ;;
         *) ARGS+=("$1") ;;
     esac
@@ -100,7 +106,8 @@ pack() {
     case "$nacp_mode" in
         kit) cp "$KIT/control/control.nacp" "$stage/control/control.nacp" ;;
         full) python3 "$KIT/scripts/make_nacp.py" --title-id "$tid" --version "$VERSION" \
-                  --title-suffix "$suffix" --out "$stage/control/control.nacp" >/dev/null ;;
+                  --title-suffix "$suffix" ${NACP_OPTS[@]+"${NACP_OPTS[@]}"} \
+                  --out "$stage/control/control.nacp" >/dev/null ;;
         minimal) python3 "$KIT/scripts/make_nacp.py" --title-id "$tid" --version "$VERSION" \
                   --title-suffix "$suffix" --minimal --out "$stage/control/control.nacp" >/dev/null ;;
     esac
@@ -190,6 +197,7 @@ if [ -n "$SIGNED" ]; then
     NACP_MODE=full
     echo "warning: title $TID belongs to the game this npdm came from; installing replaces that game's program." >&2
 fi
+if [ ${#NACP_OPTS[@]} -gt 0 ]; then need_python --video-capture/--no-user-select/--no-account-save; NACP_MODE=full; fi
 if [ -n "$NO_SAVE" ]; then need_python --no-save; NACP_MODE=minimal; fi
 
 ROMFS=
