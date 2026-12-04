@@ -9,6 +9,7 @@ import argparse
 import json
 import os
 import plistlib
+import re
 import struct
 import subprocess
 import sys
@@ -47,9 +48,15 @@ def rust_library(target, profile):
     command = ["cargo", "rustc", "--lib", "--crate-type", "staticlib",
                "--profile", profile, "--target", target,
                "--", "--print", "native-static-libs"]
-    result = run(*command, cwd=ROOT, capture_output=True, text=True)
+    # `--print native-static-libs` writes a linker argument list to stderr.
+    # Colour codes would end up inside the arguments, so ask cargo for plain
+    # text even when the ambient environment wants colour in the CI log.
+    environment = dict(os.environ, CARGO_TERM_COLOR="never")
+    result = run(*command, cwd=ROOT, capture_output=True, text=True,
+                 env=environment)
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout + result.stderr)
     native = None
-    for line in (result.stdout + result.stderr).splitlines():
+    for line in plain.splitlines():
         if "native-static-libs:" in line:
             native = line.split("native-static-libs:", 1)[1].strip()
     if not native:
@@ -60,14 +67,10 @@ def rust_library(target, profile):
     if not library.is_file():
         sys.stderr.write(result.stderr[-4000:])
         raise SystemExit(f"missing static library: {library}")
-    plans = sorted(directory.glob("build/clannad-remake-*/out/ios-pack-plan.json"),
+    # OUT_DIR sits under build/<crate>-<hash>/out on older cargo and under
+    # build/<crate>/<hash>/out on newer ones, so match the tail only.
+    plans = sorted(directory.rglob("out/ios-pack-plan.json"),
                    key=lambda path: path.stat().st_mtime)
-    if not plans:
-        # The plan lives in OUT_DIR, which moves when the target directory or
-        # the profile changes. Look everywhere once before giving up, and leave
-        # cargo's own output in the log so a silent build script is visible.
-        plans = sorted((ROOT / "target").rglob("ios-pack-plan.json"),
-                       key=lambda path: path.stat().st_mtime)
     if not plans:
         sys.stderr.write("cargo stdout:\n" + result.stdout[-3000:] + "\n")
         sys.stderr.write("cargo stderr:\n" + result.stderr[-4000:] + "\n")
