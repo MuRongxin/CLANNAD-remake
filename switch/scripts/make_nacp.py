@@ -70,8 +70,9 @@ def build(title_id: int, version: str, minimal: bool = False, suffix: str = "",
     put(0x302C, "<I", (1 << 16) - 1)         # every language slot has a title and icon
     put(0x3034, "<B", 0)                     # screenshots allowed
     # video_capture: 0 Disable (default, like nacptool/homebrew), 1 Manual, 2 Enable. With 2 AM
-    # boosts system memory through NS and allocates the recording buffer itself; diag V2 (full
-    # NACP: user select + save + video capture 2) crashed am 2128-0007 while V1/V3 started.
+    # boosts system memory through NS and allocates the recording buffer itself; confirmed on
+    # hardware (FW 21.2.0, AMS 1.12.1): user select + video capture 2 crashes am 2128-0007,
+    # user select alone or with save data starts fine. Keep 0.
     if not minimal:
         put(0x3035, "<B", video_capture)
     put(0x3038, "<Q", title_id)              # presence_group_id
