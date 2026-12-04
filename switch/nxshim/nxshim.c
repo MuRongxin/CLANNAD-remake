@@ -406,6 +406,19 @@ bool nxshim_set_window_size(u32 width, u32 height) {
     return R_SUCCEEDED(nwindowSetDimensions(nwindowGetDefault(), width, height));
 }
 
+// ---- Wall clock ------------------------------------------------------------------------------
+// The account-save filesystem reports no file timestamps, so a save cannot be dated from
+// its mtime and has to carry the time it was written. Report failure rather than returning
+// zero: newlib turns a failed time read into EIO, which would make Rust's SystemTime::now()
+// panic instead of quietly yielding 1970.
+bool nxshim_time_now(u64 *out) {
+    if (!out) return false;
+    u64 now = 0;
+    if (R_FAILED(timeGetCurrentTime(TimeType_Default, &now))) return false;
+    *out = now;
+    return true;
+}
+
 // ---- Save data -----------------------------------------------------------------------------
 // As an installed title (NSO), saves live in the console's save data for the user picked at
 // launch (NACP startup_user_account = Required), mounted as "save:". Pattern from Otorhin's

@@ -21,11 +21,32 @@ pub fn save_directory() -> Result<PathBuf> {
     Ok(dirs.data_local_dir().join("saves"))
 }
 
+/// Wall-clock POSIX seconds stamped into a new save. The console's save-data filesystem gives
+/// files no timestamps (libnx leaves st_mtime at 0 when the filesystem reports none), so a save
+/// carries its own time instead of relying on the filesystem.
+#[cfg(target_os = "horizon")]
+fn save_clock() -> Option<u64> {
+    crate::switch::wall_clock_secs()
+}
+
+#[cfg(not(target_os = "horizon"))]
+fn save_clock() -> Option<u64> {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()
+        .map(|elapsed| elapsed.as_secs())
+}
+
 pub fn write_snapshot(path: &Path, snapshot: &Snapshot) -> Result<()> {
     let parent = path.parent().context("存档路径无效")?;
     fs::create_dir_all(parent)?;
     let temporary = path.with_extension("tmp");
-    let bytes = serde_json::to_vec_pretty(snapshot)?;
+    let mut record = snapshot.clone();
+    // Keep a caller-supplied time; otherwise stamp this save with the current clock.
+    if record.saved_at.is_none() {
+        record.saved_at = save_clock();
+    }
+    let bytes = serde_json::to_vec_pretty(&record)?;
     ensure!(bytes.len() as u64 <= MAX_SAVE_BYTES, "存档内容超出容量上限");
     let mut file = File::create(&temporary).context("无法创建存档")?;
     file.write_all(&bytes)?;
@@ -61,7 +82,10 @@ mod tests {
         write_snapshot(&path, &engine.snapshot()).unwrap();
         engine.advance();
         write_snapshot(&path, &engine.snapshot()).unwrap();
-        assert_eq!(read_snapshot(&path).unwrap(), engine.snapshot());
+        let mut round_trip = read_snapshot(&path).unwrap();
+        // The stamp is the wall clock, not story state, so it is not part of the round trip.
+        round_trip.saved_at = None;
+        assert_eq!(round_trip, engine.snapshot());
         fs::write(&path, "broken JSON").unwrap();
         assert!(read_snapshot(&path).is_err());
         fs::remove_dir_all(directory).unwrap();
