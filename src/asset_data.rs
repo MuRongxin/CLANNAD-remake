@@ -72,6 +72,11 @@ mod ios {
         Ok(documents()?.join("standard.pak"))
     }
 
+    #[unsafe(no_mangle)]
+    pub extern "C" fn clannad_ios_pack_sha256() -> *const std::ffi::c_char {
+        concat!(env!("CLANNAD_IOS_PACK_SHA256"), "\0").as_ptr().cast()
+    }
+
     pub fn mount() -> Result<()> {
         if PACK.get().is_some() {
             return Ok(());
@@ -97,9 +102,9 @@ mod ios {
             SLOTS.len()
         );
         ensure!(
-            HEADER + payload == length,
+            payload == length - HEADER,
             "资源包大小不符：{length} 字节，应为 {}",
-            HEADER + payload
+            payload.saturating_add(HEADER)
         );
         for (offset, size) in SLOTS {
             ensure!(*offset >= HEADER && offset + size <= length, "资源包槽位越界");

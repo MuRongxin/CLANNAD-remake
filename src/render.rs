@@ -913,7 +913,7 @@ impl Renderer {
         let layout = Layout::new([width, height], [left, top, right - left, bottom - top], adaptive);
         if ignore_safe_area { layout.without_safe_area() } else { layout }
     }
-    pub fn draw(&mut self, frame: &Frame) -> Result<()> {
+    pub fn draw(&mut self, frame: &Frame) -> Result<bool> {
         let layout = self.screen_layout(frame.ignore_safe_area);
         let scale = layout.ui.scale;
         let (scene_quad, scene_text, frost_amount) = frame.frost.unwrap_or((0, 0, 0.));
@@ -1231,16 +1231,16 @@ impl Renderer {
             wgpu::CurrentSurfaceTexture::Success(frame) => (frame, false),
             wgpu::CurrentSurfaceTexture::Suboptimal(frame) => (frame, true),
             wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => {
-                return Ok(());
+                return Ok(false);
             }
             wgpu::CurrentSurfaceTexture::Outdated => {
                 self.surface.configure(&self.device, &self.config);
-                return Ok(());
+                return Ok(false);
             }
             wgpu::CurrentSurfaceTexture::Lost => {
                 self.surface = self.instance.create_surface(self.window.clone())?;
                 self.surface.configure(&self.device, &self.config);
-                return Ok(());
+                return Ok(false);
             }
             wgpu::CurrentSurfaceTexture::Validation => anyhow::bail!("图形表面校验失败"),
         };
@@ -1366,7 +1366,7 @@ impl Renderer {
             self.surface.configure(&self.device, &self.config);
         }
         self.atlas.trim();
-        Ok(())
+        Ok(true)
     }
 }
 

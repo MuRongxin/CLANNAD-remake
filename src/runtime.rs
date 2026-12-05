@@ -98,6 +98,8 @@ struct App {
     active: bool,
     #[cfg(target_os = "ios")]
     audio_resume: Option<crate::ui::AudioResume>,
+    #[cfg(target_os = "ios")]
+    audio_started: bool,
 }
 impl App {
     fn new(ui: Ui, smoke: bool) -> Self {
@@ -125,6 +127,8 @@ impl App {
             active: false,
             #[cfg(target_os = "ios")]
             audio_resume: None,
+            #[cfg(target_os = "ios")]
+            audio_started: false,
         }
     }
     fn signal(&mut self, signal: Signal, events: &ActiveEventLoop) {
@@ -376,6 +380,13 @@ impl ApplicationHandler for App {
     }
 
     fn window_event(&mut self, events: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        #[cfg(target_os = "ios")]
+        if !crate::ios_resources::ready() && matches!(event, WindowEvent::Touch(_) |
+            WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. } |
+            WindowEvent::KeyboardInput { .. } | WindowEvent::Ime(_) | WindowEvent::CursorMoved { .. }) {
+            return;
+        }
+
         // A page switch can change its geometry while the mouse stays still.
         // Re-map the physical position before the next click or scroll.
         if matches!(&event, WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. })
@@ -585,10 +596,17 @@ impl ApplicationHandler for App {
                         self.font_ime = ime_rect;
                     }
                     renderer.window.set_cursor_visible(self.ui.cursor_visible());
-                    if let Err(error) = renderer.draw(&frame) {
-                        self.error = Some(format!("{error:#}"));
-                        events.exit();
-                        return;
+                    match renderer.draw(&frame) {
+                        Ok(true) => {
+                            #[cfg(target_os = "ios")]
+                            crate::ios_resources::after_present();
+                        }
+                        Ok(false) => return,
+                        Err(error) => {
+                            self.error = Some(format!("{error:#}"));
+                            events.exit();
+                            return;
+                        }
                     }
                 }
                 self.smoke_step(events);
@@ -602,6 +620,11 @@ impl ApplicationHandler for App {
         if !self.active {
             events.set_control_flow(ControlFlow::Wait);
             return;
+        }
+        #[cfg(target_os = "ios")]
+        if self.active && crate::ios_resources::ready() && !self.audio_started {
+            self.ui.start_audio_resuming(self.audio_resume.take());
+            self.audio_started = true;
         }
         if self.occluded || self.renderer.is_none() {
             events.set_control_flow(ControlFlow::Wait);
@@ -735,15 +758,17 @@ impl App {
                     fn clannad_ios_audio_activate();
                 }
                 unsafe { clannad_ios_audio_activate() };
-                let resume = self.audio_resume.take();
-                self.ui.start_audio_resuming(resume);
+                // Resume after both the scene and the original resource directory are ready.
             }
             self.ui.reset_frame_clock();
         } else {
             self.cancel_touch();
             #[cfg(target_os = "ios")]
             {
-                self.audio_resume = self.ui.audio_resume_point();
+                if self.audio_started {
+                    self.audio_resume = self.ui.audio_resume_point();
+                    self.audio_started = false;
+                }
             }
             #[cfg(target_os = "android")]
             self.ui.audio.set_stream_active(false);
