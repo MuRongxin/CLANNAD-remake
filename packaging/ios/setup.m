@@ -110,21 +110,22 @@ static BOOL HasGameFile(NSURL *path) {
     return NO;
 }
 
-/// Direct children only: the usual layout puts the files in `BGM/`, `KOE/`,
-/// `SE/` and `MOV/` under the root, so this catches the shallow cases cheaply.
-static BOOL HasGameFiles(NSURL *folder) {
+/// How many of the runtime's audio category folders sit directly in `folder`.
+/// The game root is the layer that *holds* `bgm/ koe/ wav/ mov/`, not any of
+/// them: the runtime walks everything below its root, so handing it `wav/`
+/// reduces the whole check to effects and reports every other group as missing.
+static NSInteger CategoryCount(NSURL *folder) {
     NSFileManager *manager = NSFileManager.defaultManager;
+    NSSet *names = [NSSet setWithArray:@[@"bgm", @"koe", @"wav", @"mov"]];
+    NSInteger found = 0;
     for (NSString *name in [manager contentsOfDirectoryAtPath:folder.path error:nil] ?: @[]) {
-        if (HasGameFile([folder URLByAppendingPathComponent:name])) return YES;
+        if (![names containsObject:name.lowercaseString]) continue;
+        BOOL directory = NO;
+        if ([manager fileExistsAtPath:[folder.path stringByAppendingPathComponent:name]
+                          isDirectory:&directory] && directory)
+            found++;
     }
-    return NO;
-}
-
-static BOOL HasMarker(NSURL *folder) {
-    NSFileManager *manager = NSFileManager.defaultManager;
-    for (NSString *marker in @[@"SEEN.TXT", @"seen.txt", @"Seen.txt"])
-        if ([manager fileExistsAtPath:[folder.path stringByAppendingPathComponent:marker]]) return YES;
-    return NO;
+    return found;
 }
 
 /// A bounded walk, shaped like the runtime's but short enough to run while the
@@ -146,18 +147,29 @@ static BOOL Sniff(NSURL *folder, NSInteger depth, NSInteger *budget) {
     return NO;
 }
 
-/// The layer to hand the runtime: the one holding SEEN.TXT when there is one,
-/// otherwise the shallowest layer that actually has game files in it.
+/// A category folder handed over as the root would hide every other group
+/// from the runtime, so climb out of one before checking.
+static NSURL *RootOf(NSURL *folder) {
+    NSSet *names = [NSSet setWithArray:@[@"bgm", @"koe", @"wav", @"mov"]];
+    if ([names containsObject:folder.lastPathComponent.lowercaseString])
+        return [folder URLByDeletingLastPathComponent];
+    return folder;
+}
+
+/// The layer to hand the runtime: the one holding the category folders. One
+/// level down covers the usual "game copied inside another folder" layout.
 static NSURL *ResolveInstall(NSURL *folder) {
     NSFileManager *manager = NSFileManager.defaultManager;
     if (folder == nil || ![manager fileExistsAtPath:folder.path isDirectory:NULL]) return nil;
-    if (HasMarker(folder) || HasGameFiles(folder)) return folder;
+    if (CategoryCount(folder) >= 2) return folder;
     for (NSString *name in [manager contentsOfDirectoryAtPath:folder.path error:nil] ?: @[]) {
         NSURL *inner = [folder URLByAppendingPathComponent:name];
         if (![manager fileExistsAtPath:inner.path isDirectory:NULL]) continue;
-        if (HasMarker(inner) || HasGameFiles(inner)) return inner;
+        if (CategoryCount(inner) >= 2) return inner;
     }
-    NSInteger budget = 4000;
+    // Deeper than that: hand over this layer and let the runtime walk it, which
+    // is still correct as long as it is the outer layer, never an inner one.
+    NSInteger budget = 20000;
     return Sniff(folder, 0, &budget) ? folder : nil;
 }
 
@@ -167,6 +179,9 @@ static NSURL *ResolveInstall(NSURL *folder) {
 static NSURL *CopiedInstall(void) {
     NSFileManager *manager = NSFileManager.defaultManager;
     NSString *documents = ClannadDocuments();
+    // The player may have put `bgm/ koe/ ...` straight into the app folder.
+    NSURL *root = ResolveInstall([NSURL fileURLWithPath:documents]);
+    if (root) return root;
     for (NSString *name in [manager contentsOfDirectoryAtPath:documents error:nil] ?: @[]) {
         if ([name isEqualToString:@"saves"] || [name.pathExtension.lowercaseString isEqualToString:@"pak"])
             continue;
@@ -655,6 +670,7 @@ static UIButton *Action(NSString *title, id target, SEL action) {
 
 - (void)check:(NSURL *)url {
     [self releaseFolder];
+    url = RootOf(url);
     self.url = url;
     self.scoped = [url startAccessingSecurityScopedResource];
     self.folderBusy = YES;
