@@ -218,6 +218,84 @@ pub struct Ui {
     skip_held: bool,
     skip_blocked: bool,
     read_dirty: bool,
+    /// The save folder before the story id is appended (the story may still be parsing).
+    base_save_dir: PathBuf,
+    /// Start-up on the Switch: the story parses in the background while the title shows.
+    story_job: Option<std::thread::JoinHandle<anyhow::Result<StoryData>>>,
+}
+
+/// The parsed story, direction score and animations, built on other threads at start-up.
+pub struct StoryData {
+    engine: Engine,
+    director: Director,
+    animations: AnimationBank,
+}
+
+/// Stand-ins while the real story parses: enough for the title screen, nothing to play.
+fn placeholder_story() -> anyhow::Result<StoryData> {
+    Ok(StoryData {
+        engine: Engine::parse(
+            r#"{"id":"loading","title":"","start":"loading","preview":"loading","nodes":[{"id":"loading","text":""}]}"#,
+        )?,
+        director: Director::parse(r#"{"steps":[{"kind":"message","node_id":"loading"}]}"#)?,
+        animations: serde_json::from_str(r#"{"animations":{}}"#)?,
+    })
+}
+
+/// Story, Japanese catalogue, animations and direction score, on up to three cores.
+fn parse_story_data() -> anyhow::Result<StoryData> {
+    // The direction score (the largest file) parses on another core while the story
+    // parses here.
+    let director_job = spawn_director_parse();
+    // The Japanese catalogue and the animation bank parse on a third core meanwhile.
+    let side_job = spawn_side_parse();
+    let mut engine = Engine::parse(&clannad_remake::bundled_text!("assets/story/opening.json")?)?;
+    clannad_remake::startup_mark("剧本已解析");
+    let (japanese, animations) = match side_job {
+        Some(job) => job
+            .join()
+            .map_err(|_| anyhow::anyhow!("日文文本解析线程异常退出"))?,
+        None => (parse_japanese(), AnimationBank::embedded()),
+    };
+    engine.attach_japanese_catalogue(japanese?)?;
+    let animations = animations?;
+    clannad_remake::startup_mark("日文文本与动画已解析");
+    let director = match director_job {
+        Some(job) => job
+            .join()
+            .map_err(|_| anyhow::anyhow!("演出时间轴解析线程异常退出"))??,
+        None => Director::embedded()?,
+    };
+    clannad_remake::startup_mark("演出时间轴已解析");
+    director.validate_nodes(
+        &engine
+            .story
+            .nodes
+            .iter()
+            .map(|n| n.id.clone())
+            .collect::<Vec<_>>(),
+    )?;
+    Ok(StoryData { engine, director, animations })
+}
+
+/// The Switch application: parse the story on a background thread so the title shows first.
+/// `None` elsewhere, in the .nro (applet memory), and with the serial-parse diagnosis file.
+fn spawn_story_parse() -> Option<std::thread::JoinHandle<anyhow::Result<StoryData>>> {
+    #[cfg(target_os = "horizon")]
+    {
+        if !clannad_remake::switch::full_memory() || clannad_remake::switch::serial_parse() {
+            return None;
+        }
+        std::thread::Builder::new()
+            .name("story-parse".into())
+            .stack_size(8 << 20)
+            .spawn(parse_story_data)
+            .ok()
+    }
+    #[cfg(not(target_os = "horizon"))]
+    {
+        None
+    }
 }
 fn parse_japanese() -> anyhow::Result<clannad_remake::story::JapaneseCatalogue> {
     clannad_remake::story::JapaneseCatalogue::parse(&clannad_remake::bundled_text!(
@@ -276,30 +354,10 @@ impl Ui {
         self.view != View::Play || !self.director.state.effects.cursor_hidden
     }
     pub fn new(save_dir: PathBuf) -> anyhow::Result<Self> {
-        // The direction score (the largest file) parses on another core while the story
-        // parses here.
-        let director_job = spawn_director_parse();
-        // The Japanese catalogue and the animation bank parse on a third core meanwhile.
-        let side_job = spawn_side_parse();
-        let mut engine = Engine::parse(&clannad_remake::bundled_text!("assets/story/opening.json")?)?;
-        clannad_remake::startup_mark("剧本已解析");
-        let (japanese, animations) = match side_job {
-            Some(job) => job
-                .join()
-                .map_err(|_| anyhow::anyhow!("日文文本解析线程异常退出"))?,
-            None => (parse_japanese(), AnimationBank::embedded()),
-        };
-        engine.attach_japanese_catalogue(japanese?)?;
-        let animations = animations?;
-        clannad_remake::startup_mark("日文文本与动画已解析");
-        for node in &engine.story.nodes {
-            if let Some(id) = &node.voice {
-                anyhow::ensure!(
-                    crate::audio::has_voice(id),
-                    "Missing retained audio: {id}"
-                );
-            }
-        }
+        // The Switch shows the title on stand-ins while the real story parses behind it.
+        let story_job = spawn_story_parse();
+        let StoryData { engine, director, animations } = placeholder_story()?;
+        let base_save_dir = save_dir.clone();
         let font_preferences_path = save_dir.join("font-settings.json");
         let (font_preferences, font_error) = match FontPreferences::load(&font_preferences_path) {
             Ok(preferences) => (preferences, None),
@@ -310,42 +368,17 @@ impl Ui {
             Ok(settings) => (settings, None),
             Err(error) => (Settings::default(), Some(error.to_string())),
         };
+        // Replaced by `install_story` once the real story id is known.
         let save_dir = save_dir.join(&engine.story.id);
         let read_progress_path = save_dir.join("read-progress.json");
-        let read_progress = crate::settings::read_json(&read_progress_path)
-            .unwrap_or_else(|error| {
-                eprintln!("无法读取已读记录：{error}");
-                None
-            })
-            .unwrap_or_default();
-        let mut director = match director_job {
-            Some(job) => job
-                .join()
-                .map_err(|_| anyhow::anyhow!("演出时间轴解析线程异常退出"))??,
-            None => Director::embedded()?,
-        };
-        clannad_remake::startup_mark("演出时间轴已解析");
-        director.set_visual_preferences(
-            settings.transition_speed,
-            settings.no_transition_animation,
-            settings.no_window_animation,
-        );
-        let story_progress_path=save_dir.join("story-progress.json");
-        let story_progress=progress::load(&story_progress_path,&director);
+        let read_progress = ReadProgress::default();
+        let story_progress_path = save_dir.join("story-progress.json");
+        let story_progress = clannad_remake::profile::Progress::default();
         let mut audio = Audio::inactive();
         audio.apply_settings(&settings.audio);
-        director.validate_nodes(
-            &engine
-                .story
-                .nodes
-                .iter()
-                .map(|n| n.id.clone())
-                .collect::<Vec<_>>(),
-        )?;
-        clannad_remake::startup_mark("进度与校验完成");
-        let archive = archive::Archive::new(&engine)?;
+        let archive = archive::Archive::default();
         let music_room = music_room::State::load(&save_dir);
-        Ok(Self {
+        let mut ui = Self {
             cg_gallery: cg_gallery::State::load(&save_dir),
             achievements: achievements::State::load(&save_dir, &story_progress),
             extras: Default::default(),
@@ -413,7 +446,70 @@ impl Ui {
             skip_held: false,
             skip_blocked: false,
             read_dirty: false,
-        })
+            base_save_dir,
+            story_job,
+        };
+        if ui.story_job.is_none() {
+            ui.install_story(parse_story_data()?)?;
+        }
+        Ok(ui)
+    }
+    /// True while the story still parses in the background (the title shows meanwhile).
+    pub fn story_loading(&self) -> bool {
+        self.story_job.is_some()
+    }
+    /// Called every frame: installs the story once its background parse finishes.
+    /// `Ok(true)` on the frame it was installed; `Err` when the data is broken.
+    pub fn poll_story(&mut self) -> anyhow::Result<bool> {
+        if !self.story_job.as_ref().is_some_and(|job| job.is_finished()) {
+            return Ok(false);
+        }
+        let job = self.story_job.take().expect("checked above");
+        let data = job
+            .join()
+            .map_err(|_| anyhow::anyhow!("剧本解析线程异常退出"))??;
+        self.install_story(data)?;
+        Ok(true)
+    }
+    /// Puts the parsed story in place, with everything saved under its id.
+    fn install_story(&mut self, data: StoryData) -> anyhow::Result<()> {
+        let StoryData { engine, mut director, animations } = data;
+        for node in &engine.story.nodes {
+            if let Some(id) = &node.voice {
+                anyhow::ensure!(
+                    crate::audio::has_voice(id),
+                    "Missing retained audio: {id}"
+                );
+            }
+        }
+        director.set_visual_preferences(
+            self.settings.transition_speed,
+            self.settings.no_transition_animation,
+            self.settings.no_window_animation,
+        );
+        let save_dir = self.base_save_dir.join(&engine.story.id);
+        let read_progress_path = save_dir.join("read-progress.json");
+        self.read_progress = crate::settings::read_json(&read_progress_path)
+            .unwrap_or_else(|error| {
+                eprintln!("无法读取已读记录：{error}");
+                None
+            })
+            .unwrap_or_default();
+        self.read_progress_path = read_progress_path;
+        let story_progress_path = save_dir.join("story-progress.json");
+        self.story_progress = progress::load(&story_progress_path, &director);
+        self.story_progress_path = story_progress_path;
+        self.archive = archive::Archive::new(&engine)?;
+        self.cg_gallery = cg_gallery::State::load(&save_dir);
+        self.achievements = achievements::State::load(&save_dir, &self.story_progress);
+        self.music_room = music_room::State::load(&save_dir);
+        self.timeline = timeline::Timeline::new(&save_dir);
+        self.save_dir = save_dir;
+        self.engine = engine;
+        self.director = director;
+        self.animations = animations;
+        clannad_remake::startup_mark("进度与校验完成，剧本与演出就绪");
+        Ok(())
     }
     fn notify(&mut self, text: impl Into<String>) {
         self.toast = Some((text.into(), Instant::now()));
@@ -713,6 +809,26 @@ impl Ui {
         }
     }
     pub fn perform(&mut self, action: Action) -> Signal {
+        // The story still parsing at start-up: nothing that plays or browses it yet.
+        if self.story_job.is_some()
+            && matches!(
+                action,
+                Action::Start(_)
+                    | Action::StartAfterStory
+                    | Action::Jump(_)
+                    | Action::Calendar(_)
+                    | Action::Continue
+                    | Action::Advance
+                    | Action::Choice(_)
+                    | Action::Load(_)
+                    | Action::Open(_)
+                    | Action::PickArchive(_)
+                    | Action::ArchivePage(_)
+            )
+        {
+            self.notify("剧本仍在加载，请稍候");
+            return Signal::None;
+        }
         if !matches!(action, Action::FontSizeInput) { self.finish_font_size_edit(); }
         if self.menu.closing()
             && matches!(
