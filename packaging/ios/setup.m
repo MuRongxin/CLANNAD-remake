@@ -90,6 +90,36 @@ static void PreparePack(void) {
 
 #pragma mark - Original installation
 
+// The runtime never looks at folder names or SEEN.TXT. It walks the chosen tree
+// (16 levels, 100k entries) and sorts every file by extension and stem:
+// `BGM*.nwa` is music, any other `.nwa` an effect, `Z0000.ovk` a voice archive,
+// `.wmv`/`.omv` a movie. Two different files claiming one id is a hard error,
+// which is why picking an ancestor of two copies backfires. So the native side
+// mirrors that rule instead of inventing its own: a folder that holds the audio
+// is an installation even when SEEN.TXT is not at that level.
+static BOOL HasGameFile(NSURL *path) {
+    NSString *extension = path.pathExtension.lowercaseString;
+    NSString *stem = path.lastPathComponent.stringByDeletingPathExtension.uppercaseString;
+    if ([extension isEqualToString:@"nwa"]) return YES;
+    if ([extension isEqualToString:@"wmv"] || [extension isEqualToString:@"omv"]) return YES;
+    if ([extension isEqualToString:@"ovk"] && stem.length == 5 && [stem hasPrefix:@"Z"]) {
+        NSString *tail = [stem substringWithRange:NSMakeRange(1, 4)];
+        NSCharacterSet *digits = NSCharacterSet.decimalDigitCharacterSet;
+        return [tail rangeOfCharacterFromSet:digits.invertedSet].location == NSNotFound;
+    }
+    return NO;
+}
+
+/// Direct children only: the usual layout puts the files in `BGM/`, `KOE/`,
+/// `SE/` and `MOV/` under the root, so this catches the shallow cases cheaply.
+static BOOL HasGameFiles(NSURL *folder) {
+    NSFileManager *manager = NSFileManager.defaultManager;
+    for (NSString *name in [manager contentsOfDirectoryAtPath:folder.path error:nil] ?: @[]) {
+        if (HasGameFile([folder URLByAppendingPathComponent:name])) return YES;
+    }
+    return NO;
+}
+
 static BOOL HasMarker(NSURL *folder) {
     NSFileManager *manager = NSFileManager.defaultManager;
     for (NSString *marker in @[@"SEEN.TXT", @"seen.txt", @"Seen.txt"])
@@ -97,17 +127,38 @@ static BOOL HasMarker(NSURL *folder) {
     return NO;
 }
 
-/// The game root is the layer that holds SEEN.TXT. Players copy either that
-/// folder into Documents or a parent that contains it, so look one level down.
+/// A bounded walk, shaped like the runtime's but short enough to run while the
+/// player waits.
+static BOOL Sniff(NSURL *folder, NSInteger depth, NSInteger *budget) {
+    NSFileManager *manager = NSFileManager.defaultManager;
+    for (NSString *name in [manager contentsOfDirectoryAtPath:folder.path error:nil] ?: @[]) {
+        if (--*budget < 0) return NO;
+        NSURL *path = [folder URLByAppendingPathComponent:name];
+        NSNumber *directory = nil;
+        [path getResourceValue:&directory forKey:NSURLIsDirectoryKey error:nil];
+        if (!directory.boolValue) {
+            if (HasGameFile(path)) return YES;
+            continue;
+        }
+        if ([name isEqualToString:@"saves"] || [name isEqualToString:@".git"]) continue;
+        if (depth < 3 && Sniff(path, depth + 1, budget)) return YES;
+    }
+    return NO;
+}
+
+/// The layer to hand the runtime: the one holding SEEN.TXT when there is one,
+/// otherwise the shallowest layer that actually has game files in it.
 static NSURL *ResolveInstall(NSURL *folder) {
     NSFileManager *manager = NSFileManager.defaultManager;
     if (folder == nil || ![manager fileExistsAtPath:folder.path isDirectory:NULL]) return nil;
-    if (HasMarker(folder)) return folder;
+    if (HasMarker(folder) || HasGameFiles(folder)) return folder;
     for (NSString *name in [manager contentsOfDirectoryAtPath:folder.path error:nil] ?: @[]) {
         NSURL *inner = [folder URLByAppendingPathComponent:name];
-        if ([manager fileExistsAtPath:inner.path isDirectory:NULL] && HasMarker(inner)) return inner;
+        if (![manager fileExistsAtPath:inner.path isDirectory:NULL]) continue;
+        if (HasMarker(inner) || HasGameFiles(inner)) return inner;
     }
-    return nil;
+    NSInteger budget = 4000;
+    return Sniff(folder, 0, &budget) ? folder : nil;
 }
 
 /// The copy the player dropped in through the Files app. Needs no picker and no
@@ -206,7 +257,8 @@ static UIViewController *Host(void) {
 @property(nonatomic) BOOL scoped;
 @property(nonatomic) BOOL pakReady;
 @property(nonatomic) BOOL folderReady;
-@property(nonatomic) BOOL busy;
+@property(nonatomic) BOOL pakBusy;
+@property(nonatomic) BOOL folderBusy;
 @property(nonatomic) BOOL pickingPack;
 @property(nonatomic, copy) NSArray<NSURL *> *queue;
 @property(nonatomic) NSUInteger attempt;
@@ -257,8 +309,8 @@ static UIButton *Action(NSString *title, id target, SEL action) {
     UILabel *pakTitle = Line(@"① 资源包 standard.pak", UIFontTextStyleHeadline, UIColor.labelColor);
     self.pakState = Line(@"", UIFontTextStyleCallout, UIColor.secondaryLabelColor);
     self.pakButton = Action(@"选择 standard.pak", self, @selector(choosePack));
-    UILabel *pakHint = Line(@"从与本次安装包同一次构建下载的 standard.pak，约 4.5 GB。"
-                             "也可以先用「文件」App 直接放进上面的文件夹。",
+    UILabel *pakHint = Line(@"从与本次安装包同一次构建下载的 standard.pak。"
+                             "也可以先用「文件」App 直接放进本应用的文件夹（建议）",
                             UIFontTextStyleCaption1, UIColor.tertiaryLabelColor);
 
     // Part two: the original installation, the only source of audio.
@@ -266,8 +318,8 @@ static UIButton *Action(NSString *title, id target, SEL action) {
     self.folderState = Line(@"", UIFontTextStyleCallout, UIColor.secondaryLabelColor);
     self.folderButton = Action(@"选择文件夹", self, @selector(chooseFolder));
     self.scanButton = Action(@"重新扫描「文件」App 中的 CLANNAD", self, @selector(scanFolder));
-    UILabel *folderHint = Line(@"整个原版游戏目录原样复制，里面有 SEEN.TXT。推荐直接拖进「文件」App 的"
-                                "「我的 iPad / CLANNAD」，会自动识别。",
+    UILabel *folderHint = Line(@"您需要将整个原版游戏目录原样复制。推荐直接拖进「文件」App 的"
+                                "「我的 iPhone 或 iPad / CLANNAD」，应用会自动识别。",
                                UIFontTextStyleCaption1, UIColor.tertiaryLabelColor);
 
     self.footer = Line(@"", UIFontTextStyleFootnote, UIColor.secondaryLabelColor);
@@ -327,11 +379,10 @@ static UIButton *Action(NSString *title, id target, SEL action) {
 
 - (void)refresh {
     BOOL ready = self.pakReady && self.folderReady;
-    BOOL idle = !self.busy;
     self.pakButton.hidden = self.runtime || self.pakReady;
-    self.pakButton.enabled = idle;
-    self.folderButton.enabled = idle;
-    self.scanButton.enabled = idle;
+    self.pakButton.enabled = !self.pakBusy;
+    self.folderButton.enabled = !self.folderBusy;
+    self.scanButton.enabled = !self.folderBusy;
     if (self.runtime) {
         self.footer.text = self.folderReady ? @"原版资源通过核验，正在进入游戏…"
                                             : @"核验通过后会自动进入游戏。";
@@ -379,8 +430,8 @@ static UIButton *Action(NSString *title, id target, SEL action) {
 
 /// Hash a pack that is already in place, without copying it anywhere.
 - (void)hashPack:(NSURL *)url {
-    if (self.busy) return;
-    self.busy = YES;
+    if (self.pakBusy) return;
+    self.pakBusy = YES;
     self.pakState.text = @"正在核验 standard.pak…";
     [self refresh];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
@@ -399,7 +450,7 @@ static UIButton *Action(NSString *title, id target, SEL action) {
                 if ((read >> 20) % 256 == 0) {
                     unsigned long long mb = read >> 20;
                     dispatch_async(dispatch_get_main_queue(), ^{
-                      if (self.busy)
+                      if (self.pakBusy)
                           self.pakState.text = [NSString stringWithFormat:@"正在核验 standard.pak… %llu MB", mb];
                     });
                 }
@@ -412,7 +463,7 @@ static UIButton *Action(NSString *title, id target, SEL action) {
         NSString *reason = error ? error.localizedDescription
                                  : @"standard.pak 与本次安装包不匹配（可能是旧版本），请重新选择。";
         dispatch_async(dispatch_get_main_queue(), ^{
-          self.busy = NO;
+          self.pakBusy = NO;
           if (!same) {
               TraceAppend([NSString stringWithFormat:@"pack: %@", reason]);
               self.pakReady = NO;
@@ -455,7 +506,7 @@ static UIButton *Action(NSString *title, id target, SEL action) {
 }
 
 - (void)choosePack {
-    if (self.busy) return;
+    if (self.pakBusy) return;
     TraceAppend(@"choose: presenting the pack picker");
     self.pickingPack = YES;
     // UTTypeItem picks files of any type: the pack has no registered one, and
@@ -470,8 +521,8 @@ static UIButton *Action(NSString *title, id target, SEL action) {
 }
 
 - (void)importPack:(NSURL *)url {
-    if (self.busy) return;
-    self.busy = YES;
+    if (self.pakBusy) return;
+    self.pakBusy = YES;
     self.pakState.text = @"正在导入 standard.pak…";
     [self refresh];
     BOOL scoped = [url startAccessingSecurityScopedResource];
@@ -499,7 +550,7 @@ static UIButton *Action(NSString *title, id target, SEL action) {
               if ((copied >> 20) % 256 == 0) {
                   unsigned long long mb = copied >> 20;
                   dispatch_async(dispatch_get_main_queue(), ^{
-                    if (self.busy)
+                    if (self.pakBusy)
                         self.pakState.text = [NSString stringWithFormat:@"正在导入 standard.pak… %llu MB", mb];
                   });
               }
@@ -527,7 +578,7 @@ static UIButton *Action(NSString *title, id target, SEL action) {
       }
       if (scoped) [url stopAccessingSecurityScopedResource];
       dispatch_async(dispatch_get_main_queue(), ^{
-        self.busy = NO;
+        self.pakBusy = NO;
         if (error) {
             TraceAppend([NSString stringWithFormat:@"import: %@", error.localizedDescription]);
             self.pakReady = NO;
@@ -606,7 +657,7 @@ static UIButton *Action(NSString *title, id target, SEL action) {
     [self releaseFolder];
     self.url = url;
     self.scoped = [url startAccessingSecurityScopedResource];
-    self.busy = YES;
+    self.folderBusy = YES;
     self.folderState.text = @"正在读取所选文件夹…";
     [self refresh];
     const char *path = url.fileSystemRepresentation;
@@ -621,7 +672,7 @@ static UIButton *Action(NSString *title, id target, SEL action) {
 
 - (void)fail:(NSString *)message {
     self.reason = message;
-    self.busy = NO;
+    self.folderBusy = NO;
     TraceAppend([NSString stringWithFormat:@"failed: %@", message]);
     if (self.attempt < self.queue.count) {
         TraceAppend([NSString stringWithFormat:@"trying the next folder (%lu left)",
@@ -641,7 +692,7 @@ static UIButton *Action(NSString *title, id target, SEL action) {
 }
 
 - (void)chooseFolder {
-    if (self.busy) return;
+    if (self.folderBusy) return;
     TraceAppend(@"choose: presenting the folder picker");
     self.pickingPack = NO;
     UIDocumentPickerViewController *picker =
@@ -652,7 +703,7 @@ static UIButton *Action(NSString *title, id target, SEL action) {
 }
 
 - (void)scanFolder {
-    if (self.busy) return;
+    if (self.folderBusy) return;
     if (self.runtime) {
         [self findOriginal];
         return;
@@ -721,7 +772,7 @@ static UIButton *Action(NSString *title, id target, SEL action) {
     TraceAppend([NSString stringWithFormat:@"rust: state=%ld %@", (long)state, text]);
     if (state <= 0) self.folderState.text = text;
     if (state == 0) {
-        self.busy = YES;
+        self.folderBusy = YES;
         [self refresh];
         return;
     }
@@ -731,9 +782,12 @@ static UIButton *Action(NSString *title, id target, SEL action) {
         [self fail:text];
         return;
     }
-    self.busy = NO;
+    self.folderBusy = NO;
     self.folderReady = YES;
     self.folderState.text = @"✓ 已就绪（音频已校验）";
+    // The folder stays open: audio streams from it for the rest of the session.
+    // A bookmark is what lets the next launch skip this screen entirely.
+    if (self.url) SaveInstall(self.url);
     [self refresh];
     if (self.runtime) [self dismissViewControllerAnimated:YES completion:nil];
 }
