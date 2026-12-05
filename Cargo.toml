@@ -28,6 +28,8 @@ wgpu = "30"
 # custom target. These name the same crates as above with fewer features, so Cargo.lock and
 # desktop builds are unchanged.
 [target.'cfg(target_os = "horizon")'.dependencies]
+# zlib-packed text/*.json.z (pack_assets.py): a fraction of the SD card reads at start-up.
+miniz_oxide = "0.8"
 # No cpal backend on Horizon: rodio mixes, src/audio/horizon.rs feeds audout.
 rodio = { version = "0.23", default-features = false, features = ["vorbis", "wav"] }
 # GLES through switch-mesa's EGL only (no Vulkan/NVK).
