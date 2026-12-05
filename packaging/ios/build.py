@@ -6,6 +6,8 @@ so it survives nothing (deleting the app removes it) but costs nothing per
 build. `standard.pak` is written next to the .ipa.
 """
 import argparse
+import hashlib
+import shutil
 import json
 import os
 import plistlib
@@ -49,15 +51,17 @@ def profile_version():
 def rust_library(target, profile):
     """Build the static library and read back both the pack plan and the exact
     set of system libraries the archive links against."""
-    command = ["cargo", "rustc", "--lib", "--crate-type", "staticlib",
+    command = ["cargo", "rustc", "--locked", "--lib", "--crate-type", "staticlib",
                "--profile", profile, "--target", target,
                "--", "--print", "native-static-libs"]
     # `--print native-static-libs` writes a linker argument list to stderr.
     # Colour codes would end up inside the arguments, so ask cargo for plain
     # text even when the ambient environment wants colour in the CI log.
     environment = dict(os.environ, CARGO_TERM_COLOR="never")
-    result = run(*command, cwd=ROOT, capture_output=True, text=True,
-                 env=environment)
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, env=environment)
+    if result.returncode:
+        sys.stderr.write(result.stderr)
+        raise SystemExit(result.returncode)
     plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout + result.stderr)
     native = None
     for line in plain.splitlines():
@@ -159,10 +163,20 @@ def bundle(app, library, native, simulator, version, build):
     sysroot = sdk_path(sdk)
     flags = ["-arch", "arm64", "-isysroot", sysroot, "-fobjc-arc", "-O2",
              f"-mios{'-simulator' if simulator else ''}-version-min={MINIMUM_OS}"]
+    audio = ROOT / "target" / "ios-audio" / sdk
+    run("bash", str(PACKAGING / "build-audio.sh"), sdk, str(audio))
+    av = audio / "install"
     host = [flag for name in HOST_FRAMEWORKS for flag in ("-framework", name)]
     run("xcrun", "--sdk", sdk, "clang", *flags,
-        str(PACKAGING / "main.m"), str(library),
+        str(PACKAGING / "main.m"), str(PACKAGING / "original.m"), str(PACKAGING / "opening.c"),
+        "-I" + str(av / "include"), str(library),
+        *[str(av / "lib" / f"lib{name}.a") for name in ("avformat", "avcodec", "avutil")],
         "-o", str(app / EXECUTABLE), *link_flags(native), *host, "-Wl,-dead_strip")
+    license_dir = app / "Licenses" / "FFmpeg"
+    license_dir.mkdir(parents=True)
+    shutil.copy2(audio / "ffmpeg-8.1.4.tar.xz", license_dir)
+    shutil.copy2(audio / "ffmpeg-8.1.4" / "COPYING.LGPLv2.1", license_dir)
+    shutil.copy2(PACKAGING / "build-audio.sh", license_dir)
     info = plistlib.loads((PACKAGING / "Info.plist").read_bytes())
     info["CFBundleShortVersionString"] = version
     info["CFBundleVersion"] = str(build)
@@ -224,6 +238,8 @@ def main():
 
     library, plan, native = rust_library(target, args.profile)
     if args.plan:
+        if plan is None or json.loads(plan.read_text())["sha256"] != json.loads(args.plan.read_text())["sha256"]:
+            raise SystemExit("requested plan does not match this executable")
         plan = args.plan
     dist = ROOT / "dist"
     if not dist.is_dir():
@@ -233,6 +249,7 @@ def main():
     if not work.is_dir():
         work.mkdir(parents=True)
     pack = dist / "standard.pak"
+    app = bundle(work / BUNDLE, library, native, args.simulator, version, args.build_number)
     if args.no_pack:
         print(f"{pack} (skipped)")
     else:
@@ -244,7 +261,12 @@ def main():
         else:
             print(f"{pack} (reused)")
 
-    app = bundle(work / BUNDLE, library, native, args.simulator, version, args.build_number)
+    if not args.no_pack:
+        with pack.open("rb") as handle:
+            digest = hashlib.file_digest(handle, "sha256").hexdigest()
+        if digest != json.loads(plan.read_text())["sha256"]:
+            raise SystemExit("standard.pak does not match the executable's build plan")
+        (dist / "standard.pak.sha256").write_text(f"{digest}  standard.pak\n")
     if args.sign:
         run("codesign", "--force", "--sign", args.sign, "--timestamp=none", str(app))
     output = dist / f"clannad-remake-v{version}-ios-arm64{suffix}-unsigned.ipa"

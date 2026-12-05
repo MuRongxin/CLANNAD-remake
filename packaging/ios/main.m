@@ -9,6 +9,11 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <objc/runtime.h>
 #include <stdlib.h>
+#include <sys/stat.h>
+#include <errno.h>
+#include <stdio.h>
+#import <CommonCrypto/CommonDigest.h>
+extern const char *clannad_ios_pack_sha256(void);
 
 extern void clannad_ios_start(void);
 
@@ -27,16 +32,10 @@ static NSString *DocumentsDirectory(void) {
     // build does not always keep UIFileSharingEnabled, so the app creates the
     // folder and the instructions itself.
     NSString *readme = [path stringByAppendingPathComponent:@"如何安装资源包.txt"];
-    if (![manager fileExistsAtPath:readme]) {
-        NSString *text =
-            @"standard.pak（约 4.4 GB）放进这个文件夹，游戏就能启动。\n\n"
-            @"方法一（推荐）：打开 CLANNAD，点「选择 standard.pak」，\n"
-            @"在文件选择器里找到它，游戏会自己拷进来。\n\n"
-            @"方法二：用数据线连接 iPad 和电脑，在 Finder 的「文件」标签页里\n"
-            @"把 standard.pak 拖进 CLANNAD 文件夹。\n\n"
-            @"存档在 saves 文件夹里，可以直接拷进拷出。\n";
+    NSString *text = @"从同一次 iPad 构建下载并解压 standard.pak。打开 CLANNAD 选择它，或用 Finder 放进这个文件夹。\n"
+        @"再把自己的《CLANNAD》原版游戏目录复制到 iPad，首次进入标题画面时选择该目录。存档位于 saves 文件夹。\n";
+    if (![text isEqualToString:[NSString stringWithContentsOfFile:readme encoding:NSUTF8StringEncoding error:nil]])
         [text writeToFile:readme atomically:YES encoding:NSUTF8StringEncoding error:nil];
-    }
     cached = path;
     return path;
 }
@@ -56,6 +55,19 @@ static void PreparePack(void) {
     [NSFileManager.defaultManager setAttributes:@{NSFileProtectionKey: NSFileProtectionNone}
                                    ofItemAtPath:path
                                           error:nil];
+}
+
+static NSString *PackStamp(void) {
+    struct stat info;
+    if (stat(PackPath().fileSystemRepresentation, &info) != 0 || !S_ISREG(info.st_mode)) return nil;
+    return [NSString stringWithFormat:@"%s/%llu/%llu/%lld/%lld/%ld/%lld/%ld",
+        clannad_ios_pack_sha256(), (unsigned long long)info.st_dev, (unsigned long long)info.st_ino,
+        (long long)info.st_size, (long long)info.st_mtimespec.tv_sec, info.st_mtimespec.tv_nsec,
+        (long long)info.st_ctimespec.tv_sec, info.st_ctimespec.tv_nsec];
+}
+
+static BOOL PackReady(void) {
+    return [PackStamp() isEqualToString:[NSUserDefaults.standardUserDefaults stringForKey:@"verifiedPack"]];
 }
 
 static UIWindow *KeyWindow(void) {
@@ -201,7 +213,7 @@ static void InstallLifecycleObservers(void) {
                  options:(UISceneConnectionOptions *)options {
     if (![scene isKindOfClass:UIWindowScene.class]) return;
     // With a pack installed the Rust runtime creates the window itself.
-    if ([NSFileManager.defaultManager fileExistsAtPath:PackPath()]) return;
+    if (PackReady()) return;
 
     UIWindow *window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
     UIViewController *controller = [[UIViewController alloc] init];
@@ -212,14 +224,13 @@ static void InstallLifecycleObservers(void) {
     self.controller = controller;
 
     UILabel *title = [[UILabel alloc] init];
-    title.text = @"缺少资源包";
+    title.text = @"准备重制版资源包";
     title.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle1];
     title.textColor = UIColor.whiteColor;
     title.textAlignment = NSTextAlignmentCenter;
 
     UILabel *body = [[UILabel alloc] init];
-    body.text = @"选择 standard.pak（约 4.4 GB），游戏会把它拷贝到本机，之后就能直接启动。\n\n"
-                @"也可以把文件放进「文件」App 里的 CLANNAD 文件夹，或从电脑用 Finder 拖进来。";
+    body.text = @"选择与本次安装包配套的 standard.pak。也可以先用 Finder 将它放进 CLANNAD 文件夹。";
     body.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
     body.textColor = UIColor.lightGrayColor;
     body.textAlignment = NSTextAlignmentCenter;
@@ -247,6 +258,9 @@ static void InstallLifecycleObservers(void) {
         [stack.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:40],
         [stack.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-40],
     ]];
+    if ([NSFileManager.defaultManager fileExistsAtPath:PackPath()]) {
+        [self importURL:[NSURL fileURLWithPath:PackPath()] inPlace:YES];
+    }
 }
 
 - (void)presentPicker {
@@ -266,60 +280,69 @@ static void InstallLifecycleObservers(void) {
     didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
     NSURL *url = urls.firstObject;
     if (url == nil) return;
-    self.pick.enabled = NO;
-    self.status.text = @"正在拷贝…";
+    [self importURL:url inPlace:[url.URLByStandardizingPath.path isEqualToString:PackPath()]];
+}
 
+- (void)importURL:(NSURL *)url inPlace:(BOOL)installed {
+    self.pick.enabled = NO;
+    self.status.text = installed ? @"正在核验已放入的资源包…" : @"正在导入并核验资源包…";
     BOOL scoped = [url startAccessingSecurityScopedResource];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        NSError *error = nil;
-        NSString *partial = [PackPath() stringByAppendingString:@".partial"];
         NSFileManager *manager = NSFileManager.defaultManager;
-        [manager removeItemAtPath:partial error:nil];
-        [manager createFileAtPath:partial contents:nil attributes:nil];
-
-        NSFileHandle *input = [NSFileHandle fileHandleForReadingFromURL:url error:&error];
-        NSFileHandle *output = [NSFileHandle fileHandleForWritingToURL:[NSURL fileURLWithPath:partial]
-                                                                error:&error];
-        unsigned long long total = input.seekToEndOfFile;
-        [input seekToFileOffset:0];
+        NSString *partial = [PackPath() stringByAppendingString:@".partial"];
+        NSString *before = installed ? PackStamp() : nil;
+        NSError *error = nil;
+        NSFileHandle *output = nil;
+        if (!installed) {
+            [manager removeItemAtPath:partial error:nil];
+            if (![manager createFileAtPath:partial contents:nil attributes:nil])
+                error = [NSError errorWithDomain:NSPOSIXErrorDomain code:EIO userInfo:nil];
+            if (!error) output = [NSFileHandle fileHandleForWritingToURL:[NSURL fileURLWithPath:partial] error:&error];
+        }
+        NSFileHandle *input = error ? nil : [NSFileHandle fileHandleForReadingFromURL:url error:&error];
+        CC_SHA256_CTX hash;
+        CC_SHA256_Init(&hash);
         unsigned long long copied = 0;
-        NSUInteger step = 8u << 20;
-        NSInteger shown = -1;
-
-        while (error == nil) {
+        while (!error) {
             @autoreleasepool {
-                NSData *chunk = [input readDataOfLength:step];
-                if (chunk.length == 0) break;
-                [output writeData:chunk];
+                NSData *chunk = [input readDataUpToLength:4u << 20 error:&error];
+                if (!chunk.length) break;
+                if (output && ![output writeData:chunk error:&error]) break;
+                CC_SHA256_Update(&hash, chunk.bytes, (CC_LONG)chunk.length);
                 copied += chunk.length;
-                NSInteger percent = total > 0 ? (NSInteger)(copied * 100 / total) : -1;
-                if (percent != shown) {
-                    shown = percent;
-                    unsigned long long done = copied >> 20, size = total >> 20;
-                    dispatch_async(dispatch_get_main_queue(), ^{
-                        self.status.text = [NSString stringWithFormat:@"正在拷贝… %ld%%（%llu / %llu MB）",
-                                            (long)percent, done, size];
-                    });
+                if ((copied >> 20) % 64 == 0) {
+                    NSString *progress = [NSString stringWithFormat:@"正在核验… %llu MB", copied >> 20];
+                    dispatch_async(dispatch_get_main_queue(), ^{ self.status.text = progress; });
                 }
             }
         }
-        [input closeFile];
-        [output closeFile];
-        if (error == nil) {
-            [manager removeItemAtPath:PackPath() error:nil];
-            [manager moveItemAtPath:partial toPath:PackPath() error:&error];
+        [input closeAndReturnError:nil];
+        if (output && !error) [output synchronizeAndReturnError:&error];
+        if (output) {
+            NSError *closeError = nil;
+            [output closeAndReturnError:&closeError];
+            if (!error) error = closeError;
         }
-        if (error == nil) PreparePack();
+        unsigned char bytes[CC_SHA256_DIGEST_LENGTH];
+        CC_SHA256_Final(bytes, &hash);
+        NSMutableString *hex = [NSMutableString string];
+        for (NSUInteger i = 0; i < sizeof(bytes); i++) [hex appendFormat:@"%02x", bytes[i]];
+        if (!error && (![hex isEqualToString:[NSString stringWithUTF8String:clannad_ios_pack_sha256()]] ||
+                       (installed && ![before isEqualToString:PackStamp()]))) {
+            error = [NSError errorWithDomain:@"CLANNAD" code:1 userInfo:@{NSLocalizedDescriptionKey:
+                @"文件不完整或与此安装包不匹配，请选择同一次构建的 standard.pak。"}];
+        }
+        if (!installed && !error && rename(partial.fileSystemRepresentation, PackPath().fileSystemRepresentation))
+            error = [NSError errorWithDomain:NSPOSIXErrorDomain code:errno userInfo:nil];
+        if (!installed && error) [manager removeItemAtPath:partial error:nil];
+        if (!error) {
+            PreparePack();
+            [NSUserDefaults.standardUserDefaults setObject:PackStamp() forKey:@"verifiedPack"];
+        }
         if (scoped) [url stopAccessingSecurityScopedResource];
-
         dispatch_async(dispatch_get_main_queue(), ^{
-            if (error != nil) {
-                self.pick.enabled = YES;
-                self.status.text = [NSString stringWithFormat:@"拷贝失败：%@", error.localizedDescription];
-                return;
-            }
-            self.status.text = @"完成。请从后台彻底关闭 CLANNAD，再重新打开。";
-            [self.pick setTitle:@"已就绪，重新打开即可游戏" forState:UIControlStateNormal];
+            self.pick.enabled = error != nil;
+            self.status.text = error ? error.localizedDescription : @"资源包已就绪。请从后台关闭 CLANNAD，再重新打开。";
         });
     });
 }
@@ -331,8 +354,8 @@ int main(int argc, char *argv[]) {
         InstallSceneShim();
         InstallLifecycleObservers();
         ConfigureAudioSession();
-        PreparePack();
-        if (![NSFileManager.defaultManager fileExistsAtPath:PackPath()]) {
+        [NSFileManager.defaultManager removeItemAtPath:[PackPath() stringByAppendingString:@".partial"] error:nil];
+        if (!PackReady()) {
             // No runtime yet: run UIKit just for the scene delegate above.
             return UIApplicationMain(argc, argv, nil, nil);
         }
