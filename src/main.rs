@@ -30,7 +30,7 @@ use winit::{
     event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent},
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
     keyboard::{Key, NamedKey},
-    window::{CursorIcon, Fullscreen, ResizeDirection, Window, WindowId},
+    window::{CursorIcon, Fullscreen, ResizeDirection, Window, WindowAttributes, WindowId},
 };
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -239,31 +239,34 @@ impl ApplicationHandler for App {
             return;
         }
         // The start-up picture owns the window until here: give it back before the size is set
-        // and the EGL surface is created.
+        // and the EGL surface is created. With `late-splash-close` it stays up while the
+        // renderer is built, to test whether the framebuffer and EGL can share the window.
         #[cfg(target_os = "horizon")]
-        {
+        let keep_splash =
+            clannad_remake::switch::late_splash_close() && clannad_remake::switch::splash_open();
+        #[cfg(target_os = "horizon")]
+        if !keep_splash {
             clannad_remake::switch::splash_close();
             clannad_remake::startup_mark("过渡图已交回窗口");
         }
-        let attributes = Window::default_attributes()
-            .with_title("CLANNAD")
-            .with_decorations(false)
-            .with_inner_size({
-                let (width, height) = settings::WINDOW_SIZES[self.ui.settings.window_size];
-                LogicalSize::new(width, height)
-            })
-            .with_fullscreen(
-                self.ui
-                    .settings
-                    .fullscreen
-                    .then_some(Fullscreen::Borderless(None)),
-            )
-            .with_min_inner_size(window_size::MIN_SIZE)
-            .with_visible(false);
+        let window_size_index = self.ui.settings.window_size;
+        let fullscreen = self.ui.settings.fullscreen;
+        let make_attributes = || {
+            Window::default_attributes()
+                .with_title("CLANNAD")
+                .with_decorations(false)
+                .with_inner_size({
+                    let (width, height) = settings::WINDOW_SIZES[window_size_index];
+                    LogicalSize::new(width, height)
+                })
+                .with_fullscreen(fullscreen.then_some(Fullscreen::Borderless(None)))
+                .with_min_inner_size(window_size::MIN_SIZE)
+                .with_visible(false)
+        };
         // The Switch: a 1920x1080 framebuffer when docked, if chosen (before the EGL surface).
         #[cfg(target_os = "horizon")]
         self.switch.prepare_window();
-        let result = (|| -> Result<render::Renderer> {
+        let build = |attributes: WindowAttributes| -> Result<render::Renderer> {
             #[cfg(target_os = "linux")]
             let attributes = {
                 // X11 reads the window icon; Wayland shells resolve the matching
@@ -295,7 +298,21 @@ impl ApplicationHandler for App {
                 }
             }
             pollster::block_on(render::Renderer::new(window, events))
-        })();
+        };
+        #[cfg_attr(not(target_os = "horizon"), allow(unused_mut))]
+        let mut result = build(make_attributes());
+        #[cfg(target_os = "horizon")]
+        if keep_splash {
+            clannad_remake::switch::splash_close();
+            if result.is_err() {
+                // The framebuffer and EGL could not share the window: hand it over and retry.
+                clannad_remake::startup_mark("过渡图延后交回失败，已回退重试");
+                result = build(make_attributes());
+            } else {
+                clannad_remake::startup_mark("过渡图延后交回窗口（渲染器已建立）");
+            }
+        }
+        drop(build);
         clannad_remake::startup_mark("渲染器就绪");
         // FastLoad also slows the GPU: back to normal clocks before anything is drawn (the
         // story may still parse behind the title, a little slower from here).
