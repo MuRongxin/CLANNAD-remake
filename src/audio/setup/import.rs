@@ -39,7 +39,7 @@ pub(super) fn active(store: &Path) -> Option<PathBuf> {
         Some(store.join("current"))
     }
 }
-pub(super) fn is_managed(path: &Path) -> bool {
+pub(crate) fn is_managed(path: &Path) -> bool {
     #[cfg(windows)]
     {
         super::windows::is_managed(path)
