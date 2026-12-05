@@ -13,7 +13,6 @@ extern const char *clannad_ios_pack_sha256(void);
 extern const char *clannad_ios_pack_check(void);
 extern void clannad_ios_check_directory(const char *);
 
-static NSString *const BookmarkKey = @"CLANNADOriginalDirectory";
 static NSString *const StampKey = @"verifiedPack";
 static NSString *const ReadmeName = @"如何安装.txt";
 
@@ -24,12 +23,14 @@ static void WriteReadme(NSString *documents) {
     [manager removeItemAtPath:[documents stringByAppendingPathComponent:@"如何安装资源包.txt"] error:nil];
     NSString *path = [documents stringByAppendingPathComponent:ReadmeName];
     NSString *text =
-        @"运行本游戏需要往本目录里放下面两个文件：\n"
+        @"运行本游戏需要在本目录中准备好两项：\n"
         @"\n"
-        @"1. standard.pak —— 与本次安装包同一次构建下载的资源包，如果资源包没有变化可以沿用。\n"
-        @"2. 《CLANNAD》原版游戏文件夹 —— 本游戏需要借用其中的资源。\n"
+        @"1. standard.pak —— 与本次安装包同一次构建下载的资源包（约 3 GB）。\n"
+        @"   资源包未变化时，可以沿用旧的。\n"
+        @"2. 《CLANNAD》原版游戏文件夹 —— 整个目录原样复制进来，\n"
+        @"   其中应有 bgm、koe、wav、mov 四个文件夹。\n"
         @"\n"
-        @"打开游戏后在向导中检查这两项；然后即可开始游戏。\n"
+        @"打开游戏后，向导会逐项检查；两项都显示「已完成」即可重新打开游戏。\n"
         @"存档保存在 saves 文件夹，你可以自行备份或替换。\n";
     if (![text isEqualToString:[NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil]])
         [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
@@ -191,25 +192,6 @@ static NSURL *CopiedInstall(void) {
     return nil;
 }
 
-static NSURL *SavedInstall(void) {
-    NSData *data = [NSUserDefaults.standardUserDefaults dataForKey:BookmarkKey];
-    if (data == nil) return nil;
-    BOOL stale = NO;
-    return [NSURL URLByResolvingBookmarkData:data
-                                     options:0
-                               relativeToURL:nil
-                         bookmarkDataIsStale:&stale
-                                       error:nil];
-}
-
-static void SaveInstall(NSURL *url) {
-    NSData *bookmark = [url bookmarkDataWithOptions:NSURLBookmarkCreationMinimalBookmark
-                     includingResourceValuesForKeys:nil
-                                      relativeToURL:nil
-                                              error:nil];
-    if (bookmark) [NSUserDefaults.standardUserDefaults setObject:bookmark forKey:BookmarkKey];
-}
-
 #pragma mark - Trace
 
 // A sideloaded build has no reachable device log, and a check that dies quietly
@@ -244,6 +226,21 @@ static void TraceAppend(NSString *line) {
     });
 }
 
+/// A pill shaped label with real padding: a bare UILabel clips its rounded
+/// background against the glyphs.
+@interface SetupTag : UILabel
+@end
+
+@implementation SetupTag
+- (void)drawTextInRect:(CGRect)rect {
+    [super drawTextInRect:UIEdgeInsetsInsetRect(rect, UIEdgeInsetsMake(3, 9, 3, 9))];
+}
+- (CGSize)intrinsicContentSize {
+    CGSize size = [super intrinsicContentSize];
+    return CGSizeMake(size.width + 18, size.height + 6);
+}
+@end
+
 #pragma mark - Wizard
 
 static ClannadSetupController *active;
@@ -263,9 +260,17 @@ static UIViewController *Host(void) {
 @property(nonatomic) BOOL runtime;
 @property(nonatomic, strong) UILabel *pakState;
 @property(nonatomic, strong) UILabel *folderState;
+@property(nonatomic, strong) UILabel *pakBadge;
+@property(nonatomic, strong) UILabel *folderBadge;
+@property(nonatomic, strong) UILabel *pakTag;
+@property(nonatomic, strong) UILabel *folderTag;
+@property(nonatomic, strong) UILabel *progress;
 @property(nonatomic, strong) UILabel *footer;
+@property(nonatomic, strong) UIView *pakCard;
+@property(nonatomic, strong) UIView *folderCard;
+@property(nonatomic, strong) UIView *footerBox;
+@property(nonatomic, strong) UIImageView *footerIcon;
 @property(nonatomic, strong) UIButton *pakButton;
-@property(nonatomic, strong) UIButton *folderButton;
 @property(nonatomic, strong) UIButton *scanButton;
 @property(nonatomic, strong) UIStackView *logBox;
 @property(nonatomic, strong) NSURL *url;
@@ -274,7 +279,6 @@ static UIViewController *Host(void) {
 @property(nonatomic) BOOL folderReady;
 @property(nonatomic) BOOL pakBusy;
 @property(nonatomic) BOOL folderBusy;
-@property(nonatomic) BOOL pickingPack;
 @property(nonatomic, copy) NSArray<NSURL *> *queue;
 @property(nonatomic) NSUInteger attempt;
 @property(nonatomic, copy) NSString *reason;
@@ -291,6 +295,19 @@ static UIViewController *Host(void) {
 
 #pragma mark Layout
 
+/// One accent for the whole sheet: the wizard's job is to read as a route, not
+/// as a settings page, so badges, arrows and buttons all share a hue.
+static UIColor *Accent(void) {
+    return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+      return traits.userInterfaceStyle == UIUserInterfaceStyleDark
+                 ? [UIColor colorWithRed:0.44 green:0.66 blue:1.00 alpha:1.0]
+                 : [UIColor colorWithRed:0.15 green:0.42 blue:0.90 alpha:1.0];
+    }];
+}
+
+/// The status lines double as the state machine: every failure starts with ✗.
+static BOOL IsFailure(NSString *text) { return [text hasPrefix:@"✗"]; }
+
 static UILabel *Line(NSString *text, UIFontTextStyle style, UIColor *color) {
     UILabel *label = [UILabel new];
     label.text = text;
@@ -300,44 +317,191 @@ static UILabel *Line(NSString *text, UIFontTextStyle style, UIColor *color) {
     return label;
 }
 
-static UIButton *Action(NSString *title, id target, SEL action) {
+static UILabel *Tag(void) {
+    SetupTag *tag = [SetupTag new];
+    tag.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption2];
+    tag.textAlignment = NSTextAlignmentCenter;
+    tag.layer.cornerRadius = 11;
+    tag.clipsToBounds = YES;
+    [tag setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [tag setContentCompressionResistancePriority:UILayoutPriorityRequired
+                                         forAxis:UILayoutConstraintAxisHorizontal];
+    return tag;
+}
+
+/// The numbered disc at the head of each step. It shows the number until the
+/// step is done, then a tick.
+static UILabel *Badge(void) {
+    UILabel *badge = [UILabel new];
+    badge.font = [UIFont systemFontOfSize:16 weight:UIFontWeightBold];
+    badge.textColor = UIColor.whiteColor;
+    badge.textAlignment = NSTextAlignmentCenter;
+    badge.layer.cornerRadius = 18;
+    badge.clipsToBounds = YES;
+    [badge.widthAnchor constraintEqualToConstant:36].active = YES;
+    [badge.heightAnchor constraintEqualToConstant:36].active = YES;
+    return badge;
+}
+
+static UIButton *Filled(NSString *title, NSString *symbol, id target, SEL action) {
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
-    [button setTitle:title forState:UIControlStateNormal];
-    button.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
-    button.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
-    button.titleLabel.numberOfLines = 0;
+    UIButtonConfiguration *config = [UIButtonConfiguration filledButtonConfiguration];
+    config.title = title;
+    config.image = [UIImage systemImageNamed:symbol];
+    config.imagePadding = 7;
+    config.cornerStyle = UIButtonConfigurationCornerStyleMedium;
+    config.baseBackgroundColor = Accent();
+    config.baseForegroundColor = UIColor.whiteColor;
+    config.contentInsets = NSDirectionalEdgeInsetsMake(11, 16, 11, 16);
+    button.configuration = config;
     [button addTarget:target action:action forControlEvents:UIControlEventTouchUpInside];
-    [button.heightAnchor constraintGreaterThanOrEqualToConstant:44].active = YES;
     return button;
+}
+
+static UIButton *Tinted(NSString *title, NSString *symbol, id target, SEL action) {
+    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+    UIButtonConfiguration *config = [UIButtonConfiguration tintedButtonConfiguration];
+    config.title = title;
+    config.image = [UIImage systemImageNamed:symbol];
+    config.imagePadding = 7;
+    config.cornerStyle = UIButtonConfigurationCornerStyleMedium;
+    config.baseBackgroundColor = [Accent() colorWithAlphaComponent:0.12];
+    config.baseForegroundColor = Accent();
+    config.contentInsets = NSDirectionalEdgeInsetsMake(10, 14, 10, 14);
+    button.configuration = config;
+    [button addTarget:target action:action forControlEvents:UIControlEventTouchUpInside];
+    return button;
+}
+
+/// Between the cards: the arrow lines up with the badges, so the two steps
+/// read as one column rather than as two unrelated boxes.
+static UIView *Connector(void) {
+    UIView *rail = [UIView new];
+    [rail.heightAnchor constraintEqualToConstant:32].active = YES;
+    UIImageView *arrow = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"arrow.down"]];
+    arrow.tintColor = [Accent() colorWithAlphaComponent:0.5];
+    arrow.contentMode = UIViewContentModeScaleAspectFit;
+    arrow.translatesAutoresizingMaskIntoConstraints = NO;
+    [rail addSubview:arrow];
+    [NSLayoutConstraint activateConstraints:@[
+        [arrow.centerXAnchor constraintEqualToAnchor:rail.leadingAnchor constant:32],
+        [arrow.centerYAnchor constraintEqualToAnchor:rail.centerYAnchor],
+        [arrow.widthAnchor constraintEqualToConstant:18],
+        [arrow.heightAnchor constraintEqualToConstant:20],
+    ]];
+    return rail;
+}
+
+/// Padding, rounded corners, a border. The border is repainted from refresh so
+/// it follows each step's state.
+static UIView *Card(UIStackView *content) {
+    UIView *card = [UIView new];
+    card.backgroundColor = UIColor.secondarySystemBackgroundColor;
+    card.layer.cornerRadius = 16;
+    card.layer.borderWidth = 1;
+    [card addSubview:content];
+    content.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [content.topAnchor constraintEqualToAnchor:card.topAnchor constant:14],
+        [content.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-14],
+        [content.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:14],
+        [content.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-14],
+    ]];
+    return card;
+}
+
+/// Badge, title with its status line, and the state pill: one skeleton for
+/// both steps.
+static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UILabel *tag) {
+    UIStackView *words =
+        [[UIStackView alloc] initWithArrangedSubviews:@[Line(title, UIFontTextStyleHeadline,
+                                                             UIColor.labelColor),
+                                                        state]];
+    words.axis = UILayoutConstraintAxisVertical;
+    words.spacing = 4;
+    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[badge, words, tag]];
+    row.axis = UILayoutConstraintAxisHorizontal;
+    row.alignment = UIStackViewAlignmentCenter;
+    row.spacing = 12;
+    return row;
 }
 
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.view.backgroundColor = UIColor.systemBackgroundColor;
 
+    UIImageView *mark =
+        [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"gamecontroller.fill"]];
+    mark.tintColor = Accent();
+    mark.contentMode = UIViewContentModeScaleAspectFit;
+    [mark.widthAnchor constraintEqualToConstant:26].active = YES;
+    [mark.heightAnchor constraintEqualToConstant:26].active = YES;
     UILabel *title = Line(@"准备游戏数据", UIFontTextStyleTitle2, UIColor.labelColor);
-    title.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle2];
-    UILabel *lead = Line(@"您现在看到的是重制版的程序框体，游戏还需要两部分才能运行：\n",
+    UIStackView *hero = [[UIStackView alloc] initWithArrangedSubviews:@[mark, title]];
+    hero.axis = UILayoutConstraintAxisHorizontal;
+    hero.alignment = UIStackViewAlignmentCenter;
+    hero.spacing = 10;
+
+    UILabel *lead = Line(@"重制版只附带程序，游戏内容由下面两项组成。两项都完成后才能进入游戏。",
                          UIFontTextStyleSubheadline, UIColor.secondaryLabelColor);
+    self.progress = Line(@"", UIFontTextStyleCaption1, Accent());
 
-    // Part one: the media pack.
-    UILabel *pakTitle = Line(@"① 资源包 standard.pak", UIFontTextStyleHeadline, UIColor.labelColor);
+    // Step one: the media pack.
+    self.pakBadge = Badge();
     self.pakState = Line(@"", UIFontTextStyleCallout, UIColor.secondaryLabelColor);
-    self.pakButton = Action(@"选择 standard.pak", self, @selector(choosePack));
-    UILabel *pakHint = Line(@"从与本次安装包同一次构建下载的 standard.pak。"
-                             "也可以先用「文件」App 直接放进本应用的文件夹（建议）",
+    self.pakTag = Tag();
+    UIStackView *pakHead = StepHead(self.pakBadge, @"资源包 standard.pak", self.pakState, self.pakTag);
+    self.pakButton = Filled(@"选择 standard.pak", @"square.and.arrow.down", self, @selector(choosePack));
+    UILabel *pakHint = Line(@"选择与本次安装包同一次构建提供的 standard.pak。"
+                             "也可以先用「文件」App 直接放进本应用的文件夹。",
                             UIFontTextStyleCaption1, UIColor.tertiaryLabelColor);
+    UIStackView *pakBody =
+        [[UIStackView alloc] initWithArrangedSubviews:@[pakHead, self.pakButton, pakHint]];
+    pakBody.axis = UILayoutConstraintAxisVertical;
+    pakBody.spacing = 12;
+    [pakBody setCustomSpacing:6 afterView:pakHead];
+    self.pakCard = Card(pakBody);
 
-    // Part two: the original installation, the only source of audio.
-    UILabel *folderTitle = Line(@"② 《CLANNAD》原版游戏文件夹", UIFontTextStyleHeadline, UIColor.labelColor);
+    // Step two: the original installation, the only source of audio.
+    self.folderBadge = Badge();
     self.folderState = Line(@"", UIFontTextStyleCallout, UIColor.secondaryLabelColor);
-    self.folderButton = Action(@"选择文件夹", self, @selector(chooseFolder));
-    self.scanButton = Action(@"重新扫描「文件」App 中的 CLANNAD", self, @selector(scanFolder));
-    UILabel *folderHint = Line(@"您需要将整个原版游戏目录原样复制。推荐直接拖进「文件」App 的"
-                                "「我的 iPhone 或 iPad / CLANNAD」，应用会自动识别。",
-                               UIFontTextStyleCaption1, UIColor.tertiaryLabelColor);
+    self.folderTag = Tag();
+    UIStackView *folderHead =
+        StepHead(self.folderBadge, @"《CLANNAD》原版游戏文件夹", self.folderState, self.folderTag);
+    self.scanButton = Tinted(@"重新扫描原版文件夹", @"arrow.clockwise", self, @selector(scanFolder));
+    UILabel *folderHint =
+        Line(@"在「文件」App 中打开「我的 iPad / CLANNAD」，把整个原版游戏目录原样复制进来"
+              "（其中应有 bgm、koe、wav、mov 四个文件夹），再点上方按钮。",
+             UIFontTextStyleCaption1, UIColor.tertiaryLabelColor);
+    UIStackView *folderBody =
+        [[UIStackView alloc] initWithArrangedSubviews:@[folderHead, self.scanButton, folderHint]];
+    folderBody.axis = UILayoutConstraintAxisVertical;
+    folderBody.spacing = 12;
+    [folderBody setCustomSpacing:6 afterView:folderHead];
+    self.folderCard = Card(folderBody);
 
+    // The verdict sits in a tinted banner: green once both steps pass.
+    self.footerIcon =
+        [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"info.circle.fill"]];
+    self.footerIcon.contentMode = UIViewContentModeScaleAspectFit;
+    [self.footerIcon.widthAnchor constraintEqualToConstant:18].active = YES;
+    [self.footerIcon.heightAnchor constraintEqualToConstant:18].active = YES;
     self.footer = Line(@"", UIFontTextStyleFootnote, UIColor.secondaryLabelColor);
+    UIStackView *footerRow =
+        [[UIStackView alloc] initWithArrangedSubviews:@[self.footerIcon, self.footer]];
+    footerRow.axis = UILayoutConstraintAxisHorizontal;
+    footerRow.alignment = UIStackViewAlignmentCenter;
+    footerRow.spacing = 8;
+    self.footerBox = [UIView new];
+    self.footerBox.layer.cornerRadius = 12;
+    [self.footerBox addSubview:footerRow];
+    footerRow.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [footerRow.topAnchor constraintEqualToAnchor:self.footerBox.topAnchor constant:11],
+        [footerRow.bottomAnchor constraintEqualToAnchor:self.footerBox.bottomAnchor constant:-11],
+        [footerRow.leadingAnchor constraintEqualToAnchor:self.footerBox.leadingAnchor constant:13],
+        [footerRow.trailingAnchor constraintEqualToAnchor:self.footerBox.trailingAnchor constant:-13],
+    ]];
 
     UITextView *log = [UITextView new];
     log.editable = NO;
@@ -356,16 +520,20 @@ static UIButton *Action(NSString *title, id target, SEL action) {
     [self.logBox addArrangedSubview:log];
     self.logBox.hidden = YES;
 
+    UIView *connector = Connector();
     UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[
-        title, lead, pakTitle, self.pakState, self.pakButton, pakHint,
-        folderTitle, self.folderState, self.folderButton, self.scanButton, folderHint,
-        self.footer, self.logBox
+        hero, lead, self.progress, self.pakCard, connector, self.folderCard, self.footerBox,
+        self.logBox
     ]];
     stack.axis = UILayoutConstraintAxisVertical;
     stack.spacing = 10;
     stack.translatesAutoresizingMaskIntoConstraints = NO;
-    [stack setCustomSpacing:20 afterView:lead];
-    [stack setCustomSpacing:20 afterView:pakHint];
+    [stack setCustomSpacing:6 afterView:hero];
+    [stack setCustomSpacing:18 afterView:lead];
+    [stack setCustomSpacing:22 afterView:self.progress];
+    [stack setCustomSpacing:0 afterView:self.pakCard];
+    [stack setCustomSpacing:0 afterView:connector];
+    [stack setCustomSpacing:22 afterView:self.folderCard];
 
     UIScrollView *scroll = [UIScrollView new];
     scroll.alwaysBounceVertical = YES;
@@ -392,20 +560,93 @@ static UIButton *Action(NSString *title, id target, SEL action) {
     [self begin];
 }
 
+- (void)traitCollectionDidChange:(UITraitCollection *)previous {
+    [super traitCollectionDidChange:previous];
+    // Layer colours do not resolve dynamically: repaint after a light/dark switch.
+    if (self.footer == nil) return;
+    if (previous == nil || previous.userInterfaceStyle != self.traitCollection.userInterfaceStyle)
+        [self refresh];
+}
+
+- (void)paintBadge:(UILabel *)badge
+               tag:(UILabel *)tag
+              card:(UIView *)card
+            number:(NSString *)number
+             ready:(BOOL)ready
+              busy:(BOOL)busy
+            failed:(BOOL)failed {
+    UIColor *color;
+    NSString *mark;
+    NSString *label;
+    if (ready) {
+        color = UIColor.systemGreenColor;
+        mark = @"✓";
+        label = @"已完成";
+    } else if (failed) {
+        color = UIColor.systemRedColor;
+        mark = @"!";
+        label = @"需要处理";
+    } else if (busy) {
+        color = Accent();
+        mark = number;
+        label = @"进行中";
+    } else {
+        color = Accent();
+        mark = number;
+        label = @"待处理";
+    }
+    badge.text = mark;
+    badge.backgroundColor = color;
+    tag.text = label;
+    tag.textColor = color;
+    tag.backgroundColor = [color colorWithAlphaComponent:0.14];
+    card.layer.borderColor = [color colorWithAlphaComponent:(ready || failed ? 0.6 : 0.28)].CGColor;
+    card.layer.borderWidth = ready || failed ? 1.5 : 1;
+}
+
 - (void)refresh {
     BOOL ready = self.pakReady && self.folderReady;
     self.pakButton.hidden = self.runtime || self.pakReady;
     self.pakButton.enabled = !self.pakBusy;
-    self.folderButton.enabled = !self.folderBusy;
     self.scanButton.enabled = !self.folderBusy;
-    if (self.runtime) {
-        self.footer.text = self.folderReady ? @"原版资源通过核验，正在进入游戏…"
-                                            : @"核验通过后会自动进入游戏。";
-    } else if (ready) {
-        self.footer.text = @"两部分都已就绪。请从后台关闭 CLANNAD，再重新打开。";
+
+    [self paintBadge:self.pakBadge
+                 tag:self.pakTag
+                card:self.pakCard
+              number:@"1"
+               ready:self.pakReady
+                busy:self.pakBusy
+              failed:IsFailure(self.pakState.text)];
+    [self paintBadge:self.folderBadge
+                 tag:self.folderTag
+                card:self.folderCard
+              number:@"2"
+               ready:self.folderReady
+                busy:self.folderBusy
+              failed:IsFailure(self.folderState.text)];
+
+    self.progress.text =
+        ready ? @"✓ 两项都已就绪"
+              : [NSString stringWithFormat:@"已完成 %lu / 2 项",
+                                           (unsigned long)((self.pakReady ? 1 : 0) +
+                                                           (self.folderReady ? 1 : 0))];
+    self.progress.textColor = ready ? UIColor.systemGreenColor : Accent();
+
+    UIColor *tint = Accent();
+    if (ready) {
+        self.footer.text = self.runtime ? @"原版资源通过核验，正在进入游戏…"
+                                        : @"准备完成。请从后台关闭 CLANNAD，再重新打开。";
+        self.footerIcon.image = [UIImage systemImageNamed:@"checkmark.seal.fill"];
+        tint = UIColor.systemGreenColor;
+    } else if (self.runtime) {
+        self.footer.text = @"核验通过后会自动进入游戏。";
+        self.footerIcon.image = [UIImage systemImageNamed:@"info.circle.fill"];
     } else {
-        self.footer.text = @"两部分都就绪后才能开始游戏。";
+        self.footer.text = @"两项都就绪后即可开始游戏。";
+        self.footerIcon.image = [UIImage systemImageNamed:@"info.circle.fill"];
     }
+    self.footerIcon.tintColor = tint;
+    self.footerBox.backgroundColor = [tint colorWithAlphaComponent:0.10];
 }
 
 - (void)reveal {
@@ -523,7 +764,6 @@ static UIButton *Action(NSString *title, id target, SEL action) {
 - (void)choosePack {
     if (self.pakBusy) return;
     TraceAppend(@"choose: presenting the pack picker");
-    self.pickingPack = YES;
     // UTTypeItem picks files of any type: the pack has no registered one, and
     // greying out unknown extensions is the usual reason a picker looks empty.
     // `asCopy:NO` hands over a security-scoped URL instead of duplicating the
@@ -617,17 +857,8 @@ static UIButton *Action(NSString *title, id target, SEL action) {
         [self adopt:copy detail:@"✓ 已找到「我的 iPad / CLANNAD」里的原版文件夹"];
         return;
     }
-    NSURL *saved = SavedInstall();
-    BOOL scoped = [saved startAccessingSecurityScopedResource];
-    BOOL usable = ResolveInstall(saved) != nil;
-    if (scoped) [saved stopAccessingSecurityScopedResource];
-    if (usable) {
-        self.folderReady = YES;
-        self.folderState.text = @"◍ 沿用上次选择的文件夹（进入游戏时校验）";
-    } else {
-        self.folderReady = NO;
-        self.folderState.text = @"✗ 还没有原版游戏文件夹";
-    }
+    self.folderReady = NO;
+    self.folderState.text = @"✗ 还没有原版游戏文件夹";
     [self refresh];
 }
 
@@ -638,8 +869,9 @@ static UIButton *Action(NSString *title, id target, SEL action) {
     [self refresh];
 }
 
-/// After the runtime is up: try the folder in Documents, then the one picked
-/// last time, and only bother the player once both are ruled out.
+/// After the runtime is up: try the folder in Documents and only bother the
+/// player once that is ruled out. A folder outside Documents is no longer
+/// offered: the system picker never returned it usable on this platform.
 - (void)findOriginal {
     NSMutableArray<NSURL *> *queue = [NSMutableArray new];
     NSURL *copy = CopiedInstall();
@@ -647,8 +879,6 @@ static UIButton *Action(NSString *title, id target, SEL action) {
         TraceAppend([NSString stringWithFormat:@"found a copy at %@", copy.path]);
         [queue addObject:copy];
     }
-    NSURL *saved = SavedInstall();
-    if (saved && ![queue containsObject:saved]) [queue addObject:saved];
     self.queue = queue;
     self.attempt = 0;
     if (queue.count == 0) {
@@ -707,17 +937,6 @@ static UIButton *Action(NSString *title, id target, SEL action) {
     self.url = nil;
 }
 
-- (void)chooseFolder {
-    if (self.folderBusy) return;
-    TraceAppend(@"choose: presenting the folder picker");
-    self.pickingPack = NO;
-    UIDocumentPickerViewController *picker =
-        [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[UTTypeFolder] asCopy:NO];
-    picker.delegate = self;
-    picker.allowsMultipleSelection = NO;
-    [(Host() ?: self) presentViewController:picker animated:YES completion:nil];
-}
-
 - (void)scanFolder {
     if (self.folderBusy) return;
     if (self.runtime) {
@@ -739,42 +958,16 @@ static UIButton *Action(NSString *title, id target, SEL action) {
     if (urls.firstObject == nil) {
         // iOS reports an empty array when it cannot materialise the item --
         // iCloud items that are not downloaded, or a share it cannot open.
-        BOOL pack = self.pickingPack;
         [picker dismissViewControllerAnimated:YES
                                    completion:^{
                                      [self reveal];
-                                     if (pack)
-                                         self.pakState.text =
-                                             @"✗ 系统没有把所选文件交给应用。先把文件复制到「我的 iPad」本机，再选择它。";
-                                     else
-                                         self.folderState.text =
-                                             @"✗ 系统没有把所选文件夹交给应用。先把整个原版文件夹复制到「我的 iPad」本机，再选择它。";
+                                     self.pakState.text =
+                                         @"✗ 系统没有把所选文件交给应用。先把文件复制到「我的 iPad」本机，再选择它。";
+                                     [self refresh];
                                    }];
         return;
     }
-    if (self.pickingPack) {
-        [self importPack:urls.firstObject];
-        return;
-    }
-    if (self.runtime) {
-        [self check:urls.firstObject];
-        return;
-    }
-    // Only a bookmark outlives this sheet, so the folder has to stay readable
-    // long enough to be inspected and recorded.
-    NSURL *picked = urls.firstObject;
-    BOOL scoped = [picked startAccessingSecurityScopedResource];
-    NSURL *found = ResolveInstall(picked);
-    if (found == nil) {
-        if (scoped) [picked stopAccessingSecurityScopedResource];
-        self.folderState.text = @"✗ 这个文件夹里没有 SEEN.TXT，请选择原版游戏的安装目录本身。";
-        TraceAppend([NSString stringWithFormat:@"picked folder has no SEEN.TXT: %@", picked.path]);
-        [self reveal];
-        return;
-    }
-    SaveInstall(found);
-    if (scoped) [picked stopAccessingSecurityScopedResource];
-    [self adopt:found detail:@"✓ 已记录这个文件夹（进入游戏时校验）"];
+    [self importPack:urls.firstObject];
 }
 
 - (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)picker {
@@ -794,16 +987,14 @@ static UIButton *Action(NSString *title, id target, SEL action) {
     }
     if (state < 0) {
         [self releaseFolder];
-        [NSUserDefaults.standardUserDefaults removeObjectForKey:BookmarkKey];
         [self fail:text];
         return;
     }
     self.folderBusy = NO;
     self.folderReady = YES;
     self.folderState.text = @"✓ 已就绪（音频已校验）";
-    // The folder stays open: audio streams from it for the rest of the session.
-    // A bookmark is what lets the next launch skip this screen entirely.
-    if (self.url) SaveInstall(self.url);
+    // The folder stays open for the session: audio streams from it while the
+    // player continues. A fresh launch rescans Documents instead.
     [self refresh];
     if (self.runtime) [self dismissViewControllerAnimated:YES completion:nil];
 }
