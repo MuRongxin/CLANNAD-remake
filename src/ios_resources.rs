@@ -34,6 +34,45 @@ fn status(state: i32, text: &str) {
     unsafe { clannad_ios_resource_status(state, message.as_ptr()) };
 }
 
+const GROUPS: [&str; 4] = ["音乐", "语音", "音效", "片头"];
+/// Directories whose absence explains an empty group, in the order the runtime
+/// looks for them: BGM*.nwa, ZNNNN.ovk, effect *.nwa, and the opening movie.
+const GROUP_HINTS: [&str; 4] = ["bgm（应有 51 个 BGM*.nwa）", "koe（应有 ZNNNN.ovk）", "wav（应有音效 .nwa）", "mov（应有 OP00_HIGH.wmv）"];
+
+/// The wizard only has room for the first few lines, and "Missing original
+/// audio: BGM01" alone cannot tell an empty `bgm` folder from a single absent
+/// file. Report how many of each group resolved, then the first failures, and
+/// write all captured errors to Documents/setup.log.
+fn failure_text(progress: &setup::Progress, limit: usize) -> String {
+    let counts: Vec<String> = (0..4)
+        .map(|g| format!("{} {}/{}", GROUPS[g], progress.done[g], progress.total[g]))
+        .collect();
+    let mut text = format!("{}\n{}", progress.message, counts.join(" · "));
+    for group in 0..4 {
+        if progress.total[group] > 0 && progress.done[group] == 0 {
+            text.push_str(&format!("\n没有读到{}：确认所选目录里有 {}", GROUPS[group], GROUP_HINTS[group]));
+        }
+    }
+    for error in progress.errors.iter().take(limit) {
+        text.push('\n');
+        text.push_str(error);
+    }
+    if progress.omitted_errors > 0 {
+        text.push_str(&format!("\n另有 {} 条诊断超出记录上限。", progress.omitted_errors));
+    }
+    text
+}
+
+fn log_failure(text: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let documents = crate::asset_data::documents().map_err(std::io::Error::other)?;
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(documents.join("setup.log"))?;
+    file.write_all(format!("--- 原版资源核验未通过 ---\n{text}\n").as_bytes())
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn clannad_ios_check_directory(path: *const c_char) {
     use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
@@ -59,8 +98,13 @@ pub unsafe extern "C" fn clannad_ios_check_directory(path: *const c_char) {
                     return;
                 }
                 Event::Finished(Err(p)) => {
-                    let reason = p.errors.first().map_or("", String::as_str);
-                    status(-1, &format!("{}\n{}", p.message, reason));
+                    let mut text = failure_text(&p, 3);
+                    match log_failure(&failure_text(&p, usize::MAX)) {
+                        Ok(()) if p.errors.len() > 3 => text.push_str("\n更多诊断见 setup.log。"),
+                        Err(error) => eprintln!("无法写入 setup.log：{error}"),
+                        _ => {}
+                    }
+                    status(-1, &text);
                     return;
                 }
                 _ => {}

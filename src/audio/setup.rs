@@ -28,6 +28,7 @@ pub struct Progress {
     pub total: [usize; 4],
     pub active: Option<usize>,
     pub errors: Vec<String>,
+    pub omitted_errors: usize,
     pub message: String,
 }
 pub struct Verified {
@@ -416,6 +417,8 @@ fn check_binding(original: &OriginalAudio, item: &Required, cancel: &AtomicBool)
 fn record(progress: &mut Progress, error: String) {
     if progress.errors.len() < 128 {
         progress.errors.push(error);
+    } else {
+        progress.omitted_errors += 1;
     }
 }
 fn check_local(path: &Path) -> io::Result<()> {
