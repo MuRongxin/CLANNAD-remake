@@ -421,7 +421,7 @@ fn source(ui: &Ui) -> (usize, Option<&'static [u8]>, [f32; 2], [u8; 3]) {
         Scene::Road => Some(include_bytes!("../../assets/art/opening-v3/road.png")),
         Scene::Gate => Some(include_bytes!("../../assets/art/opening-v3/gate.png")),
         Scene::Sky => Some(include_bytes!("../../assets/art/opening-v3/sky.png")),
-        Scene::NagisaA => Some(include_bytes!("../../assets/art/opening-v3/nagisa-a.png")),
+        Scene::NagisaA => Some(crate::render::OPENING_NAGISA_A),
         Scene::NagisaB => Some(include_bytes!("../../assets/art/opening-v3/nagisa-b.png")),
         Scene::NagisaC => Some(include_bytes!("../../assets/art/opening-v3/nagisa-c.png")),
         Scene::NagisaD => Some(include_bytes!("../../assets/art/opening-v3/nagisa-d.png")),

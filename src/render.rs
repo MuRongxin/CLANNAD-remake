@@ -35,6 +35,7 @@ pub const TITLE_WORDMARK_TEXTURE: usize = 12;
 pub const TITLE_RUBY_TEXTURE: usize = 13;
 pub const TITLE_COPYRIGHT_TEXTURE: usize = 14;
 pub const TITLE_BACKGROUND_ASSET: &str = "assets/art/title-v1/grove.png";
+pub(crate) static OPENING_NAGISA_A: &[u8] = include_bytes!("../assets/art/opening-v3/nagisa-a.png");
 // Keep UI art after the generated chapter and opening sequence indices.
 pub const STAFF_ALBUM_TEXTURE: usize = 17
     + clannad_remake::assets::CHAPTER_ART.len()
@@ -699,10 +700,10 @@ impl Renderer {
         });
         macro_rules! artwork {
             ($path:literal) => {
-                (
-                    Some(include_bytes!(concat!("../", $path)).as_slice()),
-                    Some($path),
-                )
+                artwork!($path, include_bytes!(concat!("../", $path)).as_slice())
+            };
+            ($path:literal, $bytes:expr) => {
+                (Some($bytes), Some($path))
             };
         }
         let (mut texture_bytes, hd_sources): (Vec<_>, Vec<_>) = [
@@ -712,7 +713,7 @@ impl Renderer {
             artwork!("assets/art/opening-v3/road.png"),
             artwork!("assets/art/opening-v3/gate.png"),
             artwork!("assets/art/opening-v3/sky.png"),
-            artwork!("assets/art/opening-v3/nagisa-a.png"),
+            artwork!("assets/art/opening-v3/nagisa-a.png", OPENING_NAGISA_A),
             artwork!("assets/art/opening-v3/nagisa-b.png"),
             artwork!("assets/art/opening-v3/nagisa-c.png"),
             artwork!("assets/art/opening-v3/nagisa-d.png"),

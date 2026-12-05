@@ -11,6 +11,16 @@ struct Bridge {
     activity: GlobalRef,
 }
 static BRIDGE: OnceLock<Bridge> = OnceLock::new();
+
+#[unsafe(no_mangle)]
+extern "system" fn Java_org_springhill_clannadremake_GameActivity_openingPortrait(
+    env: JNIEnv,
+    _class: jni::objects::JClass,
+) -> jni::sys::jbyteArray {
+    env.byte_array_from_slice(crate::render::OPENING_NAGISA_A)
+        .map_or(std::ptr::null_mut(), |bytes| bytes.into_raw())
+}
+
 pub(crate) fn with_env<T>(f: impl FnOnce(&mut JNIEnv, &GlobalRef) -> Result<T>) -> Result<T> {
     let bridge = BRIDGE.get().context("Android activity is unavailable")?;
     let mut env = bridge.vm.attach_current_thread()?;
