@@ -14,6 +14,7 @@ The folder is either the full NSP's RomFS or sdmc:/switch/clannad-remake/data/ (
                   text/ files and ASSETS_VERSION. Needs --root only for the text/ files.
 """
 import json
+import zlib
 import argparse
 import hashlib
 import shutil
@@ -127,8 +128,13 @@ def copy_files(root: Path, files, out: Path):
             # 52 MB pretty-printed, 35 MB minified). Same content, so any build reads either.
             with src.open(encoding="utf-8") as f:
                 data = json.load(f)
-            with dest.open("w", encoding="utf-8") as f:
-                json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+            text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            dest.write_bytes(text)
+            # The zlib copy the Switch reads first (SD card reads dominate start-up); the
+            # plain file stays for the data check and older builds.
+            packed = zlib.compress(text, 6)
+            dest.with_name(dest.name + ".z").write_bytes(packed)
+            print(f"  {name}: {len(text) / 1048576:.1f} MB -> {len(packed) / 1048576:.1f} MB")
         else:
             shutil.copyfile(src, dest)
     print(f"{len(files)} files in text/")
