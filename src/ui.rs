@@ -219,6 +219,34 @@ pub struct Ui {
     skip_blocked: bool,
     read_dirty: bool,
 }
+fn parse_japanese() -> anyhow::Result<clannad_remake::story::JapaneseCatalogue> {
+    clannad_remake::story::JapaneseCatalogue::parse(&clannad_remake::bundled_text!(
+        "assets/story/japanese.json"
+    )?)
+}
+
+type SideParse = (
+    anyhow::Result<clannad_remake::story::JapaneseCatalogue>,
+    anyhow::Result<AnimationBank>,
+);
+
+/// The Japanese catalogue and the animation bank on their own thread (core 2 on the Switch).
+fn spawn_side_parse() -> Option<std::thread::JoinHandle<SideParse>> {
+    #[cfg(target_os = "horizon")]
+    if !clannad_remake::switch::full_memory() {
+        return None;
+    }
+    std::thread::Builder::new()
+        .name("side-parse".into())
+        .stack_size(8 << 20)
+        .spawn(|| {
+            #[cfg(target_os = "horizon")]
+            clannad_remake::switch::pin_current_thread(2);
+            (parse_japanese(), AnimationBank::embedded())
+        })
+        .ok()
+}
+
 /// Parses the direction score on its own thread (core 1 on the Switch). `None`: parse it on
 /// the caller's thread (no thread available, or the Switch .nro's small applet memory).
 fn spawn_director_parse() -> Option<std::thread::JoinHandle<anyhow::Result<Director>>> {
@@ -245,9 +273,19 @@ impl Ui {
         // The direction score (the largest file) parses on another core while the story
         // parses here.
         let director_job = spawn_director_parse();
+        // The Japanese catalogue and the animation bank parse on a third core meanwhile.
+        let side_job = spawn_side_parse();
         let mut engine = Engine::parse(&clannad_remake::bundled_text!("assets/story/opening.json")?)?;
-        engine.attach_japanese(&clannad_remake::bundled_text!("assets/story/japanese.json")?)?;
         clannad_remake::startup_mark("剧本已解析");
+        let (japanese, animations) = match side_job {
+            Some(job) => job
+                .join()
+                .map_err(|_| anyhow::anyhow!("日文文本解析线程异常退出"))?,
+            None => (parse_japanese(), AnimationBank::embedded()),
+        };
+        engine.attach_japanese_catalogue(japanese?)?;
+        let animations = animations?;
+        clannad_remake::startup_mark("日文文本与动画已解析");
         for node in &engine.story.nodes {
             if let Some(id) = &node.voice {
                 anyhow::ensure!(
@@ -298,6 +336,7 @@ impl Ui {
                 .map(|n| n.id.clone())
                 .collect::<Vec<_>>(),
         )?;
+        clannad_remake::startup_mark("进度与校验完成");
         let archive = archive::Archive::new(&engine)?;
         let music_room = music_room::State::load(&save_dir);
         Ok(Self {
@@ -325,7 +364,7 @@ impl Ui {
                 .or(settings_error)
                 .map(|error| (format!("{error}，已使用默认设置"), Instant::now())),
             director,
-            animations: AnimationBank::embedded()?,
+            animations,
             last_tick: Instant::now(),
             direction_history: Vec::new(),
             departure: None,

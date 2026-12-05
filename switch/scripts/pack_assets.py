@@ -13,6 +13,7 @@ The folder is either the full NSP's RomFS or sdmc:/switch/clannad-remake/data/ (
                   right slot count (e.g. nsp-kit/work/romfs from an earlier full build); add the
                   text/ files and ASSETS_VERSION. Needs --root only for the text/ files.
 """
+import json
 import argparse
 import hashlib
 import shutil
@@ -121,7 +122,15 @@ def copy_files(root: Path, files, out: Path):
             raise SystemExit(f"{src} missing")
         dest = out / "text" / name
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, dest)
+        if src.suffix == ".json":
+            # Minified: the Switch reads and parses these at start-up (story/opening.json is
+            # 52 MB pretty-printed, 35 MB minified). Same content, so any build reads either.
+            with src.open(encoding="utf-8") as f:
+                data = json.load(f)
+            with dest.open("w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+        else:
+            shutil.copyfile(src, dest)
     print(f"{len(files)} files in text/")
 
 
