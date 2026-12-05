@@ -243,12 +243,14 @@ fn placeholder_story() -> anyhow::Result<StoryData> {
 }
 
 /// Story, Japanese catalogue, animations and direction score, on up to three cores.
-fn parse_story_data() -> anyhow::Result<StoryData> {
+/// `background`: called off the main thread at start-up; the main core stays free for the
+/// renderer, so the Japanese catalogue and animations follow the story on this thread.
+fn parse_story_data(background: bool) -> anyhow::Result<StoryData> {
     // The direction score (the largest file) parses on another core while the story
     // parses here.
     let director_job = spawn_director_parse();
     // The Japanese catalogue and the animation bank parse on a third core meanwhile.
-    let side_job = spawn_side_parse();
+    let side_job = if background { None } else { spawn_side_parse() };
     let mut engine = Engine::parse(&clannad_remake::bundled_text!("assets/story/opening.json")?)?;
     clannad_remake::startup_mark("剧本已解析");
     let (japanese, animations) = match side_job {
@@ -289,7 +291,11 @@ fn spawn_story_parse() -> Option<std::thread::JoinHandle<anyhow::Result<StoryDat
         std::thread::Builder::new()
             .name("story-parse".into())
             .stack_size(8 << 20)
-            .spawn(parse_story_data)
+            .spawn(|| {
+                // Core 2 (core 1 takes the direction score): core 0 builds the renderer.
+                clannad_remake::switch::pin_current_thread(2);
+                parse_story_data(true)
+            })
             .ok()
     }
     #[cfg(not(target_os = "horizon"))]
@@ -450,7 +456,7 @@ impl Ui {
             story_job,
         };
         if ui.story_job.is_none() {
-            ui.install_story(parse_story_data()?)?;
+            ui.install_story(parse_story_data(false)?)?;
         }
         Ok(ui)
     }
@@ -482,6 +488,7 @@ impl Ui {
                 );
             }
         }
+        crate::audio::seed_voice_metadata(director.voice_actors());
         director.set_visual_preferences(
             self.settings.transition_speed,
             self.settings.no_transition_animation,
