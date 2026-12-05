@@ -246,8 +246,9 @@ fn placeholder_story() -> anyhow::Result<StoryData> {
 /// `background`: called off the main thread at start-up; the main core stays free for the
 /// renderer, so the Japanese catalogue and animations follow the story on this thread.
 fn parse_story_data(background: bool) -> anyhow::Result<StoryData> {
-    // The Switch: the title's fonts and settings read the card first. The story's 117 MB
-    // waits for them, so the first frame does not share the card's bandwidth with it.
+    // The Switch: the card serializes, so the story's 117 MB waits until the first frame is on
+    // screen. Otherwise every main-thread read (settings, records, window hand-over) queues
+    // behind it and start-up stretches by the whole transfer.
     #[cfg(target_os = "horizon")]
     if background {
         clannad_remake::switch::wait_background_io();

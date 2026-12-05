@@ -401,6 +401,10 @@ pub fn splash() -> bool {
 
 /// Hands the window back before winit creates it: the linear framebuffer and EGL cannot both
 /// own it. Idempotent, so a later resume does nothing.
+///
+/// Confirmed on hardware: keeping the picture up while the renderer was built (the removed
+/// `late-splash-close` switch) crashed the game. libnx needs the framebuffer released first,
+/// so the black gap between this and the first frame cannot be closed from here.
 pub fn splash_close() {
     if SPLASH_OPEN.swap(false, Ordering::SeqCst) {
         // SAFETY: opened by splash() on the main thread, closed before the window is created.
@@ -408,33 +412,21 @@ pub fn splash_close() {
     }
 }
 
-/// True while the start-up picture still owns the window.
-pub fn splash_open() -> bool {
-    SPLASH_OPEN.load(Ordering::SeqCst)
-}
-
-/// Diagnosis switch: the file `sdmc:/switch/clannad-remake/late-splash-close` keeps the picture
-/// on screen while the renderer is built, to test on a console whether the linear framebuffer
-/// and EGL can hold the window at the same time. Off by default: the hand-over stays as before.
-pub fn late_splash_close() -> bool {
-    static FLAG: OnceLock<bool> = OnceLock::new();
-    *FLAG.get_or_init(|| Path::new(&format!("{SD_ROOT}/late-splash-close")).exists())
-}
-
 static BACKGROUND_IO_GATE: AtomicBool = AtomicBool::new(false);
 
-/// The title's fonts are in memory: the story's large reads may start.
+/// The first frame is on screen: the story's large reads may start.
 pub fn release_background_io() {
     BACKGROUND_IO_GATE.store(true, Ordering::SeqCst);
 }
 
-/// Holds the story's reads until the fonts are in, so the card's bandwidth goes to what the
-/// first frame needs. Bounded: a gate nobody opens must not hang start-up.
+/// Holds the story's reads until the first frame is up, so the card's bandwidth goes to what
+/// start-up needs. Measured: the card serializes, so the story's 117 MB made every main-thread
+/// read queue behind it. Bounded: a gate nobody opens must not hang start-up.
 pub fn wait_background_io() {
     let deadline = Instant::now() + Duration::from_secs(10);
     while !BACKGROUND_IO_GATE.load(Ordering::SeqCst) {
         if Instant::now() >= deadline {
-            startup_mark("  等待字体让路超时，剧本直接开始读取");
+            startup_mark("  等待首帧让路超时，剧本直接开始读取");
             return;
         }
         std::thread::sleep(Duration::from_millis(2));
