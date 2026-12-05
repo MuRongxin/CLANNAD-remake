@@ -25,8 +25,8 @@ EXECUTABLE = "CLANNAD"
 MAGIC = b"CLNPKR1\n"
 MINIMUM_OS = "15.0"
 
-# Frameworks that main.m uses directly. They are not in the Rust archive's own
-# link line, so the host has to name them itself.
+# Frameworks that the host sources use directly. They are not in the Rust
+# archive's own link line, so the host has to name them itself.
 HOST_FRAMEWORKS = ("UniformTypeIdentifiers",)
 
 
@@ -164,7 +164,7 @@ def bundle(app, library, native, simulator, version, build, audio):
     av = audio / "install"
     host = [flag for name in HOST_FRAMEWORKS for flag in ("-framework", name)]
     run("xcrun", "--sdk", sdk, "clang", *flags,
-        str(PACKAGING / "main.m"), str(PACKAGING / "original.m"), str(PACKAGING / "opening.c"),
+        str(PACKAGING / "main.m"), str(PACKAGING / "setup.m"), str(PACKAGING / "opening.c"),
         "-I" + str(av / "include"), str(library),
         *[str(av / "lib" / f"lib{name}.a") for name in ("avformat", "avcodec", "avutil")],
         "-o", str(app / EXECUTABLE), *link_flags(native), *host, "-Wl,-dead_strip")
