@@ -865,8 +865,9 @@ impl Ui {
                 },
             );
             self.buttons.push(Button {
-                rect: settings_hit_rect(rect, if index == 0 { 23. } else { 0. },
-                    if index + 1 == N { 23. } else { 0. }),
+                rect: settings_hit_rect(rect,
+                    if index == 0 { if id == "transition_speed" { 70. } else { 23. } } else { 0. },
+                    if index + 1 == N { if id == "transition_speed" { 55. } else { 23. } } else { 0. }),
                 action,
             });
         }
@@ -1051,7 +1052,7 @@ impl Ui {
             if step_enabled {
                 self.buttons.push(Button {
                     rect: if target == SliderTarget::Opacity {
-                        let (l, r) = if delta < 0. { (20., 0.) } else { (0., 20.) };
+                        let (l, r) = if delta < 0. { (52., 0.) } else { (0., 52.) };
                         settings_hit_rect(hit, l, r)
                     } else { hit },
                     action: Action::Setting(Self::slider_change(target, delta)),

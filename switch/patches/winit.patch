@@ -145,7 +145,7 @@ diff -ruN a/src/platform_impl/mod.rs b/src/platform_impl/mod.rs
 diff -ruN a/src/platform_impl/nx/event_loop.rs b/src/platform_impl/nx/event_loop.rs
 --- a/src/platform_impl/nx/event_loop.rs
 +++ b/src/platform_impl/nx/event_loop.rs
-@@ -0,0 +1,340 @@
+@@ -0,0 +1,344 @@
 +use std::cell::Cell;
 +use std::collections::VecDeque;
 +use std::marker::PhantomData;
@@ -232,6 +232,7 @@ diff -ruN a/src/platform_impl/nx/event_loop.rs b/src/platform_impl/nx/event_loop
 +            if start_cause == StartCause::Init {
 +                handler(event::Event::Resumed, target);
 +            }
++            if target.p.exiting() { break; }
 +
 +            // SAFETY: the applet loop pumps system messages; false once the system asks the
 +            // program to exit.
@@ -258,23 +259,26 @@ diff -ruN a/src/platform_impl/nx/event_loop.rs b/src/platform_impl/nx/event_loop
 +                poll_touch(&mut touch, device_id, &mut queued);
 +                while let Some(event) = queued.pop_front() {
 +                    window_event(&mut handler, event);
++                    if target.p.exiting() { break; }
 +                }
 +                if !running {
 +                    window_event(&mut handler, event::WindowEvent::CloseRequested);
 +                }
 +            }
++            if target.p.exiting() || !running { break; }
 +
 +            while let Ok(event) = self.user_events_receiver.try_recv() {
 +                handler(event::Event::UserEvent(event), target);
++                if target.p.exiting() { break; }
 +            }
 +
-+            if shared.window_open.load(Ordering::SeqCst)
++            if !target.p.exiting() && shared.window_open.load(Ordering::SeqCst)
 +                && shared.redraw.swap(false, Ordering::SeqCst)
 +            {
 +                window_event(&mut handler, event::WindowEvent::RedrawRequested);
 +            }
 +
-+            handler(event::Event::AboutToWait, target);
++            if !target.p.exiting() { handler(event::Event::AboutToWait, target); }
 +
 +            if target.p.exiting() || !running {
 +                break;

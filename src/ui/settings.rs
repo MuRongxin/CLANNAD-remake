@@ -40,7 +40,7 @@ pub(super) const TAB_RAIL: Rect = [110., 174., 1060., 46.];
 pub(super) fn settings_hit_rect(rect: Rect, left: f32, right: f32) -> Rect {
     if cfg!(target_os = "horizon") {
         let [x, y, w, h] = rect;
-        [x - left, y - 12., w + left + right, h + 12.]
+        [x - left, y - 14., w + left + right, h + 14.]
     } else {
         rect
     }
@@ -188,7 +188,8 @@ impl Ui {
             ink,
         );
         f.text.last_mut().unwrap().style.scale = scale;
-        let hit = if self.settings_tab == 0 { settings_hit_rect(rect, 20., 20.) } else { rect };
+        // On the display page, tapping the row's label also toggles the setting.
+        let hit = if self.settings_tab == 0 { settings_hit_rect(rect, 255., 52.) } else { rect };
         self.buttons.push(Button { rect: hit, action });
     }
 
