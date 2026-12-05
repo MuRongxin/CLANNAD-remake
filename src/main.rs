@@ -617,7 +617,7 @@ fn main() -> Result<()> {
         #[cfg(target_os = "horizon")]
         switch: switch_input::SwitchState::new(),
     };
-    event_loop.run_app(&mut app)?;
+    let result = event_loop.run_app(&mut app);
     // The Switch: commit and close the console save data.
     #[cfg(target_os = "horizon")]
     {
@@ -628,7 +628,14 @@ fn main() -> Result<()> {
     if smoke {
         let _ = std::fs::remove_dir_all(save_dir);
     }
-    if let Some(error) = app.error {
+    let error = app.error.take();
+    #[cfg(target_os = "horizon")]
+    eprintln!("[exit] dropping renderer and audio");
+    drop(app);
+    #[cfg(target_os = "horizon")]
+    eprintln!("[exit] app dropped");
+    result?;
+    if let Some(error) = error {
         anyhow::bail!(error)
     }
     Ok(())

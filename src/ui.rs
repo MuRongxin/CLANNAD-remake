@@ -369,7 +369,7 @@ impl Ui {
             direction_history: Vec::new(),
             departure: None,
             submillis_us: 0,
-            diagnostics: diagnostics::Logger::new()?,
+            diagnostics: diagnostics::Logger::for_platform()?,
             title: title::TitleState::default(),
             credits: credits::State::default(),
             menu: menu::MenuState::default(),
