@@ -312,13 +312,19 @@ pub fn prefetch() {
         || clannad_remake::bundled_bytes!("assets/fonts/EBGaramond12-Italic.ttf"),
         || clannad_remake::bundled_bytes!("assets/fonts/EBGaramondSC12-Regular.otf"),
     ];
-    let _ = std::thread::Builder::new().name("font-prefetch".into()).spawn(move || {
+    let spawned = std::thread::Builder::new().name("font-prefetch".into()).spawn(move || {
         clannad_remake::switch::pin_current_thread(2);
         for read in files {
             read();
         }
         clannad_remake::startup_mark("字体已读入内存");
+        // The card is free now: the story's large reads may start.
+        clannad_remake::switch::release_background_io();
     });
+    if spawned.is_err() {
+        // No prefetch thread: nothing would ever open the gate.
+        clannad_remake::switch::release_background_io();
+    }
 }
 
 pub fn font_system() -> FontSystem {

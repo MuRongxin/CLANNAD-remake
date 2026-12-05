@@ -372,6 +372,39 @@ pub fn splash_close() {
     }
 }
 
+/// True while the start-up picture still owns the window.
+pub fn splash_open() -> bool {
+    SPLASH_OPEN.load(Ordering::SeqCst)
+}
+
+/// Diagnosis switch: the file `sdmc:/switch/clannad-remake/late-splash-close` keeps the picture
+/// on screen while the renderer is built, to test on a console whether the linear framebuffer
+/// and EGL can hold the window at the same time. Off by default: the hand-over stays as before.
+pub fn late_splash_close() -> bool {
+    static FLAG: OnceLock<bool> = OnceLock::new();
+    *FLAG.get_or_init(|| Path::new(&format!("{SD_ROOT}/late-splash-close")).exists())
+}
+
+static BACKGROUND_IO_GATE: AtomicBool = AtomicBool::new(false);
+
+/// The title's fonts are in memory: the story's large reads may start.
+pub fn release_background_io() {
+    BACKGROUND_IO_GATE.store(true, Ordering::SeqCst);
+}
+
+/// Holds the story's reads until the fonts are in, so the card's bandwidth goes to what the
+/// first frame needs. Bounded: a gate nobody opens must not hang start-up.
+pub fn wait_background_io() {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !BACKGROUND_IO_GATE.load(Ordering::SeqCst) {
+        if Instant::now() >= deadline {
+            startup_mark("  等待字体让路超时，剧本直接开始读取");
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
 /// Where saves, settings and records go: the console's save data (installed NSP) or the SD
 /// card (.nro, or when the save data could not be opened).
 pub fn save_root() -> PathBuf {

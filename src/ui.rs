@@ -246,6 +246,12 @@ fn placeholder_story() -> anyhow::Result<StoryData> {
 /// `background`: called off the main thread at start-up; the main core stays free for the
 /// renderer, so the Japanese catalogue and animations follow the story on this thread.
 fn parse_story_data(background: bool) -> anyhow::Result<StoryData> {
+    // The Switch: the title's fonts and settings read the card first. The story's 117 MB
+    // waits for them, so the first frame does not share the card's bandwidth with it.
+    #[cfg(target_os = "horizon")]
+    if background {
+        clannad_remake::switch::wait_background_io();
+    }
     // The direction score (the largest file) parses on another core while the story
     // parses here.
     let director_job = spawn_director_parse();
@@ -361,7 +367,6 @@ impl Ui {
     }
     pub fn new(save_dir: PathBuf) -> anyhow::Result<Self> {
         // The Switch shows the title on stand-ins while the real story parses behind it.
-        let story_job = spawn_story_parse();
         let StoryData { engine, director, animations } = placeholder_story()?;
         clannad_remake::startup_mark("占位剧本就绪");
         let base_save_dir = save_dir.clone();
@@ -376,6 +381,9 @@ impl Ui {
             Err(error) => (Settings::default(), Some(error.to_string())),
         };
         clannad_remake::startup_mark("字体与游戏设置已读取");
+        // Started only now: the settings are small and must not queue behind the story's large
+        // reads. The background parse itself waits for the fonts (see parse_story_data).
+        let story_job = spawn_story_parse();
         // Replaced by `install_story` once the real story id is known.
         let save_dir = save_dir.join(&engine.story.id);
         let read_progress_path = save_dir.join("read-progress.json");
@@ -532,6 +540,7 @@ impl Ui {
     }
     pub fn start_audio(&mut self) {
         self.audio = Audio::new();
+        clannad_remake::startup_mark("  音频输出已打开");
         self.audio.apply_settings(&self.settings.audio);
         if self.view == View::Play {
             self.sync_audio(true);
@@ -540,6 +549,7 @@ impl Ui {
         } else {
             self.audio.set_theme("title");
         }
+        clannad_remake::startup_mark("  标题音乐已就绪");
         self.last_tick = Instant::now();
     }
     pub fn complete(&self) -> bool {
