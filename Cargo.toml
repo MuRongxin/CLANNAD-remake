@@ -14,13 +14,34 @@ directories = "6"
 glyphon = "0.12"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 pollster = "0.4"
-rodio = "0.23"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
 unicode-segmentation = "1"
 wgpu = "30"
 winit = "0.30.13"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+rodio = "0.23"
+
+[target.'cfg(target_os = "android")'.dependencies]
+winit = { version = "0.30.13", features = ["android-native-activity"] }
+# Keep NativeActivity startup compatible with Android's arm64 translation.
+android-activity = "=0.6.0"
+rodio = { version = "0.23", default-features = false, features = ["vorbis", "wav", "noise"] }
+oboe = "0.6.1"
+memmap2 = "0.9"
+jni = "0.21.1"
+zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2"] }
+
+# The media pack stays outside the app bundle and is mapped read-only.
+[target.'cfg(target_os = "ios")'.dependencies]
+memmap2 = "0.9"
+
+
+[patch.crates-io]
+# Glyphon 0.12 shares an invariant vertex position with its GLES fragment inputs.
+glyphon = { path = "vendor/glyphon" }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 x11rb = "0.13"
@@ -29,6 +50,7 @@ rfd = "0.18"
 rustix = { version = "1", features = ["fs", "process"] }
 
 [build-dependencies]
+sha2 = "0.10"
 serde_json = "1"
 
 [profile.dev]
@@ -55,3 +77,14 @@ strip = true
 [[bin]]
 name = "clannad-remake"
 path = "src/main.rs"
+
+# Build the Android shared library without desktop release's cross-crate LTO.
+[profile.android]
+inherits = "release"
+lto = false
+
+# The iOS static library is linked by clang; skip cross-crate LTO for the same
+# reason the Android library does.
+[profile.ios]
+inherits = "release"
+lto = false

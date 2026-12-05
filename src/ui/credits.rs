@@ -1,4 +1,5 @@
 //! The title-screen staff album. All layout values use the game's 1280 × 720 viewport.
+mod layout;
 use super::settings_design::{color, line};
 use super::{Action, Button, Frame, Rect, Ui, contains};
 use crate::fonts::{DEFAULT_FAMILY, TITLE_MENU_FACE};
@@ -149,7 +150,14 @@ impl Ui {
         };
         f.rect([0., 0., 1280., 720.], color([20, 51, 45], 0.27));
         f.quads.last_mut().unwrap().fixed_in_menu = true;
-        f.image([0., 28., 1280., 720.], STAFF_ALBUM_TEXTURE, 1.);
+        // Extend only the paper's perimeter. The center stays aligned with the
+        // photograph, ornaments, names and controls in the safe UI layout.
+        for (rect, uv) in layout::paper_patches(self.surface_bounds) {
+            f.image(rect, STAFF_ALBUM_TEXTURE, 1.);
+            let paper = f.quads.last_mut().unwrap();
+            paper.placement = crate::render::layout::Placement::Surface;
+            paper.uv = uv;
+        }
         f.image(PHOTO, scene_texture(Scene::Uphill), 1.);
         if animate {
             petals(f, ms);

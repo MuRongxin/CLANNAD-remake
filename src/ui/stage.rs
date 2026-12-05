@@ -70,6 +70,11 @@ pub(super) fn draw(
                     art.texture,
                     alpha * placement.map_or(1., |p| p.alpha as f32 / 255.),
                 );
+                if art.resource.starts_with("CG") {
+                    f.quads.last_mut().unwrap().placement = crate::render::layout::Placement::Portrait;
+                } else {
+                    f.quads.last_mut().unwrap().placement = crate::render::layout::Placement::Background;
+                }
             } else if ["KURO", "SIRO", "AKA"].contains(&id.as_str()) {
                 let placement=composition.and_then(|c|c.portraits.iter().find(|p|p.resource==*id));
                 let start=f.quads.len();
@@ -97,6 +102,11 @@ pub(super) fn draw(
             if let Some(art) = clannad_remake::assets::portrait_art(&change.resource, resource) {
                 changed_start = Some((f.quads.len(), change.resource.as_str()));
                 f.image(art.sprite_rect, art.texture, alpha * t);
+                if art.resource.starts_with("CG") {
+                    f.quads.last_mut().unwrap().placement = crate::render::layout::Placement::Portrait;
+                } else {
+                    f.quads.last_mut().unwrap().placement = crate::render::layout::Placement::Background;
+                }
             }
         }
     }
@@ -295,7 +305,7 @@ pub(super) fn overlays(
         let index = clannad_remake::movies::frame_index(&movie.resource, now.saturating_sub(movie.started_ms));
         f.rect([0., 0., 1280., 720.], [0., 0., 0., 1.]);
         if let Some((texture, _)) = frames.get(index.min(frames.len().saturating_sub(1))) {
-            f.image([160., 0., 960., 720.], *texture, 1.);
+            f.canvas_image([160., 0., 960., 720.], *texture, 1.);
         }
         if let Some((start, duration)) = effects.movie_fade_to_white {
             f.rect([0., 0., 1280., 720.], [1., 1., 1., (now.saturating_sub(start) as f32 / duration.max(1) as f32).min(1.)]);
@@ -412,9 +422,9 @@ pub(super) fn overlays(
             let spread = if i == 0 { 0. } else { 42. + i as f32 * 7. };
             let x = 640. + phase.cos() * spread * (1. - t);
             let y = -75. + 585. * t + phase.sin() * spread * (1. - t);
-            f.glow([x - 24., y - 24., 48., 48.], [0.86, 0.97, 1., t], false);
+            f.background_glow([x - 24., y - 24., 48., 48.], [0.86, 0.97, 1., t], false);
         }
-        f.glow([550., 420., 180., 180.], [0.90, 0.98, 1., t], false);
+        f.background_glow([550., 420., 180., 180.], [0.90, 0.98, 1., t], false);
         let white = ((elapsed - 4579.) / 1121.).clamp(0., 1.);
         f.rect([0., 0., 1280., 720.], [1., 1., 1., white]);
     }
@@ -490,7 +500,7 @@ pub(super) fn overlays(
             let angle = if combo.action == "weak" { -0.2 } else { 0.35 };
             let x = 400. + bump;
             let y = 100. + combo.height as f32 * 0.75 - bump;
-            f.image([x, y, 400., 400.], art.texture, 1.);
+            f.portrait_image([x, y, 400., 400.], art.texture, 1.);
             if let Some(quad) = f.quads.last_mut() {
                 quad.rotation = angle * (1. - (t / 480.).clamp(0., 1.));
                 quad.pivot = [x + 200., y + 200.];
@@ -518,7 +528,7 @@ pub(super) fn overlays(
     if let Some(art) = combo.slide.as_deref().and_then(clannad_remake::assets::art) {
         let mut rect = art.sprite_rect;
         rect[0] += 650. * (1. - (t / 600.).min(1.));
-        f.image(rect, art.texture, 1.);
+        f.portrait_image(rect, art.texture, 1.);
     }
     if let Some((started, duration, reverse)) = effects.additive_white {
         let alpha = (now.saturating_sub(started) as f32 / duration.max(1) as f32).min(1.);
@@ -545,8 +555,8 @@ pub(super) fn overlays(
         if elapsed < duration {
             let t = elapsed as f32 / duration.max(1) as f32;
             let x = -1280. + t * 2560.;
-            f.rect([x, 196., 1280., 22.], [0.75, 0.9, 1., (1. - t) * 0.9]);
-            f.rect([x, 204., 1280., 4.], [1., 1., 1., 1. - t]);
+            f.background_rect([x, 196., 1280., 22.], [0.75, 0.9, 1., (1. - t) * 0.9]);
+            f.background_rect([x, 204., 1280., 4.], [1., 1., 1., 1. - t]);
         }
     }
     if let Some((started, duration, direction)) = effects.diagonal_beam {
@@ -557,7 +567,7 @@ pub(super) fn overlays(
                 if direction != 0 && side != direction {
                     continue;
                 }
-                f.rect(
+                f.background_rect(
                     [-640. + t * 1920., 350. - t * 260., 1600., 10.],
                     [0.85, 0.94, 1., 1. - t],
                 );
@@ -780,7 +790,7 @@ fn draw_baseball_credits(f: &mut Frame, elapsed: u64, japanese: bool) {
     if let Some(art) = clannad_remake::assets::art(resource) {
         let mut rect = art.sprite_rect;
         rect[0] -= 280. + 180. * (1. - (phase / 3500.).clamp(0., 1.));
-        f.image(rect, art.texture, opacity);
+        f.portrait_image(rect, art.texture, opacity);
     }
     f.rect([610., 78., 630., 185.], [0.02, 0.18, 0.14, 0.93]);
     let score_rows = [

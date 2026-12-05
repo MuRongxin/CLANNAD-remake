@@ -56,6 +56,9 @@ pub(super) struct State {
     drag: Option<Drag>,
 }
 impl State {
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    pub(super) fn dragging(&self) -> bool { self.drag.is_some() }
+
     pub(super) fn load(dir: &Path) -> Self {
         let heard = crate::settings::read_json(&dir.join("heard-music.json"))
             .unwrap_or_else(|e| {

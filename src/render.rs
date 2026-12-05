@@ -1,4 +1,5 @@
 mod frost;
+pub(crate) mod layout;
 pub(crate) mod hd_art;
 mod textures;
 use crate::fonts::{self, FontPreferences, FontTarget, TextMode};
@@ -11,10 +12,21 @@ use glyphon::{
     TextArea, TextAtlas, TextBounds, TextRenderer, Viewport, Weight,
 };
 use std::{collections::HashMap, sync::Arc};
+use wgpu::util::DeviceExt;
 use winit::{event_loop::ActiveEventLoop, window::Window};
 
-pub const W: f32 = 1280.;
-pub const H: f32 = 720.;
+#[cfg(not(target_os = "android"))]
+const MOUSE_GUIDE_SHADER: &str = include_str!("render/mouse_guide.wgsl");
+// Android hides the keyboard/mouse settings page. Adreno's older shader compiler
+// crashes on its nested curve loops even when the guide is never drawn.
+#[cfg(target_os = "android")]
+const MOUSE_GUIDE_SHADER: &str = "
+fn mouse_shell(uv: vec2<f32>, size: vec2<f32>, part: f32, tint: vec4<f32>, stroke: f32) -> vec4<f32> {
+    return vec4<f32>(0.0);
+}";
+
+pub use layout::{H, W};
+use layout::{Layout, Placement};
 pub const KEY_PRESENTED_TEXTURE: usize = 10;
 pub const KEY_PRESENTED_ASSET: &str = "assets/branding/key-presented.png";
 pub const KEY_PRESENTED_SIZE: [f32; 2] = [480., 141.];
@@ -24,8 +36,11 @@ pub const TITLE_RUBY_TEXTURE: usize = 13;
 pub const TITLE_COPYRIGHT_TEXTURE: usize = 14;
 pub const TITLE_BACKGROUND_ASSET: &str = "assets/art/title-v1/grove.png";
 // Keep UI art after the generated chapter and opening sequence indices.
-pub const STAFF_ALBUM_TEXTURE: usize =
-    17 + clannad_remake::assets::CHAPTER_ART.len() + clannad_remake::assets::OP00_FRAMES.len() + clannad_remake::assets::SZZC_CANONICAL_FRAMES.len() + clannad_remake::credits::PHOTO_COUNT;
+pub const STAFF_ALBUM_TEXTURE: usize = 17
+    + clannad_remake::assets::CHAPTER_ART.len()
+    + clannad_remake::assets::OP00_FRAMES.len()
+    + clannad_remake::assets::SZZC_CANONICAL_FRAMES.len()
+    + clannad_remake::credits::PHOTO_COUNT;
 pub const STAFF_ORNAMENTS_TEXTURE: usize = STAFF_ALBUM_TEXTURE + 1;
 pub const STAFF_DEDICATION_TEXTURE: usize = STAFF_ALBUM_TEXTURE + 2;
 pub const TITLE_LETTERS_TEXTURE: usize = STAFF_DEDICATION_TEXTURE + 1;
@@ -37,7 +52,13 @@ pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
 pub const TV_ENDING_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
+    // The sheet of controls that the settings screens draw from, one cell per
+    // glyph, in this order. The timeline keeps its chevron in the third cell.
+    Reset = 0,
+    Selected = 1,
     ChevronDown = 2,
+    Folder = 3,
+    Spinner = 4,
 }
 pub type Rect = [f32; 4];
 
@@ -60,6 +81,7 @@ pub fn scene_texture(scene: Scene) -> usize {
 #[derive(Clone)]
 pub struct Quad {
     pub rect: Rect,
+    pub placement: Placement,
     pub texture: usize,
     /// Save and chapter previews use the bundled artwork.
     pub standard_art: bool,
@@ -85,6 +107,7 @@ pub struct Text {
     pub id: String,
     pub value: String,
     pub rect: Rect,
+    pub placement: Placement,
     pub size: f32,
     pub color: [u8; 4],
     pub style: TextStyle,
@@ -211,6 +234,8 @@ impl Default for TextStyle {
 #[derive(Clone, Default)]
 pub struct Frame {
     pub quads: Vec<Quad>,
+    /// Page-wide layout policy, shared with pointer mapping in the runtime.
+    pub ignore_safe_area: bool,
     pub hd_art: bool,
     pub text: Vec<Text>,
     pub fonts: FontPreferences,
@@ -234,8 +259,23 @@ impl Frame {
         self.overlay_start
             .get_or_insert((self.quads.len(), self.text.len()));
     }
+    /// Cinematic artwork and lettering use the full screen, independently of
+    /// the dialogue and interactive UI drawn after the scene.
+    pub fn scene_content(&mut self, start: (usize, usize)) {
+        for quad in &mut self.quads[start.0..] {
+            if quad.placement == Placement::Ui {
+                quad.placement = Placement::Canvas;
+            }
+        }
+        for text in &mut self.text[start.1..] {
+            if text.placement == Placement::Ui {
+                text.placement = Placement::Canvas;
+            }
+        }
+    }
     pub fn rect(&mut self, rect: Rect, tint: [f32; 4]) {
         self.quads.push(Quad {
+            placement: screen_placement(rect),
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -256,6 +296,7 @@ impl Frame {
     }
     pub fn image(&mut self, rect: Rect, texture: usize, alpha: f32) {
         self.quads.push(Quad {
+            placement: screen_placement(rect),
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -274,6 +315,23 @@ impl Frame {
             rounding: [0., 0.],
         });
     }
+    pub fn portrait_image(&mut self, rect: Rect, texture: usize, alpha: f32) {
+        self.image(rect, texture, alpha);
+        self.quads.last_mut().unwrap().placement = Placement::Portrait;
+    }
+    pub fn canvas_image(&mut self, rect: Rect, texture: usize, alpha: f32) {
+        self.image(rect, texture, alpha);
+        self.quads.last_mut().unwrap().placement = Placement::Canvas;
+    }
+    /// Scene effects share the background's cover transform and full-screen clip.
+    pub fn background_image(&mut self, rect: Rect, texture: usize, alpha: f32) {
+        self.image(rect, texture, alpha);
+        self.quads.last_mut().unwrap().placement = Placement::Background;
+    }
+    pub fn background_rect(&mut self, rect: Rect, tint: [f32; 4]) {
+        self.rect(rect, tint);
+        self.quads.last_mut().unwrap().placement = Placement::Background;
+    }
     pub fn icon(&mut self, rect: Rect, icon: UiIcon, tint: [f32; 4]) {
         self.image(rect, UI_ICONS_TEXTURE, tint[3]);
         let quad = self.quads.last_mut().unwrap();
@@ -284,6 +342,7 @@ impl Frame {
     }
     pub fn vertical_gradient(&mut self, rect: Rect, top: [f32; 4], bottom: [f32; 4]) {
         self.quads.push(Quad {
+            placement: screen_placement(rect),
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -304,6 +363,7 @@ impl Frame {
     }
     pub fn horizontal_gradient(&mut self, rect: Rect, left: [f32; 4], right: [f32; 4]) {
         self.quads.push(Quad {
+            placement: screen_placement(rect),
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -324,6 +384,7 @@ impl Frame {
     }
     pub fn glow(&mut self, rect: Rect, tint: [f32; 4], ring: bool) {
         self.quads.push(Quad {
+            placement: Placement::Ui,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -341,6 +402,10 @@ impl Frame {
             uv: [0., 0., 1., 1.],
             rounding: [0., 0.],
         });
+    }
+    pub fn background_glow(&mut self, rect: Rect, tint: [f32; 4], ring: bool) {
+        self.glow(rect, tint, ring);
+        self.quads.last_mut().unwrap().placement = Placement::Background;
     }
     pub fn text(
         &mut self,
@@ -365,6 +430,7 @@ impl Frame {
             id: id.into(),
             value: value.into(),
             rect,
+            placement: Placement::Ui,
             size,
             color,
             style,
@@ -387,6 +453,11 @@ impl Frame {
         self.text(id, value, rect, size, color);
         self.text.last_mut().unwrap().font = self.text_mode.primary();
     }
+}
+// A complete canvas image or matte represents a screen background. Smaller UI
+// surfaces and previews keep their authored geometry; portraits opt in explicitly.
+fn screen_placement(rect: Rect) -> Placement {
+    if rect == [0., 0., W, H] { Placement::Background } else { Placement::Ui }
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -430,6 +501,7 @@ pub struct Renderer {
     config: wgpu::SurfaceConfiguration,
     pipeline: wgpu::RenderPipeline,
     additive_pipeline: wgpu::RenderPipeline,
+    tone_group: wgpu::BindGroup,
     textures: textures::TextureCache,
     presented_artwork: Vec<PresentedArtwork>,
     vertices: wgpu::Buffer,
@@ -451,9 +523,28 @@ pub struct Renderer {
 
 impl Renderer {
     pub async fn new(window: Arc<Window>, events: &ActiveEventLoop) -> Result<Self> {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_with_display_handle(
-            Box::new(events.owned_display_handle()),
+        #[cfg(target_os = "android")]
+        {
+            match Self::with_backends(window.clone(), events, wgpu::Backends::VULKAN).await {
+                Ok(renderer) => return Ok(renderer),
+                Err(error) => eprintln!("Vulkan unavailable: {error:#}"),
+            }
+            Self::with_backends(window, events, wgpu::Backends::GL).await
+        }
+        #[cfg(not(target_os = "android"))]
+        Self::with_backends(window, events, wgpu::Backends::all()).await
+    }
+
+    async fn with_backends(
+        window: Arc<Window>,
+        events: &ActiveEventLoop,
+        backends: wgpu::Backends,
+    ) -> Result<Self> {
+        let mut descriptor = wgpu::InstanceDescriptor::new_with_display_handle(Box::new(
+            events.owned_display_handle(),
         ));
+        descriptor.backends &= backends;
+        let instance = wgpu::Instance::new(descriptor);
         let surface = instance.create_surface(window.clone())?;
         let adapter = instance
             .request_adapter(&wgpu::RequestAdapterOptions {
@@ -462,10 +553,22 @@ impl Renderer {
                 ..Default::default()
             })
             .await?;
-        let adapter_name = adapter.get_info().name;
-        let (device, queue) = adapter
-            .request_device(&wgpu::DeviceDescriptor::default())
-            .await?;
+        let info = adapter.get_info();
+        #[cfg(target_os = "android")]
+        eprintln!("Graphics backend: {:?}", info.backend);
+        let adapter_name = info.name;
+        let device_descriptor = wgpu::DeviceDescriptor::default();
+        #[cfg(target_os = "android")]
+        let device_descriptor = wgpu::DeviceDescriptor {
+            required_limits: wgpu::Limits::downlevel_webgl2_defaults()
+                .using_resolution(adapter.limits()),
+            ..device_descriptor
+        };
+        let (device, queue) = adapter.request_device(&device_descriptor).await?;
+        #[cfg(target_os = "android")]
+        let validation_errors = device.push_error_scope(wgpu::ErrorFilter::Validation);
+        #[cfg(target_os = "android")]
+        let driver_errors = device.push_error_scope(wgpu::ErrorFilter::Internal);
         let size = window.inner_size();
         let config = surface
             .get_default_config(&adapter, size.width.max(1), size.height.max(1))
@@ -474,11 +577,14 @@ impl Renderer {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("new 2D scene shader"),
             source: wgpu::ShaderSource::Wgsl(
-                concat!(
-                    include_str!("tone_curves.wgsl"),
+                [
+                    include_str!(concat!(env!("OUT_DIR"), "/tone-curves.wgsl")),
                     "\n",
-                    include_str!("scene.wgsl")
-                )
+                    MOUSE_GUIDE_SHADER,
+                    "\n",
+                    include_str!("scene.wgsl"),
+                ]
+                .concat()
                 .into(),
             ),
         });
@@ -504,9 +610,52 @@ impl Renderer {
                 },
             ],
         });
+        let tone_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("tone curve texture"),
+            entries: &[wgpu::BindGroupLayoutEntry {
+                binding: 0,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Texture {
+                    sample_type: wgpu::TextureSampleType::Float { filterable: false },
+                    view_dimension: wgpu::TextureViewDimension::D2,
+                    multisampled: false,
+                },
+                count: None,
+            }],
+        });
+        let tone_bytes = include_bytes!(concat!(env!("OUT_DIR"), "/tone-curves.rgba"));
+        let tone_texture = device.create_texture_with_data(
+            &queue,
+            &wgpu::TextureDescriptor {
+                label: Some("original tone curves"),
+                size: wgpu::Extent3d {
+                    width: 256,
+                    height: (tone_bytes.len() / (256 * 4)) as u32,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                view_formats: &[],
+            },
+            wgpu::util::TextureDataOrder::LayerMajor,
+            tone_bytes,
+        );
+        let tone_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("original tone curve lookup"),
+            layout: &tone_layout,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: wgpu::BindingResource::TextureView(
+                    &tone_texture.create_view(&Default::default()),
+                ),
+            }],
+        });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("scene pipeline layout"),
-            bind_group_layouts: &[Some(&layout)],
+            bind_group_layouts: &[Some(&layout), Some(&tone_layout)],
             immediate_size: 0,
         });
         let make_pipeline = |blend| {
@@ -540,6 +689,8 @@ impl Renderer {
                 cache: None,
             })
         };
+        #[cfg(target_os = "android")]
+        eprintln!("Graphics pipeline: scene");
         let pipeline = make_pipeline(wgpu::BlendState::ALPHA_BLENDING);
         let additive_pipeline = make_pipeline(wgpu::BlendState {
             color: wgpu::BlendComponent {
@@ -573,32 +724,48 @@ impl Renderer {
             artwork!("assets/art/opening-v3/nagisa-b.png"),
             artwork!("assets/art/opening-v3/nagisa-c.png"),
             artwork!("assets/art/opening-v3/nagisa-d.png"),
-            (Some(include_bytes!("../assets/branding/key-presented.png").as_slice()), None),
+            (
+                Some(include_bytes!("../assets/branding/key-presented.png").as_slice()),
+                None,
+            ),
             artwork!("assets/art/title-v1/grove.png"),
-            (Some(include_bytes!("../assets/branding/clannad-wordmark.png").as_slice()), None),
-            (Some(include_bytes!("../assets/branding/clannad-ruby.png").as_slice()), None),
-            (Some(include_bytes!("../assets/branding/clannad-copyright.png").as_slice()), None),
+            (
+                Some(include_bytes!("../assets/branding/clannad-wordmark.png").as_slice()),
+                None,
+            ),
+            (
+                Some(include_bytes!("../assets/branding/clannad-ruby.png").as_slice()),
+                None,
+            ),
+            (
+                Some(include_bytes!("../assets/branding/clannad-copyright.png").as_slice()),
+                None,
+            ),
             artwork!("assets/art/opening-v4/nagisa-e.png"),
             artwork!("assets/art/opening-v4/uphill.png"),
         ]
         .into_iter()
-        .chain(
-            clannad_remake::assets::CHAPTER_ART
-                .iter()
-                .map(|art| (Some(art.bytes), Some(art.path))),
-        )
+        .chain(clannad_remake::assets::CHAPTER_ART.iter().map(|art| {
+            (
+                Some(clannad_remake::asset_data::resolve(art.bytes)),
+                Some(art.path),
+            )
+        }))
         .unzip();
         texture_bytes.extend(
             clannad_remake::assets::OP00_FRAMES
                 .iter()
-                .map(|(_, bytes)| Some(*bytes)),
+                .map(|(_, bytes)| Some(clannad_remake::asset_data::resolve(*bytes))),
         );
         texture_bytes.extend(
             clannad_remake::assets::SZZC_CANONICAL_FRAMES
                 .iter()
-                .map(|(_, bytes)| Some(*bytes)),
+                .map(|(_, bytes)| Some(clannad_remake::asset_data::resolve(*bytes))),
         );
-        texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::credits::PHOTO_COUNT));
+        texture_bytes.extend(std::iter::repeat_n(
+            None,
+            clannad_remake::credits::PHOTO_COUNT,
+        ));
         texture_bytes.extend([
             Some(include_bytes!("../assets/branding/staff/album.png").as_slice()),
             Some(include_bytes!("../assets/branding/staff/ornaments.png").as_slice()),
@@ -613,6 +780,8 @@ impl Renderer {
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));
         let textures = textures::TextureCache::new(layout, sampler, texture_bytes, hd_sources)?;
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        eprintln!("Graphics pipeline: text");
         let fonts = fonts::font_system();
         let cache = Cache::new(&device);
         let viewport = Viewport::new(&device, &cache);
@@ -625,6 +794,8 @@ impl Renderer {
             TextRenderer::new(&mut atlas, &device, wgpu::MultisampleState::default(), None);
         let menu_underlay_text_renderer =
             TextRenderer::new(&mut atlas, &device, wgpu::MultisampleState::default(), None);
+        #[cfg(target_os = "android")]
+        eprintln!("Graphics pipeline: frost");
         let frost = frost::Frost::new(&device, config.format);
         let capacity = 65536;
         let vertices = device.create_buffer(&wgpu::BufferDescriptor {
@@ -633,6 +804,14 @@ impl Renderer {
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
+        #[cfg(target_os = "android")]
+        {
+            let driver_error = driver_errors.pop().await;
+            let validation_error = validation_errors.pop().await;
+            if let Some(error) = driver_error.or(validation_error) {
+                anyhow::bail!("Graphics backend initialization failed: {error}");
+            }
+        }
         Ok(Self {
             instance,
             surface,
@@ -641,6 +820,7 @@ impl Renderer {
             config,
             pipeline,
             additive_pipeline,
+            tone_group,
             textures,
             presented_artwork: Vec::new(),
             vertices,
@@ -674,37 +854,83 @@ impl Renderer {
         self.config.height = height;
         self.surface.configure(&self.device, &self.config);
     }
-    pub fn logical_pointer(&self, x: f32, y: f32) -> (f32, f32) {
-        let (scale, ox, oy) = self.geometry();
+    pub fn logical_pointer(&self, x: f32, y: f32, ignore_safe_area: bool) -> (f32, f32) {
+        let (scale, ox, oy) = self.geometry(ignore_safe_area);
         ((x - ox) / scale, (y - oy) / scale)
     }
-    pub fn geometry(&self) -> (f32, f32, f32) {
-        let scale = (self.config.width as f32 / W).min(self.config.height as f32 / H);
-        (
-            scale,
-            (self.config.width as f32 - W * scale) * 0.5,
-            (self.config.height as f32 - H * scale) * 0.5,
-        )
+    pub fn geometry(&self, ignore_safe_area: bool) -> (f32, f32, f32) {
+        let transform = self.screen_layout(ignore_safe_area).ui;
+        (transform.scale, transform.origin[0], transform.origin[1])
     }
-    /// Returns true only when the frame has been submitted for presentation.
+    pub fn ui_bounds(&self, ignore_safe_area: bool) -> Rect {
+        self.screen_layout(ignore_safe_area).ui_bounds()
+    }
+    pub fn surface_bounds(&self, ignore_safe_area: bool) -> Rect {
+        self.screen_layout(ignore_safe_area).surface_bounds()
+    }
+    pub fn canvas_bounds(&self, ignore_safe_area: bool) -> Rect {
+        self.screen_layout(ignore_safe_area).canvas_bounds()
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    pub fn touch_in_bounds(&self, x: f32, y: f32, ignore_safe_area: bool) -> bool {
+        self.screen_layout(ignore_safe_area).contains([x, y])
+    }
+    fn screen_layout(&self, ignore_safe_area: bool) -> Layout {
+        let (width, height) = (self.config.width as f32, self.config.height as f32);
+        let bounds = [0., 0., width, height];
+        #[cfg(target_os = "android")]
+        let bounds = {
+            use winit::platform::android::WindowExtAndroid;
+            let r = self.window.content_rect();
+            let [il, it, ir, ib] = layout::insets();
+            let left = (r.left as f32).max(il).clamp(0., width);
+            let top = (r.top as f32).max(it).clamp(0., height);
+            let right = (r.right as f32).min(width - ir).clamp(0., width);
+            let bottom = (r.bottom as f32).min(height - ib).clamp(0., height);
+            if right > left && bottom > top {
+                [left, top, right, bottom]
+            } else {
+                bounds
+            }
+        };
+        // UIKit hands the surface the whole screen; the safe area comes from the
+        // window's own insets pushed in by the platform shim.
+        #[cfg(target_os = "ios")]
+        let bounds = {
+            let [il, it, ir, ib] = layout::insets();
+            let left = il.clamp(0., width);
+            let top = it.clamp(0., height);
+            let right = (width - ir).clamp(0., width);
+            let bottom = (height - ib).clamp(0., height);
+            if right > left && bottom > top {
+                [left, top, right, bottom]
+            } else {
+                bounds
+            }
+        };
+        let [left, top, right, bottom] = bounds;
+        let adaptive = cfg!(any(target_os = "android", target_os = "ios"));
+        let layout = Layout::new([width, height], [left, top, right - left, bottom - top], adaptive);
+        if ignore_safe_area { layout.without_safe_area() } else { layout }
+    }
     pub fn draw(&mut self, frame: &Frame) -> Result<bool> {
-        let (scale, ox, oy) = self.geometry();
-        self.textures.prepare(
-            &self.device,
-            &self.queue,
-            &frame.quads,
-            frame.hd_art,
-            scale,
-        )?;
+        let layout = self.screen_layout(frame.ignore_safe_area);
+        let scale = layout.ui.scale;
+        let (scene_quad, scene_text, frost_amount) = frame.frost.unwrap_or((0, 0, 0.));
+        let (underlay_quad, underlay_text) = frame.menu_underlay_end.unwrap_or((scene_quad, scene_text));
+        self.textures
+            .prepare(&self.device, &self.queue, &frame.quads, frame.hd_art, layout.background.scale.max(scale))?;
         let mut vertices = Vec::with_capacity(frame.quads.len() * 6);
-        for quad in &frame.quads {
+        for (index, quad) in frame.quads.iter().enumerate() {
+            let inset = frame.underlay_clip.is_some() && index >= scene_quad && index < underlay_quad;
+            let transform = layout.transform(quad.placement, inset);
             let [x, y, w, h] = quad.rect;
             for (u, v) in [(0., 0.), (0., 1.), (1., 1.), (0., 0.), (1., 1.), (1., 0.)] {
                 let dx = x + u * w - quad.pivot[0];
                 let dy = y + v * h - quad.pivot[1];
                 let (sin, cos) = quad.rotation.sin_cos();
-                let px = ox + (quad.pivot[0] + dx * cos - dy * sin) * scale;
-                let py = oy + (quad.pivot[1] + dx * sin + dy * cos) * scale;
+                let [px, py] = transform.point([quad.pivot[0] + dx * cos - dy * sin,
+                                               quad.pivot[1] + dx * sin + dy * cos]);
                 let blend = if quad.horizontal_gradient { u } else { v };
                 vertices.push(Vertex {
                     position: [
@@ -737,7 +963,9 @@ impl Renderer {
         if !bytes.is_empty() {
             self.queue.write_buffer(&self.vertices, 0, bytes);
         }
-        for text in &frame.text {
+        for (index, text) in frame.text.iter().enumerate() {
+            let inset = frame.underlay_clip.is_some() && index >= scene_text && index < underlay_text;
+            let scale = layout.transform(text.placement, inset).scale;
             let family = text.effective_family(&frame.fonts);
             let caption = text.caption.map(|(start, size)| {
                 let weight = if text.uses_bold(&frame.fonts) {
@@ -860,12 +1088,14 @@ impl Renderer {
         let (overlay_quad, overlay_text) = frame
             .overlay_start
             .unwrap_or((frame.quads.len(), frame.text.len()));
-        let (scene_quad, scene_text, frost_amount) = frame.frost.unwrap_or((0, 0, 0.));
-        let (underlay_quad, underlay_text) =
-            frame.menu_underlay_end.unwrap_or((scene_quad, scene_text));
         let mut areas = Vec::with_capacity(frame.text.len());
         let mut area_offsets = Vec::with_capacity(frame.text.len() + 1);
-        for text in &frame.text {
+        for (index, text) in frame.text.iter().enumerate() {
+            let inset = frame.underlay_clip.is_some() && index >= scene_text && index < underlay_text;
+            let transform = layout.transform(text.placement, inset);
+            let (scale, [ox, oy]) = (transform.scale, transform.origin);
+            let layer_clip = if inset { frame.underlay_clip } else { None };
+            let [clip_x, clip_y, clip_w, clip_h] = layout.scissor(text.placement, layer_clip);
             area_offsets.push(areas.len());
             let cached = &self.buffers[&text.id];
             let style = text.effective_style(&frame.fonts);
@@ -913,15 +1143,19 @@ impl Renderer {
                 scale: text_scale,
                 bounds: TextBounds {
                     left: (x - padding)
+                        .max(clip_x as f32)
                         .max(clip.map_or(f32::NEG_INFINITY, |c| c[0]))
                         .floor() as i32,
                     top: (y - padding)
+                        .max(clip_y as f32)
                         .max(clip.map_or(f32::NEG_INFINITY, |c| c[1]))
                         .floor() as i32,
                     right: (x + text.rect[2] * scale * text_scale + padding)
+                        .min((clip_x + clip_w) as f32)
                         .min(clip.map_or(f32::INFINITY, |c| c[2]))
                         .ceil() as i32,
                     bottom: (y + text.rect[3] * scale * text_scale + padding)
+                        .min((clip_y + clip_h) as f32)
                         .min(clip.map_or(f32::INFINITY, |c| c[3]))
                         .ceil() as i32,
                 },
@@ -1036,14 +1270,10 @@ impl Renderer {
                     })],
                     ..Default::default()
                 });
-                pass.set_scissor_rect(
-                    ox.max(0.) as u32,
-                    oy.max(0.) as u32,
-                    (W * scale).floor().max(1.) as u32,
-                    (H * scale).floor().max(1.) as u32,
-                );
                 pass.set_vertex_buffer(0, self.vertices.slice(..));
                 for (i, quad) in frame.quads[..scene_quad].iter().enumerate() {
+                    let [x, y, w, h] = layout.scissor(quad.placement, None);
+                    pass.set_scissor_rect(x, y, w, h);
                     pass.set_pipeline(if quad.additive {
                         &self.additive_pipeline
                     } else {
@@ -1054,8 +1284,12 @@ impl Renderer {
                         self.textures.get(quad, &mut self.presented_artwork),
                         &[],
                     );
+                    pass.set_bind_group(1, &self.tone_group, &[]);
                     pass.draw(i as u32 * 6..i as u32 * 6 + 6, 0..1);
                 }
+                // Each TextArea carries its own safe-area or full-screen bounds.
+                let [x, y, w, h] = layout.scissor(Placement::Background, None);
+                pass.set_scissor_rect(x, y, w, h);
                 self.scene_text_renderer
                     .render(&self.atlas, &self.viewport, &mut pass)?;
             }
@@ -1080,12 +1314,8 @@ impl Renderer {
                 })],
                 ..Default::default()
             });
-            pass.set_scissor_rect(
-                ox.max(0.) as u32,
-                oy.max(0.) as u32,
-                (W * scale).floor().max(1.) as u32,
-                (H * scale).floor().max(1.) as u32,
-            );
+            let [x, y, w, h] = layout.scissor(Placement::Background, None);
+            pass.set_scissor_rect(x, y, w, h);
             if frame.frost.is_some() {
                 self.frost.composite(&mut pass);
             }
@@ -1103,19 +1333,14 @@ impl Renderer {
                 if layer == 2 && frame.overlay_start.is_none() {
                     break;
                 }
-                if let Some(clip) = frame.underlay_clip {
-                    let [x, y, w, h] = if layer == 0 { clip } else { [0., 0., W, H] };
-                    let left = (ox + x * scale).ceil() as u32;
-                    let top = (oy + y * scale).ceil() as u32;
-                    let right = ((ox + (x + w) * scale).floor() as u32).min(self.config.width);
-                    let bottom = ((oy + (y + h) * scale).floor() as u32).min(self.config.height);
-                    pass.set_scissor_rect(left, top, right.saturating_sub(left), bottom.saturating_sub(top));
-                }
+                let clip = if layer == 0 { frame.underlay_clip } else { None };
                 // Glyphon also binds vertex slot 0. Restore our compositor
                 // vertices before drawing the quads of the next layer.
                 pass.set_vertex_buffer(0, self.vertices.slice(..));
                 for i in start..end {
                     let quad = &frame.quads[i];
+                    let [x, y, w, h] = layout.scissor(quad.placement, clip);
+                    pass.set_scissor_rect(x, y, w, h);
                     pass.set_pipeline(if quad.additive {
                         &self.additive_pipeline
                     } else {
@@ -1126,8 +1351,11 @@ impl Renderer {
                         self.textures.get(quad, &mut self.presented_artwork),
                         &[],
                     );
+                    pass.set_bind_group(1, &self.tone_group, &[]);
                     pass.draw((i as u32 * 6)..(i as u32 * 6 + 6), 0..1);
                 }
+                let [x, y, w, h] = layout.scissor(Placement::Background, None);
+                pass.set_scissor_rect(x, y, w, h);
                 text.render(&self.atlas, &self.viewport, &mut pass)?;
             }
         }

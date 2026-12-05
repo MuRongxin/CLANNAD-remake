@@ -63,7 +63,7 @@ pub(super) struct Logger {
 impl Logger {
     pub(super) fn new() -> anyhow::Result<Self> {
         let score: Score =
-            serde_json::from_str(include_str!("../../assets/direction/opening.json"))?;
+            serde_json::from_str(&clannad_remake::bundled_text!("assets/direction/opening.json")?)?;
         let assets: Vec<AudioAsset> =
             serde_json::from_str(include_str!("../../assets/audio/provenance.json"))?;
         let mut messages = HashMap::new();
@@ -102,7 +102,9 @@ impl Logger {
 
 impl Ui {
     pub fn enable_verbose_audio_diagnostics(&mut self) {
-        self.diagnostics.verbose_audio = true;
+        if let Some(logger) = &mut self.diagnostics {
+            logger.verbose_audio = true;
+        }
     }
 
     pub fn mouse_pressed(&mut self, button: MouseButton) {
@@ -240,6 +242,8 @@ impl Ui {
             self.archive.cancel_double_click();
         }
         let signal = action.clone().map_or(Signal::None, |a| self.perform(a));
+        let Some(logger) = &mut self.diagnostics else { return signal };
+        logger.sequence += 1;
         let result = if skip_click {
             "skip_click_consumed"
         } else if music_dragged {
@@ -269,7 +273,6 @@ impl Ui {
         } else {
             "handled"
         };
-        self.diagnostics.sequence += 1;
         let report = self.interaction_report(
             button,
             action.as_ref(),
@@ -293,7 +296,7 @@ impl Ui {
         before_node: &str,
         artwork: &[PresentedArtwork],
     ) -> String {
-        let logger = &self.diagnostics;
+        let logger = self.diagnostics.as_ref().expect("interaction logging enabled");
         let node = self.engine.node();
         let director = &self.director;
         let now = director.now_ms;
@@ -610,7 +613,7 @@ impl Ui {
     }
 
     fn write_verbose_audio_report(&self, out: &mut String) {
-        let logger = &self.diagnostics;
+        let logger = self.diagnostics.as_ref().expect("interaction logging enabled");
         let director = &self.director;
         let now = director.now_ms;
         let _ = writeln!(
@@ -915,7 +918,7 @@ mod tests {
         assert!(text.contains("gan=SPSCKEY00") && !text.contains("BG080"));
         assert_eq!(ui.director.snapshot(), before);
         ui.update();
-        assert_eq!(ui.diagnostics.sequence, 1);
+        assert_eq!(ui.diagnostics.as_ref().unwrap().sequence, 1);
         let mut output = Vec::new();
         ui.mouse_released_into(MouseButton::Right, &[], &mut output);
         assert_eq!(ui.view, View::Play);

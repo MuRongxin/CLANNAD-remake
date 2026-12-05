@@ -231,8 +231,10 @@ fn voice_metadata() -> &'static VoiceMetadata {
             clip_id: Option<String>,
             actor_code: Option<u8>,
         }
+        let source = clannad_remake::bundled_text!("assets/direction/opening.json")
+            .expect("bundled voice metadata");
         let events =
-            serde_json::from_str::<Score>(include_str!("../../assets/direction/opening.json"))
+            serde_json::from_str::<Score>(&source)
                 .expect("validated embedded voice metadata")
                 .steps;
         let mut metadata = VoiceMetadata {

@@ -399,7 +399,7 @@ impl MenuState {
 fn source(ui: &Ui) -> (usize, Option<&'static [u8]>, [f32; 2], [u8; 3]) {
     if ui.title_background() {
         let art = ui.title_art();
-        return (art.texture, Some(art.bytes), art.size, [230, 240, 235]);
+        return (art.texture, Some(clannad_remake::asset_data::resolve(art.bytes)), art.size, [230, 240, 235]);
     }
     let resource = ui
         .director
@@ -409,7 +409,7 @@ fn source(ui: &Ui) -> (usize, Option<&'static [u8]>, [f32; 2], [u8; 3]) {
         .filter(|t| t.progress(ui.director.now_ms) < 0.5)
         .map_or(ui.director.state.resource.as_str(), |t| t.from.as_str());
     if let Some(art) = clannad_remake::assets::art(resource) {
-        return (art.texture, Some(art.bytes), art.size, [128, 128, 128]);
+        return (art.texture, Some(clannad_remake::asset_data::resolve(art.bytes)), art.size, [128, 128, 128]);
     }
     if resource == "AKA" {
         return (0, None, [1280., 720.], [255, 0, 0]);
@@ -544,7 +544,10 @@ impl Ui {
         self.menu.palette(texture, bytes, fallback).dark
     }
     pub(super) fn menu_view_changed(&mut self) {
-        if matches!(self.view, View::TitleConfirm | View::QuitConfirm) {
+        if matches!(
+            self.view,
+            View::TitleConfirm | View::QuitConfirm | View::AfterStoryConfirm
+        ) {
             self.menu.stationary_start = None;
             self.open_navigation_confirmation();
         }
@@ -710,8 +713,10 @@ impl Ui {
         // Soft local veils protect corner metadata on mixed-light scenes.
         f.glow([830., -60., 550., 300.], p.tint(0.82), false);
         f.quads.last_mut().unwrap().additive = false;
+        f.quads.last_mut().unwrap().placement = crate::render::layout::Placement::Surface;
         f.glow([850., 520., 530., 250.], p.tint(0.7), false);
         f.quads.last_mut().unwrap().additive = false;
+        f.quads.last_mut().unwrap().placement = crate::render::layout::Placement::Canvas;
         let (date, chapter) = self.director.state.date.split_once('·').map_or(
             (self.director.state.date.as_str(), ""),
             |(date, chapter)| (date.trim(), chapter.trim()),
@@ -726,12 +731,12 @@ impl Ui {
             f.text(id, value, [810., y, 420., 92.], size, p.ink);
             f.text.last_mut().unwrap().style.right_aligned = true;
         }
-        f.image(
+        f.canvas_image(
             [986., 596., 244., 244. * 110. / 480.],
             crate::render::TITLE_WORDMARK_TEXTURE,
             0.95,
         );
-        f.image(
+        f.canvas_image(
             [1086., 660., 144., 28.],
             crate::render::TITLE_RUBY_TEXTURE,
             0.9,
@@ -792,6 +797,7 @@ impl Ui {
                         | View::History
                         | View::TitleConfirm
                         | View::QuitConfirm
+                        | View::AfterStoryConfirm
                 ) || text.id.starts_with("confirm_")
                     || (self.panel.reset.is_some() && start.1 + index >= overlay_text)
                 {

@@ -347,9 +347,14 @@ impl Ui {
         control(
             f,
             "history_language",
-            &format!("{}  ⌄", h.mode.label()),
-            [selector[0], selector[1] + 8., selector[2], 26.],
+            h.mode.label(),
+            [selector[0], selector[1] + 8., selector[2] - 24., 26.],
             QUIET,
+        );
+        f.icon(
+            [selector[0] + selector[2] - 24., selector[1] + 13., 16., 16.],
+            crate::render::UiIcon::ChevronDown,
+            settings_design::color([QUIET[0], QUIET[1], QUIET[2]], 1.),
         );
         self.buttons.push(Button {
             rect: selector,

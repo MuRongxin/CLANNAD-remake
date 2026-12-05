@@ -8,10 +8,11 @@ pub(super) fn line(f: &mut Frame, a: Pt, b: Pt, width: f32, tint: [f32; 4]) {
     if len < 0.05 {
         return;
     }
-    if a[0].min(b[0]) > 1290.
-        || a[0].max(b[0]) < -10.
-        || a[1].min(b[1]) > 730.
-        || a[1].max(b[1]) < -10.
+    let [x, y, w, h] = f.underlay_clip.unwrap_or([0., 0., 1280., 720.]);
+    if a[0].min(b[0]) > x + w + 10.
+        || a[0].max(b[0]) < x - 10.
+        || a[1].min(b[1]) > y + h + 10.
+        || a[1].max(b[1]) < y - 10.
     {
         return;
     }
@@ -171,7 +172,7 @@ fn draw_paths(f: &mut Frame, s: &Timeline, v: Rect) {
                 let b = *e.points.last().unwrap();
                 let p = at(s, a[0], a[1]);
                 let q = at(s, b[0], b[1]);
-                if p[0].max(q[0]) < v[0] - 45. || p[0].min(q[0]) > 1280. + 45. {
+                if p[0].max(q[0]) < v[0] - 45. || p[0].min(q[0]) > v[0] + v[2] + 45. {
                     continue;
                 }
                 if e.points.iter().all(|p| s.y + p[1] * s.zoom < v[1] - 24.)
@@ -448,7 +449,7 @@ pub(super) fn draw(
     let mut label_drawn = false;
     for &(a, b, route) in &MAP.spines {
         let x = (s.x + (a - CARD / 2.) * z).max(v[0]);
-        let end = (s.x + (b + CARD / 2.) * z).min(1280.);
+        let end = (s.x + (b + CARD / 2.) * z).min(s.right());
         if end > x {
             let h = (36. * z).clamp(7., 30.);
             if !label_drawn
@@ -490,7 +491,7 @@ pub(super) fn draw(
         for sample in &s.compact.stops {
             let stop = &MAP.stops[sample.index];
             let [x, y] = at(s, stop.x, stop.y);
-            if x < v[0] - 72. || x > 1352. || y < v[1] - 40. || y > v[1] + v[3] + 40. {
+            if x < v[0] - 72. || x > s.right() + 72. || y < v[1] - 40. || y > v[1] + v[3] + 40. {
                 continue;
             }
             let origin = s.trace.origin.map(Origin::node);
@@ -528,4 +529,20 @@ pub(super) fn draw(
         }
     }
     s.cards = cards;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn connections_in_the_extra_wide_region_are_not_culled_at_the_scene_edge() {
+        let mut frame = Frame::default();
+        frame.underlay_clip = Some([206., 64., 1234., 616.]);
+        line(&mut frame, [1360., 200.], [1410., 220.], 3., [1.; 4]);
+        assert_eq!(frame.quads.len(), 1);
+        assert_eq!(frame.quads[0].pivot, [1360., 200.]);
+        line(&mut frame, [1500., 200.], [1550., 220.], 3., [1.; 4]);
+        assert_eq!(frame.quads.len(), 1);
+    }
 }

@@ -297,6 +297,11 @@ impl Ui {
     pub(super) fn open_navigation_confirmation(&mut self) {
         self.confirmation.portrait = match self.view {
             View::QuitConfirm => self.confirmation.quit_portrait(self.last_tick),
+            View::AfterStoryConfirm => {
+                self.confirmation.portrait = None;
+                self.panel.focus = Some(self.navigation_confirmation().layout().1);
+                return;
+            }
             View::TitleConfirm => self.story_confirmation_portrait().and_then(|art| {
                 let state = &self.director.state;
                 let background = state
@@ -324,14 +329,19 @@ impl Ui {
 
     fn navigation_confirmation(&self) -> Dialog {
         let quit = self.view == View::QuitConfirm;
+        let ask = self.view == View::AfterStoryConfirm;
         let (question, accept, yes) = if quit {
             ("确定退出游戏吗？", "退出游戏", Action::Quit)
+        } else if ask {
+            ("直接进入 After Story？", "进入 After Story", Action::StartAfterStory)
         } else {
             ("返回标题画面？", "返回标题", Action::Open(View::Title))
         };
         Dialog {
             question: question.into(),
-            detail: if quit || self.review_mode || self.director.state.message.is_none() {
+            detail: if ask {
+                "将跳过学园篇，直接从 After Story 开头开始阅读。"
+            } else if quit || self.review_mode || self.director.state.message.is_none() {
                 ""
             } else {
                 "当前阅读位置将自动保存。"
@@ -393,13 +403,13 @@ impl Ui {
             ),
             ResetScope::All => (
                 "恢复所有设置？".into(),
-                "所有环境设置、文字样式和窗口模式将恢复默认。\n存档和已读记录会保留。",
+                if cfg!(target_os = "android") { "所有环境设置和文字样式将恢复默认。\n存档和已读记录会保留。" } else { "所有环境设置、文字样式和窗口模式将恢复默认。\n存档和已读记录会保留。" },
                 "恢复全部设置",
                 None,
             ),
             ResetScope::Page(i) => {
                 let (name, detail) = match i {
-                    0 => ("显示", "窗口模式、动画、不透明度和帧率限制将恢复默认。"),
+                    0 => ("显示", if cfg!(target_os = "android") { "画面动画、不透明度和帧率限制将恢复默认。" } else { "窗口模式、动画、不透明度和帧率限制将恢复默认。" }),
                     1 => ("阅读", "文字速度、自动阅读、快进等选项将恢复默认。"),
                     2 => (
                         "声音",
@@ -601,7 +611,7 @@ impl Ui {
 // The bottom of a bust may be cropped. Exposed cuts along the head or sides
 // become visible when the dialog places the sprite away from the stage edge.
 fn visible_portrait_bounds(art: &Art) -> Option<Rect> {
-    let pixels = image::load_from_memory(art.bytes).ok()?.into_rgba8();
+    let pixels = image::load_from_memory(clannad_remake::asset_data::resolve(art.bytes)).ok()?.into_rgba8();
     let (width, height) = pixels.dimensions();
     let (mut left, mut top, mut right, mut bottom) = (width, height, 0, 0);
     let (mut solid_left, mut solid_top, mut solid_right) = (width, height, 0);
@@ -667,7 +677,8 @@ fn has_straight_edge(alpha: impl Iterator<Item = u8>, limit: u32) -> bool {
 fn draw_portrait(frame: &mut Frame, art: &Art, [x, y, w, h]: Rect, dark: bool) {
     let scale = (440. / w).min(620. / h);
     let (width, height) = (w * scale, h * scale);
-    frame.image(
+    // Decorative portraits share the stage's screen-bottom anchor, outside UI insets.
+    frame.portrait_image(
         [992. - width / 2., 720. - height, width, height],
         art.texture,
         1.,

@@ -1,5 +1,5 @@
 //! Thin, non-interactive notices sliding out from the viewport's right edge.
-use crate::render::Frame;
+use crate::render::{Frame, Rect, layout::Placement};
 use std::time::Duration;
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -8,11 +8,10 @@ const ENTER_MS: f32 = 320.;
 const EXIT_MS: f32 = 260.;
 const FONT_SIZE: f32 = 17.;
 const LINE_HEIGHT: f32 = 25.5;
-const RIGHT: f32 = crate::render::W;
 // The dialogue's soft top edge starts at y=536; leave a 12px gap.
 const BOTTOM: f32 = 524.;
 
-pub(super) fn draw(frame: &mut Frame, message: &str, elapsed: Duration) {
+pub(super) fn draw(frame: &mut Frame, message: &str, elapsed: Duration, canvas: Rect) {
     if elapsed >= LIFETIME {
         return;
     }
@@ -32,9 +31,10 @@ pub(super) fn draw(frame: &mut Frame, message: &str, elapsed: Duration) {
     let height = LINE_HEIGHT * lines as f32 + 6.5;
     // The strip starts fully offscreen; clipping keeps it attached to the
     // viewport edge throughout entry and departure, including letterboxing.
-    let x = RIGHT - width + (1. - enter + exit) * width;
-    let y = BOTTOM - height;
+    let x = canvas[0] + canvas[2] - width + (1. - enter + exit) * width;
+    let y = BOTTOM + canvas[1] + canvas[3] - crate::render::H - height;
     frame.begin_overlay();
+    let quad_start = frame.quads.len();
 
     // A transparent leading edge blends into the picture; pale mist blue
     // deepens gently toward the window edge. All color variation is horizontal.
@@ -57,6 +57,10 @@ pub(super) fn draw(frame: &mut Frame, message: &str, elapsed: Duration) {
         FONT_SIZE,
         [47, 75, 94, (255. * alpha).round() as u8],
     );
+    for quad in &mut frame.quads[quad_start..] {
+        quad.placement = Placement::Canvas;
+    }
+    frame.text.last_mut().unwrap().placement = Placement::Canvas;
 }
 
 // Bound long error messages to three lines; the complete original message is

@@ -3,19 +3,29 @@ use anyhow::{Result, ensure};
 use image::{ImageDecoder, RgbaImage, codecs::webp::WebPDecoder};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
+#[cfg(target_os = "android")]
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::{
     collections::HashMap,
-    env, fs,
     io::Cursor,
-    path::{Component, Path, PathBuf},
-    sync::LazyLock,
+    path::{Component, PathBuf},
+    sync::{Arc, LazyLock, RwLock},
 };
+#[cfg(not(target_os = "android"))]
+use std::{env, fs};
 
+#[cfg(target_os = "android")]
+pub(crate) mod android;
+#[cfg(target_os = "android")]
+mod zip_reader;
+
+#[cfg(not(target_os = "android"))]
 const PACK_DIR: &str = "assets/art-upscaled/4x";
 const PACK_SCALE: u32 = 4;
 const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_IMAGE_EDGE: u32 = 8192;
-static INSTALLED: LazyLock<Option<Pack>> = LazyLock::new(find_pack);
+static INSTALLED: LazyLock<RwLock<Option<Arc<Pack>>>> =
+    LazyLock::new(|| RwLock::new(find_pack().map(Arc::new)));
 
 #[derive(Deserialize)]
 struct Manifest {
@@ -41,19 +51,35 @@ struct Entry {
 }
 
 pub(super) struct Pack {
+    #[cfg(not(target_os = "android"))]
     root: PathBuf,
     entries: Vec<Entry>,
     sources: HashMap<String, usize>,
+    #[cfg(target_os = "android")]
+    generation: i64,
+    #[cfg(target_os = "android")]
+    incomplete: AtomicBool,
 }
 
 pub(crate) fn available() -> bool {
     installed().is_some()
 }
 
-pub(super) fn installed() -> Option<&'static Pack> {
-    INSTALLED.as_ref()
+#[cfg(target_os = "android")]
+pub(crate) fn needs_supplement() -> bool {
+    installed().is_some_and(|pack| pack.incomplete.load(Ordering::Relaxed))
 }
 
+pub(super) fn installed() -> Option<Arc<Pack>> {
+    INSTALLED.read().ok()?.clone()
+}
+
+#[cfg(target_os = "android")]
+fn find_pack() -> Option<Pack> {
+    None
+}
+
+#[cfg(not(target_os = "android"))]
 fn find_pack() -> Option<Pack> {
     let exe = env::current_exe().ok()?;
     let directory = exe.parent()?;
@@ -69,6 +95,7 @@ fn find_pack() -> Option<Pack> {
 }
 
 impl Pack {
+    #[cfg(not(target_os = "android"))]
     fn read(root: PathBuf) -> Result<Self> {
         let root = root.canonicalize()?;
         let manifest_path = root.join("manifest.json");
@@ -76,7 +103,21 @@ impl Pack {
             manifest_path.metadata()?.len() <= 16 * 1024 * 1024,
             "HD manifest too large"
         );
-        let manifest: Manifest = serde_json::from_slice(&fs::read(manifest_path)?)?;
+        let pack = Self::from_manifest(root, &fs::read(manifest_path)?)?;
+        ensure!(
+            pack.sources
+                .values()
+                .any(|&i| pack.root.join(&pack.entries[i].path).is_file()),
+            "HD artwork files are missing"
+        );
+        Ok(pack)
+    }
+
+    fn from_manifest(root: PathBuf, bytes: &[u8]) -> Result<Self> {
+        #[cfg(target_os = "android")]
+        let _ = root;
+        ensure!(bytes.len() <= 16 * 1024 * 1024, "HD manifest too large");
+        let manifest: Manifest = serde_json::from_slice(bytes)?;
         ensure!(
             manifest.format_version == 1
                 && manifest.pack_id == "clannad-art-animesharp-4x"
@@ -91,21 +132,28 @@ impl Pack {
                 entries.push(entry);
             }
         }
+        #[cfg(target_os = "android")]
+        let incomplete = incomplete_sources(
+            &manifest.source_map,
+            &entries,
+            &identifiers,
+            crate::asset_data::original_art_sha256,
+        );
         let sources = manifest
             .source_map
             .into_iter()
             .filter_map(|(path, id)| identifiers.get(&id).map(|&index| (path, index)))
             .collect::<HashMap<_, _>>();
-        ensure!(
-            sources
-                .values()
-                .any(|&index| root.join(&entries[index].path).is_file()),
-            "HD artwork files are missing"
-        );
+        ensure!(!sources.is_empty(), "HD artwork files are missing");
         Ok(Self {
+            #[cfg(not(target_os = "android"))]
             root,
             entries,
             sources,
+            #[cfg(target_os = "android")]
+            generation: 0,
+            #[cfg(target_os = "android")]
+            incomplete: AtomicBool::new(incomplete),
         })
     }
 
@@ -123,26 +171,63 @@ impl Pack {
     }
 
     #[cfg(debug_assertions)]
-    pub(super) fn path(&self, index: usize) -> &Path {
+    pub(super) fn path(&self, index: usize) -> &std::path::Path {
         &self.entries[index].path
     }
 
-    pub(super) fn decode(&self, index: usize, standard: &[u8], edge: u32) -> Result<RgbaImage> {
+    pub(super) fn decode(
+        &self,
+        index: usize,
+        standard: &[u8],
+        source: Option<&str>,
+        edge: u32,
+    ) -> Result<RgbaImage> {
+        let result = self.decode_image(index, standard, source, edge);
+        #[cfg(target_os = "android")]
+        if result.is_err() {
+            self.incomplete.store(true, Ordering::Relaxed);
+        }
+        result
+    }
+
+    fn decode_image(
+        &self,
+        index: usize,
+        standard: &[u8],
+        source: Option<&str>,
+        edge: u32,
+    ) -> Result<RgbaImage> {
         let entry = &self.entries[index];
+        #[cfg(target_os = "android")]
+        let original_hash = source.and_then(crate::asset_data::original_art_sha256);
+        #[cfg(not(target_os = "android"))]
+        let original_hash = {
+            let _ = source;
+            None
+        };
         ensure!(
-            hash_matches(standard, &entry.input_sha256),
+            source_matches(standard, &entry.input_sha256, original_hash),
             "HD source is out of date"
         );
-        let path = self.root.join(&entry.path).canonicalize()?;
+        #[cfg(not(target_os = "android"))]
+        let bytes = {
+            let path = self.root.join(&entry.path).canonicalize()?;
+            ensure!(
+                path.starts_with(&self.root),
+                "HD artwork is outside the pack"
+            );
+            ensure!(
+                path.metadata()?.len() == entry.bytes,
+                "Wrong HD artwork file length"
+            );
+            fs::read(path)?
+        };
+        #[cfg(target_os = "android")]
+        let bytes = android::read(self.generation, entry.path.to_str().unwrap(), entry.bytes)?;
         ensure!(
-            path.starts_with(&self.root),
-            "HD artwork is outside the pack"
-        );
-        ensure!(
-            path.metadata()?.len() == entry.bytes,
+            bytes.len() as u64 == entry.bytes,
             "Wrong HD artwork file length"
         );
-        let bytes = fs::read(path)?;
         ensure!(
             hash_matches(&bytes, &entry.sha256),
             "HD artwork hash mismatch"
@@ -166,6 +251,23 @@ impl Pack {
     }
 }
 
+// The SAF-filtered results contain accessible files; source_map still describes
+// the full set, including missing ZIP parts. Aliases need no separate counting.
+#[cfg(any(target_os = "android", test))]
+fn incomplete_sources<'a>(
+    sources: &HashMap<String, String>,
+    entries: &[Entry],
+    identifiers: &HashMap<String, usize>,
+    original_hash: impl Fn(&str) -> Option<&'a str>,
+) -> bool {
+    sources.iter().any(|(path, id)| {
+        identifiers.get(id).is_none_or(|&index| {
+            original_hash(path)
+                .is_some_and(|hash| !entries[index].input_sha256.eq_ignore_ascii_case(hash))
+        })
+    })
+}
+
 impl Entry {
     fn usable(&self, scale: u32) -> bool {
         let scale = self.scale.unwrap_or(scale);
@@ -182,6 +284,13 @@ impl Entry {
                 .components()
                 .all(|part| matches!(part, Component::Normal(_)))
             && self
+                .path
+                .to_str()
+                .is_some_and(|path| !path.contains(['\\', '\0']))
+            && [&self.input_sha256, &self.sha256]
+                .iter()
+                .all(|hash| hash.len() == 64 && hash.bytes().all(|byte| byte.is_ascii_hexdigit()))
+            && self
                 .input_size
                 .iter()
                 .zip(self.size)
@@ -194,4 +303,162 @@ impl Entry {
 
 fn hash_matches(bytes: &[u8], expected: &str) -> bool {
     format!("{:x}", Sha256::digest(bytes)) == expected
+}
+
+fn source_matches(bytes: &[u8], expected: &str, original_hash: Option<&str>) -> bool {
+    original_hash.map_or_else(|| hash_matches(bytes, expected), |hash| hash == expected)
+}
+
+#[cfg(all(test, not(target_os = "android")))]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn manifest(path: &str) -> serde_json::Value {
+        json!({"format_version":1,"pack_id":"clannad-art-animesharp-4x","scale":4,
+            "source_map":{"assets/art/test/portrait.png":"portrait"},
+            "results":{"portrait":{"path":path,"status":"ready","lossless_verified":true,
+                "bytes":1,"input_size":[1,1],"size":[4,4],
+                "input_sha256":format!("{:x}",Sha256::digest(b"original PNG")),
+                "sha256":"0".repeat(64)}}})
+    }
+
+    #[test]
+    fn repacked_android_bytes_use_original_png_identity() {
+        let hash = format!("{:x}", Sha256::digest(b"original PNG"));
+        assert!(source_matches(
+            b"losslessly encoded WebP",
+            &hash,
+            Some(&hash)
+        ));
+        assert!(!source_matches(
+            b"losslessly encoded WebP",
+            &hash,
+            Some(&"1".repeat(64))
+        ));
+        assert!(!source_matches(b"losslessly encoded WebP", &hash, None));
+        assert!(source_matches(b"original PNG", &hash, None));
+    }
+
+    #[test]
+    fn completeness_detects_missing_parts_and_stale_sources_without_counting_aliases() {
+        let m = manifest("test/portrait.webp");
+        let parsed: Manifest = serde_json::from_value(m).unwrap();
+        let entries = vec![parsed.results.into_values().next().unwrap()];
+        let identifiers = HashMap::from([("portrait".into(), 0)]);
+        let hash = entries[0].input_sha256.clone();
+        let mut sources = parsed.source_map;
+        sources.insert("assets/art/alias.png".into(), "portrait".into());
+        assert!(!incomplete_sources(
+            &sources,
+            &entries,
+            &identifiers,
+            |_| Some(&hash)
+        ));
+        // Unknown source paths from other builds cannot establish staleness.
+        assert!(!incomplete_sources(
+            &sources,
+            &entries,
+            &identifiers,
+            |_| None
+        ));
+        let stale = "f".repeat(64);
+        assert!(incomplete_sources(&sources, &entries, &identifiers, |_| {
+            Some(&stale)
+        }));
+        sources.insert("assets/art/missing.png".into(), "missing-part".into());
+        assert!(incomplete_sources(&sources, &entries, &identifiers, |_| {
+            Some(&hash)
+        }));
+    }
+
+    #[test]
+    fn invalid_or_incompatible_manifests_are_rejected() {
+        for path in [
+            "../escape.webp",
+            "/absolute.webp",
+            "folder\\escape.webp",
+            "bad.png",
+        ] {
+            let bytes = serde_json::to_vec(&manifest(path)).unwrap();
+            assert!(
+                Pack::from_manifest(Default::default(), &bytes).is_err(),
+                "{path}"
+            );
+        }
+        for (key, value) in [
+            ("format_version", json!(2)),
+            ("scale", json!(2)),
+            ("pack_id", json!("other")),
+        ] {
+            let mut value_manifest = manifest("test/portrait.webp");
+            value_manifest[key] = value;
+            assert!(
+                Pack::from_manifest(
+                    Default::default(),
+                    &serde_json::to_vec(&value_manifest).unwrap()
+                )
+                .is_err()
+            );
+        }
+        assert!(Pack::from_manifest(Default::default(), &vec![0; 16 * 1024 * 1024 + 1]).is_err());
+    }
+
+    #[test]
+    fn dimensions_and_hashes_are_checked_before_allocating_images() {
+        for value in [json!([8193, 4]), json!([5, 4])] {
+            let mut m = manifest("test/portrait.webp");
+            m["results"]["portrait"]["size"] = value;
+            assert!(
+                Pack::from_manifest(Default::default(), &serde_json::to_vec(&m).unwrap()).is_err()
+            );
+        }
+        let mut m = manifest("test/portrait.webp");
+        m["results"]["portrait"]["sha256"] = json!("invalid");
+        assert!(Pack::from_manifest(Default::default(), &serde_json::to_vec(&m).unwrap()).is_err());
+    }
+
+    #[test]
+    fn decode_checks_stale_missing_and_corrupt_files_and_resizes_valid_art() {
+        let root = env::temp_dir().join(format!("clannad-hd-test-{}", std::process::id()));
+        fs::create_dir_all(root.join("test")).unwrap();
+        let path = root.join("test/portrait.webp");
+        let picture = RgbaImage::from_pixel(4, 4, image::Rgba([20, 120, 80, 255]));
+        let mut encoded = Vec::new();
+        image::codecs::webp::WebPEncoder::new_lossless(&mut encoded)
+            .encode(&picture, 4, 4, image::ExtendedColorType::Rgba8)
+            .unwrap();
+        fs::write(&path, &encoded).unwrap();
+        let mut m = manifest("test/portrait.webp");
+        m["results"]["portrait"]["bytes"] = json!(encoded.len());
+        m["results"]["portrait"]["sha256"] = json!(format!("{:x}", Sha256::digest(&encoded)));
+        let pack = Pack::from_manifest(
+            root.canonicalize().unwrap(),
+            &serde_json::to_vec(&m).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(pack.entry("assets/art/test/portrait.png"), Some(0));
+        assert_eq!(
+            pack.decode(0, b"original PNG", None, 2)
+                .unwrap()
+                .dimensions(),
+            (2, 2)
+        );
+        assert!(
+            pack.decode(0, b"redrawn PNG", None, 2)
+                .unwrap_err()
+                .to_string()
+                .contains("out of date")
+        );
+        fs::write(&path, vec![0; encoded.len()]).unwrap();
+        assert!(
+            pack.decode(0, b"original PNG", None, 2)
+                .unwrap_err()
+                .to_string()
+                .contains("hash mismatch")
+        );
+        fs::remove_file(&path).unwrap();
+        assert!(pack.decode(0, b"original PNG", None, 2).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
 }

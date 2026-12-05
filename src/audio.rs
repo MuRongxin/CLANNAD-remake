@@ -1,7 +1,15 @@
-use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player, Source};
+use rodio::{Decoder, Player, Source};
+#[cfg(not(target_os = "android"))]
+use rodio::{DeviceSinkBuilder, MixerDeviceSink};
+#[cfg(target_os = "android")]
+mod android;
+#[cfg(target_os = "android")]
+use android::AndroidOutput as MixerDeviceSink;
 use anyhow::Context;
 use std::{borrow::Cow, io::Cursor};
 pub(crate) mod original;
+#[cfg(target_os = "ios")]
+mod ios_opening;
 mod decoder;
 mod music;
 use decoder::decode_audio;
@@ -126,11 +134,15 @@ impl Audio {
     }
     pub fn new() -> Self {
         let mut result = Self::inactive();
-        result.device = match DeviceSinkBuilder::open_default_sink() {
-            Ok(mut device) => {
-                device.log_on_drop(false);
-                Some(device)
-            }
+        #[cfg(not(target_os = "android"))]
+        let opened = DeviceSinkBuilder::open_default_sink().map(|mut device| {
+            device.log_on_drop(false);
+            device
+        });
+        #[cfg(target_os = "android")]
+        let opened = MixerDeviceSink::open();
+        result.device = match opened {
+            Ok(device) => Some(device),
             Err(error) => {
                 eprintln!("Audio device unavailable: {error}");
                 None
@@ -149,8 +161,30 @@ impl Audio {
         }
         result
     }
+    #[cfg(target_os = "android")]
+    pub fn set_stream_active(&mut self, active: bool) -> bool {
+        self.device.as_mut().is_some_and(|device| device.active(active))
+    }
     pub fn available(&self) -> bool {
         self.device.is_some()
+    }
+    /// Where the currently playing track is, for resuming after iOS suspends
+    /// the process and tears the CoreAudio output down.
+    pub fn resume_point(&self) -> Option<(&'static str, u64, bool)> {
+        if self.theme.is_empty() {
+            return None;
+        }
+        let player = self.music.as_ref()?;
+        Some((
+            self.theme,
+            player.get_pos().as_millis() as u64,
+            player.is_paused(),
+        ))
+    }
+    pub fn pause_music(&mut self) {
+        if let Some(player) = &self.music {
+            player.pause();
+        }
     }
     pub fn play_effect(&mut self, resource: &str, channel: usize) {
         if channel >= 8 {

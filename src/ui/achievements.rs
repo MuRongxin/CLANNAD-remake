@@ -186,7 +186,7 @@ impl State {
             .create(true)
             .truncate(false)
             .open(self.path.with_extension("lock"))?;
-        lock.lock()?;
+        lock_records(&lock)?;
         let previous = crate::settings::read_json(&self.path)?.unwrap_or_default();
         self.records = previous;
         self.complete_collection(self.pending.values().any(Option::is_some));
@@ -320,6 +320,7 @@ impl Ui {
                 let first = state.retry_at.is_none();
                 state.retry_at = Some(now + Duration::from_secs(2));
                 if first {
+                    eprintln!("成就记录保存失败：{error:#}");
                     self.notify(format!("成就记录保存失败：{error}"));
                 }
             }
@@ -404,6 +405,25 @@ impl Ui {
                 .top
                 .saturating_add_signed(if amount > 0. { -step } else { step })
                 .min(state.visible().len().saturating_sub(VISIBLE_ROWS));
+        }
+    }
+}
+
+fn lock_records(file: &fs::File) -> std::io::Result<()> {
+    #[cfg(not(target_os = "android"))]
+    return file.lock();
+    #[cfg(target_os = "android")]
+    {
+        use std::os::fd::AsRawFd;
+        unsafe extern "C" { fn flock(fd: i32, operation: i32) -> i32; }
+        // This Rust toolchain does not implement File::lock on Android. NDK's
+        // flock is available from API 21; closing the file releases the lock.
+        const LOCK_EX: i32 = 2;
+        loop {
+            // SAFETY: the borrowed file keeps its descriptor open for this call.
+            if unsafe { flock(file.as_raw_fd(), LOCK_EX) } == 0 { return Ok(()); }
+            let error = std::io::Error::last_os_error();
+            if error.kind() != std::io::ErrorKind::Interrupted { return Err(error); }
         }
     }
 }

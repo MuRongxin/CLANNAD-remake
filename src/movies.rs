@@ -1,5 +1,5 @@
 //! Offline-decoded original films; repeated memory frames share their texture.
-pub fn frames(resource: &str) -> &'static [(usize, &'static [u8])] {
+pub fn frames(resource: &str) -> &'static [(usize, crate::asset_data::AssetData)] {
     match resource {
         "OP00" => crate::assets::OP00_FRAMES,
         "SZZC" => crate::assets::SZZC_FRAMES,
@@ -40,9 +40,9 @@ impl TvEnding {
 pub static TV_FILM: std::sync::LazyLock<TvEnding> = std::sync::LazyLock::new(|| {
     let mut pictures = Vec::new();
     let mut timeline = Vec::new();
-    let mut banks = crate::assets::TV_ENDING_BANKS.iter().copied();
+    let mut banks = crate::assets::TV_ENDING_BANKS.iter().copied().map(crate::asset_data::resolve);
     let mut bytes: &[u8] = &[];
-    for size in crate::assets::TV_ENDING_SIZES.chunks_exact(4) {
+    for size in crate::asset_data::resolve(crate::assets::TV_ENDING_SIZES).chunks_exact(4) {
         let size = u32::from_le_bytes(size.try_into().unwrap()) as usize;
         if size > 0 {
             if bytes.is_empty() {

@@ -134,6 +134,8 @@ mod tests {
         ui.frame();
         ui.perform(ui.after_story_button());
         ui.tick_title(1000);
+        assert_eq!(ui.view, View::AfterStoryConfirm);
+        ui.perform(Action::StartAfterStory);
         assert_eq!(ui.view, View::Play);
         assert!(!ui.review_mode);
         for _ in 0..1500 {
@@ -168,6 +170,8 @@ mod tests {
             q.texture == crate::render::TITLE_LETTERS_TEXTURE && q.uv == letter.uv)));
         ui.perform(ui.after_story_button());
         ui.tick_title(1000);
+        assert_eq!(ui.view, View::AfterStoryConfirm);
+        ui.perform(Action::StartAfterStory);
         assert_eq!(ui.view, View::Play);
         assert!(!ui.review_mode);
         assert!(ui.director.state.message.is_none());

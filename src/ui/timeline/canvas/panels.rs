@@ -261,8 +261,8 @@ pub(super) fn details(
     let p = &MAP.points[i];
     let y = s.bottom();
     let route = &MAP.routes[MAP.route_ids[i]];
-    f.rect([0., y, 1280., 680. - y], color(PAPER, 1.));
-    f.rect([0., y, 1280., 1.], color(RULE, 1.));
+    f.rect([0., y, s.right(), s.footer() - y], color(PAPER, 1.));
+    f.rect([0., y, s.right(), 1.], color(RULE, 1.));
     still(f, engine, s, i, [17., y + 10., 144., 83.]);
     let status = if i == s.current {
         "当前位置"
@@ -284,15 +284,15 @@ pub(super) fn details(
             MAP.days[p.group].name,
             route.name
         ),
-        [180., y + 4., 1050., 21.],
+        [180., y + 4., s.right() - 230., 21.],
         13.,
         ink(PAPER_INK),
     );
     label(
         f,
         "tl-detail-title",
-        &short(&MAP.nodes[i].title, 1060., 21.),
-        [180., y + 24., 1070., 32.],
+        &short(&MAP.nodes[i].title, s.right() - 220., 21.),
+        [180., y + 24., s.right() - 210., 32.],
         21.,
         ink(PAPER_INK),
     );
@@ -357,7 +357,7 @@ pub(super) fn details(
                     f,
                     "tl-detail-shared",
                     &format!("共用 · {names}"),
-                    [850., y + 4., 405., 22.],
+                    [s.right() - 430., y + 4., 405., 22.],
                     13.,
                     ink(PAPER_INK),
                 );
@@ -394,7 +394,7 @@ pub(super) fn details(
             b,
             "tl-detail-prev",
             "‹",
-            [1092., y + 62., 34., 31.],
+            [s.right() - 188., y + 62., 34., 31.],
             Control::DetailPage(-1),
             s.detail_page > 0,
         );
@@ -402,7 +402,7 @@ pub(super) fn details(
             f,
             "tl-detail-page",
             &format!("{} / {pages}", s.detail_page + 1),
-            [1132., y + 66., 70., 25.],
+            [s.right() - 148., y + 66., 70., 25.],
             13.,
             ink([82, 103, 90]),
         );
@@ -411,7 +411,7 @@ pub(super) fn details(
             b,
             "tl-detail-next",
             "›",
-            [1208., y + 62., 34., 31.],
+            [s.right() - 72., y + 62., 34., 31.],
             Control::DetailPage(1),
             s.detail_page + 1 < pages,
         );

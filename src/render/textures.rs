@@ -5,7 +5,7 @@ use image::RgbaImage;
 use std::{
     borrow::Cow,
     collections::{HashMap, HashSet},
-    sync::mpsc,
+    sync::{Arc, mpsc},
 };
 use wgpu::util::DeviceExt;
 mod thumbnails;
@@ -22,6 +22,7 @@ struct HdKey {
 struct HdRequest {
     key: HdKey,
     standard: &'static [u8],
+    source: Option<&'static str>,
 }
 
 struct HdTexture {
@@ -32,7 +33,7 @@ struct HdTexture {
 }
 
 struct HdCache {
-    pack: &'static hd_art::Pack,
+    pack: Arc<hd_art::Pack>,
     entries: Vec<Option<usize>>,
     requests: mpsc::Sender<HdRequest>,
     results: mpsc::Receiver<(HdKey, Result<RgbaImage>)>,
@@ -43,15 +44,24 @@ struct HdCache {
 }
 
 impl HdCache {
-    fn new(pack: &'static hd_art::Pack, sources: &[Option<&str>]) -> Option<Self> {
+    fn new(pack: Arc<hd_art::Pack>, sources: &[Option<&str>]) -> Option<Self> {
         let (requests, work) = mpsc::channel::<HdRequest>();
         let (completed, results) = mpsc::channel();
+        let worker_pack = pack.clone();
         std::thread::Builder::new()
             .name("hd-artwork".into())
             .spawn(move || {
-                while let Ok(HdRequest { key, standard }) = work.recv() {
+                while let Ok(HdRequest {
+                    key,
+                    standard,
+                    source,
+                }) = work.recv()
+                {
                     if completed
-                        .send((key, pack.decode(key.entry, standard, key.edge)))
+                        .send((
+                            key,
+                            worker_pack.decode(key.entry, standard, source, key.edge),
+                        ))
                         .is_err()
                     {
                         break;
@@ -60,7 +70,7 @@ impl HdCache {
             })
             .ok()?;
         Some(Self {
-            pack,
+            pack: pack.clone(),
             entries: sources
                 .iter()
                 .map(|source| source.and_then(|path| pack.entry(path)))
@@ -145,6 +155,18 @@ impl TextureCache {
         scale: f32,
     ) -> Result<()> {
         self.frame += 1;
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        {
+            let installed = hd_art::installed();
+            let same = match (&self.hd, &installed) {
+                (Some(cache), Some(pack)) => Arc::ptr_eq(&cache.pack, pack),
+                (None, None) => true,
+                _ => false,
+            };
+            if !same {
+                self.hd = installed.and_then(|pack| HdCache::new(pack, &self.artwork_paths));
+            }
+        }
         self.thumbnails.prepare(device, queue, &self.layout, &self.sampler, quads, &self.bytes, self.frame);
         if let Some(hd) = &mut self.hd {
             // Choose a sampling size for the current viewport. Decode one source
@@ -208,7 +230,15 @@ impl TextureCache {
                     && let Some(standard) = self.bytes[quad.texture]
                     && hd.pending.insert(key)
                 {
-                    if hd.requests.send(HdRequest { key, standard }).is_err() {
+                    if hd
+                        .requests
+                        .send(HdRequest {
+                            key,
+                            standard,
+                            source: self.artwork_paths[quad.texture],
+                        })
+                        .is_err()
+                    {
                         hd.pending.remove(&key);
                         hd.unavailable.insert(key.entry);
                     }
@@ -231,8 +261,12 @@ impl TextureCache {
             }
             let image = if index == super::TITLE_LETTERS_TEXTURE {
                 Cow::Borrowed(&crate::title_lettering::ATLAS.image)
-            } else if (super::TIMELINE_NAV_TEXTURE..super::TIMELINE_NAV_TEXTURE+3).contains(&index) {
-                Cow::Owned(crate::ui::timeline_navigation_texture(index-super::TIMELINE_NAV_TEXTURE))
+            } else if (super::TIMELINE_NAV_TEXTURE..super::TIMELINE_NAV_TEXTURE + 3)
+                .contains(&index)
+            {
+                Cow::Owned(crate::ui::timeline_navigation_texture(
+                    index - super::TIMELINE_NAV_TEXTURE,
+                ))
             } else if (clannad_remake::credits::texture_start()
                 ..clannad_remake::credits::texture_start() + clannad_remake::credits::PHOTO_COUNT)
                 .contains(&index)

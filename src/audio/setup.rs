@@ -434,6 +434,12 @@ fn check_local(path: &Path) -> io::Result<()> {
         Err(io::Error::other("无法识别 Ogg／WAV 音频头"))
     }
 }
+#[cfg(target_os = "ios")]
+fn check_movie_path(path: &Path, _cancel: &AtomicBool) -> io::Result<()> {
+    super::ios_opening::read(path, true).map(|_| ())
+}
+
+#[cfg(not(target_os = "ios"))]
 fn check_movie_path(path: &Path, cancel: &AtomicBool) -> io::Result<()> {
     let mut child = Command::new("ffmpeg")
         .args(["-nostdin", "-v", "error", "-threads", "1", "-i"])

@@ -730,7 +730,7 @@ impl Ui {
         text(
             f,
             "ach.keyboard",
-            "↑ ↓  选择成就     Esc  返回",
+            if cfg!(target_os = "android") { "轻点选择成就　系统返回" } else { "↑ ↓  选择成就     Esc  返回" },
             [1011., 667., 215., 22.],
             13.,
             MUTED,
@@ -769,7 +769,7 @@ impl Ui {
             return;
         };
         let ms = self.achievements.notice_ms;
-        let (x, alpha) = if self.settings.no_window_animation {
+        let (slide, alpha) = if self.settings.no_window_animation {
             (0., 1.)
         } else {
             let enter = smooth(ms as f32 / NOTICE_ENTER_MS as f32);
@@ -777,9 +777,12 @@ impl Ui {
             let exit = smooth(exit_ms as f32 / NOTICE_EXIT_MS as f32);
             (-NOTICE_DISTANCE * (1. - enter + exit), enter * (1. - exit))
         };
-        let y = crate::render::H - NOTICE_HEIGHT;
+        let x = self.canvas_bounds[0] + slide;
+        let y = self.canvas_bounds[1] + self.canvas_bounds[3] - NOTICE_HEIGHT;
         let rect = [x, y, NOTICE_WIDTH, NOTICE_HEIGHT];
         f.begin_overlay();
+        let quad_start = f.quads.len();
+        let text_start = f.text.len();
         rounded_all_corners(f, rect, [1., 1., 1., alpha], 4., 0.);
         rounded_all_corners(f, rect, color(RULE, alpha), 4., 1.);
         icon(
@@ -829,5 +832,11 @@ impl Ui {
             INK,
             alpha,
         );
+        for quad in &mut f.quads[quad_start..] {
+            quad.placement = crate::render::layout::Placement::Canvas;
+        }
+        for text in &mut f.text[text_start..] {
+            text.placement = crate::render::layout::Placement::Canvas;
+        }
     }
 }

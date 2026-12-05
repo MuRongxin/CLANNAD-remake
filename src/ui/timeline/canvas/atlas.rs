@@ -19,9 +19,9 @@ impl Timeline {
         let route = &MAP.routes[id];
         let seam = self.screen_x(MAP.boundary);
         let (start, end) = if route.after {
-            (seam.max(self.left()), 1280.)
+            (seam.max(self.left()), self.right())
         } else {
-            (self.left(), seam.min(1280.))
+            (self.left(), seam.min(self.right()))
         };
         if end <= start {
             return;
@@ -122,7 +122,7 @@ pub(super) fn draw(
     let mut names = Vec::new();
     for (book, list) in MAP.directory.iter().enumerate() {
         let start = if book == 0 { left } else { seam.max(left) };
-        let end = if book == 0 { 1280f32.min(seam) } else { 1280. };
+        let end = if book == 0 { s.right().min(seam) } else { s.right() };
         if end <= start {
             continue;
         }
@@ -183,7 +183,7 @@ pub(super) fn draw(
             }
             let (ap, bp) = (&MAP.points[e.from], &MAP.points[e.to]);
             let (x, xx) = (px(ap.x), px(bp.x));
-            if x.max(xx) < left || x.min(xx) > 1280. {
+            if x.max(xx) < left || x.min(xx) > s.right() {
                 continue;
             }
             let from = MAP.routes[a].rank == 0;
@@ -201,8 +201,8 @@ pub(super) fn draw(
             }
             graph::curve(
                 f,
-                [x.clamp(left, 1280.), row_y[a]],
-                [xx.clamp(left, 1280.), row_y[b]],
+                [x.clamp(left, s.right()), row_y[a]],
+                [xx.clamp(left, s.right()), row_y[b]],
                 2.,
                 color(MAP.routes[r].ink, 0.98),
                 0.,
@@ -225,16 +225,16 @@ pub(super) fn draw(
     let tip = hovered.map(|(_, i)| {
         let d = &MAP.days[MAP.points[i].group].name;
         let w = d.chars().count() as f32 * 13. + 14.;
-        ([cursor.0.clamp(left, 1280. - w), axis_y, w, 25.], d)
+        ([cursor.0.clamp(left, s.right() - w), axis_y, w, 25.], d)
     });
     let mut prev = left - 100.;
     for (i, d) in MAP.days.iter().enumerate() {
         let x = px(d.x);
         let r = [x + 2., axis_y + 3., 85., 22.];
         if x < left
-            || x > 1230.
+            || x > s.right() - 50.
             || x < prev + 84.
-            || (seam > left && seam < 1250. && (x - seam).abs() < 82.)
+            || (seam > left && seam < s.right() - 30. && (x - seam).abs() < 82.)
         {
             continue;
         }
@@ -243,7 +243,7 @@ pub(super) fn draw(
         }
         prev = x;
     }
-    if seam >= left && seam < 1270. {
+    if seam >= left && seam < s.right() - 10. {
         let r = [seam + 4., axis_y + 2., 90., 23.];
         if !tip.as_ref().is_some_and(|(t, _)| overlaps(*t, r)) {
             label(
