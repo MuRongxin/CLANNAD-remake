@@ -26,6 +26,7 @@ public final class GameActivity extends NativeActivity {
     static native byte[] readHdZip(long archive, String name, int limit) throws java.io.IOException;
     static native void closeHdZip(long archive);
     static native void selectOriginalDirectory(String tree, boolean accelerate);
+    static native byte[] openingPortrait();
     private final OriginalAudio originalAudio = new OriginalAudio(this);
     public String openingAudioTool() { return getApplicationInfo().nativeLibraryDir + "/libclannad_op_audio.so"; }
     public String listOriginalResources(String uri) throws Exception { return originalAudio.list(uri); }

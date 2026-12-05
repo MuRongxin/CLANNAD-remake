@@ -5,7 +5,6 @@ import android.app.Dialog;
 import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -25,14 +24,13 @@ final class OriginalAudio {
     static final int REQUEST = 2172;
     private final GameActivity activity;
     private Dialog dialog;
-    private LinearLayout shell, reading, page, footer;
+    private OriginalAudioCard card;
+    private LinearLayout page, footer;
     private TextView header, status;
-    private ScrollView scroll;
-    private View bookmark;
     private String step = "", problem = "";
     private Uri candidate;
     private boolean accelerate, choosing;
-    private static final int INK = 0xff264c3d, GREEN = 0xff28644f, PAPER = 0xfffbfaf2;
+    private static final int INK = 0xff264c3d, GREEN = 0xff28644f;
     OriginalAudio(GameActivity activity) {
         this.activity = activity;
     }
@@ -81,17 +79,18 @@ final class OriginalAudio {
     private int dp(int n) {
         return Math.round(n * activity.getResources().getDisplayMetrics().density);
     }
-    private TextView text(String s, int size, boolean title) {
+    private TextView text(String s, int size) {
         TextView v = new TextView(activity);
         v.setText(s);
         v.setTextSize(size);
         v.setTextColor(INK);
-        v.setTypeface(title ? Typeface.SERIF : Typeface.DEFAULT, title ? Typeface.BOLD : Typeface.NORMAL);
-        v.setPadding(0, dp(3), 0, dp(3));
+        v.setIncludeFontPadding(false);
+        v.setLineSpacing(0, 1.15f);
+        v.setPadding(0, dp(4), 0, dp(4));
         return v;
     }
     private void body(String s) {
-        page.addView(text(s, 15, false));
+        page.addView(text(s, 15));
     }
     private void button(LinearLayout parent, String s, boolean primary, Runnable action) {
         Button b = new Button(activity);
@@ -112,6 +111,8 @@ final class OriginalAudio {
         if (parent == footer && primary && footer.getChildCount() > 0) {
             footer.addView(new View(activity), new LinearLayout.LayoutParams(0, 1, 1));
         }
+        if (parent == page)
+            b.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
         parent.addView(b);
     }
     private void create() {
@@ -142,48 +143,10 @@ final class OriginalAudio {
             }
             return true;
         });
-        shell = new LinearLayout(activity);
-        shell.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable paper = new GradientDrawable();
-        paper.setColor(PAPER);
-        paper.setCornerRadius(dp(5));
-        shell.setBackground(paper);
-        shell.setClipToOutline(true);
-        scroll = new ScrollView(activity);
-        scroll.setFillViewport(true);
-        shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        reading = new LinearLayout(activity);
-        reading.setOrientation(LinearLayout.VERTICAL);
-        reading.setGravity(Gravity.CENTER_VERTICAL);
-        scroll.addView(reading);
-        header = text("", 23, true);
-        reading.addView(header);
-        page = new LinearLayout(activity);
-        page.setOrientation(LinearLayout.VERTICAL);
-        reading.addView(page);
-        View divider = new View(activity);
-        divider.setBackgroundColor(0xffcddaca);
-        shell.addView(divider, -1, dp(1));
-        footer = new LinearLayout(activity);
-        footer.setBackgroundColor(0xfff4f6ed);
-        footer.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        shell.addView(footer);
-        FrameLayout card = new FrameLayout(activity);
-        card.addView(shell, new FrameLayout.LayoutParams(-1, -1));
-        android.graphics.Path shape = new android.graphics.Path();
-        shape.moveTo(0, 0);
-        shape.lineTo(12, 0);
-        shape.lineTo(12, 20);
-        shape.lineTo(6, 16);
-        shape.lineTo(0, 20);
-        shape.close();
-        android.graphics.drawable.ShapeDrawable tag = new android.graphics.drawable.ShapeDrawable(
-            new android.graphics.drawable.shapes.PathShape(shape, 12, 20));
-        tag.getPaint().setColor(0xff568166);
-        bookmark = new View(activity);
-        bookmark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        bookmark.setBackground(tag);
-        card.addView(bookmark, new FrameLayout.LayoutParams(dp(12), dp(20)));
+        card = new OriginalAudioCard(activity);
+        page = card.page;
+        footer = card.actions;
+        header = card.heading;
         dialog.setContentView(card);
         Window w = dialog.getWindow();
         w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -227,26 +190,22 @@ final class OriginalAudio {
         if (width <= 0 || height <= 0)
             return;
         boolean phone = Math.min(width, height) < dp(600);
-        int margin = dp(phone ? 4 : 20), w = width - margin * 2, h = height - margin * 2;
-        if (!phone) {
-            w = Math.min(w, dp(820));
-            h = Math.min(h, dp(480));
-        }
+        int margin = dp(phone ? 4 : 12);
+        int w = Math.max(1, width - margin * 2), h = Math.max(1, height - margin * 2);
+        if (height >= dp(420))
+            w = Math.min(w, dp(668));
+        card.setViewport(width, height, w, h);
         Window window = dialog.getWindow();
         android.view.WindowManager.LayoutParams attr = window.getAttributes();
-        if (attr.width != w || attr.height != h || attr.x != (left - rightInset) / 2
+        if (attr.width != w || attr.height != android.view.ViewGroup.LayoutParams.WRAP_CONTENT || attr.x != (left - rightInset) / 2
             || attr.y != (top - bottom) / 2) {
             attr.width = w;
-            attr.height = h;
+            attr.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
             attr.gravity = Gravity.CENTER;
             attr.x = (left - rightInset) / 2;
             attr.y = (top - bottom) / 2;
             window.setAttributes(attr);
         }
-        int inset = Math.min(dp(44), Math.max(dp(14), w / 22));
-        bookmark.setTranslationX(inset);
-        reading.setPadding(inset, dp(24), inset, dp(12));
-        footer.setPadding(inset, dp(4), inset, dp(4));
     }
     void status(String state, String detail) {
         activity.runOnUiThread(() -> {
@@ -257,10 +216,7 @@ final class OriginalAudio {
                     commitGrant(candidate);
                     candidate = null;
                 }
-                if (dialog != null) {
-                    dialog.dismiss();
-                    dialog = null;
-                }
+                close();
                 step = "";
                 return;
             }
@@ -280,15 +236,14 @@ final class OriginalAudio {
         status = null;
         page.removeAllViews();
         footer.removeAllViews();
-        scroll.scrollTo(0, 0);
-        resize();
+        card.scroll.scrollTo(0, 0);
         switch (next) {
             case "welcome":
                 header.setText("先准备好原版游戏资源");
                 body("手机版需要读取你自己的《CLANNAD》官方资源。remake 要依赖原版游戏才能启动。");
                 body("在电脑上找到原版游戏的安装目录，下一步将整个文件夹复制到手机。");
                 TextView help =
-                    text("Steam「库」→ 右键《CLANNAD》→「管理」→「浏览本地文件」。", 14, false);
+                    text("Steam「库」→ 右键《CLANNAD》→「管理」→「浏览本地文件」。", 14);
                 button(page, "如何在 Steam 中找到原版？", false,
                     ()
                         -> help.setVisibility(
@@ -313,14 +268,14 @@ final class OriginalAudio {
                 toggle.setChecked(accelerate);
                 toggle.setOnCheckedChangeListener((b, v) -> accelerate = v);
                 page.addView(toggle);
-                body("默认直接读取所选目录。勾选后，进入游戏时会在后台将 remake "
-                    + "必要的资源复制到应用目录，额外占用手机存储空间。不勾选也能正常游戏。");
+                page.addView(text("默认直接读取所选目录。勾选后，进入游戏时会在后台将 remake "
+                    + "必要的资源复制到应用目录，额外占用手机存储空间。不勾选也能正常游戏。", 13));
                 button(footer, "上一步", false, () -> show("transfer"));
                 button(footer, "选择文件夹", true, this::choose);
                 break;
             case "checking":
                 header.setText("正在核验原版资源");
-                status = text(problem, 15, false);
+                status = text(problem, 15);
                 page.addView(status);
                 break;
             case "error":
@@ -400,6 +355,9 @@ final class OriginalAudio {
         if (dialog != null) {
             dialog.dismiss();
             dialog = null;
+            card = null;
+            page = footer = null;
+            header = status = null;
         }
     }
 }
