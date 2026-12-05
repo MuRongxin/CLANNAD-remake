@@ -308,6 +308,67 @@ pub fn show_fatal_message(title: &str, body: &str) {
     }
 }
 
+/// Diagnosis switch: the file `sdmc:/switch/clannad-remake/no-splash` starts without the
+/// start-up picture, so the framebuffer hand-over to winit/EGL can be ruled out on a console.
+pub fn no_splash() -> bool {
+    static FLAG: OnceLock<bool> = OnceLock::new();
+    *FLAG.get_or_init(|| Path::new(&format!("{SD_ROOT}/no-splash")).exists())
+}
+
+static SPLASH_OPEN: AtomicBool = AtomicBool::new(false);
+
+/// The start-up picture: the wordmark centred on white, drawn on the linear framebuffer while
+/// the card is still being read and the story still parsing. winit / EGL do not own the window
+/// yet, so it appears a few hundred milliseconds after launch instead of after the first frame.
+/// False when it could not be drawn; start-up then proceeds exactly as before.
+pub fn splash() -> bool {
+    const W: u32 = 1280;
+    const H: u32 = 720;
+    let logo = match image::load_from_memory(crate::bundled_bytes!(
+        "assets/branding/clannad-wordmark.png"
+    )) {
+        Ok(image) => image.to_rgba8(),
+        Err(error) => {
+            eprintln!("启动过渡图无法解码：{error}");
+            return false;
+        }
+    };
+    // SAFETY: the window is still free: winit and EGL start after this.
+    if !unsafe { nxshim_fb_open(W, H) } {
+        return false;
+    }
+    // RGBA8 in memory (R first), so 0xAABBGGRR as a little-endian u32; a white background.
+    let mut pixels = vec![0xffff_ffffu32; (W * H) as usize];
+    let left = W.saturating_sub(logo.width()) / 2;
+    let top = H.saturating_sub(logo.height()) / 2;
+    for y in 0..logo.height().min(H) {
+        for x in 0..logo.width().min(W) {
+            let [r, g, b, a] = logo.get_pixel(x, y).0;
+            let alpha = u32::from(a);
+            if alpha == 0 {
+                continue;
+            }
+            let pixel = &mut pixels[((top + y) * W + left + x) as usize];
+            let mix = |dst: u32, src: u8| (u32::from(src) * alpha + dst * (255 - alpha)) / 255;
+            let (dr, dg, db) = (*pixel & 0xff, (*pixel >> 8) & 0xff, (*pixel >> 16) & 0xff);
+            *pixel = 0xff00_0000 | mix(db, b) << 16 | mix(dg, g) << 8 | mix(dr, r);
+        }
+    }
+    // SAFETY: W*H RGBA8 pixels; the framebuffer is open on the main thread.
+    unsafe { nxshim_fb_present(pixels.as_ptr(), W, H) };
+    SPLASH_OPEN.store(true, Ordering::SeqCst);
+    true
+}
+
+/// Hands the window back before winit creates it: the linear framebuffer and EGL cannot both
+/// own it. Idempotent, so a later resume does nothing.
+pub fn splash_close() {
+    if SPLASH_OPEN.swap(false, Ordering::SeqCst) {
+        // SAFETY: opened by splash() on the main thread, closed before the window is created.
+        unsafe { nxshim_fb_close() };
+    }
+}
+
 /// Where saves, settings and records go: the console's save data (installed NSP) or the SD
 /// card (.nro, or when the save data could not be opened).
 pub fn save_root() -> PathBuf {
