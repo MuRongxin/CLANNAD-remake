@@ -552,7 +552,12 @@ impl ApplicationHandler for App {
                 }
                 #[cfg(target_os = "horizon")]
                 if std::mem::take(&mut self.pending_audio) {
+                    // Decoding the title music is CPU work on this thread (0.40 s measured at
+                    // normal clocks). No frame is drawn while it runs, so FastLoad's GPU cost
+                    // does not apply here.
+                    clannad_remake::switch::cpu_boost(true);
                     self.ui.start_audio();
+                    clannad_remake::switch::cpu_boost(false);
                     clannad_remake::startup_mark("音频就绪");
                 }
                 self.smoke_step(events);
@@ -620,6 +625,7 @@ fn main() -> Result<()> {
         "剧本与演出就绪"
     });
     clannad_remake::startup_flush();
+    clannad_remake::startup_mark("启动日志已交后台写");
     if std::env::args().any(|a| a == "--preview") {
         ui.perform(Action::Start(true));
     }
