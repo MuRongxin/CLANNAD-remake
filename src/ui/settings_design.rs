@@ -1,6 +1,6 @@
 //! Native presentation for the settings design, sharing the real preferences and audio paths.
 use super::BindingAction;
-use super::settings::{SETTINGS_TABS, SettingChange, TAB_RAIL};
+use super::settings::{SETTINGS_TABS, SettingChange, TAB_RAIL, settings_hit_rect};
 use super::settings_input::{ResetScope, SLIDER_END_INSET, SliderHit, SliderTarget};
 use super::{Action, Button, Frame, Rect, Ui, View, contains};
 use crate::audio::{PreviewMix, VOICE_CHARACTERS};
@@ -692,7 +692,7 @@ impl Ui {
         line(f, [125., 111.], [113., 123.], tint);
         line(f, [113., 123.], [125., 135.], tint);
         self.buttons.push(Button {
-            rect: [100., 97., 40., 48.],
+            rect: settings_hit_rect([100., 97., 40., 48.], 20., 8.),
             action: Action::Back,
         });
         f.rect([110., 165., 1050., 1.], color([32, 105, 81], 0.18));
@@ -805,7 +805,7 @@ impl Ui {
                 },
             );
             self.buttons.push(Button {
-                rect,
+                rect: Self::settings_tab_hit_rect(index),
                 action: Action::SettingsTab(index),
             });
         }
@@ -864,7 +864,11 @@ impl Ui {
                     ..Default::default()
                 },
             );
-            self.buttons.push(Button { rect, action });
+            self.buttons.push(Button {
+                rect: settings_hit_rect(rect, if index == 0 { 23. } else { 0. },
+                    if index + 1 == N { 23. } else { 0. }),
+                action,
+            });
         }
     }
 
@@ -1046,7 +1050,10 @@ impl Ui {
             );
             if step_enabled {
                 self.buttons.push(Button {
-                    rect: hit,
+                    rect: if target == SliderTarget::Opacity {
+                        let (l, r) = if delta < 0. { (20., 0.) } else { (0., 20.) };
+                        settings_hit_rect(hit, l, r)
+                    } else { hit },
                     action: Action::Setting(Self::slider_change(target, delta)),
                 });
             }
@@ -1080,7 +1087,7 @@ impl Ui {
                 target,
             });
             self.buttons.push(Button {
-                rect: track,
+                rect: if target == SliderTarget::Opacity { settings_hit_rect(track, 0., 0.) } else { track },
                 action: Action::Slider(target),
             });
         }
@@ -1274,7 +1281,7 @@ impl Ui {
                 },
             );
             self.buttons.push(Button {
-                rect,
+                rect: settings_hit_rect(rect, 12., 12.),
                 action: Action::RequestReset(scope),
             });
         }
@@ -1325,7 +1332,7 @@ impl Ui {
                 ..Default::default()
             },
         );
-        let underline = if self.panel.focus == Some(rect) {
+        let underline = if self.panel.focus == Some(settings_hit_rect(rect, 20., 20.)) {
             1.
         } else {
             hover
@@ -1351,7 +1358,7 @@ impl Ui {
             },
         );
         self.buttons.push(Button {
-            rect,
+            rect: settings_hit_rect(rect, 20., 20.),
             action: Action::ReturnFromSettings,
         });
     }
@@ -1669,8 +1676,7 @@ impl Ui {
         f.rect([489., 473., 656., 1.], color([32, 105, 81], 0.22));
     }
 
-    /// Switch-only system page: a controller layout (mirroring the reference artwork,
-    /// X top / A right / B bottom / Y left) plus a plain-text button-to-action table.
+    /// Switch-only system page: controller reference artwork and default button mappings.
     /// Read-only; rebinding lives in the controller overlay.
     pub(super) fn draw_switch_guide(&mut self, f: &mut Frame) {
         label(f, "system_heading", "Switch 按键说明", [120., 235., 885., 36.], 24., true);
@@ -1678,29 +1684,9 @@ impl Ui {
             "默认布局：A 确认 / B 返回。表中为默认按键，改键请打开手柄设置。",
             13.,
         );
-        // --- controller diagram (left) ---
-        let blue = color([54, 169, 217], 0.85);
-        let red = color([239, 57, 72], 0.85);
-        let body = color([35, 39, 44], 0.9);
-        rounded_all_corners(f, [250., 300., 260., 160.], body, 8., 0.);
-        rounded_all_corners(f, [180., 295., 70., 280.], blue, 24., 0.);
-        rounded_all_corners(f, [510., 295., 70., 280.], red, 24., 0.);
-        // left stick + d-pad + minus
-        rounded_all_corners(f, [197., 318., 36., 36.], color([21, 25, 29], 0.9), 18., 0.);
-        for (t, r) in [("↑", [205., 372., 20., 20.]), ("←", [183., 396., 20., 20.]), ("→", [227., 396., 20., 20.]), ("↓", [205., 420., 20., 20.])] {
-            f.text(format!("sw_dpad{t}"), t, r, 15., INK);
-        }
-        f.text("sw_minus", "-", [205., 452., 20., 20.], 15., INK);
-        // right face buttons (X top / A right / B bottom / Y left) + stick + plus
-        for (t, r) in [("X", [535., 316., 20., 20.]), ("Y", [513., 340., 20., 20.]), ("A", [557., 340., 20., 20.]), ("B", [535., 364., 20., 20.])] {
-            f.text(format!("sw_face{t}"), t, r, 15., INK);
-        }
-        rounded_all_corners(f, [527., 396., 36., 36.], color([21, 25, 29], 0.9), 18., 0.);
-        f.text("sw_plus", "+", [535., 452., 20., 20.], 15., INK);
-        f.text("sw_shoulder_l", "ZL / L", [180., 272., 70., 20.], 13., MUTED);
-        f.text("sw_shoulder_r", "ZR / R", [510., 272., 70., 20.], 13., MUTED);
-        f.text("sw_stick_l", "左摇杆", [180., 480., 70., 20.], 12., MUTED);
-        f.text("sw_stick_r", "右摇杆", [510., 480., 70., 20.], 12., MUTED);
+        // The supplied artwork has a 2:1 aspect ratio. Keep the whole reference visible.
+        f.image([120., 305., 512., 256.], crate::render::SWITCH_GUIDE_TEXTURE, 1.);
+        f.quads.last_mut().unwrap().rounding = [8., 0.];
         // --- button-to-action table (right), default Nintendo mapping ---
         // 14 rows must stay above the footer rule at y=613.
         let cfg = clannad_remake::gamepad::Config::default();

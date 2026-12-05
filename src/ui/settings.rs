@@ -37,6 +37,26 @@ pub enum SettingChange {
 
 const SAMPLE: &str = "这条长长的坡道，\n我们一起攀登吧。";
 pub(super) const TAB_RAIL: Rect = [110., 174., 1060., 46.];
+pub(super) fn settings_hit_rect(rect: Rect, left: f32, right: f32) -> Rect {
+    if cfg!(target_os = "horizon") {
+        let [x, y, w, h] = rect;
+        [x - left, y - 12., w + left + right, h + 12.]
+    } else {
+        rect
+    }
+}
+
+fn display_row_y(row: u8, switch: bool) -> f32 {
+    236. + 54. * f32::from(if switch { row.saturating_sub(1) } else { row })
+}
+
+#[test]
+fn switch_display_starts_without_a_reserved_window_row() {
+    assert_eq!(display_row_y(1, true), 236.);
+    assert_eq!(display_row_y(6, true), 506.);
+    assert_eq!(display_row_y(1, false), 290.);
+    assert_eq!(display_row_y(6, false), 560.);
+}
 pub(super) const SETTINGS_TABS: [(usize, &str); 6] = [
     (0, "显示与画面"),
     (5, "文本与字体"),
@@ -72,6 +92,11 @@ impl Ui {
         let [x, y, width, height] = TAB_RAIL;
         let cell = width / SETTINGS_TABS.len() as f32;
         [x + position as f32 * cell, y + 2., cell, height - 4.]
+    }
+    pub(super) fn settings_tab_hit_rect(tab: usize) -> Rect {
+        settings_hit_rect(Self::settings_tab_rect(tab),
+            if tab == SETTINGS_TABS[0].0 { 20. } else { 0. },
+            if tab == SETTINGS_TABS[SETTINGS_TABS.len() - 1].0 { 20. } else { 0. })
     }
     pub(super) fn settings_toggle(
         &mut self,
@@ -163,7 +188,8 @@ impl Ui {
             ink,
         );
         f.text.last_mut().unwrap().style.scale = scale;
-        self.buttons.push(Button { rect, action });
+        let hit = if self.settings_tab == 0 { settings_hit_rect(rect, 20., 20.) } else { rect };
+        self.buttons.push(Button { rect: hit, action });
     }
 
     fn settings_label(f: &mut Frame, id: &str, label: &str, y: f32) {
@@ -182,11 +208,10 @@ impl Ui {
         self.settings_slider_presented(f, id, rect, target, enabled, value);
     }
     fn draw_display_settings(&mut self, f: &mut Frame) {
-        let row_y = |row: u8| 236. + 54. * f32::from(row);
+        let row_y = |row| display_row_y(row, cfg!(target_os = "horizon"));
         let animated = !self.settings.no_window_animation;
         // The Switch has no window / fullscreen distinction: drop the display-mode row
         // and shift the remaining rows up so the page keeps its original spacing.
-        let off: u8 = if cfg!(target_os = "horizon") { 0 } else { 1 };
         if !cfg!(target_os = "horizon") {
             Self::settings_label(f, "display_mode_label", "画面模式", row_y(0));
             let selected = usize::from(self.settings.fullscreen);
@@ -206,7 +231,7 @@ impl Ui {
                 motion,
             );
         }
-        Self::settings_label(f, "transition_speed_label", "场景转场", row_y(1 - off));
+        Self::settings_label(f, "transition_speed_label", "场景转场", row_y(1));
         let selected = if self.settings.no_transition_animation {
             2
         } else {
@@ -219,7 +244,7 @@ impl Ui {
         self.draw_segmented_choices(
             f,
             "transition_speed",
-            [375., row_y(1 - off), 320., 40.],
+            [375., row_y(1), 320., 40.],
             [("正常", 0), ("加快", 1), ("无动画", 2)].map(|(label, speed)| {
                 (
                     label,
@@ -229,49 +254,49 @@ impl Ui {
             selected,
             motion,
         );
-        Self::settings_label(f, "window_animation_label", "文本窗与菜单动画", row_y(2 - off));
+        Self::settings_label(f, "window_animation_label", "文本窗与菜单动画", row_y(2));
         self.settings_toggle(
             f,
             "window_animation",
             375.,
-            row_y(2 - off),
+            row_y(2),
             !self.settings.no_window_animation,
             SettingChange::NoWindowAnimation,
         );
-        Self::settings_label(f, "click_skip_label", "单击跳过转场", row_y(3 - off));
+        Self::settings_label(f, "click_skip_label", "单击跳过转场", row_y(3));
         self.settings_toggle(
             f,
             "click_skip",
             375.,
-            row_y(3 - off),
+            row_y(3),
             self.settings.click_skip_transitions,
             SettingChange::ClickSkipTransitions,
         );
-        Self::settings_label(f, "window_opacity_label", "对话框不透明度", row_y(4 - off));
+        Self::settings_label(f, "window_opacity_label", "对话框不透明度", row_y(4));
         self.settings_slider(
             f,
             "window_opacity",
-            [375., row_y(4 - off), 420., 40.],
+            [375., row_y(4), 420., 40.],
             SliderTarget::Opacity,
             true,
         );
-        Self::settings_label(f, "reduce_cpu_label", "限制帧率（30 FPS）", row_y(5 - off));
+        Self::settings_label(f, "reduce_cpu_label", "限制帧率（30 FPS）", row_y(5));
         self.settings_toggle(
             f,
             "reduce_cpu",
             375.,
-            row_y(5 - off),
+            row_y(5),
             self.settings.reduce_cpu,
             SettingChange::ReduceCpu,
         );
         let available = crate::render::hd_art::available();
-        Self::settings_label(f, "hd_art_label", "高清素材", row_y(6 - off));
+        Self::settings_label(f, "hd_art_label", "高清素材", row_y(6));
         self.settings_toggle(
-            f, "hd_art", 375., row_y(6 - off), available && self.settings.hd_art,
+            f, "hd_art", 375., row_y(6), available && self.settings.hd_art,
             SettingChange::HdArt,
         );
         if !available {
-            f.text("hd_art_missing", "未安装高清包", [505., row_y(6 - off) + 9., 225., 30.], 16., MUTED);
+            f.text("hd_art_missing", "未安装高清包", [505., row_y(6) + 9., 225., 30.], 16., MUTED);
         }
         let preview = [835., 236., 310., 310. * 9. / 16.];
         self.settings_preview(f, "display", preview, false);

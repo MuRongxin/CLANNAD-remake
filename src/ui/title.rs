@@ -15,12 +15,17 @@ struct TitleIntro {
     fade: u64,
     pause: u64,
     logo: u64,
+    menu_fade: u64,
     from_black: bool,
     warm: bool,
 }
 
 impl TitleIntro {
-    const STARTUP: Self = Self { hold: 1200, fade: 1500, pause: 0, logo: 1000, from_black: false, warm: false };
+    const STARTUP: Self = if cfg!(target_os = "horizon") {
+        Self { hold: 100, fade: 450, pause: 0, logo: 250, menu_fade: 450, from_black: false, warm: false }
+    } else {
+        Self { hold: 1200, fade: 1500, pause: 0, logo: 1000, menu_fade: 1500, from_black: false, warm: false }
+    };
 
     fn from_ending(flags: &HashMap<String, i32>) -> Self {
         // Shared staff rolls return directly with the slow, warm preset (seen9999).
@@ -30,14 +35,14 @@ impl TitleIntro {
             _ => (1800, 2400, 0, 1500),
         };
         let fade_mode = flags.get("@タイトル＿フェード").copied().unwrap_or(2);
-        Self { hold, fade, pause,
+        Self { hold, fade, pause, menu_fade: 1500,
             logo: if flags.get("@タイトル＿順序") == Some(&0) { 0 } else { logo },
             from_black: fade_mode == 0, warm: fade_mode == 2,
         }
     }
 
     fn menu_start(self) -> u64 { self.hold + self.fade + self.pause + self.logo }
-    fn duration(self) -> u64 { self.menu_start() + 1500 }
+    fn duration(self) -> u64 { self.menu_start() + self.menu_fade }
 }
 const TITLE_AXIS: f32 = 1000.;
 const MENU_Y: f32 = 293.76;
@@ -556,6 +561,11 @@ impl Ui {
     pub(super) fn select_title(&mut self, index: usize) {
         if self.title.ready() && index < MENU_ITEMS.len() {
             self.title.selection = index;
+            if cfg!(target_os = "horizon") && matches!(MENU_ITEMS[index].1, Action::Open(View::QuitConfirm)) {
+                self.title.has_focus = true;
+                self.perform_inner(Action::Open(View::QuitConfirm));
+                return;
+            }
             self.audio.play_title_select();
             if matches!(MENU_ITEMS[index].1, Action::Open(View::Extras)) {
                 self.title.has_focus = true;
@@ -764,7 +774,7 @@ impl Ui {
             crate::render::TITLE_COPYRIGHT_TEXTURE,
             logo,
         );
-        let menu = self.title.phase(intro.menu_start(), 1500).powi(2) * (1. - leaving);
+        let menu = self.title.phase(intro.menu_start(), intro.menu_fade).powi(2) * (1. - leaving);
         for (index, (word, _)) in MENU_ITEMS.iter().enumerate() {
             let rect = menu_rect(index);
             if menu > 0. {
@@ -780,6 +790,11 @@ impl Ui {
                 );
             }
             if interactive && self.title.ready() {
+                #[cfg(target_os = "horizon")]
+                {
+                    static TITLE_READY: std::sync::Once = std::sync::Once::new();
+                    TITLE_READY.call_once(|| clannad_remake::startup_mark("标题菜单可操作"));
+                }
                 self.buttons.push(Button {
                     rect,
                     action: Action::TitleSelect(index),

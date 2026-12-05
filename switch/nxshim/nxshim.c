@@ -607,8 +607,10 @@ int nxshim_audio_write(const s16 *samples, u32 frames) {
     if (!g_aud_open) return -1;
     AudioOutBuffer *released = NULL;
     u32 count = 0;
-    if (R_FAILED(audoutWaitPlayFinish(&released, &count, UINT64_MAX)) || !released)
-        return -1;
+    Result rc = audoutWaitPlayFinish(&released, &count, 50000000ULL);
+    if (R_VALUE(rc) == KERNELRESULT(TimedOut)) return 1;
+    if (R_FAILED(rc)) return -1;
+    if (!released || count == 0) return 1;
     size_t bytes = (size_t)frames * 2 * sizeof(s16);
     if (bytes > g_aud_size) bytes = g_aud_size;
     memcpy(released->buffer, samples, bytes);
