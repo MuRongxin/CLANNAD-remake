@@ -3,6 +3,8 @@ pub mod asset_data;
 pub mod gamepad;
 #[cfg(target_os = "horizon")]
 pub mod switch;
+#[cfg(target_os = "horizon")]
+pub mod switch_alloc;
 
 /// Records a start-up stage (the Switch writes the timings to the SD card; no-op elsewhere).
 #[inline]
