@@ -152,7 +152,7 @@ def build_pack(plan_path, destination, prune=False):
     return total
 
 
-def bundle(app, library, native, simulator, version, build):
+def bundle(app, library, native, simulator, version, build, audio):
     if app.exists():
         subprocess.run(["chmod", "-R", "u+w", str(app)], check=False)
         subprocess.run(["rm", "-rf", str(app)], check=True)
@@ -161,8 +161,6 @@ def bundle(app, library, native, simulator, version, build):
     sysroot = sdk_path(sdk)
     flags = ["-arch", "arm64", "-isysroot", sysroot, "-fobjc-arc", "-O2",
              f"-mios{'-simulator' if simulator else ''}-version-min={MINIMUM_OS}"]
-    audio = ROOT / "target" / "ios-audio" / sdk
-    run("bash", str(PACKAGING / "build-audio.sh"), sdk, str(audio))
     av = audio / "install"
     host = [flag for name in HOST_FRAMEWORKS for flag in ("-framework", name)]
     run("xcrun", "--sdk", sdk, "clang", *flags,
@@ -234,6 +232,9 @@ def main():
     target = SIMULATOR if args.simulator else DEVICE
     version = profile_version()
 
+    sdk = "iphonesimulator" if args.simulator else "iphoneos"
+    audio = ROOT / "target" / "ios-audio" / sdk
+    run("bash", str(PACKAGING / "build-audio.sh"), sdk, str(audio))
     library, plan, native = rust_library(target, args.profile)
     if args.plan:
         if plan is None or json.loads(plan.read_text())["sha256"] != json.loads(args.plan.read_text())["sha256"]:
@@ -247,7 +248,7 @@ def main():
     if not work.is_dir():
         work.mkdir(parents=True)
     pack = dist / "standard.pak"
-    app = bundle(work / BUNDLE, library, native, args.simulator, version, args.build_number)
+    app = bundle(work / BUNDLE, library, native, args.simulator, version, args.build_number, audio)
     if args.no_pack:
         print(f"{pack} (skipped)")
     else:
