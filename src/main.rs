@@ -282,7 +282,8 @@ impl ApplicationHandler for App {
             pollster::block_on(render::Renderer::new(window, events))
         })();
         clannad_remake::startup_mark("渲染器就绪");
-        // FastLoad also slows the GPU: back to normal clocks before anything is drawn.
+        // FastLoad also slows the GPU: back to normal clocks before anything is drawn (the
+        // story may still parse behind the title, a little slower from here).
         #[cfg(target_os = "horizon")]
         clannad_remake::switch::cpu_boost(false);
         match result {
@@ -465,6 +466,14 @@ impl ApplicationHandler for App {
                 self.signal(signal, events);
             }
             WindowEvent::RedrawRequested => {
+                match self.ui.poll_story() {
+                    Ok(_) => {}
+                    Err(error) => {
+                        self.error = Some(format!("{error:#}"));
+                        events.exit();
+                        return;
+                    }
+                }
                 self.ui.update();
                 #[cfg_attr(not(target_os = "horizon"), allow(unused_mut))]
                 let mut frame = self.ui.frame();
@@ -550,7 +559,11 @@ fn main() -> Result<()> {
         clannad_remake::persistence::save_directory()?
     };
     let mut ui = Ui::new(save_dir.clone())?;
-    clannad_remake::startup_mark("剧本与演出就绪");
+    clannad_remake::startup_mark(if ui.story_loading() {
+        "界面就绪，剧本在后台解析"
+    } else {
+        "剧本与演出就绪"
+    });
     if std::env::args().any(|a| a == "--preview") {
         ui.perform(Action::Start(true));
     }
