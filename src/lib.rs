@@ -6,11 +6,19 @@ pub mod switch;
 #[cfg(target_os = "horizon")]
 pub mod switch_alloc;
 
-/// Records a start-up stage (the Switch writes the timings to the SD card; no-op elsewhere).
+/// Records a start-up stage (the Switch buffers the timings in memory; no-op elsewhere).
 #[inline]
 pub fn startup_mark(_stage: &str) {
     #[cfg(target_os = "horizon")]
     switch::startup_mark(_stage);
+}
+
+/// Writes the buffered start-up timings to the SD card (no-op elsewhere). Called at a few
+/// checkpoints, on quit and on a fatal error — not on every mark.
+#[inline]
+pub fn startup_flush() {
+    #[cfg(target_os = "horizon")]
+    switch::startup_flush();
 }
 pub mod profile;
 pub mod captions;

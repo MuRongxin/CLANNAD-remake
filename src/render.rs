@@ -472,6 +472,7 @@ impl Renderer {
             .get_default_config(&adapter, size.width.max(1), size.height.max(1))
             .context("显示器不支持此图形配置")?;
         surface.configure(&device, &config);
+        clannad_remake::startup_mark("图形设备与表面就绪");
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("new 2D scene shader"),
             source: wgpu::ShaderSource::Wgsl(
@@ -555,6 +556,7 @@ impl Renderer {
             min_filter: wgpu::FilterMode::Linear,
             ..Default::default()
         });
+        clannad_remake::startup_mark("渲染管线已建立");
         // On the Switch these files come from the data folder (text/), not the program.
         use clannad_remake::bundled_asset;
         macro_rules! artwork {
@@ -624,8 +626,11 @@ impl Renderer {
         texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));
         #[cfg(target_os = "horizon")]
         texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::movies::tv_picture_count()));
+        clannad_remake::startup_mark("纹理清单已建立（美术按帧惰性读取）");
         let textures = textures::TextureCache::new(layout, sampler, texture_bytes, hd_sources)?;
+        clannad_remake::startup_mark("纹理缓存已建立");
         let fonts = fonts::font_system();
+        clannad_remake::startup_mark("字体系统已建立");
         let cache = Cache::new(&device);
         let viewport = Viewport::new(&device, &cache);
         let mut atlas = TextAtlas::new(&device, &queue, &cache, config.format);
@@ -645,6 +650,7 @@ impl Renderer {
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
+        clannad_remake::startup_mark("文本与顶点缓冲已建立");
         Ok(Self {
             instance,
             surface,
@@ -1147,7 +1153,10 @@ impl Renderer {
         #[cfg(target_os = "horizon")]
         {
             static FIRST_PRESENT: std::sync::Once = std::sync::Once::new();
-            FIRST_PRESENT.call_once(|| clannad_remake::startup_mark("首帧已提交显示"));
+            FIRST_PRESENT.call_once(|| {
+                clannad_remake::startup_mark("首帧已提交显示");
+                clannad_remake::startup_flush();
+            });
         }
         if reconfigure {
             // Present consumes the acquired frame before replacing its swapchain.
