@@ -7,6 +7,7 @@
 #import <CommonCrypto/CommonDigest.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include <errno.h>
+#include <stdio.h>
 #include <sys/stat.h>
 
 extern const char *clannad_ios_pack_sha256(void);
@@ -30,7 +31,7 @@ static void WriteReadme(NSString *documents) {
         @"2. 《CLANNAD》原版游戏文件夹 —— 整个目录原样复制进来，\n"
         @"   其中应有 bgm、koe、wav、mov 四个文件夹。\n"
         @"\n"
-        @"打开游戏后，向导会逐项检查；两项都显示「已完成」即可重新打开游戏。\n"
+        @"资源包核验通过并找到原版文件夹后，请按提示重新打开游戏。原版资源核验通过后会自动进入游戏。\n"
         @"存档保存在 saves 文件夹，你可以自行备份或替换。\n";
     if (![text isEqualToString:[NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil]])
         [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
@@ -219,10 +220,12 @@ static void TraceAppend(NSString *line) {
             TraceView.text = Trace;
             [TraceView scrollRangeToVisible:NSMakeRange(TraceView.text.length, 0)];
         }
-        NSFileHandle *handle = [NSFileHandle fileHandleForWritingAtPath:TraceFile];
-        [handle seekToEndOfFile];
-        [handle writeData:[[line stringByAppendingString:@"\n"] dataUsingEncoding:NSUTF8StringEncoding]];
-        [handle closeFile];
+        // The runtime can append its full diagnostic report from a worker thread.
+        FILE *log = fopen(TraceFile.fileSystemRepresentation, "a");
+        if (log) {
+            fprintf(log, "%s\n", line.UTF8String);
+            fclose(log);
+        }
     });
 }
 
@@ -606,6 +609,7 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
 
 - (void)refresh {
     BOOL ready = self.pakReady && self.folderReady;
+    BOOL located = !self.runtime && self.url != nil;
     self.pakButton.hidden = self.runtime || self.pakReady;
     self.pakButton.enabled = !self.pakBusy;
     self.scanButton.enabled = !self.folderBusy;
@@ -624,6 +628,7 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
                ready:self.folderReady
                 busy:self.folderBusy
               failed:IsFailure(self.folderState.text)];
+    if (located) self.folderTag.text = @"待核验";
 
     self.progress.text =
         ready ? @"✓ 两项都已就绪"
@@ -634,10 +639,12 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
 
     UIColor *tint = Accent();
     if (ready) {
-        self.footer.text = self.runtime ? @"原版资源通过核验，正在进入游戏…"
-                                        : @"准备完成。请从后台关闭 CLANNAD，再重新打开。";
+        self.footer.text = @"原版资源通过核验，正在进入游戏…";
         self.footerIcon.image = [UIImage systemImageNamed:@"checkmark.seal.fill"];
         tint = UIColor.systemGreenColor;
+    } else if (self.pakReady && located) {
+        self.footer.text = @"请从后台关闭 CLANNAD，再重新打开以核验原版资源。";
+        self.footerIcon.image = [UIImage systemImageNamed:@"arrow.clockwise"];
     } else if (self.runtime) {
         self.footer.text = @"核验通过后会自动进入游戏。";
         self.footerIcon.image = [UIImage systemImageNamed:@"info.circle.fill"];
@@ -777,10 +784,18 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
 
 - (void)importPack:(NSURL *)url {
     if (self.pakBusy) return;
+    BOOL scoped = [url startAccessingSecurityScopedResource];
+    struct stat selected, installed;
+    if (url.isFileURL && stat(url.fileSystemRepresentation, &selected) == 0 &&
+        stat(ClannadPackPath().fileSystemRepresentation, &installed) == 0 &&
+        selected.st_dev == installed.st_dev && selected.st_ino == installed.st_ino) {
+        if (scoped) [url stopAccessingSecurityScopedResource];
+        [self verifyPack];
+        return;
+    }
     self.pakBusy = YES;
     self.pakState.text = @"正在导入 standard.pak…";
     [self refresh];
-    BOOL scoped = [url startAccessingSecurityScopedResource];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
       NSFileManager *manager = NSFileManager.defaultManager;
       NSString *partial = [ClannadPackPath() stringByAppendingString:@".partial"];
@@ -852,20 +867,9 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
 /// Before the runtime exists there is nothing to verify audio against, so this
 /// only reports what is on disk. The check itself runs on the next launch.
 - (void)locateOriginal {
-    NSURL *copy = CopiedInstall();
-    if (copy) {
-        [self adopt:copy detail:@"✓ 已找到「我的 iPad / CLANNAD」里的原版文件夹"];
-        return;
-    }
-    self.folderReady = NO;
-    self.folderState.text = @"✗ 还没有原版游戏文件夹";
-    [self refresh];
-}
-
-- (void)adopt:(NSURL *)url detail:(NSString *)detail {
-    self.url = url;
-    self.folderReady = YES;
-    self.folderState.text = detail;
+    self.url = CopiedInstall();
+    self.folderState.text = self.url ? @"已找到原版文件夹，等待核验资源。"
+                                     : @"✗ 请把原版游戏文件夹复制到「我的 iPad / CLANNAD」，再点重新扫描。";
     [self refresh];
 }
 
@@ -943,10 +947,8 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
         [self findOriginal];
         return;
     }
+    if (!self.pakBusy && !self.pakReady) [self verifyPack];
     [self locateOriginal];
-    if (!self.folderReady)
-        self.folderState.text =
-            @"✗ 没找到：在「文件」App 里打开「我的 iPad / CLANNAD」，把整个原版游戏文件夹拖进去，再点这里。";
 }
 
 #pragma mark Picker
