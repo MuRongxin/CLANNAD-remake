@@ -5,6 +5,7 @@ mod import;
 #[cfg(windows)]
 pub(in crate::audio) mod windows;
 pub use background::BackgroundImport;
+pub(crate) use import::is_managed as is_imported_audio_directory;
 mod index;
 use super::{music, original::OriginalAudio, sources};
 use index::{Index, Stamp};

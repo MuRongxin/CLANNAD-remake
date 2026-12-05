@@ -10,6 +10,8 @@ CLANNAD 重制版 · Windows 便携版
 
 请保留 EXE、standard.pak 和 tools/ffmpeg.exe 的相对位置。读取片头音轨所需的工具已随包提供。
 
+在「Config → 显示与画面 → 游戏美术」可随时切换「重绘」和「原版」。原版模式从原版游戏目录读取背景、立绘和事件 CG，4:3 原画居中显示，两侧留黑。请保留原版目录中的 g00 文件夹。两种模式共用存档，4× 高清扩展包用于重绘模式。
+
 便携包在 EXE 旁已附带空的 assets 文件夹。选装 4× 高清素材时，把所有高清 ZIP 都解压到这个 assets 文件夹，合并同名目录。完成后应能看到 assets/art-upscaled/4x/manifest.json。重启游戏后可在「Config → 显示与画面 → 高清素材」中切换。缺少高清图的场景使用标准图。
 
 回车或单击推进，右键或 Esc 打开菜单，F5 快速存档，F9 快速读档，F11 切换全屏。存档和设置保存在 %LOCALAPPDATA%\springhill\clannad-remake\data\saves。
