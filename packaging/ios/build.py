@@ -1,9 +1,7 @@
 """Build the iPad app: a Rust static library, an external media pack, and an
 unsigned .ipa that any sideloading tool can re-sign.
 
-The 4.4 GB media pack stays outside the bundle, in the app's Documents folder,
-so it survives nothing (deleting the app removes it) but costs nothing per
-build. `standard.pak` is written next to the .ipa.
+The matching standard.pak is written next to the IPA and installed in Documents.
 """
 import argparse
 import hashlib
@@ -221,7 +219,7 @@ def main():
     parser.add_argument("--no-pack", action="store_true",
                         help="skip the media pack entirely; the .ipa never "
                              "contains it, so a code-only change does not need "
-                             "another 4.5 GB copy")
+                             "another copy")
     parser.add_argument("--plan", type=Path,
                         help="pack plan to use instead of the one cargo just wrote")
     parser.add_argument("--prune-sources", action="store_true",

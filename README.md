@@ -171,6 +171,17 @@ python3 tools/package.py --profile release
 
 </details>
 
+### 构建 iPad 版
+
+在装有 Xcode 的 Apple Silicon Mac 上安装 Rust、FFmpeg 和 Node.js，运行以下命令。产物位于 `dist/`。
+
+```sh
+rustup target add aarch64-apple-ios
+python3 packaging/ios/build.py
+```
+
+GitHub Actions 的「Build iPad app」为每次测试提供配套的 IPA 和资源包。正式 iPad 发布标签使用 `clannad-remake-ios-v<版本号>`，例如 `clannad-remake-ios-v2.1.0`。
+
 ## 重制版的画面与系统设计
 
 重绘保留了原作的取景和人物神态。初遇渚的坡道上，晨光穿过粉白的樱花，路面上的树影泛着蓝紫色。
@@ -199,15 +210,3 @@ python3 tools/package.py --profile release
 本项目是玩家制作的《CLANNAD》非官方重制作品。原作的角色、剧本、美术、配音、音乐及标识的相关权利归各自权利人所有。请支持正版《CLANNAD》。
 
 转载、改编或再分发本仓库及发行包中的第三方素材时，请遵守各项素材的许可条款，并在需要时向相应权利人取得授权。
-
-
-### 构建 iPad 版
-
-在装有 Xcode 的 Apple Silicon Mac 上安装 Rust、FFmpeg 和 Node.js，运行以下命令。产物位于 `dist/`。
-
-```sh
-rustup target add aarch64-apple-ios
-python3 packaging/ios/build.py
-```
-
-GitHub Actions 的「Build iPad app」为每次测试提供配套的 IPA 和资源包。正式 iPad 发布标签使用 `clannad-remake-ios-v<版本号>`，例如 `clannad-remake-ios-v2.1.0`。
