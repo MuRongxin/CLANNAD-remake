@@ -414,19 +414,20 @@ pub fn splash_close() {
 
 static BACKGROUND_IO_GATE: AtomicBool = AtomicBool::new(false);
 
-/// The first frame is on screen: the story's large reads may start.
+/// Start-up's own reads are done (first frame and title audio): the story's large reads may start.
 pub fn release_background_io() {
     BACKGROUND_IO_GATE.store(true, Ordering::SeqCst);
 }
 
-/// Holds the story's reads until the first frame is up, so the card's bandwidth goes to what
-/// start-up needs. Measured: the card serializes, so the story's 117 MB made every main-thread
-/// read queue behind it. Bounded: a gate nobody opens must not hang start-up.
+/// Holds the story's reads until start-up's own reads are done, so the card's bandwidth goes to
+/// what start-up needs. Measured: the card serializes, so the story's 117 MB made every
+/// main-thread read queue behind it -- 1.5 s at the window hand-over, 1.6 s at audio start-up.
+/// Bounded: a gate nobody opens must not hang start-up.
 pub fn wait_background_io() {
     let deadline = Instant::now() + Duration::from_secs(10);
     while !BACKGROUND_IO_GATE.load(Ordering::SeqCst) {
         if Instant::now() >= deadline {
-            startup_mark("  等待首帧让路超时，剧本直接开始读取");
+            startup_mark("  等待启动让路超时，剧本直接开始读取");
             return;
         }
         std::thread::sleep(Duration::from_millis(2));

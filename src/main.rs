@@ -535,12 +535,6 @@ impl ApplicationHandler for App {
                 }
                 #[cfg(target_os = "horizon")]
                 if std::mem::take(&mut self.pending_audio) {
-                    // The first frame is on screen, so the SD card is free for the story now.
-                    // Releasing here instead of when the fonts finish keeps the card for the
-                    // window and the GPU: measured, the story's 117MB serialized the start-up at
-                    // ~73MB/s and every main-thread read queued behind it. The story then lands
-                    // after the title is usable; Start before that shows "still loading".
-                    clannad_remake::switch::release_background_io();
                     // Decoding the title music is CPU work on this thread (0.40 s measured at
                     // normal clocks). No frame is drawn while it runs, so FastLoad's GPU cost
                     // does not apply here.
@@ -548,6 +542,13 @@ impl ApplicationHandler for App {
                     self.ui.start_audio();
                     clannad_remake::switch::cpu_boost(false);
                     clannad_remake::startup_mark("音频就绪");
+                    // Start-up's own storage reads are all done now, so the story may have the
+                    // card. Releasing at the first frame was measured to cost 1.6 s here:
+                    // Audio::new() reads effect-SIZEN.wav from an asset bank (asset_data::
+                    // read_slot), and that read queued behind the story's 117 MB. The music
+                    // record write in heard_music() queues the same way when saves live on the
+                    // card (.nro), so the gate waits for audio rather than for the first frame.
+                    clannad_remake::switch::release_background_io();
                 }
                 self.smoke_step(events);
                 self.next_frame = Instant::now() + self.frame_interval();

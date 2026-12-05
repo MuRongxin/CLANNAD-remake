@@ -302,7 +302,7 @@ impl FontPreferences {
 /// The Switch reads the fonts (~85 MB) and the title theme from the SD card. Reading them on
 /// core 2 at start-up lets the renderer and the audio decoder find them in memory instead of
 /// waiting on the card later. The gate for the story is NOT opened here any more: main opens it
-/// once the first frame is on screen, so the card stays free for the window and the GPU.
+/// once the title audio is up, so the card stays free for everything start-up itself reads.
 #[cfg(target_os = "horizon")]
 pub fn prefetch() {
     let files: [fn() -> &'static [u8]; 8] = [
