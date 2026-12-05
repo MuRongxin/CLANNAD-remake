@@ -46,12 +46,21 @@ macro_rules! bundled_bytes {
     }};
 }
 
-/// [`bundled_bytes!`] as an [`AssetData`] (texture tables).
+/// [`bundled_bytes!`] as an [`AssetData`] (texture tables). The Switch keeps only the path and
+/// reads the file the first time a frame actually uses that texture: start-up used to read all
+/// of the opening's artwork up front, although only the title's few pictures are drawn first.
 #[macro_export]
 macro_rules! bundled_asset {
-    ($path:literal) => {
-        $crate::asset_data::embedded($crate::bundled_bytes!($path))
-    };
+    ($path:literal) => {{
+        #[cfg(target_os = "horizon")]
+        {
+            $crate::asset_data::file($path)
+        }
+        #[cfg(not(target_os = "horizon"))]
+        {
+            $crate::asset_data::embedded($crate::bundled_bytes!($path))
+        }
+    }};
 }
 
 #[cfg(not(target_os = "horizon"))]
@@ -94,10 +103,17 @@ mod horizon {
     pub enum AssetData {
         Packed(usize),
         Embedded(&'static [u8]),
+        /// A `text/` file read on first use (artwork): nothing is read until a frame needs it.
+        File(&'static str),
     }
 
     pub const fn embedded(bytes: &'static [u8]) -> AssetData {
         AssetData::Embedded(bytes)
+    }
+
+    /// Artwork kept as a path until a frame draws it; see [`bundled_file`].
+    pub const fn file(path: &'static str) -> AssetData {
+        AssetData::File(path)
     }
 
     /// Slots build.rs assigned; the index file must describe exactly this many.
@@ -293,6 +309,7 @@ mod horizon {
     pub fn slot_len(data: AssetData) -> usize {
         match data {
             AssetData::Embedded(bytes) => bytes.len(),
+            AssetData::File(path) => bundled_file(path).len(),
             AssetData::Packed(index) => {
                 PACK.get().expect("Switch asset banks mounted before use").ranges[index].2 as usize
             }
@@ -303,6 +320,7 @@ mod horizon {
     pub fn read_range(data: AssetData, offset: usize, len: usize) -> Vec<u8> {
         match data {
             AssetData::Embedded(bytes) => bytes[offset..offset + len].to_vec(),
+            AssetData::File(path) => bundled_file(path)[offset..offset + len].to_vec(),
             AssetData::Packed(index) => {
                 let pack = PACK.get().expect("Switch asset banks mounted before use");
                 let (bank, start, length) = pack.ranges[index];
@@ -322,6 +340,7 @@ mod horizon {
     pub fn resolve(data: AssetData) -> &'static [u8] {
         match data {
             AssetData::Embedded(bytes) => bytes,
+            AssetData::File(path) => bundled_file(path),
             AssetData::Packed(index) => {
                 let pack = PACK.get().expect("Switch asset banks mounted before use");
                 if let Some(bytes) = pack.resident.lock().unwrap().get(&index) {
@@ -337,6 +356,7 @@ mod horizon {
     pub fn load(data: AssetData) -> Cow<'static, [u8]> {
         match data {
             AssetData::Embedded(bytes) => Cow::Borrowed(bytes),
+            AssetData::File(path) => Cow::Borrowed(bundled_file(path)),
             AssetData::Packed(index) => {
                 let pack = PACK.get().expect("Switch asset banks mounted before use");
                 if let Some(bytes) = pack.resident.lock().unwrap().get(&index) {
@@ -369,10 +389,11 @@ mod horizon {
     }
 
     /// A `bundled_bytes!` file from `text/`, read once and kept (fonts, start-up artwork).
+    /// The card is read outside the cache lock: holding it across the read (and across the
+    /// timing mark) made the font thread and the renderer wait on each other. Two threads
+    /// asking for the same uncached file at once may both read it; the first result is kept.
     pub fn bundled_file(path: &'static str) -> &'static [u8] {
-        let mut cache = FILE_CACHE.lock().unwrap();
-        let cache = cache.get_or_insert_with(HashMap::new);
-        if let Some(&bytes) = cache.get(path) {
+        if let Some(&bytes) = FILE_CACHE.lock().unwrap().as_ref().and_then(|cache| cache.get(path)) {
             return bytes;
         }
         let file = mounted_root()
@@ -389,7 +410,7 @@ mod horizon {
             ));
         }
         let bytes: &'static [u8] = Vec::leak(bytes);
-        cache.insert(path, bytes);
-        bytes
+        let mut cache = FILE_CACHE.lock().unwrap();
+        *cache.get_or_insert_with(HashMap::new).entry(path).or_insert(bytes)
     }
 }

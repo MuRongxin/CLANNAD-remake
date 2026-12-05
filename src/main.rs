@@ -104,6 +104,9 @@ struct App {
     resize_direction: Option<ResizeDirection>,
     native_aspect: bool,
     consumed_window_press: bool,
+    /// The Switch: real-time audio starts once the first frame is on screen, not before it.
+    #[cfg(target_os = "horizon")]
+    pending_audio: bool,
     #[cfg(target_os = "horizon")]
     switch: switch_input::SwitchState,
 }
@@ -299,9 +302,18 @@ impl ApplicationHandler for App {
                     renderer.resize(width, height);
                 }
                 self.ui.set_available_fonts(renderer.font_families());
-                // Decode/upload the scene library before starting real-time audio.
-                self.ui.start_audio();
-                clannad_remake::startup_mark("音频就绪");
+                // The Switch: reading title.ogg and opening the audio renderer delayed the
+                // picture by ~0.45 s; start them after the first frame is presented instead.
+                #[cfg(target_os = "horizon")]
+                {
+                    self.pending_audio = true;
+                }
+                #[cfg(not(target_os = "horizon"))]
+                {
+                    // Decode/upload the scene library before starting real-time audio.
+                    self.ui.start_audio();
+                    clannad_remake::startup_mark("音频就绪");
+                }
                 eprintln!("Renderer: {}", renderer.adapter_name);
                 renderer.window.set_visible(true);
                 renderer.window.request_redraw();
@@ -509,6 +521,11 @@ impl ApplicationHandler for App {
                         return;
                     }
                 }
+                #[cfg(target_os = "horizon")]
+                if std::mem::take(&mut self.pending_audio) {
+                    self.ui.start_audio();
+                    clannad_remake::startup_mark("音频就绪");
+                }
                 self.smoke_step(events);
                 self.next_frame = Instant::now() + self.frame_interval();
             }
@@ -569,6 +586,7 @@ fn main() -> Result<()> {
     } else {
         "剧本与演出就绪"
     });
+    clannad_remake::startup_flush();
     if std::env::args().any(|a| a == "--preview") {
         ui.perform(Action::Start(true));
     }
@@ -632,6 +650,8 @@ fn main() -> Result<()> {
         resize_direction: None,
         native_aspect: false,
         consumed_window_press: false,
+        #[cfg(target_os = "horizon")]
+        pending_audio: false,
         #[cfg(target_os = "horizon")]
         switch: switch_input::SwitchState::new(),
     };

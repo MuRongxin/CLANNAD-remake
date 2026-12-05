@@ -363,6 +363,7 @@ impl Ui {
         // The Switch shows the title on stand-ins while the real story parses behind it.
         let story_job = spawn_story_parse();
         let StoryData { engine, director, animations } = placeholder_story()?;
+        clannad_remake::startup_mark("占位剧本就绪");
         let base_save_dir = save_dir.clone();
         let font_preferences_path = save_dir.join("font-settings.json");
         let (font_preferences, font_error) = match FontPreferences::load(&font_preferences_path) {
@@ -374,6 +375,7 @@ impl Ui {
             Ok(settings) => (settings, None),
             Err(error) => (Settings::default(), Some(error.to_string())),
         };
+        clannad_remake::startup_mark("字体与游戏设置已读取");
         // Replaced by `install_story` once the real story id is known.
         let save_dir = save_dir.join(&engine.story.id);
         let read_progress_path = save_dir.join("read-progress.json");
@@ -384,12 +386,18 @@ impl Ui {
         audio.apply_settings(&settings.audio);
         let archive = archive::Archive::default();
         let music_room = music_room::State::load(&save_dir);
+        let cg_gallery = cg_gallery::State::load(&save_dir);
+        let achievements = achievements::State::load(&save_dir, &story_progress);
+        let timeline = timeline::Timeline::new(&save_dir);
+        clannad_remake::startup_mark("画廊/成就/音乐/时间线记录已读取");
+        let diagnostics = diagnostics::Logger::for_platform()?;
+        clannad_remake::startup_mark("诊断日志已打开");
         let mut ui = Self {
-            cg_gallery: cg_gallery::State::load(&save_dir),
-            achievements: achievements::State::load(&save_dir, &story_progress),
+            cg_gallery,
+            achievements,
             extras: Default::default(),
             music_room,
-            timeline: timeline::Timeline::new(&save_dir),
+            timeline,
             archive,
             engine,
             audio,
@@ -414,7 +422,7 @@ impl Ui {
             direction_history: Vec::new(),
             departure: None,
             submillis_us: 0,
-            diagnostics: diagnostics::Logger::for_platform()?,
+            diagnostics,
             title: title::TitleState::default(),
             credits: credits::State::default(),
             menu: menu::MenuState::default(),
@@ -516,6 +524,7 @@ impl Ui {
         self.director = director;
         self.animations = animations;
         clannad_remake::startup_mark("进度与校验完成，剧本与演出就绪");
+        clannad_remake::startup_flush();
         Ok(())
     }
     fn notify(&mut self, text: impl Into<String>) {

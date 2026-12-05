@@ -800,7 +800,10 @@ impl Ui {
                 #[cfg(target_os = "horizon")]
                 {
                     static TITLE_READY: std::sync::Once = std::sync::Once::new();
-                    TITLE_READY.call_once(|| clannad_remake::startup_mark("标题菜单可操作"));
+                    TITLE_READY.call_once(|| {
+                        clannad_remake::startup_mark("标题菜单可操作");
+                        clannad_remake::startup_flush();
+                    });
                 }
                 self.buttons.push(Button {
                     rect,

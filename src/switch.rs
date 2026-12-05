@@ -115,8 +115,10 @@ pub fn malloc_benchmark() {
 static STARTUP_LOG: std::sync::Mutex<Option<(std::time::Instant, String)>> =
     std::sync::Mutex::new(None);
 
-/// Start-up timing: stderr and `sdmc:/switch/clannad-remake/startup-times.txt` (rewritten on
-/// every launch), so a slow start can be traced to one stage.
+/// Start-up timing: stderr and `sdmc:/switch/clannad-remake/startup-times.txt`. Marks only
+/// append in memory; [`startup_flush`] writes the file at a few checkpoints. Rewriting it on
+/// every mark cost one SD write per stage, and `bundled_file` called a mark while holding the
+/// asset cache lock, so the log serialised the very reads it was meant to measure.
 pub fn startup_mark(stage: &str) {
     let mut log = STARTUP_LOG.lock().unwrap_or_else(|e| e.into_inner());
     let (start, text) = log.get_or_insert_with(|| {
@@ -127,7 +129,16 @@ pub fn startup_mark(stage: &str) {
     let line = format!("{:8.3}s  {stage}\n", start.elapsed().as_secs_f64());
     eprint!("[startup] {line}");
     text.push_str(&line);
-    let _ = std::fs::write(format!("{SD_ROOT}/startup-times.txt"), text.as_bytes());
+}
+
+/// Writes the buffered start-up timings to the SD card. Called at checkpoints (interface up,
+/// first frame, story installed, title menu live), on quit and on a fatal error, so a start
+/// that never finishes still leaves its timings behind.
+pub fn startup_flush() {
+    let log = STARTUP_LOG.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((_, text)) = log.as_ref() {
+        let _ = std::fs::write(format!("{SD_ROOT}/startup-times.txt"), text.as_bytes());
+    }
 }
 
 pub fn init() -> anyhow::Result<()> {
@@ -191,6 +202,8 @@ pub fn init() -> anyhow::Result<()> {
 /// each quit, so a quit that hangs shows the last stage it reached.
 pub fn exit_mark(stage: &str) {
     static LOG: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+    // The start-up timings are buffered in memory: keep them before the process ends.
+    startup_flush();
     let mut text = LOG.lock().unwrap_or_else(|e| e.into_inner());
     text.push_str(stage);
     text.push('\n');
@@ -199,6 +212,7 @@ pub fn exit_mark(stage: &str) {
 }
 
 fn write_fatal(text: &str) {
+    startup_flush();
     let _ = std::fs::write(format!("{SD_ROOT}/fatal.txt"), format!("{text}\n"));
 }
 
