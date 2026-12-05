@@ -318,7 +318,6 @@ dependencies = [
  "directories",
  "glyphon",
  "image",
- "miniz_oxide 0.8.9",
  "pollster",
  "rodio",
  "serde",

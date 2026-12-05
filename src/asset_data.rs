@@ -330,26 +330,6 @@ mod horizon {
     pub fn read_text(path: &str) -> Result<Cow<'static, str>> {
         let file = mounted_root()?.join("text").join(path);
         let started = std::time::Instant::now();
-        // `<path>.z` (zlib, written by pack_assets.py) first: the SD card is the slow part of
-        // start-up, and the JSON packs to about a tenth. The plain file stays for older builds.
-        let packed = file.with_file_name(format!(
-            "{}.z",
-            file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
-        ));
-        if let Ok(bytes) = std::fs::read(&packed) {
-            let read = started.elapsed().as_secs_f64();
-            let raw = miniz_oxide::inflate::decompress_to_vec_zlib(&bytes)
-                .map_err(|error| anyhow::anyhow!("解压 {}: {error:?}", packed.display()))?;
-            let text = String::from_utf8(raw)
-                .with_context(|| format!("{} 不是 UTF-8", packed.display()))?;
-            crate::startup_mark(&format!(
-                "  读取 {path}.z {:.1} MB 用时 {read:.2}s，解压到 {:.1} MB 共 {:.2}s",
-                bytes.len() as f64 / 1048576.0,
-                text.len() as f64 / 1048576.0,
-                started.elapsed().as_secs_f64()
-            ));
-            return Ok(Cow::Owned(text));
-        }
         let text = std::fs::read_to_string(&file)
             .with_context(|| format!("读取 {}", file.display()))?;
         crate::startup_mark(&format!(
