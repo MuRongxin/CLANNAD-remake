@@ -167,20 +167,32 @@ pub struct Engine {
     japanese_choices: HashMap<u64, String>,
 }
 
+#[derive(Deserialize)]
+struct JapaneseMessage {
+    text: String,
+    speaker: String,
+}
+
+/// The Japanese text catalogue (`assets/story/japanese.json`), parsed but not yet attached.
+#[derive(Deserialize)]
+pub struct JapaneseCatalogue {
+    story_id: String,
+    messages: HashMap<String, JapaneseMessage>,
+    choices: HashMap<u64, String>,
+}
+
+impl JapaneseCatalogue {
+    pub fn parse(json: &str) -> Result<Self> {
+        serde_json::from_str(json).context("日文文本目录无效")
+    }
+}
+
 impl Engine {
     pub fn attach_japanese(&mut self, json: &str) -> Result<()> {
-        #[derive(Deserialize)]
-        struct Message {
-            text: String,
-            speaker: String,
-        }
-        #[derive(Deserialize)]
-        struct Catalogue {
-            story_id: String,
-            messages: HashMap<String, Message>,
-            choices: HashMap<u64, String>,
-        }
-        let catalogue: Catalogue = serde_json::from_str(json).context("日文文本目录无效")?;
+        self.attach_japanese_catalogue(JapaneseCatalogue::parse(json)?)
+    }
+    /// [`Self::attach_japanese`] with the catalogue parsed elsewhere (another thread at start-up).
+    pub fn attach_japanese_catalogue(&mut self, mut catalogue: JapaneseCatalogue) -> Result<()> {
         if catalogue.story_id != self.story.id {
             bail!("日文文本与当前剧情不匹配");
         }
@@ -193,10 +205,11 @@ impl Engine {
                 bail!("缺少日文文本：{}", node.id);
             }
         }
+        // Node ids are unique (checked by `parse`), so each message moves out once.
         for node in &mut self.story.nodes {
-            let message = &catalogue.messages[&node.id];
-            node.japanese_text = message.text.clone();
-            node.japanese_speaker = message.speaker.clone();
+            let message = catalogue.messages.remove(&node.id).expect("checked above");
+            node.japanese_text = message.text;
+            node.japanese_speaker = message.speaker;
         }
         self.japanese_choices = catalogue.choices;
         Ok(())
