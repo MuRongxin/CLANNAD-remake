@@ -7,10 +7,20 @@
 <p align="center"><strong>学园篇 · After Story</strong><br>从樱花坡道上的相遇开始</p>
 
 <p align="center">
-  <a href="#开始游玩">开始游玩</a>　·　<a href="#阅读与鉴赏">阅读与鉴赏</a>　·　<a href="#高清素材">4× 高清素材</a>　·　<a href="#从源码构建">从源码构建</a>
+  <a href="#switch-版">Switch 版</a>　·　<a href="#开始游玩">开始游玩</a>　·　<a href="#阅读与鉴赏">阅读与鉴赏</a>　·　<a href="#高清素材">4× 高清素材</a>　·　<a href="#从源码构建">从源码构建</a>
 </p>
 
 《CLANNAD》是一部从校园延伸到家庭的视觉小说。本项目用 Rust 重写剧情引擎和游戏界面，以重绘的背景、立绘和事件 CG 呈现原作的故事、选择与配音。
+
+## Switch 版
+
+本仓库的 `switch_platform` 分支是 **Nintendo Switch 移植版**，采用 slim 架构：安装包（NSP / NRO）不含游戏素材，需另行准备完整数据包放到 SD 卡 `switch/clannad-remake/data/`，NSP 与 NRO 共用同一份数据。
+
+- **NSP**：用 DBI 安装，标题 ID `01004C414E4E0000`，建议 emuMMC + 90DNS；安装即覆盖旧版，存档保留。
+- **NRO**：免安装，放到 `sdmc:/switch/clannad-remake.nro`，按住 R 点任意正版游戏进 hbmenu 启动（勿从相册进，内存不够）。
+- 构建、打包与排障见 [switch/NSP-BUILD.md](switch/NSP-BUILD.md)。
+
+预编译安装包与完整数据包将通过本仓库的 **GitHub Release** 提供。下文「开始游玩」等桌面 / 移动版说明来自上游 [MuRongxin/CLANNAD-remake](https://github.com/MuRongxin/CLANNAD-remake)，不适用于 Switch。
 
 ## 开始游玩
 
