@@ -57,6 +57,7 @@ v2.0.0 已提供 ARM64 单 APK，最低 Android 7.0（API 24），标准音画�
 
 ## 发布与下载服务
 
+- [x] **提高正式版版本号。** Linux、Windows 和 Android 的正式构建使用统一版本号 `2.1.0` 和标签 `v2.1.0`。[发布流程](.github/RELEASING.md)
 - [x] **发布 Linux、Windows、Android 游戏包。** v2.0.0 已提供三个平台的完整标准资源包；GitHub 附件采用 7z 分卷，下载同平台全部分卷后还原原始 APK、ZIP 或 TAR.GZ。[游戏发布页](https://github.com/MuRongxin/CLANNAD-remake/releases/tag/v2.0.0)
 - [x] **独立发布高清美术扩展包。** 已发布 11 个独立 ZIP，每包自带 `art-upscaled/4x/` 目录。桌面版解压到游戏的 `assets/`，Android 在游戏内导入原 ZIP。[高清包发布页](https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-4x-20261126)
 - [x] **提供独立 P2P 下载入口。** 三个平台原始游戏包与高清包各用独立磁力，服务器已配置做种、下载入口和开机自启。

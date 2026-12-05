@@ -236,9 +236,14 @@ impl Gate {
                 }
                 Err(p) => {
                     let mut lines = vec![p.message];
-                    for (i, label) in setup::LABELS.iter().enumerate() {
-                        if p.done[i] < p.total[i] {
-                            lines.push(format!("{label}　已核验 {} / {}", p.done[i], p.total[i]));
+                    if self.directory.is_some() {
+                        for (i, label) in setup::LABELS.iter().enumerate() {
+                            if p.done[i] < p.total[i] {
+                                lines.push(format!(
+                                    "{label}　已核验 {} / {}",
+                                    p.done[i], p.total[i]
+                                ));
+                            }
                         }
                     }
                     lines.extend(p.errors.into_iter().take(2));
