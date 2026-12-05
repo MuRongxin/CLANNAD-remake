@@ -23,6 +23,8 @@ pub enum SettingChange {
     ClickSkipTransitions,
     ReduceCpu,
     HdArt,
+    #[cfg(target_os = "android")]
+    ImportHdArt,
     Fullscreen(bool),
     NoWindowAnimation,
     AudioVolume(AudioBus, f32),
@@ -182,25 +184,27 @@ impl Ui {
         self.settings_slider_presented(f, id, rect, target, enabled, value);
     }
     fn draw_display_settings(&mut self, f: &mut Frame) {
-        let row_y = |row: u8| 236. + 54. * f32::from(row);
-        Self::settings_label(f, "display_mode_label", "画面模式", row_y(0));
         let animated = !self.settings.no_window_animation;
-        let selected = usize::from(self.settings.fullscreen);
-        let motion = self
-            .settings_design
-            .display_mode_selection
-            .selection_sample(selected, animated);
-        self.draw_segmented_choices(
-            f,
-            "display_mode",
-            [375., row_y(0), 216., 40.],
-            [
-                ("窗口", Action::Setting(SettingChange::Fullscreen(false))),
-                ("全屏", Action::Setting(SettingChange::Fullscreen(true))),
-            ],
-            selected,
-            motion,
-        );
+        let row_y = |row: u8| 236. + 54. * (f32::from(row) - f32::from(cfg!(target_os = "android")));
+        if !cfg!(target_os = "android") {
+            Self::settings_label(f, "display_mode_label", "画面模式", row_y(0));
+            let selected = usize::from(self.settings.fullscreen);
+            let motion = self
+                .settings_design
+                .display_mode_selection
+                .selection_sample(selected, animated);
+            self.draw_segmented_choices(
+                f,
+                "display_mode",
+                [375., row_y(0), 216., 40.],
+                [
+                    ("窗口", Action::Setting(SettingChange::Fullscreen(false))),
+                    ("全屏", Action::Setting(SettingChange::Fullscreen(true))),
+                ],
+                selected,
+                motion,
+            );
+        }
         Self::settings_label(f, "transition_speed_label", "场景转场", row_y(1));
         let selected = if self.settings.no_transition_animation {
             2
@@ -233,7 +237,7 @@ impl Ui {
             !self.settings.no_window_animation,
             SettingChange::NoWindowAnimation,
         );
-        Self::settings_label(f, "click_skip_label", "单击跳过转场", row_y(3));
+        Self::settings_label(f, "click_skip_label", if cfg!(target_os = "android") { "轻点跳过转场" } else { "单击跳过转场" }, row_y(3));
         self.settings_toggle(
             f,
             "click_skip",
@@ -259,18 +263,23 @@ impl Ui {
             self.settings.reduce_cpu,
             SettingChange::ReduceCpu,
         );
-        let available = crate::render::hd_art::available();
         Self::settings_label(f, "hd_art_label", "高清素材", row_y(6));
-        self.settings_toggle(
-            f, "hd_art", 375., row_y(6), available && self.settings.hd_art,
-            SettingChange::HdArt,
-        );
-        if !available {
-            f.text("hd_art_missing", "未安装高清包", [505., row_y(6) + 9., 225., 30.], 16., MUTED);
+        #[cfg(target_os = "android")]
+        self.draw_android_hd_settings(f, row_y(6));
+        #[cfg(not(target_os = "android"))]
+        {
+            let available = crate::render::hd_art::available();
+            self.settings_toggle(
+                f, "hd_art", 375., row_y(6), available && self.settings.hd_art,
+                SettingChange::HdArt,
+            );
+            if !available {
+                f.text("hd_art_missing", "未安装高清包", [505., row_y(6) + 9., 225., 30.], 16., MUTED);
+            }
         }
         let preview = [835., 236., 310., 310. * 9. / 16.];
         self.settings_preview(f, "display", preview, false);
-        if !self.settings.fullscreen {
+        if !cfg!(target_os = "android") && !self.settings.fullscreen {
             f.text(
                 "window_drag_note",
                 "拖动窗口边缘即可调整大小",
@@ -317,36 +326,32 @@ impl Ui {
             selected,
             motion,
         );
-        for (row, id, label, value, change) in [
+        for (row, (id, label, value, change)) in [
             (
-                0,
                 "skip_unread",
                 "允许快进未读文字",
                 self.settings.skip_unread,
                 SettingChange::SkipUnread,
             ),
             (
-                1,
                 "wheel_advance",
                 "滚轮向下推进",
                 self.settings.wheel_advance,
                 SettingChange::WheelAdvance,
             ),
             (
-                2,
                 "continue_voice",
                 "换句时继续配音",
                 self.settings.audio.continue_voice,
                 SettingChange::ContinueVoice,
             ),
             (
-                3,
                 "show_date",
                 "剧情日期显示",
                 self.settings.show_date,
                 SettingChange::ShowDate,
             ),
-        ] {
+        ].into_iter().filter(|(id, _, _, _)| !cfg!(target_os = "android") || *id != "wheel_advance").enumerate() {
             let y = 386. + row as f32 * 50.;
             Self::settings_label(f, &format!("{id}_label"), label, y);
             self.settings_toggle(f, id, 375., y, value, change);
@@ -354,7 +359,9 @@ impl Ui {
         let skip = self.settings.bindings.get(crate::bindings::Shortcut::Skip);
         f.text(
             "skip_help",
-            if skip.is_empty() {
+            if cfg!(target_os = "android") {
+                "点「快进」开始或停止。".into()
+            } else if skip.is_empty() {
                 "快进尚未绑定键位".into()
             } else {
                 format!(
@@ -369,7 +376,7 @@ impl Ui {
             18.,
             MUTED,
         );
-        f.text(
+        if !cfg!(target_os = "android") { f.text(
             "wheel_help",
             match self.settings.bindings.owner("WheelDown") {
                 Some((crate::bindings::Shortcut::Advance, _)) => {
@@ -382,6 +389,7 @@ impl Ui {
             18.,
             MUTED,
         );
+        }
         self.settings_preview(f, "reading", [835., 236., 310., 250.], true);
         self.button(
             f,

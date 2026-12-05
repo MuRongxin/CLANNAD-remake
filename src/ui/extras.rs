@@ -179,29 +179,37 @@ impl Ui {
         }
     }
     pub(super) fn draw_extras(&mut self, f: &mut Frame) {
+        use crate::render::layout::Placement;
         let t = self.extras.progress;
         let opening = self.view == View::Extras;
         let pan = smooth(t);
         let edge = 1280. - (1280. - EDGE) * pan;
+        let [left, top, width, height] = self.surface_bounds;
+        let right = left + width;
+        let bottom = top + height;
         self.draw_title_background(f);
         for q in &mut f.quads {
             q.rect[0] -= 0.35 * (1280. - edge);
         }
+        let scenery_start = f.quads.len();
         for (i, &(_, _, _, resource)) in ENTRIES.iter().enumerate() {
             cover(
                 f,
                 resource,
-                [0., 0., edge, 720.],
+                [left, top, edge - left, height],
                 0.5,
                 self.extras.scenery[i] * pan,
             );
         }
         f.vertical_gradient(
-            [0., 525., edge, 195.],
+            [left, 525., edge - left, bottom - 525.],
             color([21, 57, 52], 0.),
             color([21, 57, 52], 0.55 * pan),
         );
-        f.image([53., 642., 163., 37.], TITLE_WORDMARK_TEXTURE, pan);
+        for q in &mut f.quads[scenery_start..] {
+            q.placement = Placement::Surface;
+        }
+        f.canvas_image([53., 642., 163., 37.], TITLE_WORDMARK_TEXTURE, pan);
         let logo = f.quads.last_mut().unwrap();
         logo.overlay_tint = color([251, 248, 231], 1.);
         logo.bottom_overlay_tint = logo.overlay_tint;
@@ -219,14 +227,18 @@ impl Ui {
             self.title_layers(f, chrome, choice, false);
         }
         let x = edge - EDGE;
+        let paper_start = f.quads.len();
         f.horizontal_gradient(
-            [edge, 0., 1280. - EDGE, 720.],
+            [edge, top, right.max(1280.) - EDGE, height],
             color([228, 234, 216], 1.),
             color([250, 249, 239], 1.),
         );
-        f.rect([edge, 0., 4., 720.], color([66, 91, 73], 1.));
-        f.rect([edge + 5., 0., 1., 720.], color([181, 157, 105], 1.));
-        f.rect([782. + x, 0., 21., 36.], color([112, 136, 118], 1.));
+        f.rect([edge, top, 4., height], color([66, 91, 73], 1.));
+        f.rect([edge + 5., top, 1., height], color([181, 157, 105], 1.));
+        f.rect([782. + x, top, 21., 36. - top], color([112, 136, 118], 1.));
+        for q in &mut f.quads[paper_start..] {
+            q.placement = Placement::Surface;
+        }
         let ink = if opening {
             smooth((t - 0.58) / 0.42)
         } else {

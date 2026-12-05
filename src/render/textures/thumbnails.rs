@@ -8,7 +8,15 @@ use std::{
 };
 
 const EDGE: u32 = 384;
+// Phone and tablet memory budgets are tighter than a desktop's, so the cache
+// holds one preview and decodes one at a time there.
+#[cfg(any(target_os = "android", target_os = "ios"))]
+const CACHE_BYTES: u64 = 16 * 1024 * 1024;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 const CACHE_BYTES: u64 = 32 * 1024 * 1024;
+#[cfg(any(target_os = "android", target_os = "ios"))]
+const PENDING_LIMIT: usize = 1;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 const PENDING_LIMIT: usize = 2;
 
 struct Request {
@@ -188,6 +196,18 @@ mod tests {
         let image = decode(&png()).unwrap();
         assert_eq!(image.dimensions(), (384, 192));
         assert_eq!(image.get_pixel(100, 100), &Rgba([40, 80, 120, 128]));
+    }
+
+    #[test]
+    fn packed_lossless_webp_keeps_its_alpha() {
+        let image = RgbaImage::from_pixel(900, 450, Rgba([40, 80, 120, 128]));
+        let mut bytes = Vec::new();
+        image::codecs::webp::WebPEncoder::new_lossless(&mut bytes)
+            .encode(image.as_raw(), 900, 450, image::ExtendedColorType::Rgba8)
+            .unwrap();
+        let preview = decode(&bytes).unwrap();
+        assert_eq!(preview.dimensions(), (384, 192));
+        assert_eq!(preview.get_pixel(100, 100), &Rgba([40, 80, 120, 128]));
     }
 
     #[test]

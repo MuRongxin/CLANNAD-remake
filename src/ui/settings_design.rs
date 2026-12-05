@@ -1,10 +1,13 @@
 //! Native presentation for the settings design, sharing the real preferences and audio paths.
+#[cfg(not(target_os = "android"))]
 use super::BindingAction;
 use super::settings::{SETTINGS_TABS, SettingChange, TAB_RAIL};
 use super::settings_input::{ResetScope, SLIDER_END_INSET, SliderHit, SliderTarget};
 use super::{Action, Button, Frame, Rect, Ui, View, contains};
 use crate::audio::{PreviewMix, VOICE_CHARACTERS};
-use crate::bindings::{self, Shortcut};
+use crate::bindings::Shortcut;
+#[cfg(not(target_os = "android"))]
+use crate::bindings;
 use crate::render::{Quad, TITLE_WORDMARK_TEXTURE, Text, TextStyle};
 use glyphon::Weight;
 
@@ -37,6 +40,10 @@ pub(super) fn line(f: &mut Frame, a: [f32; 2], b: [f32; 2], tint: [f32; 4]) {
     let q = f.quads.last_mut().unwrap();
     q.rotation = dy.atan2(dx);
     q.pivot = a;
+}
+fn reset_icon(f: &mut Frame, [x, y]: [f32; 2], ink: [u8; 4]) {
+    let tint = color([ink[0], ink[1], ink[2]], f32::from(ink[3]) / 255.);
+    f.icon([x, y, 20., 20.], crate::render::UiIcon::Reset, tint);
 }
 fn rounded(f: &mut Frame, rect: Rect, tint: [f32; 4], radius: f32, border: f32) {
     f.rect(rect, tint);
@@ -563,6 +570,125 @@ impl State {
 }
 
 impl Ui {
+    #[cfg(target_os = "android")]
+    pub(super) fn draw_android_hd_settings(&mut self, f: &mut Frame, y: f32) {
+        use crate::render::{UiIcon, hd_art};
+
+        let available = hd_art::available();
+        let incomplete = hd_art::needs_supplement();
+        let busy = hd_art::android::busy();
+        if available {
+            let count = self.buttons.len();
+            self.settings_toggle(
+                f,
+                "hd_art",
+                375.,
+                y,
+                self.settings.hd_art,
+                SettingChange::HdArt,
+            );
+            if busy {
+                self.buttons.truncate(count);
+            } else {
+                f.text(
+                    "hd_art_status",
+                    if incomplete {
+                        "资源不完整"
+                    } else {
+                        "资源已就绪"
+                    },
+                    [505., y + 11., 240., 28.],
+                    14.,
+                    if incomplete {
+                        [132, 98, 60, 255]
+                    } else {
+                        [58, 116, 88, 255]
+                    },
+                );
+            }
+        }
+        let action_y = y + if available { 44. } else { 0. };
+        let rect = [375., action_y, if busy { 170. } else { 100. }, 44.];
+        let amount = if busy {
+            0.
+        } else {
+            self.settings_hover_amount(rect)
+        };
+        let lift = if self.settings.no_window_animation {
+            0.
+        } else {
+            amount
+        };
+        rounded(
+            f,
+            [375., action_y + 3., rect[2], 38.],
+            color([243, 251, 241], 0.55 * amount),
+            5.,
+            0.,
+        );
+        let ink = if busy {
+            [100, 131, 116, 255]
+        } else {
+            [40, 107, 80, 255]
+        };
+        if busy {
+            f.icon(
+                [378., action_y + 12. - lift, 20., 20.],
+                UiIcon::Spinner,
+                color([ink[0], ink[1], ink[2]], 1.),
+            );
+            if !self.settings.no_window_animation {
+                let quad = f.quads.last_mut().unwrap();
+                quad.rotation = self.settings_design.time * std::f32::consts::TAU / 1.1;
+                quad.pivot = [388., action_y + 22.];
+            }
+        }
+        let text_x = if busy { 425. } else { 378. };
+        f.text(
+            "hd_art_import",
+            if busy {
+                "正在读取…"
+            } else if !available {
+                "选择资源包"
+            } else if incomplete {
+                "补充资源包"
+            } else {
+                "更换资源包"
+            },
+            [text_x, action_y + 9. - lift, 120., 30.],
+            17.,
+            ink,
+        );
+        if !busy {
+            line(
+                f,
+                [text_x, action_y + 36. - lift],
+                [text_x + 85., action_y + 36. - lift],
+                color([40, 107, 80], 0.35 + 0.4 * amount),
+            );
+            self.buttons.push(Button {
+                rect,
+                action: Action::Setting(SettingChange::ImportHdArt),
+            });
+            f.text(
+                "hd_art_format",
+                "可一次选择多个 ZIP",
+                [560., action_y + 12., 245., 26.],
+                12.,
+                [99, 128, 107, 220],
+            );
+            if incomplete {
+                f.text(
+                    "hd_art_incomplete",
+                    "缺失或过期的高清素材将使用标准画质。",
+                    [378., action_y + 48., 435., 26.],
+                    13.,
+                    [110, 121, 100, 255],
+                );
+            }
+        }
+    }
+
     fn settings_hover_ready(&self) -> bool {
         self.view == View::Settings && self.settings_design.page.elapsed >= 400
     }
@@ -1196,7 +1322,7 @@ impl Ui {
         label(
             f,
             "mute_unfocused_label",
-            "切换窗口时静音",
+            if cfg!(target_os = "android") { "切到后台时静音" } else { "切换窗口时静音" },
             [850., 473., 187., 30.],
             18.,
             false,
@@ -1238,12 +1364,15 @@ impl Ui {
         for (id, caption, x, scope) in [
             (
                 "settings_page_reset",
-                "↶  恢复本页默认",
+                "恢复本页默认",
                 337.,
                 ResetScope::Page(self.settings_tab),
             ),
             ("settings_reset", "恢复全部设置…", 510., ResetScope::All),
         ] {
+            if cfg!(target_os = "android") && matches!(scope, ResetScope::Page(4)) {
+                continue;
+            }
             if matches!(scope, ResetScope::All) {
                 if self.settings_tab != 4 {
                     continue;
@@ -1251,10 +1380,12 @@ impl Ui {
                 f.rect([496., 635., 1., 19.], tint);
             }
             let rect = [x, 626., 148., 34.];
+            let ink = if contains(rect, pointer) { ACCENT } else { MUTED };
+            reset_icon(f, [x + 7., 635.], ink);
             f.text(
                 id,
                 caption,
-                [x + 8., 633., 140., 28.],
+                [x + 34., 633., 114., 28.],
                 16.,
                 if contains(rect, pointer) {
                     ACCENT
@@ -1325,6 +1456,7 @@ impl Ui {
                 color([27, 78, 64], 0.55),
             );
         }
+        if !cfg!(target_os = "android") {
         let key = [x + width - 37., mid - 10., 31., 20.];
         rounded_all_corners(f, key, color([246, 250, 240], 0.24), 4., 0.);
         rounded_all_corners(f, key, color([65, 102, 84], 0.4), 4., 1.);
@@ -1339,6 +1471,7 @@ impl Ui {
                 ..Default::default()
             },
         );
+        }
         self.buttons.push(Button {
             rect,
             action: Action::ReturnFromSettings,
@@ -1506,13 +1639,14 @@ impl Ui {
         );
         let restore_rect = [977., 482., 168., 40.];
         let (ink, scale, lift) = self.settings_hover_style(restore_rect);
+        reset_icon(f, [restore_rect[0] + 2., restore_rect[1] + 9. - lift], ink);
         f.styled_text(
             "voice_restore",
-            "↶  恢复该角色默认",
+            "恢复该角色默认",
             [
-                restore_rect[0],
+                restore_rect[0] + 28.,
                 restore_rect[1] + 8. - lift,
-                restore_rect[2],
+                restore_rect[2] - 28.,
                 30.,
             ],
             18.,
@@ -1642,7 +1776,7 @@ impl Ui {
         label(
             f,
             "voice_scroll_hint",
-            "滚轮 / PgUp PgDn 浏览全部 20 位角色",
+            if cfg!(target_os = "android") { "上下滑动浏览全部 20 位角色" } else { "滚轮 / PgUp PgDn 浏览全部 20 位角色" },
             [489., 445., 660., 28.],
             14.,
             false,
@@ -1650,6 +1784,13 @@ impl Ui {
         f.rect([489., 473., 656., 1.], color([32, 105, 81], 0.22));
     }
 
+    #[cfg(target_os = "android")]
+    pub(super) fn draw_system_designer(&mut self, f: &mut Frame) {
+        label(f, "touch_heading", "触控操作", [120., 235., 885., 36.], 24., true);
+        f.text("touch_help", "轻点推进剧情或选择选项。系统返回键打开阅读菜单，再按一次返回。", [120., 291., 1010., 36.], 19., INK);
+    }
+
+    #[cfg(not(target_os = "android"))]
     pub(super) fn draw_system_designer(&mut self, f: &mut Frame) {
         label(
             f,

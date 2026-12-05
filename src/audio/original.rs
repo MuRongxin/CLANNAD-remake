@@ -255,6 +255,12 @@ impl OriginalAudio {
 
     /// Read only the original movie's audio into memory; no media cache is written.
     /// FFmpeg must currently be available in PATH for the original opening soundtrack.
+    #[cfg(target_os = "ios")]
+    pub fn opening_soundtrack(&self) -> Result<Vec<u8>> {
+        super::ios_opening::read(lookup(&self.movies, "OP00_HIGH")?, false)
+    }
+
+    #[cfg(not(target_os = "ios"))]
     pub fn opening_soundtrack(&self) -> Result<Vec<u8>> {
         use std::process::{Command, Stdio};
         let path = lookup(&self.movies, "OP00_HIGH")?;

@@ -133,12 +133,12 @@ impl State {
             let x = (47. + n * 317. + 18. * phase.sin()).rem_euclid(1270.);
             let y = (750. + n * 137. - t * (4. + (i % 4) as f32)).rem_euclid(765.) - 21.;
             let d = 5. + (i % 5) as f32 * 2.;
-            f.glow(
+            f.background_glow(
                 [x - d, y - d, d * 2., d * 2.],
                 color([255, 242, 211], 0.28 + 0.18 * phase.cos()),
                 false,
             );
-            f.glow(
+            f.background_glow(
                 [x - d * 0.24, y - d * 0.24, d * 0.48, d * 0.48],
                 color([255, 255, 241], 0.8),
                 false,
@@ -345,11 +345,15 @@ impl State {
             hot(buttons, [1084., 656., 160., 40.], Control::Rotate);
         }
     }
-    fn viewer(&self, f: &mut Frame, buttons: &mut Vec<Button>, p: &Palette) {
+    fn viewer(&self, f: &mut Frame, buttons: &mut Vec<Button>, p: &Palette, surface: Rect) {
         if self.clean {
             f.rect(SCREEN, [0., 0., 0., 1.]);
-            self.image(f, SCREEN);
-            hot(buttons, SCREEN, Control::Clean);
+            let start = f.quads.len();
+            self.image(f, surface);
+            for quad in &mut f.quads[start..] {
+                quad.placement = crate::render::layout::Placement::Surface;
+            }
+            hot(buttons, surface, Control::Clean);
             return;
         }
         let group = self.current();
@@ -393,7 +397,7 @@ impl State {
                 if self.compare_key || self.compare_mouse {
                     "对照中"
                 } else {
-                    "空格  按住对照"
+                    if cfg!(target_os = "android") { "按住此处对照" } else { "空格  按住对照" }
                 },
                 [29., 665., 167., 30.],
                 16.,
@@ -421,7 +425,7 @@ impl Ui {
             s.backdrop(f, &p);
         }
         if s.full {
-            s.viewer(f, &mut self.buttons, &p);
+            s.viewer(f, &mut self.buttons, &p, self.surface_bounds);
         } else {
             s.page(f, &mut self.buttons, &p, self.cursor);
         }

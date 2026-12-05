@@ -305,16 +305,16 @@ pub fn font_system() -> FontSystem {
             include_bytes!("../assets/fonts/EBGaramond12-Italic.ttf").as_slice(),
         )),
         glyphon::fontdb::Source::Binary(Arc::new(
-            include_bytes!("../assets/fonts/NotoSansSC-Regular.otf").to_vec(),
+            include_bytes!("../assets/fonts/NotoSansSC-Regular.otf").as_slice(),
         )),
         glyphon::fontdb::Source::Binary(Arc::new(
-            include_bytes!("../assets/fonts/NotoSansSC-Bold.otf").to_vec(),
+            include_bytes!("../assets/fonts/NotoSansSC-Bold.otf").as_slice(),
         )),
         glyphon::fontdb::Source::Binary(Arc::new(
-            include_bytes!("../assets/fonts/NotoSerifSC.otf").to_vec(),
+            include_bytes!("../assets/fonts/NotoSerifSC.otf").as_slice(),
         )),
         glyphon::fontdb::Source::Binary(Arc::new(
-            include_bytes!("../assets/fonts/NotoSerifSC-SemiBold.otf").to_vec(),
+            include_bytes!("../assets/fonts/NotoSerifSC-SemiBold.otf").as_slice(),
         )),
     ]);
     let db = fonts.db_mut();

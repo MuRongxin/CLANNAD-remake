@@ -164,6 +164,7 @@ impl Ui {
         let start = (f.quads.len(), f.text.len());
         self.draw_story_stage(f, &snap.state, snap.now_ms, false, true);
         self.draw_story_overlays(f, &snap.state, snap.now_ms);
+        f.scene_content(start);
         let scale = (rect[2] / 1280.).max(rect[3] / 720.);
         let x = rect[0] + (rect[2] - 1280. * scale) * 0.5;
         let y = rect[1] + (rect[3] - 720. * scale) * 0.5;

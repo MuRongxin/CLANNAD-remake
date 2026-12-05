@@ -1,3 +1,7 @@
+extern crate self as clannad_remake;
+pub mod asset_data;
+#[cfg(any(target_os = "android", target_os = "ios"))]
+include!("game_modules.rs");
 pub mod profile;
 pub mod captions;
 pub mod movies;

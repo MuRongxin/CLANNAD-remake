@@ -1151,7 +1151,7 @@ impl Director {
     }
 
     pub fn embedded() -> Result<Self> {
-        Self::parse(include_str!("../assets/direction/opening.json"))
+        Self::parse(&crate::bundled_text!("assets/direction/opening.json")?)
     }
 
     pub fn validate_nodes(&self, nodes: &[String]) -> Result<()> {

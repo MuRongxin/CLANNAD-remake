@@ -416,7 +416,7 @@ impl TitleState {
 const MENU_ITEMS: [(Word, Action); 6] = [
     (Word::NewGame, Action::Start(false)),
     (Word::Load, Action::Open(View::Load)),
-    (Word::AfterStory, Action::StartAfterStory),
+    (Word::AfterStory, Action::Open(View::AfterStoryConfirm)),
     (Word::Config, Action::Open(View::Settings)),
     (Word::Extras, Action::Open(View::Extras)),
     (Word::Quit, Action::Open(View::QuitConfirm)),
@@ -512,6 +512,7 @@ impl Ui {
                         | View::Timeline | View::MusicRoom | View::CgGallery | View::Achievements
                         | View::Credits
                         | View::QuitConfirm
+                        | View::AfterStoryConfirm
                 ))
     }
     pub fn pointer_moved(&mut self, pointer: (f32, f32)) {
@@ -601,7 +602,10 @@ impl Ui {
         if let Some(signal) = self.collection_key(key) {
             return Some(signal);
         }
-        if matches!(self.view, View::TitleConfirm | View::QuitConfirm) {
+        if matches!(
+            self.view,
+            View::TitleConfirm | View::QuitConfirm | View::AfterStoryConfirm
+        ) {
             return self.navigation_confirmation_key(key);
         }
         if matches!(self.view, View::Save | View::Load) {
@@ -664,7 +668,7 @@ impl Ui {
             resource: "STT_BG00",
             texture: crate::render::TITLE_BACKGROUND_TEXTURE,
             path: crate::render::TITLE_BACKGROUND_ASSET,
-            bytes: include_bytes!("../../assets/art/title-v1/grove.png"),
+            bytes: clannad_remake::asset_data::embedded(include_bytes!("../../assets/art/title-v1/grove.png")),
             size: [1672., 941.],
             sprite_rect: [0., 0., 1280., 720.],
         };
@@ -678,7 +682,7 @@ impl Ui {
     #[cfg(test)]
     pub(super) fn after_story_button(&self) -> Action {
         self.buttons.iter().find(|button| matches!(button.action,
-            Action::TitleSelect(i) if matches!(MENU_ITEMS[i].1, Action::StartAfterStory)
+            Action::TitleSelect(i) if matches!(MENU_ITEMS[i].1, Action::Open(View::AfterStoryConfirm))
         )).expect("After Story title button").action.clone()
     }
 
@@ -686,6 +690,7 @@ impl Ui {
         let art = self.title_art();
         let height = 1280. * art.size[1] / art.size[0];
         frame.image([0., (720. - height) * 0.5, 1280., height], art.texture, 1.);
+        frame.quads.last_mut().unwrap().placement = crate::render::layout::Placement::Background;
         let count = self.title_orb_count();
         let ms = self.title.orb_elapsed_ms;
         for (i, &(x, y)) in ORB_CENTERS.iter().take(count).enumerate() {
@@ -710,6 +715,7 @@ impl Ui {
                 alpha,
             );
             let light = frame.quads.last_mut().unwrap();
+            light.placement = crate::render::layout::Placement::Background;
             light.uv = [(i % 4) as f32 * 0.25, (i / 4) as f32 * 0.25, 0.25, 0.25];
             light.additive = true;
         }
@@ -748,6 +754,7 @@ impl Ui {
             } else {
                 1.
             };
+        let branding_start = frame.quads.len();
         frame.image(
             [800., 88., 400., 400. * 110. / 480.],
             crate::render::TITLE_WORDMARK_TEXTURE,
@@ -764,6 +771,9 @@ impl Ui {
             crate::render::TITLE_COPYRIGHT_TEXTURE,
             logo,
         );
+        for quad in &mut frame.quads[branding_start..] {
+            quad.placement = crate::render::layout::Placement::Canvas;
+        }
         let menu = self.title.phase(intro.menu_start(), 1500).powi(2) * (1. - leaving);
         for (index, (word, _)) in MENU_ITEMS.iter().enumerate() {
             let rect = menu_rect(index);

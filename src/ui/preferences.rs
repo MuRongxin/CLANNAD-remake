@@ -39,10 +39,27 @@ impl Ui {
             ReduceCpu => self.settings.reduce_cpu = !self.settings.reduce_cpu,
             HdArt => {
                 if !crate::render::hd_art::available() {
+                    #[cfg(target_os = "android")]
+                    {
+                        if let Err(error) = crate::render::hd_art::android::request_import(false) {
+                            self.notify(format!("无法打开文件选择器：{error}"));
+                        }
+                    }
+                    #[cfg(target_os = "ios")]
+                    self.notify("iOS 版暂不支持高清素材包");
+                    #[cfg(not(any(target_os = "android", target_os = "ios")))]
                     self.notify("请到游戏发布页下载高清素材包，解压到 assets 后重启游戏");
                     return Signal::None;
                 }
                 self.settings.hd_art = !self.settings.hd_art;
+            }
+            #[cfg(target_os = "android")]
+            ImportHdArt => {
+                let supplement = crate::render::hd_art::needs_supplement();
+                if let Err(error) = crate::render::hd_art::android::request_import(supplement) {
+                    self.notify(format!("无法打开文件选择器：{error}"));
+                }
+                return Signal::None;
             }
             NoWindowAnimation => {
                 self.settings.no_window_animation = !self.settings.no_window_animation
