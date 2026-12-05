@@ -22,9 +22,7 @@ struct TitleIntro {
 
 impl TitleIntro {
     const STARTUP: Self = if cfg!(target_os = "horizon") {
-        // The Switch: the console's own launch already showed a splash, so the title comes up
-        // in under half a second and takes input as soon as the menu starts fading in.
-        Self { hold: 0, fade: 250, pause: 0, logo: 150, menu_fade: 300, from_black: false, warm: false }
+        Self { hold: 100, fade: 450, pause: 0, logo: 250, menu_fade: 450, from_black: false, warm: false }
     } else {
         Self { hold: 1200, fade: 1500, pause: 0, logo: 1000, menu_fade: 1500, from_black: false, warm: false }
     };
@@ -403,11 +401,6 @@ impl TitleState {
     fn intro(&self) -> TitleIntro { self.ending_intro.unwrap_or(TitleIntro::STARTUP) }
 
     pub fn ready(&self) -> bool {
-        // The Switch start-up title accepts input once the menu begins to appear.
-        #[cfg(target_os = "horizon")]
-        if self.ending_intro.is_none() {
-            return self.elapsed_ms >= TitleIntro::STARTUP.menu_start() && self.pending.is_none();
-        }
         self.elapsed_ms >= self.intro().duration() && self.pending.is_none()
     }
     pub fn finish(&mut self) {

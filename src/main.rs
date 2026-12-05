@@ -322,6 +322,9 @@ impl ApplicationHandler for App {
                     clannad_remake::startup_mark("音频就绪");
                 }
                 eprintln!("Renderer: {}", renderer.adapter_name);
+                // The title intro counts from the first frame, not from the start of the
+                // renderer build (see Ui::restart_clock).
+                self.ui.restart_clock();
                 renderer.window.set_visible(true);
                 renderer.window.request_redraw();
                 self.renderer = Some(renderer);

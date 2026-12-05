@@ -1367,6 +1367,14 @@ impl Ui {
             self.perform(Action::Back);
         }
     }
+    /// Starts the animation clock again, just before the first frame. `last_tick` is set when
+    /// `Ui::new` finishes, but the first `update()` only runs once the renderer is built — on the
+    /// Switch more than a second later. That whole span would arrive as one delta and jump the
+    /// title intro past its end, so the intro would never be seen.
+    pub fn restart_clock(&mut self) {
+        self.last_tick = Instant::now();
+        self.submillis_us = 0;
+    }
     pub fn update(&mut self) {
         let now = Instant::now();
         let micros = now
