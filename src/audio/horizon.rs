@@ -14,7 +14,7 @@ const FRAMES: usize = 1024;
 unsafe extern "C" {
     /// Starts audout with its buffers queued; returns the output sample rate, or 0.
     fn nxshim_audio_open(frames_per_buffer: u32) -> u32;
-    /// Waits for a free buffer and queues `frames` interleaved stereo frames.
+    /// Returns 0 when queued, 1 to retry the same samples, or -1 on error.
     fn nxshim_audio_write(samples: *const i16, frames: u32) -> i32;
     fn nxshim_audio_close();
 }
@@ -69,19 +69,26 @@ impl Drop for HorizonOutput {
 
 fn play(mut source: MixerSource, running: Arc<AtomicBool>, paused: Arc<AtomicBool>) {
     let mut buffer = vec![0i16; FRAMES * 2];
+    let mut pending = false;
     while running.load(Ordering::Relaxed) {
         if paused.load(Ordering::Relaxed) {
             // audout plays out what is queued and then idles; nothing is lost from the mix.
             thread::sleep(std::time::Duration::from_millis(10));
             continue;
         }
-        for sample in buffer.iter_mut() {
-            *sample = (source.next().unwrap_or(0.).clamp(-1., 1.) * 32767.).round() as i16;
+        if !pending {
+            for sample in buffer.iter_mut() {
+                *sample = (source.next().unwrap_or(0.).clamp(-1., 1.) * 32767.).round() as i16;
+            }
         }
         // SAFETY: `buffer` holds FRAMES stereo frames.
-        if unsafe { nxshim_audio_write(buffer.as_ptr(), FRAMES as u32) } != 0 {
-            eprintln!("audout write failed; audio stopped");
-            break;
+        match unsafe { nxshim_audio_write(buffer.as_ptr(), FRAMES as u32) } {
+            0 => pending = false,
+            1 => pending = true,
+            _ => {
+                eprintln!("audout write failed; audio stopped");
+                break;
+            }
         }
     }
 }

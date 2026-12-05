@@ -40,7 +40,7 @@ cp "$(dirname "$LIST")/horizon-files.txt" "$SWITCH_BUILD/files.txt"
 
 # Home-menu icon (256x256 JPEG) and metadata.
 VERSION=${VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)}
-ffmpeg -loglevel error -y -i assets/branding/app-icon.png \
+ffmpeg -loglevel error -y -i "$SWITCH_DIR/assets/home-icon.png" -map_metadata -1 \
     -vf "scale=256:256,format=yuvj420p" -q:v 2 "$SWITCH_BUILD/icon.jpg"
 nacptool --create "CLANNAD" "Murongxin (Switch port)" "$VERSION" "$SWITCH_BUILD/clannad-remake.nacp"
 elf2nro "$SWITCH_BUILD/clannad-remake.elf" "$SWITCH_BUILD/clannad-remake.nro" \

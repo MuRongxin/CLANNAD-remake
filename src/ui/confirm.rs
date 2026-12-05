@@ -44,6 +44,18 @@ impl State {
     }
 
     fn quit_portrait(&mut self, now: std::time::Instant) -> Option<Portrait> {
+        if cfg!(target_os = "horizon") {
+            let mut choices = QUIT_PORTRAITS.into_iter().filter_map(assets::art).collect::<Vec<_>>();
+            if choices.is_empty() { return None; }
+            let offset = RandomState::new().hash_one(now) as usize % choices.len();
+            choices.rotate_left(offset);
+            let last = self.last_quit;
+            let portrait = choices.iter().copied().filter(|art| Some(art.texture) != last)
+                .chain(choices.iter().copied().filter(|art| Some(art.texture) == last))
+                .find_map(|art| self.check(art))?;
+            self.last_quit = Some(portrait.art.texture);
+            return Some(portrait);
+        }
         let mut choices: Vec<_> = QUIT_PORTRAITS
             .into_iter()
             .filter_map(assets::art)

@@ -105,7 +105,11 @@ struct App {
 impl App {
     fn signal(&mut self, signal: Signal, events: &ActiveEventLoop) {
         match signal {
-            Signal::Quit => events.exit(),
+            Signal::Quit => {
+                #[cfg(target_os = "horizon")]
+                eprintln!("[exit] confirmed");
+                events.exit();
+            }
             Signal::Fullscreen => {
                 self.ui.settings.fullscreen = !self.ui.settings.fullscreen;
                 self.ui.save_settings();
@@ -291,6 +295,7 @@ impl ApplicationHandler for App {
                 self.ui.set_available_fonts(renderer.font_families());
                 // Decode/upload the scene library before starting real-time audio.
                 self.ui.start_audio();
+                clannad_remake::startup_mark("音频就绪");
                 eprintln!("Renderer: {}", renderer.adapter_name);
                 renderer.window.set_visible(true);
                 renderer.window.request_redraw();
@@ -490,10 +495,6 @@ impl ApplicationHandler for App {
                         return;
                     }
                 }
-                {
-                    static FIRST_FRAME: std::sync::Once = std::sync::Once::new();
-                    FIRST_FRAME.call_once(|| clannad_remake::startup_mark("第一帧"));
-                }
                 self.smoke_step(events);
                 self.next_frame = Instant::now() + self.frame_interval();
             }
@@ -619,7 +620,11 @@ fn main() -> Result<()> {
     event_loop.run_app(&mut app)?;
     // The Switch: commit and close the console save data.
     #[cfg(target_os = "horizon")]
-    clannad_remake::switch::close_saves();
+    {
+        eprintln!("[exit] event loop returned; closing saves");
+        clannad_remake::switch::close_saves();
+        eprintln!("[exit] saves closed");
+    }
     if smoke {
         let _ = std::fs::remove_dir_all(save_dir);
     }

@@ -34,7 +34,8 @@ pub const CG_THUMBNAILS_TEXTURE: usize = TITLE_LIGHTS_TEXTURE + 1;
 pub const ACHIEVEMENT_ICONS_TEXTURE: usize = CG_THUMBNAILS_TEXTURE + 1;
 pub const TIMELINE_NAV_TEXTURE: usize = ACHIEVEMENT_ICONS_TEXTURE + 1;
 pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
-pub const TV_ENDING_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
+pub const SWITCH_GUIDE_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = SWITCH_GUIDE_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     ChevronDown = 2,
@@ -609,6 +610,13 @@ impl Renderer {
             None, None, None, // Three navigation maps, rasterized from the story layout on demand.
             Some(bundled_asset!("assets/ui/icons/controls.png")),
         ]);
+        debug_assert_eq!(texture_bytes.len(), SWITCH_GUIDE_TEXTURE);
+        #[cfg(target_os = "horizon")]
+        texture_bytes.push(Some(clannad_remake::asset_data::embedded(include_bytes!(
+            "../switch/assets/controller-guide.webp"
+        ))));
+        #[cfg(not(target_os = "horizon"))]
+        texture_bytes.push(None);
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         // The Switch reads assets on demand; its ending film is not decoded up front
         // (milestone 1 leaves those textures blank).
@@ -1136,6 +1144,11 @@ impl Renderer {
         }
         self.queue.submit(Some(encoder.finish()));
         self.queue.present(output);
+        #[cfg(target_os = "horizon")]
+        {
+            static FIRST_PRESENT: std::sync::Once = std::sync::Once::new();
+            FIRST_PRESENT.call_once(|| clannad_remake::startup_mark("首帧已提交显示"));
+        }
         if reconfigure {
             // Present consumes the acquired frame before replacing its swapchain.
             self.surface.configure(&self.device, &self.config);

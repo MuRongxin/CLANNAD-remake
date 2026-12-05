@@ -50,14 +50,11 @@ cp "$SWITCH_DIR/scripts/make_nacp.py" "$SWITCH_DIR/scripts/patch_npdm.py" "$OUT/
 python3 "$SWITCH_DIR/scripts/make_nacp.py" --title-id "$TID" --version "$VERSION" \
     --out "$OUT/control/control.nacp"
 # 256x256 baseline JPEG without metadata; the same picture for every language slot.
-ffmpeg -loglevel error -y -i assets/branding/app-icon.png -map_metadata -1 \
-    -vf "scale=256:256,format=yuvj420p" -q:v 2 "$OUT/control/icon.jpg"
 for lang in AmericanEnglish BritishEnglish Japanese French German LatinAmericanSpanish Spanish \
     Italian Dutch CanadianFrench Portuguese Russian Korean TraditionalChinese SimplifiedChinese \
     BrazilianPortuguese; do
-    cp "$OUT/control/icon.jpg" "$OUT/control/icon_$lang.dat"
+    cp "$SWITCH_BUILD/icon.jpg" "$OUT/control/icon_$lang.dat"
 done
-rm "$OUT/control/icon.jpg"
 
 cp "$SWITCH_BUILD/assets.txt" "$OUT/romfs-src/assets.txt"
 cp "$SWITCH_BUILD/files.txt" "$OUT/romfs-src/files.txt"

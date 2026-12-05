@@ -1037,7 +1037,7 @@ impl Ui {
                 let tab = tab.min(5);
                 self.finish_slider();
                 if self.panel.focus.is_some() {
-                    self.panel.focus = Some(Self::settings_tab_rect(tab));
+                    self.panel.focus = Some(Self::settings_tab_hit_rect(tab));
                 }
                 if self.settings_tab != tab {
                     self.settings_design.page.begin();
