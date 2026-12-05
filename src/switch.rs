@@ -73,6 +73,45 @@ pub fn full_memory() -> bool {
     unsafe { nxshim_full_memory() }
 }
 
+/// Diagnosis switch: the file `sdmc:/switch/clannad-remake/serial-parse` makes start-up parse
+/// everything on the main thread, one file after another, and time the allocator first.
+pub fn serial_parse() -> bool {
+    static FLAG: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *FLAG.get_or_init(|| std::path::Path::new(&format!("{SD_ROOT}/serial-parse")).exists())
+}
+
+/// One million small allocations kept alive, then freed: seconds taken.
+fn malloc_round() -> f64 {
+    let start = std::time::Instant::now();
+    let mut kept: Vec<Vec<u8>> = Vec::with_capacity(1_000_000);
+    for i in 0..1_000_000usize {
+        kept.push(vec![i as u8; 8 + (i % 7) * 8]);
+    }
+    std::hint::black_box(&kept);
+    drop(kept);
+    start.elapsed().as_secs_f64()
+}
+
+/// Allocator timing, alone and with three cores allocating at once (start-up parses on three).
+pub fn malloc_benchmark() {
+    let alone = malloc_round();
+    startup_mark(&format!("  分配测试：单核 100 万次 {alone:.2}s"));
+    let workers: Vec<_> = (1..=2)
+        .map(|core| {
+            std::thread::spawn(move || {
+                pin_current_thread(core);
+                malloc_round()
+            })
+        })
+        .collect();
+    let main = malloc_round();
+    let others: Vec<f64> = workers.into_iter().map(|w| w.join().unwrap_or(-1.0)).collect();
+    startup_mark(&format!(
+        "  分配测试：三核同时 各 100 万次 {main:.2}s / {:.2}s / {:.2}s",
+        others[0], others[1]
+    ));
+}
+
 static STARTUP_LOG: std::sync::Mutex<Option<(std::time::Instant, String)>> =
     std::sync::Mutex::new(None);
 
@@ -141,6 +180,10 @@ pub fn init() -> anyhow::Result<()> {
         let _ = NOTICE.set(notices.join("\n"));
     }
     startup_mark("存档与数据已挂载");
+    if serial_parse() {
+        startup_mark("诊断模式：单线程依次解析");
+        malloc_benchmark();
+    }
     Ok(())
 }
 
