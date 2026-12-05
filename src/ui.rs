@@ -1439,6 +1439,10 @@ impl Ui {
                 ..Default::default()
             },
         );
+        // Touch: the bar is only 31 px tall, so on the Switch each button also takes the
+        // 40 px strip above it (between the dialogue and the bar's rule).
+        #[cfg(target_os = "horizon")]
+        let rect = [x, y - 40., width, height + 40.];
         self.buttons.push(Button { rect, action });
     }
 
