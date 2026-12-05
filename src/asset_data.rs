@@ -84,14 +84,20 @@ mod ios {
         let path = pack_path()?;
         let file = File::open(&path).with_context(|| {
             format!(
-                "缺少资源包 {}。请在 iPad 上用「文件」App 把 standard.pak 拷进 CLANNAD 文件夹",
+                "缺少资源包 {}。请在设备上用「文件」App 把 standard.pak 拷进 CLANNAD 文件夹",
                 path.display()
             )
         })?;
-        let length = file.metadata().context("读取资源包信息")?.len();
-        ensure!(length >= HEADER, "资源包不完整");
         // The pack lives outside the bundle and never changes while running.
         let map = unsafe { MmapOptions::new().map(&file).context("映射资源包失败")? };
+        verify(&map)?;
+        let _ = PACK.set(map);
+        Ok(())
+    }
+
+    fn verify(map: &[u8]) -> Result<()> {
+        let length = map.len() as u64;
+        ensure!(length >= HEADER, "资源包不完整");
         ensure!(&map[..8] == MAGIC, "这不是 CLANNAD 资源包");
         let word = |range: std::ops::Range<usize>| u64::from_le_bytes(map[range].try_into().unwrap());
         let payload = word(8..16);
@@ -109,8 +115,31 @@ mod ios {
         for (offset, size) in SLOTS {
             ensure!(*offset >= HEADER && offset + size <= length, "资源包槽位越界");
         }
-        let _ = PACK.set(map);
         Ok(())
+    }
+
+    /// The setup wizard asks before the runtime exists. Nothing is kept between
+    /// calls, so a pack replaced by the wizard is judged on its own bytes
+    /// rather than on the mapping of the one it replaced.
+    #[unsafe(no_mangle)]
+    pub extern "C" fn clannad_ios_pack_check() -> *const std::ffi::c_char {
+        use std::{ffi::CString, sync::OnceLock};
+        static MESSAGE: OnceLock<CString> = OnceLock::new();
+        let outcome = (|| -> Result<()> {
+            let path = pack_path()?;
+            let file = File::open(&path)
+                .with_context(|| format!("没有找到 {}。请选择 standard.pak", path.display()))?;
+            let map = unsafe { MmapOptions::new().map(&file).context("映射资源包失败")? };
+            verify(&map)
+        })();
+        match outcome {
+            Ok(()) => std::ptr::null(),
+            Err(error) => MESSAGE
+                .get_or_init(|| {
+                    CString::new(format!("{error:#}").replace('\0', "")).expect("no NUL")
+                })
+                .as_ptr(),
+        }
     }
 
     pub fn resolve(data: AssetData) -> &'static [u8] {
