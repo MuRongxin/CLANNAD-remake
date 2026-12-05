@@ -191,6 +191,9 @@ pub fn init() -> anyhow::Result<()> {
         let _ = NOTICE.set(notices.join("\n"));
     }
     startup_mark("存档与数据已挂载");
+    // The timings are buffered in memory: put a fresh file on the card now, so a start that
+    // never reaches the first checkpoint cannot leave the previous launch's timings behind.
+    startup_flush();
     if serial_parse() {
         startup_mark("诊断模式：单线程依次解析");
         malloc_benchmark();
