@@ -329,8 +329,14 @@ mod horizon {
     /// Large JSON copied by pack_assets.py under `text/`, parsed then dropped by the caller.
     pub fn read_text(path: &str) -> Result<Cow<'static, str>> {
         let file = mounted_root()?.join("text").join(path);
+        let started = std::time::Instant::now();
         let text = std::fs::read_to_string(&file)
             .with_context(|| format!("读取 {}", file.display()))?;
+        crate::startup_mark(&format!(
+            "  读取 {path} {:.1} MB 用时 {:.2}s",
+            text.len() as f64 / 1048576.0,
+            started.elapsed().as_secs_f64()
+        ));
         Ok(Cow::Owned(text))
     }
 
@@ -345,7 +351,15 @@ mod horizon {
             .unwrap_or_else(|error| panic!("{path}: {error:#}"))
             .join("text")
             .join(path);
+        let started = std::time::Instant::now();
         let bytes = std::fs::read(&file).unwrap_or_else(|error| panic!("读取 {}: {error}", file.display()));
+        if bytes.len() > 1 << 20 {
+            crate::startup_mark(&format!(
+                "  读取 {path} {:.1} MB 用时 {:.2}s",
+                bytes.len() as f64 / 1048576.0,
+                started.elapsed().as_secs_f64()
+            ));
+        }
         let bytes: &'static [u8] = Vec::leak(bytes);
         cache.insert(path, bytes);
         bytes

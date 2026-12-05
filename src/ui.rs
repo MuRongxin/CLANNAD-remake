@@ -242,7 +242,11 @@ fn spawn_side_parse() -> Option<std::thread::JoinHandle<SideParse>> {
         .spawn(|| {
             #[cfg(target_os = "horizon")]
             clannad_remake::switch::pin_current_thread(2);
-            (parse_japanese(), AnimationBank::embedded())
+            let japanese = parse_japanese();
+            clannad_remake::startup_mark("  [核心2] 日文文本解析完");
+            let animations = AnimationBank::embedded();
+            clannad_remake::startup_mark("  [核心2] 动画解析完");
+            (japanese, animations)
         })
         .ok()
 }
@@ -260,7 +264,9 @@ fn spawn_director_parse() -> Option<std::thread::JoinHandle<anyhow::Result<Direc
         .spawn(|| {
             #[cfg(target_os = "horizon")]
             clannad_remake::switch::pin_current_thread(1);
-            Director::embedded()
+            let director = Director::embedded();
+            clannad_remake::startup_mark("  [核心1] 演出时间轴解析完");
+            director
         })
         .ok()
 }
