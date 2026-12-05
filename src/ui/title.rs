@@ -743,6 +743,17 @@ impl Ui {
             frame.quads.last_mut().unwrap().additive = true;
         }
         frame.rect(screen, [shade, shade, shade, 1. - background]);
+        // The Switch: the start-up picture was this same wordmark centred on white. Keep that
+        // picture for the first frames and fade it out together with the white, so the hand-over
+        // from the framebuffer continues it instead of cutting to an already-finished title.
+        #[cfg(target_os = "horizon")]
+        if self.title.ending_intro.is_none() && background < 1. {
+            frame.image(
+                [400., 305., 480., 110.],
+                crate::render::TITLE_WORDMARK_TEXTURE,
+                1. - background,
+            );
+        }
         let leaving = self
             .title
             .pending
