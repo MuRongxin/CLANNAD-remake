@@ -357,6 +357,9 @@ pub enum Step {
     },
     Voice {
         clip_id: String,
+        /// Speaker code for the voice settings' character groups.
+        #[serde(default)]
+        actor_code: Option<u8>,
         #[serde(default)]
         source: Option<VoiceSource>,
         #[serde(default)]
@@ -1245,6 +1248,14 @@ impl Director {
 
     pub fn persistent_flags(&self) -> &[String] { &self.score.persistent_flags }
 
+    /// Each voice clip with its speaker code (the voice settings' character groups).
+    pub fn voice_actors(&self) -> impl Iterator<Item = (&str, u8)> + '_ {
+        self.score.steps.iter().filter_map(|step| match step {
+            Step::Voice { clip_id, actor_code: Some(actor), .. } => Some((clip_id.as_str(), *actor)),
+            _ => None,
+        })
+    }
+
     pub fn entry_first_message(&self, name: &str) -> Option<&str> {
         self.score.entry_points.get(name).map(|e|e.first_message.as_str())
     }
@@ -1504,6 +1515,7 @@ impl Director {
                     source,
                     effect_only,
                     caption_voice,
+                    ..
                 } => {
                     self.state.effects.caption_voice = caption_voice.then_some((clip_id.clone(),self.now_ms));
                     self.state.effects.voice_started_ms = self.now_ms;

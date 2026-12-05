@@ -12,7 +12,8 @@ mod settings;
 use music::MusicSource;
 use clannad_remake::movies::TV_ENDING;
 pub use settings::{
-    AudioBus, AudioSettings, VOICE_CHARACTERS, actor_group, voice_actor, voice_preview_id,
+    AudioBus, AudioSettings, VOICE_CHARACTERS, actor_group, seed_voice_metadata, voice_actor,
+    voice_preview_id,
 };
 include!(concat!(env!("OUT_DIR"), "/voice_assets.rs"));
 
