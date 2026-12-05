@@ -80,7 +80,11 @@ static STARTUP_LOG: std::sync::Mutex<Option<(std::time::Instant, String)>> =
 /// every launch), so a slow start can be traced to one stage.
 pub fn startup_mark(stage: &str) {
     let mut log = STARTUP_LOG.lock().unwrap_or_else(|e| e.into_inner());
-    let (start, text) = log.get_or_insert_with(|| (std::time::Instant::now(), String::new()));
+    let (start, text) = log.get_or_insert_with(|| {
+        // The build on the first line: a log from an older install is told apart at a glance.
+        let header = format!("版本 {}\n", crate::asset_data::BUILD_COMMIT);
+        (std::time::Instant::now(), header)
+    });
     let line = format!("{:8.3}s  {stage}\n", start.elapsed().as_secs_f64());
     eprint!("[startup] {line}");
     text.push_str(&line);
