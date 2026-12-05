@@ -144,6 +144,9 @@ mod horizon {
 
     static PACK: OnceLock<Pack> = OnceLock::new();
     static FILE_CACHE: Mutex<Option<HashMap<&'static str, &'static [u8]>>> = Mutex::new(None);
+    /// Paths being read right now. Two threads asking for the same uncached file used to both
+    /// read it (16 MB of NotoSansSC-Bold twice, 0.26 s of extra card traffic at start-up).
+    static FILE_LOADING: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
 
     /// The data folder in use (`romfs:/` or the SD card folder), once mounted.
     pub fn data_root() -> Option<&'static Path> {
@@ -389,28 +392,44 @@ mod horizon {
     }
 
     /// A `bundled_bytes!` file from `text/`, read once and kept (fonts, start-up artwork).
-    /// The card is read outside the cache lock: holding it across the read (and across the
-    /// timing mark) made the font thread and the renderer wait on each other. Two threads
-    /// asking for the same uncached file at once may both read it; the first result is kept.
+    /// The card is read outside the cache lock: holding it across the read made the font thread
+    /// and the renderer wait on each other. A path being read is claimed in `FILE_LOADING`, so a
+    /// second thread asking for the same file waits for the first instead of reading it again;
+    /// different files are still read in parallel.
     pub fn bundled_file(path: &'static str) -> &'static [u8] {
-        if let Some(&bytes) = FILE_CACHE.lock().unwrap().as_ref().and_then(|cache| cache.get(path)) {
-            return bytes;
+        loop {
+            if let Some(&bytes) = FILE_CACHE.lock().unwrap().as_ref().and_then(|cache| cache.get(path)) {
+                return bytes;
+            }
+            {
+                let mut loading = FILE_LOADING.lock().unwrap();
+                if loading.contains(&path) {
+                    drop(loading);
+                    std::thread::sleep(std::time::Duration::from_millis(2));
+                    continue;
+                }
+                loading.push(path);
+            }
+            let file = mounted_root()
+                .unwrap_or_else(|error| panic!("{path}: {error:#}"))
+                .join("text")
+                .join(path);
+            let started = std::time::Instant::now();
+            let bytes = std::fs::read(&file).unwrap_or_else(|error| panic!("读取 {}: {error}", file.display()));
+            if bytes.len() > 1 << 20 {
+                crate::startup_mark(&format!(
+                    "  读取 {path} {:.1} MB 用时 {:.2}s",
+                    bytes.len() as f64 / 1048576.0,
+                    started.elapsed().as_secs_f64()
+                ));
+            }
+            let bytes: &'static [u8] = Vec::leak(bytes);
+            let kept = {
+                let mut cache = FILE_CACHE.lock().unwrap();
+                *cache.get_or_insert_with(HashMap::new).entry(path).or_insert(bytes)
+            };
+            FILE_LOADING.lock().unwrap().retain(|&claimed| claimed != path);
+            return kept;
         }
-        let file = mounted_root()
-            .unwrap_or_else(|error| panic!("{path}: {error:#}"))
-            .join("text")
-            .join(path);
-        let started = std::time::Instant::now();
-        let bytes = std::fs::read(&file).unwrap_or_else(|error| panic!("读取 {}: {error}", file.display()));
-        if bytes.len() > 1 << 20 {
-            crate::startup_mark(&format!(
-                "  读取 {path} {:.1} MB 用时 {:.2}s",
-                bytes.len() as f64 / 1048576.0,
-                started.elapsed().as_secs_f64()
-            ));
-        }
-        let bytes: &'static [u8] = Vec::leak(bytes);
-        let mut cache = FILE_CACHE.lock().unwrap();
-        *cache.get_or_insert_with(HashMap::new).entry(path).or_insert(bytes)
     }
 }
