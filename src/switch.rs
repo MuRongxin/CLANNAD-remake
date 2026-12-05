@@ -5,7 +5,7 @@
 use crate::gamepad::Raw;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 /// Logs, the optional data folder and (for the .nro) saves live here on the SD card.
@@ -131,13 +131,49 @@ pub fn startup_mark(stage: &str) {
     text.push_str(&line);
 }
 
-/// Writes the buffered start-up timings to the SD card. Called at checkpoints (interface up,
-/// first frame, story installed, title menu live), on quit and on a fatal error, so a start
-/// that never finishes still leaves its timings behind.
-pub fn startup_flush() {
+/// The log file's write order: a background write must never overwrite newer timings.
+static LOG_SEQ: AtomicU64 = AtomicU64::new(0);
+static LOG_WRITTEN: std::sync::Mutex<u64> = std::sync::Mutex::new(0);
+
+fn log_snapshot() -> Option<(String, u64)> {
     let log = STARTUP_LOG.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((_, text)) = log.as_ref() {
-        let _ = std::fs::write(format!("{SD_ROOT}/startup-times.txt"), text.as_bytes());
+    let (_, text) = log.as_ref()?;
+    Some((text.clone(), LOG_SEQ.fetch_add(1, Ordering::SeqCst) + 1))
+}
+
+fn write_log(text: String, seq: u64) {
+    let mut written = LOG_WRITTEN.lock().unwrap_or_else(|e| e.into_inner());
+    if seq <= *written {
+        return;
+    }
+    let _ = std::fs::write(format!("{SD_ROOT}/startup-times.txt"), text.as_bytes());
+    *written = seq;
+}
+
+/// Writes the buffered start-up timings to the SD card, off the main thread. Called at
+/// checkpoints (interface up, first frame, story installed, title menu live). Writing it on
+/// the main thread was starved by the story's large reads — 1.6 s on a console — which held
+/// up the window hand-over and everything after it.
+pub fn startup_flush() {
+    let Some((text, seq)) = log_snapshot() else { return };
+    let spawned = std::thread::Builder::new()
+        .name("startup-log".into())
+        .stack_size(128 << 10)
+        .spawn({
+            let text = text.clone();
+            move || write_log(text, seq)
+        });
+    if spawned.is_err() {
+        // No thread available: write it here rather than lose the timings.
+        write_log(text, seq);
+    }
+}
+
+/// Same, on the calling thread: the quit and fatal paths end the process right after, so a
+/// background write might never run.
+pub fn startup_flush_sync() {
+    if let Some((text, seq)) = log_snapshot() {
+        write_log(text, seq);
     }
 }
 
@@ -206,7 +242,7 @@ pub fn init() -> anyhow::Result<()> {
 pub fn exit_mark(stage: &str) {
     static LOG: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
     // The start-up timings are buffered in memory: keep them before the process ends.
-    startup_flush();
+    startup_flush_sync();
     let mut text = LOG.lock().unwrap_or_else(|e| e.into_inner());
     text.push_str(stage);
     text.push('\n');
@@ -215,7 +251,7 @@ pub fn exit_mark(stage: &str) {
 }
 
 fn write_fatal(text: &str) {
-    startup_flush();
+    startup_flush_sync();
     let _ = std::fs::write(format!("{SD_ROOT}/fatal.txt"), format!("{text}\n"));
 }
 
