@@ -19,6 +19,11 @@ use std::{
     time::{Duration, Instant},
 };
 use ui::{Action, Signal, Ui, View};
+
+/// The Switch: small allocations off newlib's single malloc lock (see `switch_alloc`).
+#[cfg(target_os = "horizon")]
+#[global_allocator]
+static ALLOCATOR: clannad_remake::switch_alloc::NxAlloc = clannad_remake::switch_alloc::NxAlloc::new();
 use winit::{
     application::ApplicationHandler,
     dpi::{LogicalSize, PhysicalPosition},
