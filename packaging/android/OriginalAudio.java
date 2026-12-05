@@ -22,6 +22,7 @@ import org.json.JSONArray;
 /** Only the user-selected document tree is traversed; media stays with its provider. */
 final class OriginalAudio {
     static final int REQUEST = 2172;
+    static final int ART_REQUEST = 2173;
     private final GameActivity activity;
     private Dialog dialog;
     private OriginalAudioCard card;
@@ -35,7 +36,7 @@ final class OriginalAudio {
         this.activity = activity;
     }
 
-    String list(String location) throws Exception {
+    String list(String location, boolean artwork) throws Exception {
         Uri uri = Uri.parse(location);
         String id = DocumentsContract.isDocumentUri(activity, uri)
             ? DocumentsContract.getDocumentId(uri)
@@ -57,9 +58,10 @@ final class OriginalAudio {
                     continue;
                 boolean folder = Document.MIME_TYPE_DIR.equals(cursor.getString(2));
                 String lower = name.toLowerCase(Locale.ROOT);
-                if (!folder
-                    && !(lower.endsWith(".nwa") || lower.endsWith(".ovk") || lower.endsWith(".wmv")
-                        || lower.endsWith(".omv")))
+                boolean matches = artwork ? lower.endsWith(".g00")
+                    : lower.endsWith(".nwa") || lower.endsWith(".ovk")
+                        || lower.endsWith(".wmv") || lower.endsWith(".omv");
+                if (!folder && !matches)
                     continue;
                 Uri child = DocumentsContract.buildDocumentUriUsingTree(uri, cursor.getString(0));
                 result.put(new JSONArray().put(name).put(child.toString()).put(folder));
@@ -294,14 +296,41 @@ final class OriginalAudio {
                 button(footer, "重新选择", true, this::choose);
         }
     }
+    String artDirectory(String candidate) {
+        return prefs().getString("art", candidate.isEmpty() ? prefs().getString("active", "") : candidate);
+    }
+    void chooseArt() {
+        activity.runOnUiThread(() -> {
+            try {
+                openTree(ART_REQUEST);
+            } catch (RuntimeException error) {
+                GameActivity.originalArtPicked("", "无法打开系统文件选择器");
+            }
+        });
+    }
+    void artResult(int result, Intent data) {
+        Uri uri = result == Activity.RESULT_OK && data != null ? data.getData() : null;
+        GameActivity.originalArtPicked(uri == null ? "" : uri.toString(), "");
+    }
+    void rememberArt(String location) {
+        Uri uri = Uri.parse(location);
+        activity.getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        android.content.SharedPreferences p = prefs();
+        String old = p.getString("art", null);
+        p.edit().putString("art", location).apply();
+        if (old != null && !old.equals(p.getString("pending", null)))
+            releaseUnless(old, location, p.getString("active", null));
+    }
+    private void openTree(int request) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        activity.startActivityForResult(intent, request);
+    }
     private void choose() {
         if (choosing)
             return;
         try {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-            intent.addFlags(
-                Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-            activity.startActivityForResult(intent, REQUEST);
+            openTree(REQUEST);
             choosing = true;
         } catch (android.content.ActivityNotFoundException err) {
             problem = "此设备没有可用的系统文件管理器。请启用「文件」后重试。";
@@ -338,7 +367,7 @@ final class OriginalAudio {
         return activity.getSharedPreferences("original_audio_grants", 0);
     }
     private void releaseUnless(String old, String selected, String keep) {
-        if (old != null && !old.equals(selected) && !old.equals(keep)) {
+        if (old != null && !old.equals(selected) && !old.equals(keep) && !old.equals(prefs().getString("art", null))) {
             try {
                 activity.getContentResolver().releasePersistableUriPermission(
                     Uri.parse(old), Intent.FLAG_GRANT_READ_URI_PERMISSION);

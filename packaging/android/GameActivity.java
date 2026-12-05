@@ -29,7 +29,11 @@ public final class GameActivity extends NativeActivity {
     static native byte[] openingPortrait();
     private final OriginalAudio originalAudio = new OriginalAudio(this);
     public String openingAudioTool() { return getApplicationInfo().nativeLibraryDir + "/libclannad_op_audio.so"; }
-    public String listOriginalResources(String uri) throws Exception { return originalAudio.list(uri); }
+    public String listOriginalResources(String uri, boolean artwork) throws Exception { return originalAudio.list(uri, artwork); }
+    public String originalArtDirectory(String candidate) { return originalAudio.artDirectory(candidate); }
+    public void chooseOriginalArtDirectory() { originalAudio.chooseArt(); }
+    public void rememberOriginalArtDirectory(String uri) { originalAudio.rememberArt(uri); }
+    static native void originalArtPicked(String uri, String error);
     public int openOriginalResource(String uri) throws java.io.IOException { return originalAudio.open(uri); }
     public void originalAudioStatus(String state, String detail) { originalAudio.status(state,detail); }
     private final HdArtwork hdArtwork = new HdArtwork(this);
@@ -43,6 +47,7 @@ public final class GameActivity extends NativeActivity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == OriginalAudio.ART_REQUEST) originalAudio.artResult(result, data);
         if (request == OriginalAudio.REQUEST) originalAudio.result(result,data);
         if (request == HdArtwork.REQUEST) hdArtwork.result(result, data);
     }

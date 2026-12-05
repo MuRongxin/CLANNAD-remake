@@ -1,6 +1,7 @@
 mod frost;
 pub(crate) mod layout;
 pub(crate) mod hd_art;
+pub(crate) mod original_art;
 mod textures;
 use crate::fonts::{self, FontPreferences, FontTarget, TextMode};
 use anyhow::{Context, Result};
@@ -73,6 +74,7 @@ pub fn scene_texture(scene: Scene) -> usize {
 }
 #[derive(Clone)]
 pub struct Quad {
+    pub original: Option<original_art::Key>,
     pub rect: Rect,
     pub placement: Placement,
     pub texture: usize,
@@ -226,6 +228,8 @@ impl Default for TextStyle {
 }
 #[derive(Clone, Default)]
 pub struct Frame {
+    pub original_canvas_bounds: Option<Rect>,
+    pub original_pack: Option<std::sync::Arc<original_art::Pack>>,
     pub quads: Vec<Quad>,
     /// Page-wide layout policy, shared with pointer mapping in the runtime.
     pub ignore_safe_area: bool,
@@ -269,6 +273,7 @@ impl Frame {
     pub fn rect(&mut self, rect: Rect, tint: [f32; 4]) {
         self.quads.push(Quad {
             placement: screen_placement(rect),
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -290,6 +295,7 @@ impl Frame {
     pub fn image(&mut self, rect: Rect, texture: usize, alpha: f32) {
         self.quads.push(Quad {
             placement: screen_placement(rect),
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -336,6 +342,7 @@ impl Frame {
     pub fn vertical_gradient(&mut self, rect: Rect, top: [f32; 4], bottom: [f32; 4]) {
         self.quads.push(Quad {
             placement: screen_placement(rect),
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -357,6 +364,7 @@ impl Frame {
     pub fn horizontal_gradient(&mut self, rect: Rect, left: [f32; 4], right: [f32; 4]) {
         self.quads.push(Quad {
             placement: screen_placement(rect),
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -378,6 +386,7 @@ impl Frame {
     pub fn glow(&mut self, rect: Rect, tint: [f32; 4], ring: bool) {
         self.quads.push(Quad {
             placement: Placement::Ui,
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -903,8 +912,12 @@ impl Renderer {
         let scale = layout.ui.scale;
         let (scene_quad, scene_text, frost_amount) = frame.frost.unwrap_or((0, 0, 0.));
         let (underlay_quad, underlay_text) = frame.menu_underlay_end.unwrap_or((scene_quad, scene_text));
-        self.textures
-            .prepare(&self.device, &self.queue, &frame.quads, frame.hd_art, layout.background.scale.max(scale))?;
+        if !self.textures.prepare(
+            &self.device, &self.queue, &frame.quads, frame.original_pack.as_ref(),
+            frame.hd_art, layout.background.scale.max(scale),
+        )? {
+            return Ok(false);
+        }
         let mut vertices = Vec::with_capacity(frame.quads.len() * 6);
         for (index, quad) in frame.quads.iter().enumerate() {
             let inset = frame.underlay_clip.is_some() && index >= scene_quad && index < underlay_quad;

@@ -53,7 +53,7 @@ pub(super) fn is_uri(p: &Path) -> bool {
     p.to_str().is_some_and(|s| s.starts_with("content://"))
 }
 
-pub(super) fn open(path: &Path) -> io::Result<File> {
+pub(crate) fn open(path: &Path) -> io::Result<File> {
     with_env(|env, activity| {
         let uri = env.new_string(
             path.to_str()
@@ -73,9 +73,10 @@ pub(super) fn open(path: &Path) -> io::Result<File> {
     })
     .map_err(io::Error::other)
 }
-pub(super) fn walk(
+pub(crate) fn walk(
     root: &Path,
     cancel: &AtomicBool,
+    artwork: bool,
     mut visit: impl FnMut(&Path, PathBuf) -> io::Result<()>,
 ) -> io::Result<()> {
     let mut pending = vec![(root.to_owned(), 0)];
@@ -96,8 +97,8 @@ pub(super) fn walk(
                 .call_method(
                     activity,
                     "listOriginalResources",
-                    "(Ljava/lang/String;)Ljava/lang/String;",
-                    &[JValue::Object(&uri)],
+                    "(Ljava/lang/String;Z)Ljava/lang/String;",
+                    &[JValue::Object(&uri), JValue::Bool(artwork.into())],
                 )?
                 .l()?;
             Ok(String::from(env.get_string(&JString::from(obj))?))
@@ -224,6 +225,7 @@ impl Gate {
                     {
                         ui.notify(error);
                     }
+                    ui.resume_artwork(self.directory.as_deref().filter(|p| is_uri(p)));
                     self.background = setup::install(v);
                     self.ready = true;
                     if active {
