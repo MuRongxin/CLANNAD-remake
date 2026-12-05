@@ -289,6 +289,34 @@ mod horizon {
         bytes
     }
 
+    /// A slot's length, without reading it.
+    pub fn slot_len(data: AssetData) -> usize {
+        match data {
+            AssetData::Embedded(bytes) => bytes.len(),
+            AssetData::Packed(index) => {
+                PACK.get().expect("Switch asset banks mounted before use").ranges[index].2 as usize
+            }
+        }
+    }
+
+    /// `len` bytes from `offset` inside a slot (one picture of the ending film's banks).
+    pub fn read_range(data: AssetData, offset: usize, len: usize) -> Vec<u8> {
+        match data {
+            AssetData::Embedded(bytes) => bytes[offset..offset + len].to_vec(),
+            AssetData::Packed(index) => {
+                let pack = PACK.get().expect("Switch asset banks mounted before use");
+                let (bank, start, length) = pack.ranges[index];
+                assert!(offset + len <= length as usize, "range outside asset slot {index}");
+                let mut file = pack.banks[bank as usize].lock().unwrap();
+                let mut bytes = vec![0; len];
+                file.seek(SeekFrom::Start(u64::from(start) + offset as u64))
+                    .and_then(|_| file.read_exact(&mut bytes))
+                    .unwrap_or_else(|error| panic!("read asset slot {index}: {error}"));
+                bytes
+            }
+        }
+    }
+
     /// Bytes kept for the rest of the process. Used for audio and small lookups; textures go
     /// through [`load`] so their compressed bytes are not kept.
     pub fn resolve(data: AssetData) -> &'static [u8] {
