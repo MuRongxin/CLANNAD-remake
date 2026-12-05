@@ -22,7 +22,11 @@ struct TitleIntro {
 
 impl TitleIntro {
     const STARTUP: Self = if cfg!(target_os = "horizon") {
-        Self { hold: 100, fade: 450, pause: 0, logo: 250, menu_fade: 450, from_black: false, warm: false }
+        // The Switch: the wordmark on white is shown on the framebuffer before winit/EGL take
+        // the window, and the screen is black between that and the first frame. Fading in from
+        // black keeps the white to a single showing, so that gap reads as a transition rather
+        // than the start-up picture loading a second time.
+        Self { hold: 100, fade: 450, pause: 0, logo: 250, menu_fade: 450, from_black: true, warm: false }
     } else {
         Self { hold: 1200, fade: 1500, pause: 0, logo: 1000, menu_fade: 1500, from_black: false, warm: false }
     };
@@ -743,17 +747,6 @@ impl Ui {
             frame.quads.last_mut().unwrap().additive = true;
         }
         frame.rect(screen, [shade, shade, shade, 1. - background]);
-        // The Switch: the start-up picture was this same wordmark centred on white. Keep that
-        // picture for the first frames and fade it out together with the white, so the hand-over
-        // from the framebuffer continues it instead of cutting to an already-finished title.
-        #[cfg(target_os = "horizon")]
-        if self.title.ending_intro.is_none() && background < 1. {
-            frame.image(
-                [400., 305., 480., 110.],
-                crate::render::TITLE_WORDMARK_TEXTURE,
-                1. - background,
-            );
-        }
         let leaving = self
             .title
             .pending
