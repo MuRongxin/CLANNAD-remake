@@ -140,6 +140,17 @@ pub fn init() -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Quit tracing: `sdmc:/switch/clannad-remake/exit-log.txt`, rewritten by the first mark of
+/// each quit, so a quit that hangs shows the last stage it reached.
+pub fn exit_mark(stage: &str) {
+    static LOG: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+    let mut text = LOG.lock().unwrap_or_else(|e| e.into_inner());
+    text.push_str(stage);
+    text.push('\n');
+    eprintln!("[exit] {stage}");
+    let _ = std::fs::write(format!("{SD_ROOT}/exit-log.txt"), text.as_bytes());
+}
+
 fn write_fatal(text: &str) {
     let _ = std::fs::write(format!("{SD_ROOT}/fatal.txt"), format!("{text}\n"));
 }

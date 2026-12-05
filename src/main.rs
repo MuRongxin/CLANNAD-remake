@@ -107,7 +107,7 @@ impl App {
         match signal {
             Signal::Quit => {
                 #[cfg(target_os = "horizon")]
-                eprintln!("[exit] confirmed");
+                clannad_remake::switch::exit_mark("已确认退出游戏");
                 events.exit();
             }
             Signal::Fullscreen => {
@@ -621,9 +621,20 @@ fn main() -> Result<()> {
     // The Switch: commit and close the console save data.
     #[cfg(target_os = "horizon")]
     {
-        eprintln!("[exit] event loop returned; closing saves");
+        clannad_remake::switch::exit_mark("事件循环已退出，正在提交存档");
         clannad_remake::switch::close_saves();
-        eprintln!("[exit] saves closed");
+        clannad_remake::switch::exit_mark("存档已提交，结束进程");
+        // Tearing down wgpu/mesa and the audio renderer can hang on the console, which made
+        // 退出游戏 freeze. Saves are committed; end the process here. exit() still runs
+        // libnx's service cleanup, and the kernel releases the GPU and audio with the process.
+        let code = i32::from(result.is_err() || app.error.is_some());
+        if let Err(error) = &result {
+            clannad_remake::switch::exit_mark(&format!("事件循环错误：{error}"));
+        }
+        if let Some(error) = &app.error {
+            clannad_remake::switch::exit_mark(&format!("错误：{error}"));
+        }
+        std::process::exit(code);
     }
     if smoke {
         let _ = std::fs::remove_dir_all(save_dir);
