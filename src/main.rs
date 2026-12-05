@@ -266,7 +266,9 @@ impl ApplicationHandler for App {
         // The Switch: a 1920x1080 framebuffer when docked, if chosen (before the EGL surface).
         #[cfg(target_os = "horizon")]
         self.switch.prepare_window();
-        let build = |attributes: WindowAttributes| -> Result<render::Renderer> {
+        // Linux sets native_aspect inside, so the closure is FnMut there.
+        #[cfg_attr(not(target_os = "linux"), allow(unused_mut))]
+        let mut build = |attributes: WindowAttributes| -> Result<render::Renderer> {
             #[cfg(target_os = "linux")]
             let attributes = {
                 // X11 reads the window icon; Wayland shells resolve the matching
