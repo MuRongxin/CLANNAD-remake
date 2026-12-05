@@ -238,15 +238,6 @@ impl ApplicationHandler for App {
         if self.renderer.is_some() {
             return;
         }
-        // The start-up picture owns the window until here: it must be handed back before the
-        // size is set and the EGL surface is created. Keeping both was tried behind a flag
-        // (`late-splash-close`, since removed) and it crashed on hardware, so libnx really does
-        // need the framebuffer released first. The black gap until the first frame is the price.
-        #[cfg(target_os = "horizon")]
-        {
-            clannad_remake::switch::splash_close();
-            clannad_remake::startup_mark("过渡图已交回窗口");
-        }
         let attributes = Window::default_attributes()
             .with_title("CLANNAD")
             .with_decorations(false)
@@ -591,10 +582,6 @@ fn main() -> Result<()> {
         let boosted = clannad_remake::switch::cpu_boost(true);
         clannad_remake::startup_mark(if boosted { "CPU 加速开启" } else { "CPU 加速不可用" });
         clannad_remake::switch::init()?;
-        // A picture while the card is read: the wordmark on white, before winit/EGL take over.
-        if !clannad_remake::switch::no_splash() && clannad_remake::switch::splash() {
-            clannad_remake::startup_mark("启动过渡图已显示");
-        }
         // The fonts (~85 MB) load on core 2 while the story and direction parse.
         fonts::prefetch();
     }
