@@ -1,5 +1,8 @@
 //! Upload only artwork used by the current frame; keep a small GPU cache.
-use super::{PresentedArtwork, Quad, hd_art};
+use super::{
+    PresentedArtwork, Quad, hd_art,
+    original_art::{Key, Pack},
+};
 use anyhow::{Result, ensure};
 use image::RgbaImage;
 use std::{
@@ -9,6 +12,7 @@ use std::{
 };
 use wgpu::util::DeviceExt;
 mod thumbnails;
+mod originals;
 
 const HD_CACHE_BYTES: u64 = 256 * 1024 * 1024;
 const HD_PENDING_LIMIT: usize = 2;
@@ -85,7 +89,7 @@ impl HdCache {
     }
 
     fn key(&self, quad: &Quad) -> Option<HdKey> {
-        if self.edge == 0 || quad.standard_art || quad.thumbnail {
+        if self.edge == 0 || quad.original.is_some() || quad.standard_art || quad.thumbnail {
             return None;
         }
         Some(HdKey {
@@ -115,6 +119,7 @@ impl HdCache {
 }
 
 pub(super) struct TextureCache {
+    originals: Option<originals::Cache>,
     layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     bytes: Vec<Option<&'static [u8]>>,
@@ -140,6 +145,7 @@ impl TextureCache {
             bytes,
             hd: hd_art::installed().and_then(|pack| HdCache::new(pack, &sources)),
             artwork_paths: sources,
+            originals: None,
             groups: (0..count).map(|_| None).collect(),
             last_used: vec![0; count],
             frame: 0,
@@ -151,9 +157,10 @@ impl TextureCache {
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         quads: &[Quad],
+        original_pack: Option<&Arc<Pack>>,
         hd_enabled: bool,
         scale: f32,
-    ) -> Result<()> {
+    ) -> Result<bool> {
         self.frame += 1;
         #[cfg(target_os = "android")]
         {
@@ -166,6 +173,27 @@ impl TextureCache {
             if !same {
                 self.hd = installed.and_then(|pack| HdCache::new(pack, &self.artwork_paths));
             }
+        }
+        if let Some(pack) = original_pack {
+            if self.originals.as_ref().is_none_or(|cache| !Arc::ptr_eq(&cache.pack, pack)) {
+                self.originals = match originals::Cache::new(pack.clone()) {
+                    Ok(cache) => Some(cache),
+                    Err(error) => {
+                        *pack.failure.lock().unwrap() = Some(error.to_string());
+                        return Ok(false);
+                    }
+                };
+            }
+            match self.originals.as_mut().unwrap().prepare(device, queue, &self.layout, &self.sampler, quads, self.frame) {
+                Ok(true) => {}
+                Ok(false) => return Ok(false),
+                Err(error) => {
+                    *pack.failure.lock().unwrap() = Some(format!("{error:#}"));
+                    return Ok(false);
+                }
+            }
+        } else {
+            self.originals = None;
         }
         self.thumbnails.prepare(device, queue, &self.layout, &self.sampler, quads, &self.bytes, self.frame);
         if let Some(hd) = &mut self.hd {
@@ -247,7 +275,11 @@ impl TextureCache {
         }
         let used: HashSet<_> = quads
             .iter()
-            .filter(|quad| !quad.thumbnail && self.hd_texture(quad).is_none())
+            .filter(|quad| {
+                !quad.thumbnail
+                    && self.hd_texture(quad).is_none()
+                    && quad.original.is_none()
+            })
             .map(|quad| quad.texture)
             .collect();
         for &index in &used {
@@ -304,7 +336,7 @@ impl TextureCache {
                 }
             }
         }
-        Ok(())
+        Ok(true)
     }
     fn hd_texture(&self, quad: &Quad) -> Option<&HdTexture> {
         let hd = self.hd.as_ref()?;
@@ -316,15 +348,23 @@ impl TextureCache {
             && (!quad.thumbnail || self.thumbnails.ready(quad.texture))
             && let Some(&Some(path)) = self.artwork_paths.get(quad.texture)
         {
-            let variant = match hd {
-                Some(texture) if texture.scale == 4 => "4x",
-                Some(_) => "1x-pack",
-                None => "standard",
+            let variant = if quad.original.is_some()
+            {
+                "original"
+            } else {
+                match hd {
+                    Some(texture) if texture.scale == 4 => "4x",
+                    Some(_) => "1x-pack",
+                    None => "standard",
+                }
             };
             let artwork = PresentedArtwork { path, variant };
             if !presented.contains(&artwork) {
                 presented.push(artwork);
             }
+        }
+        if let Some(group) = quad.original.and_then(|k| self.originals.as_ref()?.get(k)) {
+            return group;
         }
         if quad.thumbnail {
             return self.thumbnails.get(quad.texture);

@@ -1,6 +1,20 @@
 //! Screen geometry shared by drawing and pointer input.
 pub const W: f32 = 1280.;
 pub const H: f32 = 720.;
+/// The 4:3 game stage inside the 16:9 remake canvas.
+pub const ORIGINAL_STAGE: [f32; 4] = [(W - H * 4. / 3.) * 0.5, 0., H * 4. / 3., H];
+
+pub fn original_margins([x, y, w, h]: [f32; 4]) -> [[f32; 4]; 4] {
+    let [left, top, width, height] = ORIGINAL_STAGE;
+    let right = left + width;
+    let bottom = top + height;
+    [
+        [x, y, left - x, h],
+        [right, y, x + w - right, h],
+        [left, y, width, top - y],
+        [left, bottom, width, y + h - bottom],
+    ]
+}
 
 #[cfg(target_os = "android")]
 static INSETS: std::sync::Mutex<[f32; 4]> = std::sync::Mutex::new([0.; 4]);
@@ -192,6 +206,22 @@ mod tests {
     use super::*;
     fn close(a: f32, b: f32) {
         assert!((a - b).abs() < 0.001, "{a} != {b}");
+    }
+    #[test]
+    fn original_stage_is_centered_and_margins_cover_the_mobile_surface() {
+        for [w, h] in [[2400., 1080.], [1920., 1080.], [2560., 1600.], [1600., 1200.]] {
+            let layout = Layout::new([w, h], [80., 0., w - 100., h - 16.], true);
+            let canvas = layout.transform(Placement::Canvas, false);
+            let [x, y, width, height] = ORIGINAL_STAGE;
+            let [left, top] = canvas.point([x, y]);
+            let [right, bottom] = canvas.point([x + width, y + height]);
+            close(left, w - right);
+            close(top, h - bottom);
+            close((right - left) / (bottom - top), 4. / 3.);
+            let bars = original_margins(layout.canvas_bounds());
+            let area = bars.iter().map(|r| r[2].max(0.) * r[3].max(0.)).sum::<f32>();
+            close((area + width * height) * canvas.scale.powi(2) / (w * h), 1.);
+        }
     }
     #[test]
     fn backgrounds_fill_tablets_and_wide_phones_without_stretching() {

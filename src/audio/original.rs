@@ -418,7 +418,7 @@ fn scan_cancellable(root: &Path, cancel: &std::sync::atomic::AtomicBool) -> Resu
     let mut files = AudioIndex::default();
     #[cfg(target_os = "android")]
     if super::documents::is_uri(root) {
-        super::documents::walk(root, cancel, |name, uri| index_file(&mut files, name, uri))?;
+        super::documents::walk(root, cancel, false, |name, uri| index_file(&mut files, name, uri))?;
         return Ok(files);
     }
 
