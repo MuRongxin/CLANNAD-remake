@@ -568,6 +568,22 @@ impl ApplicationHandler for App {
                 if !self.active || self.renderer.is_none() {
                     return;
                 }
+                #[cfg(target_os = "ios")]
+                if self.audio_started && crate::audio::take_source_failure().is_some() {
+                    self.audio_resume = self.ui.audio_resume_point();
+                    self.ui.clear_held_inputs();
+                    self.cancel_touch();
+                    self.ui.audio = crate::audio::Audio::inactive();
+                    self.audio_started = false;
+                    crate::ios_resources::reopen();
+                }
+                #[cfg(target_os = "ios")]
+                if crate::ios_resources::ready() || self.ui.view == View::Title {
+                    self.ui.update();
+                } else {
+                    self.ui.reset_frame_clock();
+                }
+                #[cfg(not(target_os = "ios"))]
                 self.ui.update();
                 let ignore_safe_area = self.ui.ignores_safe_area();
                 if let Some(renderer) = &self.renderer {
@@ -655,82 +671,6 @@ impl App {
         Duration::from_millis(if self.ui.settings.reduce_cpu { 33 } else { 16 })
     }
 }
-#[cfg(not(target_os = "android"))]
-pub fn desktop_main() -> Result<()> {
-    let smoke = std::env::args().any(|a| a == "--smoke-test");
-    anyhow::ensure!(
-        !(std::env::args().any(|a| a == "--x11") && std::env::args().any(|a| a == "--wayland")),
-        "请只选择一种 Linux 窗口后端：--x11 或 --wayland"
-    );
-    let save_dir = if smoke {
-        std::env::temp_dir().join(format!("clannad-runtime-smoke-{}", std::process::id()))
-    } else {
-        clannad_remake::persistence::save_directory()?
-    };
-    let mut ui = Ui::new(save_dir.clone())?;
-    if std::env::args().any(|a| a == "--preview") {
-        ui.perform(Action::Start(true));
-    }
-    if std::env::args().any(|a| a == "--timeline") {
-        ui.perform(Action::Open(View::Timeline));
-    }
-    if std::env::args().any(|a| a == "--gallery") {
-        ui.perform(Action::Open(View::Scenes));
-    }
-    let args: Vec<String> = std::env::args().collect();
-    if args.iter().any(|a| a == "--verbose-audio") {
-        ui.enable_verbose_audio_diagnostics();
-    }
-    if let Some(position) = args.iter().position(|a| a == "--calendar") {
-        let day = args
-            .get(position + 1)
-            .context("--calendar 后需要四位日期，例如 0428")?;
-        ui.perform(Action::Calendar(day.clone()));
-    }
-    if let Some(position) = args.iter().position(|a| a == "--shot") {
-        let key = args.get(position + 1).context("--shot 后需要场景名称")?;
-        let node = OPENING_SHOTS
-            .iter()
-            .find(|(name, _, _)| name == key)
-            .map(|(_, _, node)| node.to_string())
-            .or_else(|| {
-                ui.engine
-                    .story
-                    .nodes
-                    .iter()
-                    .find(|n| n.id == *key)
-                    .map(|n| n.id.clone())
-            })
-            .context("未知场景，可用开场场景名称或剧情节点编号")?;
-        ui.perform(Action::Jump(node));
-    }
-    let mut builder = EventLoop::builder();
-    #[cfg(target_os = "linux")]
-    if std::env::args().any(|a| a == "--x11") {
-        use winit::platform::x11::EventLoopBuilderExtX11;
-        builder.with_x11();
-    }
-    #[cfg(target_os = "linux")]
-    if std::env::args().any(|a| a == "--wayland") {
-        use winit::platform::wayland::EventLoopBuilderExtWayland;
-        builder.with_wayland();
-    }
-    run(builder.build()?, ui, smoke, save_dir)
-}
-
-#[cfg(not(target_os = "android"))]
-fn run(event_loop: EventLoop<()>, ui: Ui, smoke: bool, save_dir: std::path::PathBuf) -> Result<()> {
-    let mut app = App::new(ui, smoke);
-    event_loop.run_app(&mut app)?;
-    if smoke {
-        let _ = std::fs::remove_dir_all(save_dir);
-    }
-    if let Some(error) = app.error {
-        anyhow::bail!(error)
-    }
-    Ok(())
-}
-
 #[cfg(any(target_os = "android", target_os = "ios"))]
 impl App {
     fn cancel_touch(&mut self) {

@@ -10,7 +10,7 @@ static READY: AtomicBool = AtomicBool::new(false);
 static PRESENTED: AtomicBool = AtomicBool::new(false);
 
 unsafe extern "C" {
-    fn clannad_ios_resource_prompt();
+    fn clannad_ios_resource_prompt() -> bool;
     fn clannad_ios_resource_status(state: i32, message: *const c_char);
 }
 
@@ -19,9 +19,14 @@ pub fn ready() -> bool {
 }
 
 pub fn after_present() {
-    if !PRESENTED.swap(true, Ordering::AcqRel) {
-        unsafe { clannad_ios_resource_prompt() };
+    if !PRESENTED.load(Ordering::Acquire) && unsafe { clannad_ios_resource_prompt() } {
+        PRESENTED.store(true, Ordering::Release);
     }
+}
+
+pub fn reopen() {
+    READY.store(false, Ordering::Release);
+    PRESENTED.store(false, Ordering::Release);
 }
 
 fn status(state: i32, text: &str) {

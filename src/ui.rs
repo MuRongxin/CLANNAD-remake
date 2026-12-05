@@ -1,4 +1,5 @@
 mod progress;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub(crate) mod audio_setup;
 use crate::{
     audio::{Audio, MusicContext},
