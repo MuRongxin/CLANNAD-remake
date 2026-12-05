@@ -299,11 +299,13 @@ impl FontPreferences {
     }
 }
 
-/// The Switch reads the fonts (~85 MB) from the SD card. Reading them on core 2 at start-up
-/// lets the renderer find them in memory instead of waiting on the card after the story parse.
+/// The Switch reads the fonts (~85 MB) and the title theme from the SD card. Reading them on
+/// core 2 at start-up lets the renderer and the audio decoder find them in memory instead of
+/// waiting on the card later. The gate for the story is NOT opened here any more: main opens it
+/// once the first frame is on screen, so the card stays free for the window and the GPU.
 #[cfg(target_os = "horizon")]
 pub fn prefetch() {
-    let files: [fn() -> &'static [u8]; 7] = [
+    let files: [fn() -> &'static [u8]; 8] = [
         || clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC.otf"),
         || clannad_remake::bundled_bytes!("assets/fonts/NotoSansSC-Regular.otf"),
         || clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC-SemiBold.otf"),
@@ -311,15 +313,15 @@ pub fn prefetch() {
         || clannad_remake::bundled_bytes!("assets/fonts/EBGaramond12-Regular.ttf"),
         || clannad_remake::bundled_bytes!("assets/fonts/EBGaramond12-Italic.ttf"),
         || clannad_remake::bundled_bytes!("assets/fonts/EBGaramondSC12-Regular.otf"),
+        // Same key audio.rs's music_bytes("title") asks for, so the decode finds it in memory.
+        || clannad_remake::bundled_bytes!("assets/audio/title.ogg"),
     ];
     let spawned = std::thread::Builder::new().name("font-prefetch".into()).spawn(move || {
         clannad_remake::switch::pin_current_thread(2);
         for read in files {
             read();
         }
-        clannad_remake::startup_mark("字体已读入内存");
-        // The card is free now: the story's large reads may start.
-        clannad_remake::switch::release_background_io();
+        clannad_remake::startup_mark("字体与标题音乐已读入内存");
     });
     if spawned.is_err() {
         // No prefetch thread: nothing would ever open the gate.
