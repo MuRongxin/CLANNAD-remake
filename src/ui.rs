@@ -233,7 +233,7 @@ type SideParse = (
 /// The Japanese catalogue and the animation bank on their own thread (core 2 on the Switch).
 fn spawn_side_parse() -> Option<std::thread::JoinHandle<SideParse>> {
     #[cfg(target_os = "horizon")]
-    if !clannad_remake::switch::full_memory() {
+    if !clannad_remake::switch::full_memory() || clannad_remake::switch::serial_parse() {
         return None;
     }
     std::thread::Builder::new()
@@ -255,7 +255,7 @@ fn spawn_side_parse() -> Option<std::thread::JoinHandle<SideParse>> {
 /// the caller's thread (no thread available, or the Switch .nro's small applet memory).
 fn spawn_director_parse() -> Option<std::thread::JoinHandle<anyhow::Result<Director>>> {
     #[cfg(target_os = "horizon")]
-    if !clannad_remake::switch::full_memory() {
+    if !clannad_remake::switch::full_memory() || clannad_remake::switch::serial_parse() {
         return None;
     }
     std::thread::Builder::new()
