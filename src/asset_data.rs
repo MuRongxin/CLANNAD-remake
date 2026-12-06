@@ -307,11 +307,18 @@ mod horizon {
     fn read_slot(index: usize) -> Vec<u8> {
         let pack = PACK.get().expect("Switch asset banks mounted before use");
         let (bank, start, length) = pack.ranges[index];
-        let mut file = pack.banks[bank as usize].lock().unwrap();
-        let mut bytes = vec![0; length as usize];
-        file.seek(SeekFrom::Start(u64::from(start)))
-            .and_then(|_| file.read_exact(&mut bytes))
-            .unwrap_or_else(|error| panic!("read asset slot {index}: {error}"));
+        // 计时包在 bank 锁外面：持锁时打点会串行它要测的读取。因此这里的耗时
+        // **含等 bank 锁的时间**，看 io-trace.txt 时要记得这一点。
+        let traced = crate::io_trace_start();
+        let bytes = {
+            let mut file = pack.banks[bank as usize].lock().unwrap();
+            let mut bytes = vec![0; length as usize];
+            file.seek(SeekFrom::Start(u64::from(start)))
+                .and_then(|_| file.read_exact(&mut bytes))
+                .unwrap_or_else(|error| panic!("read asset slot {index}: {error}"));
+            bytes
+        };
+        crate::io_trace_end(traced, &format!("slot {index}"), bytes.len());
         bytes
     }
 
@@ -396,8 +403,10 @@ mod horizon {
     pub fn read_text(path: &str) -> Result<Cow<'static, str>> {
         let file = mounted_root()?.join("text").join(path);
         let started = std::time::Instant::now();
+        let traced = crate::io_trace_start();
         let text =
             std::fs::read_to_string(&file).with_context(|| format!("读取 {}", file.display()))?;
+        crate::io_trace_end(traced, path, text.len());
         crate::startup_mark(&format!(
             "  读取 {path} {:.1} MB 用时 {:.2}s",
             text.len() as f64 / 1048576.0,
@@ -435,8 +444,10 @@ mod horizon {
                 .join("text")
                 .join(path);
             let started = std::time::Instant::now();
+            let traced = crate::io_trace_start();
             let bytes = std::fs::read(&file)
                 .unwrap_or_else(|error| panic!("读取 {}: {error}", file.display()));
+            crate::io_trace_end(traced, path, bytes.len());
             if bytes.len() > 1 << 20 {
                 crate::startup_mark(&format!(
                     "  读取 {path} {:.1} MB 用时 {:.2}s",
@@ -458,6 +469,55 @@ mod horizon {
                 .retain(|&claimed| claimed != path);
             return kept;
         }
+    }
+
+    /// 裸读吞吐基准（`io-bench` 开关）：同一个文件用几种读法各读一遍，回答「实测的
+    /// 约 49MB/s 是不是这张卡的上限」。最后一遍重复第一种读法，用来暴露卡/控制器的缓存
+    /// 效应——否则后几种读法可能只是因为读过了才更快，会把结论带偏。
+    pub fn bench_read() {
+        let Ok(root) = mounted_root() else { return };
+        const PATH: &str = "story/japanese.json";
+        let file = root.join("text").join(PATH);
+        let Ok(meta) = std::fs::metadata(&file) else { return };
+        let size = meta.len() as usize;
+        if size == 0 {
+            return;
+        }
+        crate::startup_mark(&format!("读吞吐基准 {PATH} {:.2}MB", size as f64 / 1048576.0));
+        let report = |name: &str, bytes: usize, took: std::time::Duration| {
+            let secs = took.as_secs_f64();
+            let rate = if secs > 0.0 {
+                bytes as f64 / 1048576.0 / secs
+            } else {
+                0.0
+            };
+            crate::startup_mark(&format!("  {name}: {bytes}B {secs:.3}s {rate:.1}MB/s"));
+        };
+        let t = std::time::Instant::now();
+        let n = std::fs::read_to_string(&file).map(|s| s.len()).unwrap_or(0);
+        report("read_to_string（现用）", n, t.elapsed());
+        let t = std::time::Instant::now();
+        let n = std::fs::File::open(&file)
+            .ok()
+            .and_then(|mut f| {
+                let mut v = Vec::with_capacity(size);
+                f.read_to_end(&mut v).ok().map(|_| v.len())
+            })
+            .unwrap_or(0);
+        report("预留容量 read_to_end", n, t.elapsed());
+        let t = std::time::Instant::now();
+        let n = std::fs::File::open(&file)
+            .ok()
+            .and_then(|f| {
+                let mut r = std::io::BufReader::with_capacity(1 << 20, f);
+                let mut v = Vec::with_capacity(size);
+                r.read_to_end(&mut v).ok().map(|_| v.len())
+            })
+            .unwrap_or(0);
+        report("1MB BufReader", n, t.elapsed());
+        let t = std::time::Instant::now();
+        let n = std::fs::read_to_string(&file).map(|s| s.len()).unwrap_or(0);
+        report("read_to_string（第二遍）", n, t.elapsed());
     }
 
     /// `(resident slot bytes, file-cache bytes)` for the play-time memory log. Resident slots

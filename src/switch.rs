@@ -81,6 +81,86 @@ pub fn serial_parse() -> bool {
     *FLAG.get_or_init(|| std::path::Path::new(&format!("{SD_ROOT}/serial-parse")).exists())
 }
 
+/// 标题按键在入场动画结束后再延后多少毫秒出现，`menu-hold.txt` 可覆盖（写 0 即恢复原样）。
+///
+/// 只推迟按键，**不推迟素材闸门**：闸门看的是 `Title::ready()`，若把延后加进 ready()，
+/// 剧本读取会跟着一起推迟，等待窗口反而变长。见 `Title::menu_live()`。
+pub fn menu_hold_ms() -> u64 {
+    static HOLD: OnceLock<u64> = OnceLock::new();
+    *HOLD.get_or_init(|| {
+        let ms = std::fs::read_to_string(format!("{SD_ROOT}/menu-hold.txt"))
+            .ok()
+            .and_then(|text| text.trim().parse::<u64>().ok())
+            .unwrap_or(1500);
+        startup_mark(&format!("标题按键延后={}ms", ms));
+        ms
+    })
+}
+
+/// `sdmc:/switch/clannad-remake/io-trace` 存在时，逐条记录素材读取（时刻/线程/字节/耗时）。
+///
+/// 用途：判定入场动画期间**主线程**到底读了什么。fixed19 把放行点提前会让入场从 1.25s
+/// 涨到 2.07s，fixed21 预载标题美术没能补救，真因至今未坐实（见 7ff8499）。没有这份
+/// 清单就只能继续猜，所以先量再改。
+pub fn io_trace_enabled() -> bool {
+    static FLAG: OnceLock<bool> = OnceLock::new();
+    *FLAG.get_or_init(|| {
+        let enabled = std::fs::metadata(format!("{SD_ROOT}/io-trace")).is_ok();
+        startup_mark(&format!("素材读取追踪={}", if enabled { "开" } else { "关" }));
+        enabled
+    })
+}
+
+/// `io-bench` 存在时，剧本就绪后测一次裸读吞吐（三种缓冲策略各读一遍同一个文件）。
+pub fn io_bench_enabled() -> bool {
+    static FLAG: OnceLock<bool> = OnceLock::new();
+    *FLAG.get_or_init(|| {
+        let enabled = std::fs::metadata(format!("{SD_ROOT}/io-bench")).is_ok();
+        startup_mark(&format!("读吞吐基准={}", if enabled { "开" } else { "关" }));
+        enabled
+    })
+}
+
+/// 进程起点，供读取追踪打时间戳。第一次 startup_mark 就会把它定下来。
+static PROCESS_START: OnceLock<Instant> = OnceLock::new();
+
+fn process_start() -> Instant {
+    *PROCESS_START.get_or_init(Instant::now)
+}
+
+/// 追踪只覆盖启动阶段：超过这个时刻的读取不再记录（游戏中纹理读取会无休无止）。
+const IO_TRACE_WINDOW_MS: u64 = 20_000;
+/// 条数上限，双保险，避免日志无界增长。
+const IO_TRACE_CAP: usize = 4096;
+/// (起始微秒, 耗时微秒, 字节数, 线程名, 对象)
+static IO_LOG: std::sync::Mutex<Vec<(u64, u64, usize, String, String)>> =
+    std::sync::Mutex::new(Vec::new());
+
+/// 读取计时起点；未开追踪或已过窗口时返回 None，调用方据此完全不做后续工作。
+pub fn io_trace_start() -> Option<Instant> {
+    if !io_trace_enabled() {
+        return None;
+    }
+    if process_start().elapsed().as_millis() as u64 > IO_TRACE_WINDOW_MS {
+        return None;
+    }
+    Some(Instant::now())
+}
+
+/// 记一条读取。**必须在素材缓存锁之外调用**：`bundled_file` 曾在持锁时打点，
+/// 反而串行了它要测的读取（见 startup_mark 的说明）。
+pub fn io_trace_end(started: Option<Instant>, what: &str, bytes: usize) {
+    let Some(t0) = started else { return };
+    let dur_us = t0.elapsed().as_micros() as u64;
+    let at_us = process_start().elapsed().as_micros() as u64;
+    let thread = std::thread::current().name().unwrap_or("?").to_string();
+    if let Ok(mut log) = IO_LOG.lock() {
+        if log.len() < IO_TRACE_CAP {
+            log.push((at_us, dur_us, bytes, thread, what.to_string()));
+        }
+    }
+}
+
 /// One million small allocations kept alive, then freed: seconds taken.
 fn malloc_round() -> f64 {
     let start = std::time::Instant::now();
@@ -129,6 +209,7 @@ static STARTUP_LOG: std::sync::Mutex<Option<(std::time::Instant, String)>> =
 /// console. That froze the main thread just after the title menu appeared, and the story
 /// thread then waited 1.56 s for the log lock. Both are gone now that a mark does no I/O.
 pub fn startup_mark(stage: &str) {
+    let _ = process_start();
     let enter = std::time::Instant::now();
     let mut log = STARTUP_LOG.lock().unwrap_or_else(|e| e.into_inner());
     let lock_us = enter.elapsed().as_micros() as u64;
@@ -182,6 +263,54 @@ fn write_log(text: String, seq: u64) {
     }
     let _ = std::fs::write(format!("{SD_ROOT}/startup-times.txt"), text.as_bytes());
     *written = seq;
+    write_io_trace();
+}
+
+/// 读取追踪落盘：先按线程汇总（这才是「主线程在入场期间读了多少」的答案），再逐条列出。
+/// 跟 startup-times.txt 分开写，免得污染与 fixed27/28 的对照。只在写日志的线程上跑。
+fn write_io_trace() {
+    let Ok(log) = IO_LOG.lock() else { return };
+    if log.is_empty() {
+        return;
+    }
+    let mut totals: Vec<(String, usize, usize, u64)> = Vec::new();
+    for (_, dur, bytes, thread, _) in log.iter() {
+        match totals
+            .iter_mut()
+            .find(|(name, ..)| name.as_str() == thread.as_str())
+        {
+            Some((_, count, sum_bytes, sum_us)) => {
+                *count += 1;
+                *sum_bytes += bytes;
+                *sum_us += dur;
+            }
+            None => totals.push((thread.clone(), 1, *bytes, *dur)),
+        }
+    }
+    totals.sort_by(|a, b| b.3.cmp(&a.3));
+    let mut out = format!(
+        "版本 {}\n素材读取追踪：前 {}s，最多 {} 条，实记 {} 条\n\n按线程汇总（耗时降序）：\n",
+        crate::asset_data::BUILD_COMMIT,
+        IO_TRACE_WINDOW_MS / 1000,
+        IO_TRACE_CAP,
+        log.len()
+    );
+    for (name, count, bytes, us) in &totals {
+        out.push_str(&format!(
+            "  {name:<16} {count:>5} 次  {:>8.2}MB  {:>9.1}ms\n",
+            *bytes as f64 / 1_048_576.0,
+            *us as f64 / 1000.0
+        ));
+    }
+    out.push_str("\n逐条：\n");
+    for (at, dur, bytes, thread, what) in log.iter() {
+        out.push_str(&format!(
+            "{:>8.3}s [{thread}] {what} {bytes}B {:.1}ms\n",
+            *at as f64 / 1_000_000.0,
+            *dur as f64 / 1000.0
+        ));
+    }
+    let _ = std::fs::write(format!("{SD_ROOT}/io-trace.txt"), out.as_bytes());
 }
 
 /// Writes the buffered start-up timings to the SD card, off the main thread. Called at

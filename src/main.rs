@@ -525,7 +525,15 @@ impl ApplicationHandler for App {
             }
             WindowEvent::RedrawRequested => {
                 match self.ui.poll_story() {
-                    Ok(_) => {}
+                    Ok(_installed) => {
+                        // 剧本刚装好这一刻是量裸读吞吐的唯一干净窗口：大读取都已结束，
+                        // 不会和它要测的对象抢卡。只在 io-bench 开关下跑，约 0.8s。
+                        #[cfg(target_os = "horizon")]
+                        if _installed && clannad_remake::switch::io_bench_enabled() {
+                            clannad_remake::asset_data::bench_read();
+                            clannad_remake::startup_flush();
+                        }
+                    }
                     Err(error) => {
                         self.error = Some(format!("{error:#}"));
                         events.exit();
