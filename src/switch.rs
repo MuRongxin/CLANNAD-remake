@@ -457,30 +457,17 @@ pub fn splash_close() {
 
 static BACKGROUND_IO_GATE: AtomicBool = AtomicBool::new(false);
 
-/// Start-up's own reads are done (the first frame has the title pictures, audio is up). The
-/// story's files may use the card. Marks do no I/O, so this no longer freezes the fade.
+/// The title intro has played out and the deferred Serif faces are in: the story's large reads
+/// may start. Keeping the gate here (not at audio-ready) is what lets the fade-in actually draw.
 pub fn release_background_io() {
     BACKGROUND_IO_GATE.store(true, Ordering::SeqCst);
-}
-
-/// The story thread has finished reading its files (the parse may still be running). Serif
-/// waits for this so its 47 MB does not share the card with the direction score.
-static STORY_BYTES_READY: AtomicBool = AtomicBool::new(false);
-
-pub fn mark_story_bytes_ready() {
-    STORY_BYTES_READY.store(true, Ordering::SeqCst);
-}
-
-pub fn story_bytes_ready() -> bool {
-    STORY_BYTES_READY.load(Ordering::SeqCst)
 }
 
 /// Holds the story's reads until start-up's own reads are done, so the card's bandwidth goes to
 /// what start-up needs. Measured: the card serializes, so the story's 117 MB made every
 /// main-thread read queue behind it -- 1.5 s at the window hand-over, 1.6 s at audio start-up.
-/// The gate now opens once audio is up (the first frame has already loaded the title pictures).
-/// It used to wait out the fade and the Serif faces as well: that was covering a 2.25 s stall
-/// inside `startup_mark`'s stderr write, which no longer happens on this thread.
+/// That contention is separate from the 2.25 s stderr stall inside `startup_mark` (fixed27
+/// removed the latter); opening the gate at audio-ready has not been measured without it.
 /// Bounded: a gate nobody opens must not hang start-up.
 pub fn wait_background_io() {
     let deadline = Instant::now() + Duration::from_secs(10);
@@ -498,17 +485,14 @@ pub fn wait_background_io() {
 /// Rewritten when the process used-byte high-water mark grows by 8 MiB or more, and about every
 /// 15 s otherwise. The write and its stderr line run off the main thread: a mark that printed
 /// while the card was busy is what used to freeze the title.
-pub fn memory_tick(music_pcm: u64, resident_slots: u64, file_cache: u64) {
-    let mut used = 0u64;
-    let mut total = 0u64;
-    // SAFETY: both pointers are live locals; nxshim only writes them.
-    unsafe { nxshim_memory(&mut used, &mut total) };
+///
+/// `cache` is called only on the way to an actual write: it takes both asset locks, and doing
+/// that every frame contended with the story thread's reads.
+pub fn memory_tick(music_pcm: u64, cache: impl FnOnce() -> (u64, u64)) {
     static PEAK: AtomicU64 = AtomicU64::new(0);
     static LAST_MS: AtomicU64 = AtomicU64::new(0);
+    static SAMPLED_MS: AtomicU64 = AtomicU64::new(0);
     static WRITING: AtomicBool = AtomicBool::new(false);
-    let previous = PEAK.fetch_max(used, Ordering::SeqCst);
-    let peak = previous.max(used);
-    let grew = used > previous.saturating_add(8 << 20);
     // Own clock: taking STARTUP_LOG every frame would contend with the story thread's marks.
     static ORIGIN: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
     let now_ms = ORIGIN.get_or_init(Instant::now).elapsed().as_millis() as u64;
@@ -516,6 +500,20 @@ pub fn memory_tick(music_pcm: u64, resident_slots: u64, file_cache: u64) {
     if now_ms < 8_000 {
         return;
     }
+    // Sample at 4 Hz rather than per frame: two svcGetInfo calls 60 times a second bought
+    // nothing, and the growth test only needs to notice a step within a quarter second.
+    let sampled = SAMPLED_MS.load(Ordering::Relaxed);
+    if sampled != 0 && now_ms.saturating_sub(sampled) < 250 {
+        return;
+    }
+    SAMPLED_MS.store(now_ms, Ordering::Relaxed);
+    let mut used = 0u64;
+    let mut total = 0u64;
+    // SAFETY: both pointers are live locals; nxshim only writes them.
+    unsafe { nxshim_memory(&mut used, &mut total) };
+    let previous = PEAK.fetch_max(used, Ordering::SeqCst);
+    let peak = previous.max(used);
+    let grew = used > previous.saturating_add(8 << 20);
     let last = LAST_MS.load(Ordering::Relaxed);
     let due = last == 0 || now_ms.saturating_sub(last) >= 15_000;
     if !grew && !due {
@@ -524,7 +522,7 @@ pub fn memory_tick(music_pcm: u64, resident_slots: u64, file_cache: u64) {
     if WRITING.swap(true, Ordering::AcqRel) {
         return;
     }
-    LAST_MS.store(now_ms, Ordering::Relaxed);
+    let (resident_slots, file_cache) = cache();
     let text = format!(
         "峰值 {peak_mib:.1} MiB（启动后 {secs:.0} s）\n\
          当前 {used_mib:.1} / {total_mib:.1} MiB\n\
@@ -552,6 +550,9 @@ pub fn memory_tick(music_pcm: u64, resident_slots: u64, file_cache: u64) {
         });
     if spawned.is_err() {
         WRITING.store(false, Ordering::Release);
+    } else {
+        // Only count a line that was actually handed off, so a failed spawn retries sooner.
+        LAST_MS.store(now_ms, Ordering::Relaxed);
     }
 }
 

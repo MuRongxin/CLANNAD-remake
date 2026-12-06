@@ -301,8 +301,13 @@ fn parse_story_data_desktop(background: bool) -> anyhow::Result<StoryData> {
 
 /// Switch: read the direction score alone (it is the critical path, ~84 MB), then parse it on
 /// core 1 while this thread reads the story, the Japanese catalogue and the animations.
-/// Two threads reading at once only split the card's bandwidth. Serif waits for
-/// [`mark_story_bytes_ready`] so its 47 MB does not join that queue.
+/// Two threads reading at once only split the card's bandwidth.
+///
+/// Each document is read, parsed and dropped before the next one is read. Keeping all four
+/// strings alive to the end of the function put ~130 MB of raw JSON on the heap at once, on
+/// top of the structures parsed out of it; the peak now stays near the direction score plus
+/// one side document. Serif is held back by the background-I/O gate instead, released once it
+/// is installed (see `main.rs`), so its 47 MB does not join this queue either.
 #[cfg(target_os = "horizon")]
 fn parse_story_data_switch(background: bool) -> anyhow::Result<StoryData> {
     use std::sync::Arc;
@@ -315,15 +320,16 @@ fn parse_story_data_switch(background: bool) -> anyhow::Result<StoryData> {
     let direction_text = Arc::new(direction_text);
     let director_job = spawn_director_parse_text(Arc::clone(&direction_text));
     let story_text = clannad_remake::bundled_text!("assets/story/opening.json")?;
-    let japanese_text = clannad_remake::bundled_text!("assets/story/japanese.json")?;
-    let animation_text = clannad_remake::bundled_text!("assets/direction/animations.json")?;
-    clannad_remake::switch::mark_story_bytes_ready();
-    clannad_remake::startup_mark("剧本与演出文件已读入内存");
     let mut engine = Engine::parse(&story_text)?;
+    drop(story_text);
     clannad_remake::startup_mark("剧本已解析");
+    let japanese_text = clannad_remake::bundled_text!("assets/story/japanese.json")?;
     let japanese = clannad_remake::story::JapaneseCatalogue::parse(&japanese_text)?;
+    drop(japanese_text);
     engine.attach_japanese_catalogue(japanese)?;
+    let animation_text = clannad_remake::bundled_text!("assets/direction/animations.json")?;
     let animations: AnimationBank = serde_json::from_str(&animation_text)?;
+    drop(animation_text);
     clannad_remake::startup_mark("日文文本与动画已解析");
     let director = match director_job {
         Some(job) => job
@@ -1001,7 +1007,9 @@ impl Ui {
             }
             return Signal::None;
         }
-        self.pending_story_action = None;
+        // A queued New Game / Load survives unrelated taps (opening Settings, say). Whether it
+        // is still wanted is decided in `poll_story`, by the view the player ended up in;
+        // clearing it here silently dropped the promise made by the notification above.
         if !matches!(action, Action::FontSizeInput) {
             self.finish_font_size_edit();
         }

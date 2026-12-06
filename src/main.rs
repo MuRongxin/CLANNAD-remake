@@ -535,12 +535,12 @@ impl ApplicationHandler for App {
                 self.ui.update();
                 #[cfg(target_os = "horizon")]
                 {
-                    let (slots, files) = clannad_remake::asset_data::cache_bytes();
-                    clannad_remake::switch::memory_tick(
-                        self.ui.audio.retained_pcm_bytes(),
-                        slots,
-                        files,
-                    );
+                    let pcm = self.ui.audio.retained_pcm_bytes();
+                    // The cache totals are only needed when a line is actually written; taking
+                    // both asset locks every frame contended with the story thread's reads.
+                    clannad_remake::switch::memory_tick(pcm, || {
+                        clannad_remake::asset_data::cache_bytes()
+                    });
                 }
                 #[cfg_attr(not(target_os = "horizon"), allow(unused_mut))]
                 let mut frame = self.ui.frame();
@@ -580,24 +580,25 @@ impl ApplicationHandler for App {
                     self.ui.start_audio();
                     clannad_remake::switch::cpu_boost(false);
                     clannad_remake::startup_mark("音频就绪");
-                    // The first frame has already pulled the title pictures, and a mark no longer
-                    // writes stderr while it holds the log lock (that write, starved by the story
-                    // transfer, was the 2.25 s freeze). The story can read during the fade.
-                    clannad_remake::switch::release_background_io();
-                    clannad_remake::startup_mark("剧本读取已放行（与入场动画重叠）");
+                    // Start-up's own reads are done, but the story still waits. Releasing here
+                    // stalled the frames that draw the fade: the card serialises, so the title's
+                    // own small picture reads queued behind the 84 MB score. Dropping the mark's
+                    // stderr write (fixed27) removed a different stall, not that contention, and
+                    // "gate at audio-ready without the stderr write" has never been measured.
+                    // The gate opens below, once the intro has played out and Serif is in;
+                    // wait_background_io's 10 s deadline still bounds it if no frame arrives.
                     self.pending_io_release = true;
                 }
                 #[cfg(target_os = "horizon")]
-                if self.pending_io_release
-                    && self.ui.title_intro_done()
-                    && clannad_remake::switch::story_bytes_ready()
-                {
+                if self.pending_io_release && self.ui.title_intro_done() {
                     self.pending_io_release = false;
-                    // Serif is 47 MB and the title never draws it. Wait until the story files
-                    // are in memory so this read does not split the card with the 84 MB score,
-                    // and until the fade has finished so it is not on the menu path either.
+                    // Serif is 47 MB and the title never draws it. Read it here, before the
+                    // story: the card does ~51 MB/s however many threads read it, so moving these
+                    // 47 MB past the menu brings the menu forward by ~0.9 s. Waiting for the
+                    // story's bytes instead would put Serif ~1 s later than that, widening the
+                    // fallback-font window for Extras (drawn over the title, ui.rs).
                     fonts::prefetch_serif();
-                    clannad_remake::startup_mark("入场动画结束且剧本文件已读完，宋体开始读取");
+                    clannad_remake::startup_mark("入场动画结束，宋体开始读取");
                 }
                 #[cfg(target_os = "horizon")]
                 if fonts::serif_ready() {
@@ -611,9 +612,11 @@ impl ApplicationHandler for App {
                             let apply_enter = Instant::now();
                             self.ui.set_available_fonts(families);
                             let apply_ms = apply_enter.elapsed().as_millis();
-                            // The story gate opened at audio-ready. This line is only the font install.
+                            clannad_remake::switch::release_background_io();
+                            // Split the work from the mark: if the gap is in the logging, these
+                            // three stay near zero while the line's own timestamp jumps.
                             clannad_remake::startup_mark(&format!(
-                                "宋体已装入字体系统（装入{install_ms}ms 字族{families_ms}ms 应用{apply_ms}ms）"
+                                "宋体已装入字体系统，剧本开始读取（装入{install_ms}ms 字族{families_ms}ms 应用{apply_ms}ms）"
                             ));
                         }
                     }

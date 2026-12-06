@@ -214,6 +214,16 @@ impl Ui {
         report: bool,
         output: impl FnOnce() -> W,
     ) -> Signal {
+        // Every release consumes the recorded left press, including the ones that return early
+        // below and the other buttons. Taking it only on a left release left it behind when an
+        // overlay or a timeline drag swallowed that release, and the next left release then
+        // replayed a press from a previous gesture.
+        let recorded_press = self.inputs.press.take();
+        let press = if button == MouseButton::Left {
+            recorded_press
+        } else {
+            None
+        };
         let skip_click = self.inputs.skip_clicks.remove(&button);
         if !skip_click
             && button == MouseButton::Left
@@ -236,9 +246,6 @@ impl Ui {
             && self
                 .timeline
                 .double_clicked_node_word(button == MouseButton::Left && !skip_click, self.cursor);
-        let press = (button == MouseButton::Left)
-            .then(|| self.inputs.press.take())
-            .flatten();
         let hit = (button == MouseButton::Left && self.menu.pointer_ready())
             .then(|| {
                 if open_review {
@@ -808,10 +815,11 @@ fn scene_asset(scene: Scene) -> &'static str {
     }
 }
 /// How far a finger may drift between press and release and still hit the control that was
-/// pressed. Touch on the Switch drifts more than a mouse click.
+/// pressed. Touch on the Switch drifts more than a mouse click, but 48 px reached past a
+/// neighbouring row and activated the wrong control; 32 px still covers a finger's drift.
 fn pointer_slop() -> f32 {
     if cfg!(target_os = "horizon") {
-        48.
+        32.
     } else {
         16.
     }
