@@ -47,3 +47,6 @@ __pycache__/
 
 # Switch CI toolchain cache (switch/scripts/ci-container.sh)
 /.ci-cache/
+
+# Player-owned Switch SD resources prepared from a local installation.
+/original/

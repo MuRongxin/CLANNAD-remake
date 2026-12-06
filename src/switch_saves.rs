@@ -56,3 +56,67 @@ pub(super) fn import(
     fs::remove_file(marker)?;
     commit()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{cell::Cell, path::PathBuf};
+
+    struct TempDir(PathBuf);
+    impl TempDir {
+        fn new(label: &str) -> Self {
+            let path =
+                std::env::temp_dir().join(format!("clannad-switch-{label}-{}", std::process::id()));
+            fs::create_dir(&path).unwrap();
+            Self(path)
+        }
+    }
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn resumes_migration_after_one_slot_was_committed() -> io::Result<()> {
+        let tmp = TempDir::new("resume");
+        let sd = tmp.0.join("sd");
+        let user = tmp.0.join("user");
+        fs::create_dir(&sd)?;
+        fs::create_dir(&user)?;
+        fs::write(sd.join("slot-1.json"), b"first")?;
+        fs::write(sd.join("slot-2.json"), b"second")?;
+        let commits = Cell::new(0);
+        assert!(
+            import(&sd, &user, || {
+                commits.set(commits.get() + 1);
+                if commits.get() == 2 {
+                    return Err(io::Error::other("commit interrupted"));
+                }
+                Ok(())
+            })
+            .is_err()
+        );
+        import(&sd, &user, || Ok(()))?;
+        assert_eq!(fs::read(user.join("slot-2.json"))?, b"second");
+        assert_eq!(fs::read(user.join("slot-1.json"))?, b"first");
+        assert!(!user.join(".cln-sd-import").exists());
+        Ok(())
+    }
+
+    #[test]
+    fn restores_previous_slot_only_when_replacement_is_missing() -> io::Result<()> {
+        let tmp = TempDir::new("restore");
+        let slot = tmp.0.join("slot.json");
+        let backup = tmp.0.join("slot.json.cln-prev");
+        fs::write(&backup, b"old")?;
+        recover(&tmp.0)?;
+        assert_eq!(fs::read(&slot)?, b"old");
+        fs::write(&backup, b"old")?;
+        fs::write(&slot, b"new")?;
+        recover(&tmp.0)?;
+        assert_eq!(fs::read(&slot)?, b"new");
+        assert!(!backup.exists());
+        Ok(())
+    }
+}

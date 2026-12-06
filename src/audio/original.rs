@@ -52,13 +52,26 @@ struct VoiceTable {
     entries: BTreeMap<u32, VoiceEntry>,
 }
 
+// libnx device paths are rooted by their device prefix. Preserve that prefix when
+// walking the fixed SD directory; the FAT filesystem has no symbolic links.
+pub(super) fn installation_path(path: &Path) -> Result<PathBuf> {
+    #[cfg(target_os = "horizon")]
+    if path.starts_with("sdmc:/") {
+        if path.components().any(|part| part == std::path::Component::ParentDir) {
+            return Err(invalid("原版资源路径越出 SD 卡目录"));
+        }
+        return Ok(path.to_owned());
+    }
+    path.canonicalize()
+}
+
 impl OriginalAudio {
     pub fn open(root: &Path) -> Result<Self> {
         Self::open_cancellable(root, &std::sync::atomic::AtomicBool::new(false))
     }
 
     pub fn open_cancellable(root: &Path, cancel: &std::sync::atomic::AtomicBool) -> Result<Self> {
-        let root = root.canonicalize()?;
+        let root = installation_path(root)?;
         let files = scan_cancellable(&root, cancel)?;
         if files.music.is_empty()
             && files.effects.is_empty()
@@ -415,7 +428,7 @@ fn scan_cancellable(root: &Path, cancel: &std::sync::atomic::AtomicBool) -> Resu
                 "wmv" | "omv" => &mut files.movies,
                 _ => continue,
             };
-            let path = path.canonicalize()?;
+            let path = installation_path(&path)?;
             if !path.starts_with(root) {
                 return Err(invalid(
                     "Original resource is outside the selected installation",
