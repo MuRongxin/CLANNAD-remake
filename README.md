@@ -195,6 +195,13 @@ python3 tools/package.py --profile release
 [android-build]: https://github.com/MuRongxin/CLANNAD-remake/blob/android_platform/packaging/android/build.py
 [macos-package]: https://github.com/MuRongxin/CLANNAD-remake/blob/macos_platform/tools/package.py
 
+## 贡献者与致谢
+
+- **makabaka11（Retr0）** 将游戏移植到 iPad，并完善了首次启动时的原版目录识别和资源检查提示。[iPad 移植](https://github.com/MuRongxin/CLANNAD-remake/pull/1) · [资源引导改进](https://github.com/MuRongxin/CLANNAD-remake/pull/2)
+- **niceboat0** 提交了 Nintendo Switch 移植，支持手柄操作与主机存档。其中署名 **GTA5-NX** 的提交优化了启动时的资源读取和标题淡入。[Switch 移植](https://github.com/MuRongxin/CLANNAD-remake/pull/3)
+
+感谢下载后继续做种的玩家，让更多人能通过 P2P 获取游戏和高清美术扩展包。
+
 欢迎提交修复和改进。目标分支、验证命令与 PR 说明见[贡献指南](CONTRIBUTING.md)。
 
 维护者可通过 GitHub Actions 自动构建游戏包：推送版本标签后生成 Linux、Windows 和 Android 包，完成后发布 Release；macOS 可在手动运行时选入。[自动打包、签名与发布配置](.github/RELEASING.md)
