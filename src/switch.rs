@@ -5,7 +5,7 @@
 use crate::gamepad::Raw;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 /// Logs, the optional data folder and (for the .nro) saves live here on the SD card.
@@ -115,15 +115,15 @@ pub fn malloc_benchmark() {
 static STARTUP_LOG: std::sync::Mutex<Option<(std::time::Instant, String)>> =
     std::sync::Mutex::new(None);
 
-/// Diagnostic: how long the previous mark spent inside `eprint!` while holding STARTUP_LOG.
-/// A mark's own timestamp is fixed before its `eprint!`, so that cost can only be reported by
-/// the next mark. Best-effort (a concurrent swap can lose a sample); timing only, no behaviour.
-static MARK_PRINT_US: AtomicU64 = AtomicU64::new(0);
-
 /// Start-up timing: stderr and `sdmc:/switch/clannad-remake/startup-times.txt`. Marks only
-/// append in memory; [`startup_flush`] writes the file at a few checkpoints. Rewriting it on
-/// every mark cost one SD write per stage, and `bundled_file` called a mark while holding the
-/// asset cache lock, so the log serialised the very reads it was meant to measure.
+/// append in memory; [`startup_flush`] writes the file and drains stderr at a few checkpoints.
+/// Rewriting the file on every mark cost one SD write per stage, and `bundled_file` called a
+/// mark while holding the asset cache lock, so the log serialised the very reads it measured.
+///
+/// The `eprint!` that used to sit here was the same mistake in another form: it ran while
+/// holding STARTUP_LOG, and with the story's large reads on the same card it took 2.25 s on a
+/// console. That froze the main thread just after the title menu appeared, and the story
+/// thread then waited 1.56 s for the log lock. Both are gone now that a mark does no I/O.
 pub fn startup_mark(stage: &str) {
     let enter = std::time::Instant::now();
     let mut log = STARTUP_LOG.lock().unwrap_or_else(|e| e.into_inner());
@@ -140,23 +140,17 @@ pub fn startup_mark(stage: &str) {
     if lock_us > 10_000 {
         line.push_str(&format!("  [等锁{:.0}ms]", lock_us as f64 / 1000.0));
     }
-    let prev_print_us = MARK_PRINT_US.swap(0, Ordering::Relaxed);
-    if prev_print_us > 50_000 {
-        line.push_str(&format!(
-            "  [前一条输出{:.0}ms]",
-            prev_print_us as f64 / 1000.0
-        ));
-    }
     line.push('\n');
-    let print_enter = std::time::Instant::now();
-    eprint!("[startup] {line}");
-    MARK_PRINT_US.store(print_enter.elapsed().as_micros() as u64, Ordering::Relaxed);
     text.push_str(&line);
 }
 
 /// The log file's write order: a background write must never overwrite newer timings.
 static LOG_SEQ: AtomicU64 = AtomicU64::new(0);
 static LOG_WRITTEN: std::sync::Mutex<u64> = std::sync::Mutex::new(0);
+
+/// Bytes of the log already sent to stderr. The text only grows and is appended a whole line
+/// at a time, so this always sits on a line boundary and slicing there is valid UTF-8.
+static LOG_PRINTED: AtomicUsize = AtomicUsize::new(0);
 
 fn log_snapshot() -> Option<(String, u64)> {
     let log = STARTUP_LOG.lock().unwrap_or_else(|e| e.into_inner());
@@ -168,6 +162,19 @@ fn write_log(text: String, seq: u64) {
     let mut written = LOG_WRITTEN.lock().unwrap_or_else(|e| e.into_inner());
     if seq <= *written {
         return;
+    }
+    // Drain stderr here, on the writer thread, and only the part not sent yet. Blocking on a
+    // busy card is harmless here; it used to freeze the main thread (see startup_mark).
+    let printed = LOG_PRINTED.load(Ordering::Relaxed);
+    if text.len() > printed {
+        let mut out = String::new();
+        for line in text[printed..].lines() {
+            out.push_str("[startup] ");
+            out.push_str(line);
+            out.push('\n');
+        }
+        eprint!("{out}");
+        LOG_PRINTED.store(text.len(), Ordering::Relaxed);
     }
     let _ = std::fs::write(format!("{SD_ROOT}/startup-times.txt"), text.as_bytes());
     *written = seq;
