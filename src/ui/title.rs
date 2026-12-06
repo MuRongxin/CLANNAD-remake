@@ -798,7 +798,13 @@ impl Ui {
                 {
                     static TITLE_READY: std::sync::Once = std::sync::Once::new();
                     TITLE_READY.call_once(|| {
-                        clannad_remake::startup_mark("标题菜单可操作");
+                        // The intro is 1250 ms. If the wall-clock gap from "音频就绪" is much
+                        // larger than this count, deltas were consumed while the view was not
+                        // Title, i.e. the intro started late rather than running slowly.
+                        clannad_remake::startup_mark(&format!(
+                            "标题菜单可操作（入场计时 {}ms）",
+                            self.title.elapsed_ms
+                        ));
                         clannad_remake::startup_flush();
                     });
                 }

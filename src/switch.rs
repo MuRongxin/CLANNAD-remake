@@ -347,6 +347,42 @@ pub fn show_fatal_message(title: &str, body: &str) {
     }
 }
 
+static SPLASH_OPEN: AtomicBool = AtomicBool::new(false);
+
+/// Opens the linear framebuffer and presents a plain black frame, so the window can be handed back
+/// to winit/EGL before the renderer is built.
+///
+/// No picture is drawn: the white wordmark was removed on request. The open/present/close sequence
+/// itself is kept, because that hand-over is what libnx needs -- keeping the framebuffer open while
+/// the renderer was built crashed on hardware (the removed `late-splash-close` switch), and dropping
+/// the sequence entirely coincided with the title intro no longer being seen. Presenting black keeps
+/// the display path byte-for-byte the one the title was verified against, without the white flash.
+///
+/// False when the framebuffer could not be opened; start-up then proceeds exactly as before.
+pub fn splash_blank() -> bool {
+    const W: u32 = 1280;
+    const H: u32 = 720;
+    // SAFETY: the window is still free: winit and EGL start after this.
+    if !unsafe { nxshim_fb_open(W, H) } {
+        return false;
+    }
+    // RGBA8 in memory (R first), so 0xAABBGGRR as a little-endian u32: opaque black.
+    let pixels = vec![0xff00_0000u32; (W * H) as usize];
+    // SAFETY: W*H RGBA8 pixels; the framebuffer is open on the main thread.
+    unsafe { nxshim_fb_present(pixels.as_ptr(), W, H) };
+    SPLASH_OPEN.store(true, Ordering::SeqCst);
+    true
+}
+
+/// Hands the window back before winit creates it: the linear framebuffer and EGL cannot both own
+/// it. Idempotent, so a later resume does nothing.
+pub fn splash_close() {
+    if SPLASH_OPEN.swap(false, Ordering::SeqCst) {
+        // SAFETY: opened by splash_blank() on the main thread, closed before the window is created.
+        unsafe { nxshim_fb_close() };
+    }
+}
+
 static BACKGROUND_IO_GATE: AtomicBool = AtomicBool::new(false);
 
 /// Start-up's own reads are done (first frame and title audio): the story's large reads may start.

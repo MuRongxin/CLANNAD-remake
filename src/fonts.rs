@@ -299,22 +299,13 @@ impl FontPreferences {
     }
 }
 
-/// The Switch reads the fonts (~85 MB), the title theme and the title art from the SD card.
-/// Reading them on core 2 at start-up lets the renderer and the audio decoder find them in memory
-/// instead of waiting on the card later. The gate for the story is NOT opened here any more: main
-/// opens it once the title audio is up, so the card stays free for everything start-up itself reads.
-///
-/// The title art matters more than its size suggests. Once the story reader is released it holds the
-/// card for about three seconds, and card access is serial: any byte the title needs for the first
-/// time in that window queues behind the transfer. Measured on fixed19, that stretched the title's
-/// fade-in from 1.25 s to 2.07 s. The five small title images are 136 KB together and grove.png is
-/// 2.5 MB, so warming them here costs almost nothing and keeps the fade-in off the card entirely.
-///
-/// The asset path is the cache key, so `bundled_bytes!` here warms exactly the entry that render.rs's
-/// `bundled_asset!` table looks up when the title first draws it.
+/// The Switch reads the fonts (~85 MB) and the title theme from the SD card. Reading them on
+/// core 2 at start-up lets the renderer and the audio decoder find them in memory instead of
+/// waiting on the card later. The gate for the story is NOT opened here any more: main opens it
+/// once the title audio is up, so the card stays free for everything start-up itself reads.
 #[cfg(target_os = "horizon")]
 pub fn prefetch() {
-    let files: [fn() -> &'static [u8]; 14] = [
+    let files: [fn() -> &'static [u8]; 8] = [
         || clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC.otf"),
         || clannad_remake::bundled_bytes!("assets/fonts/NotoSansSC-Regular.otf"),
         || clannad_remake::bundled_bytes!("assets/fonts/NotoSerifSC-SemiBold.otf"),
@@ -324,21 +315,13 @@ pub fn prefetch() {
         || clannad_remake::bundled_bytes!("assets/fonts/EBGaramondSC12-Regular.otf"),
         // Same key audio.rs's music_bytes("title") asks for, so the decode finds it in memory.
         || clannad_remake::bundled_bytes!("assets/audio/title.ogg"),
-        // Title art, in the order the title screen draws it. Without these the fade-in would read
-        // them from the card while the story transfer is running, and queue behind it.
-        || clannad_remake::bundled_bytes!("assets/branding/key-presented.png"),
-        || clannad_remake::bundled_bytes!("assets/art/title-v1/grove.png"),
-        || clannad_remake::bundled_bytes!("assets/branding/clannad-wordmark.png"),
-        || clannad_remake::bundled_bytes!("assets/branding/clannad-ruby.png"),
-        || clannad_remake::bundled_bytes!("assets/branding/clannad-copyright.png"),
-        || clannad_remake::bundled_bytes!("assets/art/title-v1/lights.png"),
     ];
     let spawned = std::thread::Builder::new().name("font-prefetch".into()).spawn(move || {
         clannad_remake::switch::pin_current_thread(2);
         for read in files {
             read();
         }
-        clannad_remake::startup_mark("字体与标题素材已读入内存");
+        clannad_remake::startup_mark("字体与标题音乐已读入内存");
     });
     if spawned.is_err() {
         // No prefetch thread: nothing would ever open the gate.
