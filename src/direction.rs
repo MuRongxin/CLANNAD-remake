@@ -2,9 +2,10 @@
 //! Rendering and audio consume this clock; waits never sleep the UI thread.
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
+use serde_json::value::RawValue;
 use std::{
     collections::{HashMap, VecDeque},
-    sync::Arc,
+    sync::{Arc, OnceLock},
 };
 fn default_true() -> bool {
     true
@@ -453,14 +454,66 @@ struct Score {
     steps: Vec<Step>,
     #[serde(default)]
     psc_definitions: Vec<PscDefinition>,
-    #[serde(default)]
-    review_routes: HashMap<String, ReviewRoute>,
-    #[serde(default)]
-    dated_review_routes: HashMap<String, ReviewRoute>,
+    // The review routes are a third of the score (101,384 entries, each with its own
+    // flag map) and are only read when the player jumps to a chapter. Keep the raw JSON
+    // and build the maps on first use, so start-up does not pay for a million allocations
+    // it never looks at. Capturing the raw value still rejects malformed JSON here.
+    #[serde(default, rename = "review_routes")]
+    review_routes_raw: Option<Box<RawValue>>,
+    #[serde(default, rename = "dated_review_routes")]
+    dated_review_routes_raw: Option<Box<RawValue>>,
+    #[serde(skip)]
+    review_routes_cache: OnceLock<std::result::Result<HashMap<String, ReviewRoute>, String>>,
+    #[serde(skip)]
+    dated_review_routes_cache: OnceLock<std::result::Result<HashMap<String, ReviewRoute>, String>>,
     #[serde(default)]
     compatible_revisions: Vec<CompatibleRevision>,
     #[serde(default)]
     terminal_messages: Vec<String>,
+}
+
+impl Score {
+    fn parse_routes(
+        raw: Option<&RawValue>,
+        steps: usize,
+    ) -> std::result::Result<HashMap<String, ReviewRoute>, String> {
+        let routes: HashMap<String, ReviewRoute> = match raw {
+            None => HashMap::new(),
+            Some(raw) => serde_json::from_str(raw.get())
+                .map_err(|error| format!("篇章路线格式无效：{error}"))?,
+        };
+        if routes.values().any(|route| route.start_cursor >= steps) {
+            return Err("篇章检查起点无效".to_string());
+        }
+        Ok(routes)
+    }
+
+    fn routes<'a>(
+        cache: &'a OnceLock<std::result::Result<HashMap<String, ReviewRoute>, String>>,
+        raw: Option<&RawValue>,
+        steps: usize,
+    ) -> Result<&'a HashMap<String, ReviewRoute>> {
+        cache
+            .get_or_init(|| Self::parse_routes(raw, steps))
+            .as_ref()
+            .map_err(|error| anyhow::anyhow!("{error}"))
+    }
+
+    fn review_routes(&self) -> Result<&HashMap<String, ReviewRoute>> {
+        Self::routes(
+            &self.review_routes_cache,
+            self.review_routes_raw.as_deref(),
+            self.steps.len(),
+        )
+    }
+
+    fn dated_review_routes(&self) -> Result<&HashMap<String, ReviewRoute>> {
+        Self::routes(
+            &self.dated_review_routes_cache,
+            self.dated_review_routes_raw.as_deref(),
+            self.steps.len(),
+        )
+    }
 }
 #[derive(Clone, Debug, Deserialize)]
 struct EntryPoint {
@@ -992,8 +1045,8 @@ pub struct Director {
 impl Director {
     pub fn parse(json: &str) -> Result<Self> {
         let mut score: Score = serde_json::from_str(json).context("演出时间轴格式无效")?;
+        crate::startup_mark("  时间轴反序列化完（篇章路线留待首次跳转）");
         ensure!(!score.steps.is_empty(), "演出时间轴为空");
-        ensure!(score.review_routes.values().chain(score.dated_review_routes.values()).all(|r|r.start_cursor<score.steps.len()),"篇章检查起点无效");
         ensure!(score.entry_points.values().all(|e|e.cursor<score.steps.len() && score.steps.iter().any(|s|matches!(s,Step::Message{node_id,..} if node_id==&e.first_message))),"篇章入口无效");
         // Published scores retain the paired wipe switches as metadata. Their
         // straight-line sequences can be bound to the affected scenes without
@@ -1135,9 +1188,11 @@ impl Director {
                 _ => {}
             }
         }
+        crate::startup_mark("  时间轴校验完");
         let hash = json.bytes().fold(0xcbf29ce484222325_u64, |h, b| {
             (h ^ b as u64).wrapping_mul(0x100000001b3)
         });
+        crate::startup_mark("  时间轴指纹哈希完");
         Ok(Self {
             seek_target: None,
             message_snapshots: VecDeque::new(),
@@ -2141,10 +2196,18 @@ impl Director {
                 .any(|s| matches!(s, Step::Message { node_id, .. } if node_id == id)),
             "演出时间轴中没有该台词：{id}"
         );
-        let route = day
-            .and_then(|day| self.score.dated_review_routes.get(&format!("{day}:{id}")))
-            .or_else(|| self.score.review_routes.get(id))
-            .cloned();
+        let dated = match day {
+            Some(day) => self
+                .score
+                .dated_review_routes()?
+                .get(&format!("{day}:{id}"))
+                .cloned(),
+            None => None,
+        };
+        let route = match dated {
+            Some(route) => Some(route),
+            None => self.score.review_routes()?.get(id).cloned(),
+        };
         self.message_snapshots.clear();
         self.seek_target = Some(id.to_string());
         self.cursor = route.as_ref().map_or(0, |r|r.start_cursor);
@@ -3207,7 +3270,7 @@ mod tests {
     fn pre_calendar_revision_saves_preserve_all_positions_flags_and_live_choices() {
         let mut old = Director::parse(&test_fixture("opening-v5.json")).unwrap();
         let mut new = Director::embedded().unwrap();
-        let ids: Vec<_> = old.score.review_routes.keys().cloned().collect();
+        let ids: Vec<_> = old.score.review_routes().unwrap().keys().cloned().collect();
         for id in ids {
             old.seek(&id).unwrap();
             let before = old.snapshot();
@@ -3250,7 +3313,7 @@ mod tests {
     fn calendar_revision_saves_preserve_positions_and_date_flag() {
         let mut old = Director::parse(&test_fixture("opening-calendar-v5.json")).unwrap();
         let mut new = Director::embedded().unwrap();
-        for id in old.score.review_routes.keys().cloned().collect::<Vec<_>>() {
+        for id in old.score.review_routes().unwrap().keys().cloned().collect::<Vec<_>>() {
             old.seek(&id).unwrap();
             let before = old.snapshot();
             new.restore(before.clone(), &id).unwrap();
