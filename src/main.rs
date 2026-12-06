@@ -555,8 +555,25 @@ impl ApplicationHandler for App {
                 #[cfg(target_os = "horizon")]
                 if self.pending_io_release && self.ui.title_intro_done() {
                     self.pending_io_release = false;
-                    clannad_remake::switch::release_background_io();
-                    clannad_remake::startup_mark("入场动画结束，剧本开始读取");
+                    // The Serif faces the title never needed are read first, then the story. The
+                    // card does ~51 MB/s in total however many threads read it, so putting the
+                    // 47 MB here instead of before the menu moves the menu forward by ~0.9 s and
+                    // leaves the story's gate at the same absolute time as before. Racing the two
+                    // would instead leave Extras (drawn over the title, ui.rs) without its Serif
+                    // face for the whole 164 MB.
+                    fonts::prefetch_serif();
+                    clannad_remake::startup_mark("入场动画结束，宋体开始读取");
+                }
+                #[cfg(target_os = "horizon")]
+                if fonts::serif_ready() {
+                    if let Some(renderer) = &mut self.renderer {
+                        if renderer.install_serif_fonts() {
+                            let families = renderer.font_families();
+                            self.ui.set_available_fonts(families);
+                            clannad_remake::switch::release_background_io();
+                            clannad_remake::startup_mark("宋体已装入字体系统，剧本开始读取");
+                        }
+                    }
                 }
                 self.smoke_step(events);
                 self.next_frame = Instant::now() + self.frame_interval();

@@ -385,7 +385,8 @@ pub fn splash_close() {
 
 static BACKGROUND_IO_GATE: AtomicBool = AtomicBool::new(false);
 
-/// Start-up's own reads are done (first frame and title audio): the story's large reads may start.
+/// The title intro has played out and the deferred Serif faces are in: the story's large reads
+/// may start. Keeping the gate here (not at audio-ready) is what lets the fade-in actually draw.
 pub fn release_background_io() {
     BACKGROUND_IO_GATE.store(true, Ordering::SeqCst);
 }

@@ -30,10 +30,18 @@ impl Ui {
         self.available_fonts = families;
         let mut missing = false;
         for target in [FontTarget::Game, FontTarget::Japanese, FontTarget::Ui] {
+            let preferred = self.font_preferences.family(target);
+            // The Switch installs the Serif faces a few seconds in. A saved preference naming one
+            // is not "unavailable", just not loaded yet: resetting it here would silently discard
+            // the player's choice and raise a toast on the title.
+            #[cfg(target_os = "horizon")]
+            if crate::fonts::DEFERRED_FAMILIES.contains(&preferred) {
+                continue;
+            }
             if !self
                 .available_fonts
                 .iter()
-                .any(|family| family.name == self.font_preferences.family(target))
+                .any(|family| family.name == preferred)
             {
                 self.font_preferences.set(target, DEFAULT_FAMILY.into());
                 missing = true;
