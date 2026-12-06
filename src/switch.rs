@@ -266,51 +266,60 @@ fn write_log(text: String, seq: u64) {
     write_io_trace();
 }
 
+/// 已写出的追踪条数。启动日志每 2s 刷一次，而追踪窗口过后条数不再增长，没必要重复写卡。
+static IO_WRITTEN: AtomicUsize = AtomicUsize::new(0);
+
 /// 读取追踪落盘：先按线程汇总（这才是「主线程在入场期间读了多少」的答案），再逐条列出。
 /// 跟 startup-times.txt 分开写，免得污染与 fixed27/28 的对照。只在写日志的线程上跑。
 fn write_io_trace() {
-    let Ok(log) = IO_LOG.lock() else { return };
-    if log.is_empty() {
-        return;
-    }
-    let mut totals: Vec<(String, usize, usize, u64)> = Vec::new();
-    for (_, dur, bytes, thread, _) in log.iter() {
-        match totals
-            .iter_mut()
-            .find(|(name, ..)| name.as_str() == thread.as_str())
-        {
-            Some((_, count, sum_bytes, sum_us)) => {
-                *count += 1;
-                *sum_bytes += bytes;
-                *sum_us += dur;
-            }
-            None => totals.push((thread.clone(), 1, *bytes, *dur)),
+    // 锁内只做内存里的汇总与拼接，**写卡在锁外**：持锁写卡会让正在读取的线程堵在
+    // IO_LOG 上，正是 fixed27 从 startup_mark 里去掉的那类错误。
+    let (out, count) = {
+        let Ok(log) = IO_LOG.lock() else { return };
+        if log.is_empty() || log.len() == IO_WRITTEN.load(Ordering::Relaxed) {
+            return;
         }
-    }
-    totals.sort_by(|a, b| b.3.cmp(&a.3));
-    let mut out = format!(
-        "版本 {}\n素材读取追踪：前 {}s，最多 {} 条，实记 {} 条\n\n按线程汇总（耗时降序）：\n",
-        crate::asset_data::BUILD_COMMIT,
-        IO_TRACE_WINDOW_MS / 1000,
-        IO_TRACE_CAP,
-        log.len()
-    );
-    for (name, count, bytes, us) in &totals {
-        out.push_str(&format!(
-            "  {name:<16} {count:>5} 次  {:>8.2}MB  {:>9.1}ms\n",
-            *bytes as f64 / 1_048_576.0,
-            *us as f64 / 1000.0
-        ));
-    }
-    out.push_str("\n逐条：\n");
-    for (at, dur, bytes, thread, what) in log.iter() {
-        out.push_str(&format!(
-            "{:>8.3}s [{thread}] {what} {bytes}B {:.1}ms\n",
-            *at as f64 / 1_000_000.0,
-            *dur as f64 / 1000.0
-        ));
-    }
+        let mut totals: Vec<(String, usize, usize, u64)> = Vec::new();
+        for (_, dur, bytes, thread, _) in log.iter() {
+            match totals
+                .iter_mut()
+                .find(|(name, ..)| name.as_str() == thread.as_str())
+            {
+                Some((_, count, sum_bytes, sum_us)) => {
+                    *count += 1;
+                    *sum_bytes += bytes;
+                    *sum_us += dur;
+                }
+                None => totals.push((thread.clone(), 1, *bytes, *dur)),
+            }
+        }
+        totals.sort_by(|a, b| b.3.cmp(&a.3));
+        let mut out = format!(
+            "版本 {}\n素材读取追踪：前 {}s，最多 {} 条，实记 {} 条\n\n按线程汇总（耗时降序）：\n",
+            crate::asset_data::BUILD_COMMIT,
+            IO_TRACE_WINDOW_MS / 1000,
+            IO_TRACE_CAP,
+            log.len()
+        );
+        for (name, count, bytes, us) in &totals {
+            out.push_str(&format!(
+                "  {name:<16} {count:>5} 次  {:>8.2}MB  {:>9.1}ms\n",
+                *bytes as f64 / 1_048_576.0,
+                *us as f64 / 1000.0
+            ));
+        }
+        out.push_str("\n逐条：\n");
+        for (at, dur, bytes, thread, what) in log.iter() {
+            out.push_str(&format!(
+                "{:>8.3}s [{thread}] {what} {bytes}B {:.1}ms\n",
+                *at as f64 / 1_000_000.0,
+                *dur as f64 / 1000.0
+            ));
+        }
+        (out, log.len())
+    };
     let _ = std::fs::write(format!("{SD_ROOT}/io-trace.txt"), out.as_bytes());
+    IO_WRITTEN.store(count, Ordering::Relaxed);
 }
 
 /// Writes the buffered start-up timings to the SD card, off the main thread. Called at
