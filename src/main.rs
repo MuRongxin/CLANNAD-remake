@@ -7,11 +7,11 @@ mod bindings;
 mod fonts;
 mod render;
 mod settings;
-mod ui;
-mod title_lettering;
-mod window_size;
 #[cfg(target_os = "horizon")]
 mod switch_input;
+mod title_lettering;
+mod ui;
+mod window_size;
 use anyhow::{Context, Result};
 use clannad_remake::story::{OPENING_SHOTS, Scene};
 use std::{
@@ -23,7 +23,8 @@ use ui::{Action, Signal, Ui, View};
 /// The Switch: small allocations off newlib's single malloc lock (see `switch_alloc`).
 #[cfg(target_os = "horizon")]
 #[global_allocator]
-static ALLOCATOR: clannad_remake::switch_alloc::NxAlloc = clannad_remake::switch_alloc::NxAlloc::new();
+static ALLOCATOR: clannad_remake::switch_alloc::NxAlloc =
+    clannad_remake::switch_alloc::NxAlloc::new();
 use winit::{
     application::ApplicationHandler,
     dpi::{LogicalSize, PhysicalPosition},
@@ -273,20 +274,25 @@ impl ApplicationHandler for App {
                 // X11 reads the window icon; Wayland shells resolve the matching
                 // desktop entry by app ID instead.
                 const APP_ID: &str = "org.springhill.clannad-remake";
-                let image = image::load_from_memory(include_bytes!("../assets/branding/app-icon.png"))
-                    .context("decode Linux application icon")?
-                    .thumbnail(256, 256)
-                    .into_rgba8();
+                let image =
+                    image::load_from_memory(include_bytes!("../assets/branding/app-icon.png"))
+                        .context("decode Linux application icon")?
+                        .thumbnail(256, 256)
+                        .into_rgba8();
                 let (width, height) = image.dimensions();
                 let icon = winit::window::Icon::from_rgba(image.into_raw(), width, height)?;
                 let attributes = attributes.with_window_icon(Some(icon));
                 if winit::platform::x11::ActiveEventLoopExtX11::is_x11(events) {
                     winit::platform::x11::WindowAttributesExtX11::with_name(
-                        attributes, APP_ID, "clannad-remake",
+                        attributes,
+                        APP_ID,
+                        "clannad-remake",
                     )
                 } else {
                     winit::platform::wayland::WindowAttributesExtWayland::with_name(
-                        attributes, APP_ID, "clannad-remake",
+                        attributes,
+                        APP_ID,
+                        "clannad-remake",
                     )
                 }
             };
@@ -376,6 +382,11 @@ impl ApplicationHandler for App {
                 }
             }
             WindowEvent::CursorMoved { position, .. } => {
+                // The remap overlay is modal: a touch must not move the UI underneath it.
+                #[cfg(target_os = "horizon")]
+                if self.switch.overlay_open() {
+                    return;
+                }
                 #[cfg(target_os = "horizon")]
                 let position = {
                     let scale = self.switch.touch_scale();
@@ -384,7 +395,9 @@ impl ApplicationHandler for App {
                 if let Some(r) = &self.renderer {
                     let pointer = r.logical_pointer(position.x as f32, position.y as f32);
                     let mut grip = WindowGrip::at(&r.window, position);
-                    if grip == WindowGrip::Move && (self.ui.gallery_hit(pointer) || self.ui.timeline_header_hit(pointer)) {
+                    if grip == WindowGrip::Move
+                        && (self.ui.gallery_hit(pointer) || self.ui.timeline_header_hit(pointer))
+                    {
                         grip = WindowGrip::Content;
                     }
                     if grip != self.window_grip {
@@ -408,6 +421,10 @@ impl ApplicationHandler for App {
                 button,
                 ..
             } => {
+                #[cfg(target_os = "horizon")]
+                if self.switch.overlay_open() {
+                    return;
+                }
                 if button == MouseButton::Left
                     && let Some(r) = &self.renderer
                 {
@@ -438,6 +455,10 @@ impl ApplicationHandler for App {
                 button,
                 ..
             } => {
+                #[cfg(target_os = "horizon")]
+                if self.switch.overlay_open() {
+                    return;
+                }
                 if button == MouseButton::Left && std::mem::take(&mut self.consumed_window_press) {
                     self.resize_direction = None;
                     return;
@@ -450,9 +471,15 @@ impl ApplicationHandler for App {
                 self.signal(signal, events);
             }
             WindowEvent::MouseWheel { delta, .. } => {
+                #[cfg(target_os = "horizon")]
+                if self.switch.overlay_open() {
+                    return;
+                }
                 let y = match delta {
                     MouseScrollDelta::LineDelta(_, y) => y,
-                    MouseScrollDelta::PixelDelta(p) if self.ui.view == View::Timeline => (p.y / 60.) as f32,
+                    MouseScrollDelta::PixelDelta(p) if self.ui.view == View::Timeline => {
+                        (p.y / 60.) as f32
+                    }
                     MouseScrollDelta::PixelDelta(p) => p.y as f32,
                 };
                 let signal = self.ui.wheel(y);
@@ -506,6 +533,15 @@ impl ApplicationHandler for App {
                     }
                 }
                 self.ui.update();
+                #[cfg(target_os = "horizon")]
+                {
+                    let (slots, files) = clannad_remake::asset_data::cache_bytes();
+                    clannad_remake::switch::memory_tick(
+                        self.ui.audio.retained_pcm_bytes(),
+                        slots,
+                        files,
+                    );
+                }
                 #[cfg_attr(not(target_os = "horizon"), allow(unused_mut))]
                 let mut frame = self.ui.frame();
                 #[cfg(target_os = "horizon")]
@@ -544,25 +580,24 @@ impl ApplicationHandler for App {
                     self.ui.start_audio();
                     clannad_remake::switch::cpu_boost(false);
                     clannad_remake::startup_mark("音频就绪");
-                    // Start-up's own storage reads are all done now, but the story still waits.
-                    // Releasing here stalled the frames that draw the title fade-in: no frame
-                    // completed for ~2.1 s, so one delta jumped the 1250 ms intro past its end
-                    // and the animation was never seen. The gate now opens once the intro has
-                    // played out (Ui::title_intro_done); wait_background_io's 10 s deadline
-                    // still bounds it if no frame ever arrives.
+                    // The first frame has already pulled the title pictures, and a mark no longer
+                    // writes stderr while it holds the log lock (that write, starved by the story
+                    // transfer, was the 2.25 s freeze). The story can read during the fade.
+                    clannad_remake::switch::release_background_io();
+                    clannad_remake::startup_mark("剧本读取已放行（与入场动画重叠）");
                     self.pending_io_release = true;
                 }
                 #[cfg(target_os = "horizon")]
-                if self.pending_io_release && self.ui.title_intro_done() {
+                if self.pending_io_release
+                    && self.ui.title_intro_done()
+                    && clannad_remake::switch::story_bytes_ready()
+                {
                     self.pending_io_release = false;
-                    // The Serif faces the title never needed are read first, then the story. The
-                    // card does ~51 MB/s in total however many threads read it, so putting the
-                    // 47 MB here instead of before the menu moves the menu forward by ~0.9 s and
-                    // leaves the story's gate at the same absolute time as before. Racing the two
-                    // would instead leave Extras (drawn over the title, ui.rs) without its Serif
-                    // face for the whole 164 MB.
+                    // Serif is 47 MB and the title never draws it. Wait until the story files
+                    // are in memory so this read does not split the card with the 84 MB score,
+                    // and until the fade has finished so it is not on the menu path either.
                     fonts::prefetch_serif();
-                    clannad_remake::startup_mark("入场动画结束，宋体开始读取");
+                    clannad_remake::startup_mark("入场动画结束且剧本文件已读完，宋体开始读取");
                 }
                 #[cfg(target_os = "horizon")]
                 if fonts::serif_ready() {
@@ -576,11 +611,9 @@ impl ApplicationHandler for App {
                             let apply_enter = Instant::now();
                             self.ui.set_available_fonts(families);
                             let apply_ms = apply_enter.elapsed().as_millis();
-                            clannad_remake::switch::release_background_io();
-                            // Split the work from the mark: if the gap is in the logging, these
-                            // three stay near zero while the line's own timestamp jumps.
+                            // The story gate opened at audio-ready. This line is only the font install.
                             clannad_remake::startup_mark(&format!(
-                                "宋体已装入字体系统，剧本开始读取（装入{install_ms}ms 字族{families_ms}ms 应用{apply_ms}ms）"
+                                "宋体已装入字体系统（装入{install_ms}ms 字族{families_ms}ms 应用{apply_ms}ms）"
                             ));
                         }
                     }
@@ -616,7 +649,11 @@ impl App {
 }
 fn main() -> Result<()> {
     if std::env::args().any(|arg| arg == "--version" || arg == "-V") {
-        println!("CLANNAD {} — {}", env!("CARGO_PKG_VERSION"), env!("CARGO_PKG_AUTHORS"));
+        println!(
+            "CLANNAD {} — {}",
+            env!("CARGO_PKG_VERSION"),
+            env!("CARGO_PKG_AUTHORS")
+        );
         return Ok(());
     }
     // The Switch: open the asset banks (RomFS or SD card) before anything reads them.
@@ -624,7 +661,11 @@ fn main() -> Result<()> {
     {
         clannad_remake::startup_mark("main");
         let boosted = clannad_remake::switch::cpu_boost(true);
-        clannad_remake::startup_mark(if boosted { "CPU 加速开启" } else { "CPU 加速不可用" });
+        clannad_remake::startup_mark(if boosted {
+            "CPU 加速开启"
+        } else {
+            "CPU 加速不可用"
+        });
         clannad_remake::switch::init()?;
         // A black frame while the card is read. No picture is drawn (the white wordmark was
         // removed on request), but the framebuffer open/present/close hand-over is kept: winit/EGL

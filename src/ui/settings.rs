@@ -94,9 +94,15 @@ impl Ui {
         [x + position as f32 * cell, y + 2., cell, height - 4.]
     }
     pub(super) fn settings_tab_hit_rect(tab: usize) -> Rect {
-        settings_hit_rect(Self::settings_tab_rect(tab),
+        settings_hit_rect(
+            Self::settings_tab_rect(tab),
             if tab == SETTINGS_TABS[0].0 { 20. } else { 0. },
-            if tab == SETTINGS_TABS[SETTINGS_TABS.len() - 1].0 { 20. } else { 0. })
+            if tab == SETTINGS_TABS[SETTINGS_TABS.len() - 1].0 {
+                20.
+            } else {
+                0.
+            },
+        )
     }
     pub(super) fn settings_toggle(
         &mut self,
@@ -189,7 +195,11 @@ impl Ui {
         );
         f.text.last_mut().unwrap().style.scale = scale;
         // On the display page, tapping the row's label also toggles the setting.
-        let hit = if self.settings_tab == 0 { settings_hit_rect(rect, 255., 52.) } else { rect };
+        let hit = if self.settings_tab == 0 {
+            settings_hit_rect(rect, 255., 52.)
+        } else {
+            rect
+        };
         self.buttons.push(Button { rect: hit, action });
     }
 
@@ -290,14 +300,28 @@ impl Ui {
             self.settings.reduce_cpu,
             SettingChange::ReduceCpu,
         );
-        let available = crate::render::hd_art::available();
-        Self::settings_label(f, "hd_art_label", "高清素材", row_y(6));
-        self.settings_toggle(
-            f, "hd_art", 375., row_y(6), available && self.settings.hd_art,
-            SettingChange::HdArt,
-        );
-        if !available {
-            f.text("hd_art_missing", "未安装高清包", [505., row_y(6) + 9., 225., 30.], 16., MUTED);
+        // The Switch build does not ship or install the 4× pack. Leaving the row in would be a
+        // dead toggle (the pack is never opened on this target).
+        if !cfg!(target_os = "horizon") {
+            let available = crate::render::hd_art::available();
+            Self::settings_label(f, "hd_art_label", "高清素材", row_y(6));
+            self.settings_toggle(
+                f,
+                "hd_art",
+                375.,
+                row_y(6),
+                available && self.settings.hd_art,
+                SettingChange::HdArt,
+            );
+            if !available {
+                f.text(
+                    "hd_art_missing",
+                    "未安装高清包",
+                    [505., row_y(6) + 9., 225., 30.],
+                    16.,
+                    MUTED,
+                );
+            }
         }
         let preview = [835., 236., 310., 310. * 9. / 16.];
         self.settings_preview(f, "display", preview, false);
@@ -399,13 +423,7 @@ impl Ui {
                     .join(" / ")
             )
         };
-        f.text(
-            "skip_help",
-            skip_help,
-            [510., 394., 280., 30.],
-            18.,
-            MUTED,
-        );
+        f.text("skip_help", skip_help, [510., 394., 280., 30.], 18., MUTED);
         if !cfg!(target_os = "horizon") {
             f.text(
                 "wheel_help",
@@ -481,7 +499,8 @@ impl Ui {
             self.settings.text_mode,
             [x + 16., y + 46., w - 32., h - 56.],
             22.,
-            1, &self.font_preferences,
+            1,
+            &self.font_preferences,
         );
         // Anchor the speaker badge to the actual text, including bilingual
         // layouts, instead of leaving it at a fixed height over a short line.

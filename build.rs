@@ -210,7 +210,7 @@ fn main() {
         .current_dir(&base).status().expect("Node.js 18+ is required to build the timeline layout");
     assert!(status.success(), "timeline layout generation failed");
     let mut embedded = EmbeddedBytes::new();
-    let mut source = String::from("use clannad_remake::asset_data::{AssetData, resolve};\nstatic VOICE_ASSETS: &[(&str, AssetData)] = &[\n");
+    let mut source = String::from("use clannad_remake::asset_data::{AssetData, load};\nstatic VOICE_ASSETS: &[(&str, AssetData)] = &[\n");
     println!("cargo:rerun-if-changed=assets/audio");
     let mut audio: Vec<_> = fs::read_dir(base.join("assets/audio"))
         .unwrap()
@@ -231,10 +231,12 @@ fn main() {
             source.push_str(&format!("(\"{entry}\", {bytes}),\n"));
         }
     }
-    source.push_str("];\npub fn voice_bytes(id: &str) -> Option<&'static [u8]> { VOICE_ASSETS.binary_search_by(|(key, _)| key.cmp(&id)).ok().map(|index| resolve(VOICE_ASSETS[index].1)) }\n");
+    // `load` (not `resolve`): on the Switch a voice clip is owned by its decoder and freed
+    // when the line ends. `resolve` would `Vec::leak` every line into Pack.resident.
+    source.push_str("];\npub fn voice_bytes(id: &str) -> Option<std::borrow::Cow<'static, [u8]>> { VOICE_ASSETS.binary_search_by(|(key, _)| key.cmp(&id)).ok().map(|index| load(VOICE_ASSETS[index].1)) }\n");
     // Presence checks must not load (on the Switch, reading) the payload.
     source.push_str("pub fn has_voice(id: &str) -> bool { VOICE_ASSETS.binary_search_by(|(key, _)| key.cmp(&id)).is_ok() }\n");
-    source.push_str("pub fn effect_bytes(id: &str)->Option<&'static [u8]>{match id {\n");
+    source.push_str("pub fn effect_bytes(id: &str)->Option<std::borrow::Cow<'static, [u8]>>{match id {\n");
     for file in &audio {
         let name = file.file_name().unwrap().to_str().unwrap();
         if let Some(id) = name
@@ -242,7 +244,7 @@ fn main() {
             .and_then(|n| n.strip_suffix(".wav"))
         {
             let bytes = embedded.slice(file);
-            source.push_str(&format!("{id:?}=>Some(resolve({bytes})),\n"));
+            source.push_str(&format!("{id:?}=>Some(load({bytes})),\n"));
         }
     }
     source.push_str("_=>None}}\n");
@@ -366,7 +368,7 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/art/chapter-layout.tsv");
     let layouts = fs::read_to_string(base.join("assets/art/chapter-layout.tsv")).unwrap();
     let mut source = String::from(
-        "use clannad_remake::asset_data::{AssetData, resolve};\npub struct Art { pub resource: &'static str, pub texture: usize, pub path: &'static str, pub bytes: AssetData, pub size: [f32;2], pub sprite_rect: [f32;4] }\npub static CHAPTER_ART: &[Art] = &[\n",
+        "use clannad_remake::asset_data::{AssetData, load};\npub struct Art { pub resource: &'static str, pub texture: usize, pub path: &'static str, pub bytes: AssetData, pub size: [f32;2], pub sprite_rect: [f32;4] }\npub static CHAPTER_ART: &[Art] = &[\n",
     );
     for (i, file) in arts.iter().enumerate() {
         println!("cargo:rerun-if-changed={}", file.display());
@@ -487,7 +489,7 @@ pub fn art(resource:&str)->Option<&'static Art>{
             source.push_str(&format!("({resource:?},{bytes}),\n"));
         }
     }
-    source.push_str("];\npub fn music_bytes(resource:&str)->Option<&'static [u8]>{MUSIC_ASSETS.iter().find(|(id,_)|*id==resource).map(|(_,bytes)|resolve(*bytes))}\npub fn has_music(resource:&str)->bool{MUSIC_ASSETS.iter().any(|(id,_)|*id==resource)}\n");
+    source.push_str("];\npub fn music_bytes(resource:&str)->Option<std::borrow::Cow<'static, [u8]>>{MUSIC_ASSETS.iter().find(|(id,_)|*id==resource).map(|(_,bytes)|load(*bytes))}\npub fn has_music(resource:&str)->bool{MUSIC_ASSETS.iter().any(|(id,_)|*id==resource)}\n");
     fs::write(
         PathBuf::from(env::var("OUT_DIR").unwrap()).join("chapter_assets.rs"),
         source,

@@ -176,7 +176,11 @@ mod horizon {
             let pack = match open(root) {
                 Ok(pack) => pack,
                 Err(error) => {
-                    problems.push(format!("{}：{error:#}{}", root.display(), found_version(root)));
+                    problems.push(format!(
+                        "{}：{error:#}{}",
+                        root.display(),
+                        found_version(root)
+                    ));
                     continue;
                 }
             };
@@ -261,7 +265,10 @@ mod horizon {
         File::open(root.join("standard.idx"))
             .with_context(|| format!("{}standard.idx", root.display()))?
             .read_to_end(&mut index)?;
-        ensure!(index.len() >= 8 && &index[..4] == b"CLN1", "standard.idx 格式无效");
+        ensure!(
+            index.len() >= 8 && &index[..4] == b"CLN1",
+            "standard.idx 格式无效"
+        );
         ensure!(
             index.len() == 8 + COUNT * 12,
             "standard.idx 有 {} 个资源，本程序需要 {COUNT} 个",
@@ -314,7 +321,10 @@ mod horizon {
             AssetData::Embedded(bytes) => bytes.len(),
             AssetData::File(path) => bundled_file(path).len(),
             AssetData::Packed(index) => {
-                PACK.get().expect("Switch asset banks mounted before use").ranges[index].2 as usize
+                PACK.get()
+                    .expect("Switch asset banks mounted before use")
+                    .ranges[index]
+                    .2 as usize
             }
         }
     }
@@ -327,7 +337,10 @@ mod horizon {
             AssetData::Packed(index) => {
                 let pack = PACK.get().expect("Switch asset banks mounted before use");
                 let (bank, start, length) = pack.ranges[index];
-                assert!(offset + len <= length as usize, "range outside asset slot {index}");
+                assert!(
+                    offset + len <= length as usize,
+                    "range outside asset slot {index}"
+                );
                 let mut file = pack.banks[bank as usize].lock().unwrap();
                 let mut bytes = vec![0; len];
                 file.seek(SeekFrom::Start(u64::from(start) + offset as u64))
@@ -338,8 +351,10 @@ mod horizon {
         }
     }
 
-    /// Bytes kept for the rest of the process. Used for audio and small lookups; textures go
-    /// through [`load`] so their compressed bytes are not kept.
+    /// Bytes kept for the rest of the process. Audio must use [`load`] instead: a voice line
+    /// or a BGM file passed through here is `Vec::leak`ed into [`Pack::resident`] and never
+    /// returned, which is how a long session used to exhaust the console. Textures already
+    /// go through [`load`].
     pub fn resolve(data: AssetData) -> &'static [u8] {
         match data {
             AssetData::Embedded(bytes) => bytes,
@@ -381,8 +396,8 @@ mod horizon {
     pub fn read_text(path: &str) -> Result<Cow<'static, str>> {
         let file = mounted_root()?.join("text").join(path);
         let started = std::time::Instant::now();
-        let text = std::fs::read_to_string(&file)
-            .with_context(|| format!("读取 {}", file.display()))?;
+        let text =
+            std::fs::read_to_string(&file).with_context(|| format!("读取 {}", file.display()))?;
         crate::startup_mark(&format!(
             "  读取 {path} {:.1} MB 用时 {:.2}s",
             text.len() as f64 / 1048576.0,
@@ -398,7 +413,12 @@ mod horizon {
     /// different files are still read in parallel.
     pub fn bundled_file(path: &'static str) -> &'static [u8] {
         loop {
-            if let Some(&bytes) = FILE_CACHE.lock().unwrap().as_ref().and_then(|cache| cache.get(path)) {
+            if let Some(&bytes) = FILE_CACHE
+                .lock()
+                .unwrap()
+                .as_ref()
+                .and_then(|cache| cache.get(path))
+            {
                 return bytes;
             }
             {
@@ -415,7 +435,8 @@ mod horizon {
                 .join("text")
                 .join(path);
             let started = std::time::Instant::now();
-            let bytes = std::fs::read(&file).unwrap_or_else(|error| panic!("读取 {}: {error}", file.display()));
+            let bytes = std::fs::read(&file)
+                .unwrap_or_else(|error| panic!("读取 {}: {error}", file.display()));
             if bytes.len() > 1 << 20 {
                 crate::startup_mark(&format!(
                     "  读取 {path} {:.1} MB 用时 {:.2}s",
@@ -426,10 +447,39 @@ mod horizon {
             let bytes: &'static [u8] = Vec::leak(bytes);
             let kept = {
                 let mut cache = FILE_CACHE.lock().unwrap();
-                *cache.get_or_insert_with(HashMap::new).entry(path).or_insert(bytes)
+                *cache
+                    .get_or_insert_with(HashMap::new)
+                    .entry(path)
+                    .or_insert(bytes)
             };
-            FILE_LOADING.lock().unwrap().retain(|&claimed| claimed != path);
+            FILE_LOADING
+                .lock()
+                .unwrap()
+                .retain(|&claimed| claimed != path);
             return kept;
         }
+    }
+
+    /// `(resident slot bytes, file-cache bytes)` for the play-time memory log. Resident slots
+    /// are leaked for the process lifetime; the file cache holds fonts and the title track.
+    pub fn cache_bytes() -> (u64, u64) {
+        let resident = PACK
+            .get()
+            .map(|pack| {
+                pack.resident
+                    .lock()
+                    .unwrap()
+                    .values()
+                    .map(|bytes| bytes.len() as u64)
+                    .sum()
+            })
+            .unwrap_or(0);
+        let files = FILE_CACHE
+            .lock()
+            .unwrap()
+            .as_ref()
+            .map(|cache| cache.values().map(|bytes| bytes.len() as u64).sum())
+            .unwrap_or(0);
+        (resident, files)
     }
 }

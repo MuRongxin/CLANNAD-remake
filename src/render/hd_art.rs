@@ -55,13 +55,10 @@ pub(super) fn installed() -> Option<&'static Pack> {
 }
 
 fn find_pack() -> Option<Pack> {
-    // The Switch: an optional HD pack copied next to the game's data on the SD card.
+    // The Switch build does not load the 4× pack. Settings no longer offers it, and probing
+    // the SD card for a manifest here would be a dead entry point on the start-up path.
     #[cfg(target_os = "horizon")]
     {
-        let sd = PathBuf::from("sdmc:/switch/clannad-remake").join(PACK_DIR);
-        if sd.join("manifest.json").exists() {
-            return Pack::read(sd).ok();
-        }
         return None;
     }
     #[allow(unreachable_code)]

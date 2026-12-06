@@ -42,13 +42,20 @@ impl SwitchState {
         }
     }
 
+    /// The remap overlay is open. Pointer events must not reach the UI under it.
+    pub(super) fn overlay_open(&self) -> bool {
+        self.overlay.is_some()
+    }
+
     /// Touch arrives in 1280x720 screen space; scale it to the framebuffer.
     pub fn touch_scale(&self) -> f64 {
         self.render_size.map_or(1., |(w, _)| w as f64 / 1280.)
     }
 
     fn config(&self) -> Config {
-        self.mapper.as_ref().map_or_else(|| Config::load(&self.config_path).0, |m| m.cfg.clone())
+        self.mapper
+            .as_ref()
+            .map_or_else(|| Config::load(&self.config_path).0, |m| m.cfg.clone())
     }
 
     /// Before the renderer exists: picks the docked 1080p framebuffer when asked for.
@@ -94,7 +101,8 @@ impl App {
 
         if pad_events.contains(&Event::Emergency) {
             self.switch.save_config(&mapper.cfg);
-            self.ui.show_notice("按键已恢复默认（+ 与 - 同时按住 3 秒）");
+            self.ui
+                .show_notice("按键已恢复默认（+ 与 - 同时按住 3 秒）");
         }
         if let Some(mut overlay) = self.switch.overlay.take() {
             let mut cfg = mapper.cfg.clone();
@@ -204,10 +212,23 @@ impl App {
         for (i, (label, value, selected)) in lines.iter().enumerate() {
             let y = top + i as f32 * row_h;
             if *selected {
-                frame.rect([x - 12., y - 2., width + 24., row_h], [0.55, 0.75, 0.9, 0.28]);
+                frame.rect(
+                    [x - 12., y - 2., width + 24., row_h],
+                    [0.55, 0.75, 0.9, 0.28],
+                );
             }
-            let color = if *selected { [255, 255, 255, 255] } else { [200, 210, 220, 255] };
-            frame.text(format!("switch_remap_l{i}"), label.clone(), [x, y, 360., row_h], 19., color);
+            let color = if *selected {
+                [255, 255, 255, 255]
+            } else {
+                [200, 210, 220, 255]
+            };
+            frame.text(
+                format!("switch_remap_l{i}"),
+                label.clone(),
+                [x, y, 360., row_h],
+                19.,
+                color,
+            );
             frame.text(
                 format!("switch_remap_v{i}"),
                 value.clone(),

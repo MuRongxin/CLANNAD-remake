@@ -38,11 +38,18 @@ impl Ui {
             }
             ReduceCpu => self.settings.reduce_cpu = !self.settings.reduce_cpu,
             HdArt => {
-                if !crate::render::hd_art::available() {
-                    self.notify("请到游戏发布页下载高清素材包，解压到 assets 后重启游戏");
+                #[cfg(target_os = "horizon")]
+                {
                     return Signal::None;
                 }
-                self.settings.hd_art = !self.settings.hd_art;
+                #[cfg(not(target_os = "horizon"))]
+                {
+                    if !crate::render::hd_art::available() {
+                        self.notify("请到游戏发布页下载高清素材包，解压到 assets 后重启游戏");
+                        return Signal::None;
+                    }
+                    self.settings.hd_art = !self.settings.hd_art;
+                }
             }
             NoWindowAnimation => {
                 self.settings.no_window_animation = !self.settings.no_window_animation
@@ -161,7 +168,17 @@ impl Ui {
     }
 
     pub(super) fn update_skipping(&mut self) {
-        if self.director.state.effects.true_credits.is_some() || self.director.state.effects.movie.as_ref().is_some_and(|m| m.resource == "SZZC") { return; }
+        if self.director.state.effects.true_credits.is_some()
+            || self
+                .director
+                .state
+                .effects
+                .movie
+                .as_ref()
+                .is_some_and(|m| m.resource == "SZZC")
+        {
+            return;
+        }
         if !self.is_fast_forwarding() {
             return;
         }
@@ -198,7 +215,7 @@ impl Ui {
             return Signal::None;
         }
         if self.view == View::Timeline {
-            self.timeline.wheel(y,self.cursor);
+            self.timeline.wheel(y, self.cursor);
             return Signal::None;
         }
         if self.view == View::Continue {

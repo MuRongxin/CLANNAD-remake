@@ -305,8 +305,8 @@ impl FontPreferences {
 
 /// The Switch reads the fonts and the title theme from the SD card. Reading them on core 2 at
 /// start-up lets the renderer and the audio decoder find them in memory instead of waiting on
-/// the card later. The gate for the story is NOT opened here any more: main opens it once the
-/// title intro has played out, so the card stays free for everything start-up itself reads.
+/// the card later. This does not open the story gate: main opens it once audio is up, after
+/// the first frame has loaded the title pictures.
 ///
 /// The two Serif faces (47 MB) are deliberately NOT listed here. The title draws its wordmark,
 /// ruby and copyright as PNGs and shapes its six menu words from EBGaramondSC12 alone
@@ -405,9 +405,10 @@ pub fn serif_ready() -> bool {
     SERIF_READY.load(std::sync::atomic::Ordering::Acquire)
 }
 
-/// The Switch: fetch the deferred Serif faces on core 2 once the title intro is over, alongside
-/// the story's own reads. Only the bytes are fetched here -- inserting them into the font
-/// database is main-thread work (Renderer::install_serif_fonts), which owns the renderer.
+/// The Switch: fetch the deferred Serif faces on core 2 once the title intro is over and the
+/// story files are already in memory, so this 47 MB does not share the card with the score.
+/// Only the bytes are fetched here -- inserting them into the font database is main-thread
+/// work (Renderer::install_serif_fonts), which owns the renderer.
 #[cfg(target_os = "horizon")]
 pub fn prefetch_serif() {
     let spawned = std::thread::Builder::new()

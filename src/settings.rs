@@ -45,7 +45,8 @@ impl Default for Settings {
             bindings: Default::default(),
             click_skip_transitions: false,
             reduce_cpu: false,
-            hd_art: true,
+            // The Switch never draws the 4× pack. Desktop still defaults to on when a pack is installed.
+            hd_art: cfg!(not(target_os = "horizon")),
             fullscreen: false,
             window_size: 1,
             audio: AudioSettings::default(),
@@ -68,6 +69,10 @@ impl Settings {
             self.no_window_animation = true;
         }
         self.window_size = self.window_size.min(WINDOW_SIZES.len() - 1);
+        #[cfg(target_os = "horizon")]
+        {
+            self.hd_art = false;
+        }
         self.audio.normalize();
         self.bindings.normalize();
     }

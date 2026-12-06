@@ -28,6 +28,7 @@ unsafe extern "C" {
     fn nxshim_cpu_boost(on: bool) -> bool;
     fn nxshim_pin_thread(core: i32) -> bool;
     fn nxshim_full_memory() -> bool;
+    fn nxshim_memory(used: *mut u64, total: *mut u64);
     fn nxshim_nintendo_ext_font(data: *mut *const u8, size: *mut usize) -> bool;
     fn nxshim_events_init();
     fn nxshim_take_events() -> u32;
@@ -105,7 +106,10 @@ pub fn malloc_benchmark() {
         })
         .collect();
     let main = malloc_round();
-    let others: Vec<f64> = workers.into_iter().map(|w| w.join().unwrap_or(-1.0)).collect();
+    let others: Vec<f64> = workers
+        .into_iter()
+        .map(|w| w.join().unwrap_or(-1.0))
+        .collect();
     startup_mark(&format!(
         "  分配测试：三核同时 各 100 万次 {main:.2}s / {:.2}s / {:.2}s",
         others[0], others[1]
@@ -185,7 +189,9 @@ fn write_log(text: String, seq: u64) {
 /// the main thread was starved by the story's large reads — 1.6 s on a console — which held
 /// up the window hand-over and everything after it.
 pub fn startup_flush() {
-    let Some((text, seq)) = log_snapshot() else { return };
+    let Some((text, seq)) = log_snapshot() else {
+        return;
+    };
     let spawned = std::thread::Builder::new()
         .name("startup-log".into())
         .stack_size(128 << 10)
@@ -237,14 +243,20 @@ pub fn init() -> anyhow::Result<()> {
             // The index fits this program: continue, and say so in game and in fatal.txt.
             eprintln!("{warning}");
             write_fatal(&format!("警告（游戏继续运行）：\n{warning}\n"));
-            notices.push(format!("数据版本与程序不一致，继续运行（详见 {SD_ROOT}/fatal.txt）"));
+            notices.push(format!(
+                "数据版本与程序不一致，继续运行（详见 {SD_ROOT}/fatal.txt）"
+            ));
         }
         Err(message) => {
             // SAFETY: reads a flag set in userAppInit.
             let romfs = unsafe { nxshim_romfs_mounted() };
             let detail = format!(
                 "{message}\n\nRomFS：{}",
-                if romfs { "已挂载（完整 NSP）" } else { "无（精简 NSP 或 .nro，从 SD 卡读取）" }
+                if romfs {
+                    "已挂载（完整 NSP）"
+                } else {
+                    "无（精简 NSP 或 .nro，从 SD 卡读取）"
+                }
             );
             eprintln!("{detail}");
             write_fatal(&detail);
@@ -300,7 +312,9 @@ fn shared_font(kind: i32) -> Option<&'static [u8]> {
 /// data is needed: the text uses the system's Chinese font). Returns once + is pressed or the
 /// system asks the program to close.
 pub fn show_fatal_message(title: &str, body: &str) {
-    use glyphon::{Attrs, Buffer, Color, Family, FontSystem, Metrics, Shaping, SwashCache, Wrap, fontdb};
+    use glyphon::{
+        Attrs, Buffer, Color, Family, FontSystem, Metrics, Shaping, SwashCache, Wrap, fontdb,
+    };
     const W: u32 = 1280;
     const H: u32 = 720;
     const LEFT: i32 = 80;
@@ -322,7 +336,11 @@ pub fn show_fatal_message(title: &str, body: &str) {
     for bytes in &fonts {
         db.load_font_source(fontdb::Source::Binary(std::sync::Arc::new(*bytes)));
     }
-    let family = db.faces().next().map(|face| face.families[0].0.clone()).unwrap_or_default();
+    let family = db
+        .faces()
+        .next()
+        .map(|face| face.families[0].0.clone())
+        .unwrap_or_default();
     let mut font_system = FontSystem::new_with_locale_and_db("zh-CN".into(), db);
     let mut cache = SwashCache::new();
     // RGBA8 in memory (R first), so 0xAABBGGRR as a little-endian u32.
@@ -331,7 +349,12 @@ pub fn show_fatal_message(title: &str, body: &str) {
         let mut buffer = Buffer::new(&mut font_system, Metrics::new(size, size * 1.45));
         buffer.set_size(Some((W as i32 - 2 * LEFT) as f32), None);
         buffer.set_wrap(Wrap::WordOrGlyph);
-        buffer.set_text(text, &Attrs::new().family(Family::Name(&family)), Shaping::Advanced, None);
+        buffer.set_text(
+            text,
+            &Attrs::new().family(Family::Name(&family)),
+            Shaping::Advanced,
+            None,
+        );
         buffer.draw(&mut font_system, &mut cache, color, |x, y, w, h, c| {
             let alpha = u32::from(c.a());
             if alpha == 0 {
@@ -343,7 +366,8 @@ pub fn show_fatal_message(title: &str, body: &str) {
                         continue;
                     }
                     let pixel = &mut pixels[(py as u32 * W + px as u32) as usize];
-                    let mix = |dst: u32, src: u8| (u32::from(src) * alpha + dst * (255 - alpha)) / 255;
+                    let mix =
+                        |dst: u32, src: u8| (u32::from(src) * alpha + dst * (255 - alpha)) / 255;
                     let (r, g, b) = (*pixel & 0xff, (*pixel >> 8) & 0xff, (*pixel >> 16) & 0xff);
                     *pixel = 0xff00_0000 | mix(b, c.b()) << 16 | mix(g, c.g()) << 8 | mix(r, c.r());
                 }
@@ -355,10 +379,28 @@ pub fn show_fatal_message(title: &str, body: &str) {
             .fold(0f32, f32::max);
         top + height.ceil() as i32
     };
-    let mut top = draw(&mut pixels[..], title, 40., 60, Color::rgb(0xff, 0xd8, 0x80));
-    top = draw(&mut pixels[..], body, 22., top + 24, Color::rgb(0xee, 0xee, 0xee));
+    let mut top = draw(
+        &mut pixels[..],
+        title,
+        40.,
+        60,
+        Color::rgb(0xff, 0xd8, 0x80),
+    );
+    top = draw(
+        &mut pixels[..],
+        body,
+        22.,
+        top + 24,
+        Color::rgb(0xee, 0xee, 0xee),
+    );
     let footer = format!("按 + 键退出。此信息也写在 {SD_ROOT}/fatal.txt");
-    draw(&mut pixels[..], &footer, 22., (top + 32).max(H as i32 - 90), Color::rgb(0x9a, 0xc8, 0xff));
+    draw(
+        &mut pixels[..],
+        &footer,
+        22.,
+        (top + 32).max(H as i32 - 90),
+        Color::rgb(0x9a, 0xc8, 0xff),
+    );
     // SAFETY: libnx pad / applet / framebuffer calls on the main thread.
     unsafe {
         nxshim_pad_init();
@@ -415,15 +457,30 @@ pub fn splash_close() {
 
 static BACKGROUND_IO_GATE: AtomicBool = AtomicBool::new(false);
 
-/// The title intro has played out and the deferred Serif faces are in: the story's large reads
-/// may start. Keeping the gate here (not at audio-ready) is what lets the fade-in actually draw.
+/// Start-up's own reads are done (the first frame has the title pictures, audio is up). The
+/// story's files may use the card. Marks do no I/O, so this no longer freezes the fade.
 pub fn release_background_io() {
     BACKGROUND_IO_GATE.store(true, Ordering::SeqCst);
+}
+
+/// The story thread has finished reading its files (the parse may still be running). Serif
+/// waits for this so its 47 MB does not share the card with the direction score.
+static STORY_BYTES_READY: AtomicBool = AtomicBool::new(false);
+
+pub fn mark_story_bytes_ready() {
+    STORY_BYTES_READY.store(true, Ordering::SeqCst);
+}
+
+pub fn story_bytes_ready() -> bool {
+    STORY_BYTES_READY.load(Ordering::SeqCst)
 }
 
 /// Holds the story's reads until start-up's own reads are done, so the card's bandwidth goes to
 /// what start-up needs. Measured: the card serializes, so the story's 117 MB made every
 /// main-thread read queue behind it -- 1.5 s at the window hand-over, 1.6 s at audio start-up.
+/// The gate now opens once audio is up (the first frame has already loaded the title pictures).
+/// It used to wait out the fade and the Serif faces as well: that was covering a 2.25 s stall
+/// inside `startup_mark`'s stderr write, which no longer happens on this thread.
 /// Bounded: a gate nobody opens must not hang start-up.
 pub fn wait_background_io() {
     let deadline = Instant::now() + Duration::from_secs(10);
@@ -433,6 +490,68 @@ pub fn wait_background_io() {
             return;
         }
         std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+/// Play-time memory watermark: `sdmc:/switch/clannad-remake/memory.txt`.
+///
+/// Rewritten when the process used-byte high-water mark grows by 8 MiB or more, and about every
+/// 15 s otherwise. The write and its stderr line run off the main thread: a mark that printed
+/// while the card was busy is what used to freeze the title.
+pub fn memory_tick(music_pcm: u64, resident_slots: u64, file_cache: u64) {
+    let mut used = 0u64;
+    let mut total = 0u64;
+    // SAFETY: both pointers are live locals; nxshim only writes them.
+    unsafe { nxshim_memory(&mut used, &mut total) };
+    static PEAK: AtomicU64 = AtomicU64::new(0);
+    static LAST_MS: AtomicU64 = AtomicU64::new(0);
+    static WRITING: AtomicBool = AtomicBool::new(false);
+    let previous = PEAK.fetch_max(used, Ordering::SeqCst);
+    let peak = previous.max(used);
+    let grew = used > previous.saturating_add(8 << 20);
+    // Own clock: taking STARTUP_LOG every frame would contend with the story thread's marks.
+    static ORIGIN: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+    let now_ms = ORIGIN.get_or_init(Instant::now).elapsed().as_millis() as u64;
+    // Leave the card to start-up. The menu is up by ~3 s; the first line is after that.
+    if now_ms < 8_000 {
+        return;
+    }
+    let last = LAST_MS.load(Ordering::Relaxed);
+    let due = last == 0 || now_ms.saturating_sub(last) >= 15_000;
+    if !grew && !due {
+        return;
+    }
+    if WRITING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    LAST_MS.store(now_ms, Ordering::Relaxed);
+    let text = format!(
+        "峰值 {peak_mib:.1} MiB（启动后 {secs:.0} s）\n\
+         当前 {used_mib:.1} / {total_mib:.1} MiB\n\
+         常驻槽 {slots:.1} MiB\n\
+         文件缓存 {files:.1} MiB\n\
+         音乐 PCM {music:.1} MiB\n\
+         \n\
+         常驻槽应保持平稳：语音和背景音乐不再永久留在里面。\n\
+         音乐 PCM 是当前一首（16-bit），切歌后换成下一首，停止后应为 0。\n",
+        peak_mib = peak as f64 / 1048576.0,
+        secs = now_ms as f64 / 1000.0,
+        used_mib = used as f64 / 1048576.0,
+        total_mib = total as f64 / 1048576.0,
+        slots = resident_slots as f64 / 1048576.0,
+        files = file_cache as f64 / 1048576.0,
+        music = music_pcm as f64 / 1048576.0,
+    );
+    let spawned = std::thread::Builder::new()
+        .name("memory-log".into())
+        .stack_size(128 << 10)
+        .spawn(move || {
+            eprintln!("[memory]\n{text}");
+            let _ = std::fs::write(format!("{SD_ROOT}/memory.txt"), text.as_bytes());
+            WRITING.store(false, Ordering::Release);
+        });
+    if spawned.is_err() {
+        WRITING.store(false, Ordering::Release);
     }
 }
 
@@ -604,7 +723,12 @@ impl Pad {
             // SAFETY: stops the vibration.
             unsafe { nxshim_rumble(0.) };
         }
-        Raw::from_hid(buttons, style, (sticks[0], sticks[1]), (sticks[2], sticks[3]))
+        Raw::from_hid(
+            buttons,
+            style,
+            (sticks[0], sticks[1]),
+            (sticks[2], sticks[3]),
+        )
     }
 
     /// A lone Joy-Con counts as a whole controller (the single Joy-Con preset).

@@ -6,11 +6,12 @@ use rodio::{DeviceSinkBuilder, MixerDeviceSink};
 mod horizon;
 #[cfg(target_os = "horizon")]
 use horizon::HorizonOutput as MixerDeviceSink;
+use std::borrow::Cow;
 use std::io::Cursor;
 mod music;
 mod settings;
-use music::MusicSource;
 use clannad_remake::movies::TV_ENDING;
+use music::MusicSource;
 pub use settings::{
     AudioBus, AudioSettings, VOICE_CHARACTERS, actor_group, seed_voice_metadata, voice_actor,
     voice_preview_id,
@@ -342,15 +343,20 @@ impl Audio {
         if theme == TV_ENDING {
             // Movie sound is a single seekable stream, including dialogue and music.
             let bytes = music_bytes(theme);
-            let source = Decoder::builder().with_data(Cursor::new(bytes))
-                .with_byte_len(bytes.len() as u64).with_seekable(true).build();
+            let len = bytes.len() as u64;
+            let source = Decoder::builder()
+                .with_data(Cursor::new(bytes))
+                .with_byte_len(len)
+                .with_seekable(true)
+                .build();
             match source {
                 Ok(source) => {
                     let player = Player::connect_new(device.mixer());
                     player.set_volume(self.music_output_gain());
                     player.append(source);
                     if elapsed_ms > 0
-                        && let Err(error) = player.try_seek(std::time::Duration::from_millis(elapsed_ms))
+                        && let Err(error) =
+                            player.try_seek(std::time::Duration::from_millis(elapsed_ms))
                     {
                         eprintln!("TV ending seek failed: {error}");
                     }
@@ -401,9 +407,10 @@ impl Audio {
             .as_ref()
             .ok_or_else(|| anyhow::anyhow!("音频设备不可用"))?;
         let bytes = music_bytes(theme);
+        let len = bytes.len() as u64;
         let source = Decoder::builder()
             .with_data(Cursor::new(bytes))
-            .with_byte_len(bytes.len() as u64)
+            .with_byte_len(len)
             .with_seekable(true)
             .build()?;
         let player = Player::connect_new(device.mixer());
@@ -445,7 +452,7 @@ impl Audio {
         self.settings.bus_gain(AudioBus::Music, self.focused) * self.album_gain
     }
     pub fn play_voice(&mut self, id: Option<&str>) {
-        self.voice_offset_ms=0;
+        self.voice_offset_ms = 0;
         self.voice_id = None;
         if let Some(old) = self.voice.take() {
             old.stop()
@@ -469,18 +476,30 @@ impl Audio {
     /// Spoken ending captions have their own saved clock, independent of the last dialogue.
     pub fn play_caption_voice_at(&mut self, id: &str, position_ms: u64) {
         self.play_voice(None);
-        let Some(bytes)=voice_bytes(id) else { return; };
-        self.voice_id=Some(id.to_owned());
-        self.voice_offset_ms=position_ms as u128;
-        let Some(device)=&self.device else { return; };
-        let Ok(mut audio)=Decoder::try_from(Cursor::new(bytes)) else { return; };
-        let player=Player::connect_new(device.mixer());
-        if audio.total_duration().is_none_or(|duration| position_ms < duration.as_millis() as u64) {
-            if let Err(error)=audio.try_seek(std::time::Duration::from_millis(position_ms)) {eprintln!("Caption voice seek failed: clip={id} error={error}");return;}
+        let Some(bytes) = voice_bytes(id) else {
+            return;
+        };
+        self.voice_id = Some(id.to_owned());
+        self.voice_offset_ms = position_ms as u128;
+        let Some(device) = &self.device else {
+            return;
+        };
+        let Ok(mut audio) = Decoder::try_from(Cursor::new(bytes)) else {
+            return;
+        };
+        let player = Player::connect_new(device.mixer());
+        if audio
+            .total_duration()
+            .is_none_or(|duration| position_ms < duration.as_millis() as u64)
+        {
+            if let Err(error) = audio.try_seek(std::time::Duration::from_millis(position_ms)) {
+                eprintln!("Caption voice seek failed: clip={id} error={error}");
+                return;
+            }
             player.append(audio);
         }
         player.set_volume(self.voice_output_gain());
-        self.voice=Some(player);
+        self.voice = Some(player);
     }
 
     /// Settings samples have their own player, leaving the paused story clip intact.
@@ -596,9 +615,22 @@ impl Audio {
         for ambient in &self.ambient {
             result.push(track(
                 [
-                    "ambient0", "ambient1", "ambient2", "ambient3", "ambient4", "ambient5",
-                    "ambient6", "ambient7", "ambient8", "ambient9", "ambient10", "ambient11",
-                    "ambient12", "ambient13", "ambient14", "ambient15",
+                    "ambient0",
+                    "ambient1",
+                    "ambient2",
+                    "ambient3",
+                    "ambient4",
+                    "ambient5",
+                    "ambient6",
+                    "ambient7",
+                    "ambient8",
+                    "ambient9",
+                    "ambient10",
+                    "ambient11",
+                    "ambient12",
+                    "ambient13",
+                    "ambient14",
+                    "ambient15",
                 ][ambient.channel],
                 &ambient.resource,
                 format!("assets/audio/effect-{}.wav", ambient.resource),
@@ -607,8 +639,13 @@ impl Audio {
             ));
         }
         if self.theme == TV_ENDING {
-            result.push(track("bgm", TV_ENDING, "assets/cinematics/tv-ending/soundtrack.ogg".into(),
-                self.music.as_ref(), self.music_output_gain()));
+            result.push(track(
+                "bgm",
+                TV_ENDING,
+                "assets/cinematics/tv-ending/soundtrack.ogg".into(),
+                self.music.as_ref(),
+                self.music_output_gain(),
+            ));
         } else if !self.theme.is_empty() {
             let spec = music::specification(self.theme);
             result.push(track(
@@ -705,10 +742,21 @@ impl Audio {
         if let Some(player) = self.music.take() {
             player.stop();
         }
+        // The decoded track is only needed while this theme is current. Leaving it here kept
+        // the last BGM's PCM (tens of MiB) after the music had stopped.
+        self.decoded_music = None;
         self.theme = "";
         if let Some(nature) = &self.nature {
             nature.pause();
         }
+    }
+    /// PCM bytes of the one cached BGM, for the Switch memory log. Zero when nothing is decoded.
+    #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
+    pub fn retained_pcm_bytes(&self) -> u64 {
+        self.decoded_music
+            .as_ref()
+            .map(|(_, source)| source.pcm_bytes())
+            .unwrap_or(0)
     }
     pub fn set_music_gain(&mut self, gain: f32) {
         self.music_gain = gain.clamp(0., 1.);
@@ -925,10 +973,13 @@ impl Audio {
 }
 
 /// The Switch reads music from the asset banks; the aliases match build.rs's bindings.
+/// Owned on the Switch (`load`), so the compressed file is dropped once `MusicSource` has
+/// decoded it. Title music is the one exception: start-up already keeps that file in the
+/// font prefetch cache, and borrowing it avoids a second copy.
 #[cfg(target_os = "horizon")]
-fn music_bytes(theme: &str) -> &'static [u8] {
+fn music_bytes(theme: &str) -> Cow<'static, [u8]> {
     let resource = match theme {
-        "title" => return clannad_remake::bundled_bytes!("assets/audio/title.ogg"),
+        "title" => return Cow::Borrowed(clannad_remake::bundled_bytes!("assets/audio/title.ogg")),
         "fantasy" => "BGM26A",
         "town" => "BGM01",
         "nagisa" => "BGM02A",
@@ -937,8 +988,8 @@ fn music_bytes(theme: &str) -> &'static [u8] {
     clannad_remake::assets::music_bytes(resource).expect("unbound music theme")
 }
 #[cfg(not(target_os = "horizon"))]
-fn music_bytes(theme: &str) -> &'static [u8] {
-    match theme {
+fn music_bytes(theme: &str) -> Cow<'static, [u8]> {
+    Cow::Borrowed(match theme {
         "fantasy" => include_bytes!("../assets/audio/fantasy.ogg"),
         "town" => include_bytes!("../assets/audio/town.ogg"),
         "title" => include_bytes!("../assets/audio/title.ogg"),
@@ -955,8 +1006,8 @@ fn music_bytes(theme: &str) -> &'static [u8] {
         "BGM09B" => include_bytes!("../assets/audio/BGM09B.ogg"),
         "BGM11" => include_bytes!("../assets/audio/BGM11.ogg"),
         "BGM15" => include_bytes!("../assets/audio/BGM15.ogg"),
-        _ => clannad_remake::assets::music_bytes(theme).expect("unbound music theme"),
-    }
+        _ => return clannad_remake::assets::music_bytes(theme).expect("unbound music theme"),
+    })
 }
 #[cfg(test)]
 mod tests {
@@ -1037,8 +1088,7 @@ mod tests {
             audio.restore_music(theme, 0, !matches!(theme, "OP00" | TV_ENDING));
             let (player, _output) = Player::new();
             player.append(
-                rodio::source::SineWave::new(440.)
-                    .take_duration(std::time::Duration::from_secs(1)),
+                rodio::source::SineWave::new(440.).take_duration(std::time::Duration::from_secs(1)),
             );
             audio.music = Some(player);
 
@@ -1046,7 +1096,11 @@ mod tests {
             audio.update_mix(250, MusicContext::Pause);
             let player = audio.music.as_ref().unwrap();
             assert!(!player.empty(), "{theme}");
-            assert_eq!(player.is_paused(), matches!(theme, "OP00" | TV_ENDING), "{theme}");
+            assert_eq!(
+                player.is_paused(),
+                matches!(theme, "OP00" | TV_ENDING),
+                "{theme}"
+            );
             assert!(player.volume() > 0., "{theme}");
 
             audio.resume_scene_audio();

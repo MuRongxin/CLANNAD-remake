@@ -38,6 +38,9 @@ pub(super) struct InputState {
     pub held: HashSet<HeldInput>,
     /// Presses used for fast-forward. Ignore the matching releases over other controls.
     pub skip_clicks: HashSet<MouseButton>,
+    /// Left-button press position and the control under it. A short drag that ends just
+    /// outside that control still activates it; a long drag does not.
+    pub press: Option<((f32, f32), Option<super::Action>)>,
 }
 
 impl Ui {

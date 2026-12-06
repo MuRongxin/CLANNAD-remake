@@ -54,8 +54,17 @@ pub(super) struct MusicSource {
     looping: bool,
 }
 
+/// One decoded track. Desktop keeps `f32` (the tests compare those samples). The Switch stores
+/// `i16`: a long BGM is 80–170 MiB as `f32` and half of that as 16-bit, which is the source
+/// width. Only the current track is retained (`Audio::decoded_music`).
+enum PcmBuf {
+    F32(Vec<f32>),
+    #[cfg_attr(not(any(test, target_os = "horizon")), allow(dead_code))]
+    I16(Vec<i16>),
+}
+
 struct MusicPcm {
-    samples: Vec<f32>,
+    samples: PcmBuf,
     channels: ChannelCount,
     sample_rate: SampleRate,
     start: usize,
@@ -63,11 +72,40 @@ struct MusicPcm {
     loop_start: usize,
 }
 
+impl PcmBuf {
+    fn len(&self) -> usize {
+        match self {
+            Self::F32(samples) => samples.len(),
+            Self::I16(samples) => samples.len(),
+        }
+    }
+    fn get(&self, index: usize) -> f32 {
+        match self {
+            Self::F32(samples) => samples[index],
+            // 32767, not 32768, so a full-scale sample round-trips inside the f32 range rodio mixes.
+            Self::I16(samples) => f32::from(samples[index]) * (1.0 / 32767.0),
+        }
+    }
+    #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
+    fn bytes(&self) -> u64 {
+        match self {
+            Self::F32(samples) => samples.len() as u64 * 4,
+            Self::I16(samples) => samples.len() as u64 * 2,
+        }
+    }
+}
+
+#[cfg_attr(not(any(test, target_os = "horizon")), allow(dead_code))]
+fn quantize(sample: f32) -> i16 {
+    (sample.clamp(-1.0, 1.0) * 32767.0).round() as i16
+}
+
 impl MusicSource {
-    pub(super) fn decode(bytes: &'static [u8], spec: &MusicSpec) -> Result<Self> {
+    pub(super) fn decode(bytes: std::borrow::Cow<'static, [u8]>, spec: &MusicSpec) -> Result<Self> {
+        let len = bytes.len() as u64;
         let decoder = Decoder::builder()
             .with_data(Cursor::new(bytes))
-            .with_byte_len(bytes.len() as u64)
+            .with_byte_len(len)
             .with_seekable(true)
             .with_gapless(true)
             .build()?;
@@ -85,16 +123,37 @@ impl MusicSource {
             .frame_count
             .checked_mul(usize::from(spec.channels))
             .ok_or_else(|| anyhow::anyhow!("{} PCM length overflow", spec.resource))?;
-        let mut samples = Vec::with_capacity(expected);
-        samples.extend(decoder);
-        ensure!(
-            samples.len() == expected,
-            "{} decoded PCM length differs from original: got {} scalars, expected {}",
-            spec.resource,
-            samples.len(),
-            expected
-        );
-        Self::new(
+        // The Switch: pack straight into i16 so the f32 expansion never exists. The compressed
+        // bytes live only inside this decoder and are dropped with it.
+        #[cfg(target_os = "horizon")]
+        let samples = {
+            let mut samples = Vec::with_capacity(expected);
+            for sample in decoder {
+                samples.push(quantize(sample));
+            }
+            ensure!(
+                samples.len() == expected,
+                "{} decoded PCM length differs from original: got {} scalars, expected {}",
+                spec.resource,
+                samples.len(),
+                expected
+            );
+            PcmBuf::I16(samples)
+        };
+        #[cfg(not(target_os = "horizon"))]
+        let samples = {
+            let mut samples = Vec::with_capacity(expected);
+            samples.extend(decoder);
+            ensure!(
+                samples.len() == expected,
+                "{} decoded PCM length differs from original: got {} scalars, expected {}",
+                spec.resource,
+                samples.len(),
+                expected
+            );
+            PcmBuf::F32(samples)
+        };
+        Self::from_buf(
             samples,
             spec.channels,
             spec.sample_rate,
@@ -104,8 +163,20 @@ impl MusicSource {
         )
     }
 
+    #[cfg_attr(not(test), allow(dead_code))]
     fn new(
         samples: Vec<f32>,
+        channels: u16,
+        rate: u32,
+        start: usize,
+        end: usize,
+        loop_start: usize,
+    ) -> Result<Self> {
+        Self::from_buf(PcmBuf::F32(samples), channels, rate, start, end, loop_start)
+    }
+
+    fn from_buf(
+        samples: PcmBuf,
         channels: u16,
         rate: u32,
         start: usize,
@@ -139,6 +210,11 @@ impl MusicSource {
         })
     }
 
+    #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
+    pub(super) fn pcm_bytes(&self) -> u64 {
+        self.pcm.samples.bytes()
+    }
+
     /// Logical elapsed time includes every loop; source position does not.
     fn frame_at(&self, elapsed: Duration) -> usize {
         let frames = elapsed.as_nanos() * u128::from(self.pcm.sample_rate.get()) / 1_000_000_000;
@@ -165,7 +241,7 @@ impl Iterator for MusicSource {
             }
             self.cursor = self.pcm.loop_start * channels;
         }
-        let sample = self.pcm.samples[self.cursor];
+        let sample = self.pcm.samples.get(self.cursor);
         self.cursor += 1;
         Some(sample)
     }
@@ -287,6 +363,28 @@ mod tests {
         assert!(MusicSource::new(vec![0.; 19], 2, 1000, 0, 5, 3).is_err());
         assert!(MusicSource::new(vec![0.; 20], 2, 1000, 0, 11, 3).is_err());
         assert!(MusicSource::new(vec![0.; 20], 0, 1000, 0, 5, 3).is_err());
+    }
+
+    #[test]
+    fn i16_storage_loops_on_the_same_frames_as_f32() {
+        // The Switch keeps this representation. Frame indexes must not move when the
+        // samples are packed down. Values stay inside -1..1 so quantize does not clamp
+        // distinct frames onto one code.
+        let sample = |frame: i32, channel: i32| {
+            quantize((frame as f32 * 0.1) * if channel == 0 { 1. } else { -1. })
+        };
+        let samples: Vec<i16> = (0..10)
+            .flat_map(|frame| [sample(frame, 0), sample(frame, 1)])
+            .collect();
+        let source = MusicSource::from_buf(PcmBuf::I16(samples), 2, 1000, 1, 5, 3).unwrap();
+        let frames: Vec<f32> = source.take(14).collect();
+        let expect: Vec<f32> = [1, 2, 3, 4, 3, 4, 3]
+            .into_iter()
+            .flat_map(|frame| [sample(frame, 0), sample(frame, 1)])
+            .map(|code| f32::from(code) * (1.0 / 32767.0))
+            .collect();
+        assert_eq!(frames, expect);
+        assert!(MusicSource::from_buf(PcmBuf::I16(vec![0; 4]), 2, 1000, 0, 5, 3).is_err());
     }
 }
 
