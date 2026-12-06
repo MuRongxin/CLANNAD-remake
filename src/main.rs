@@ -567,11 +567,21 @@ impl ApplicationHandler for App {
                 #[cfg(target_os = "horizon")]
                 if fonts::serif_ready() {
                     if let Some(renderer) = &mut self.renderer {
+                        let install_enter = Instant::now();
                         if renderer.install_serif_fonts() {
+                            let install_ms = install_enter.elapsed().as_millis();
+                            let families_enter = Instant::now();
                             let families = renderer.font_families();
+                            let families_ms = families_enter.elapsed().as_millis();
+                            let apply_enter = Instant::now();
                             self.ui.set_available_fonts(families);
+                            let apply_ms = apply_enter.elapsed().as_millis();
                             clannad_remake::switch::release_background_io();
-                            clannad_remake::startup_mark("宋体已装入字体系统，剧本开始读取");
+                            // Split the work from the mark: if the gap is in the logging, these
+                            // three stay near zero while the line's own timestamp jumps.
+                            clannad_remake::startup_mark(&format!(
+                                "宋体已装入字体系统，剧本开始读取（装入{install_ms}ms 字族{families_ms}ms 应用{apply_ms}ms）"
+                            ));
                         }
                     }
                 }

@@ -115,19 +115,42 @@ pub fn malloc_benchmark() {
 static STARTUP_LOG: std::sync::Mutex<Option<(std::time::Instant, String)>> =
     std::sync::Mutex::new(None);
 
+/// Diagnostic: how long the previous mark spent inside `eprint!` while holding STARTUP_LOG.
+/// A mark's own timestamp is fixed before its `eprint!`, so that cost can only be reported by
+/// the next mark. Best-effort (a concurrent swap can lose a sample); timing only, no behaviour.
+static MARK_PRINT_US: AtomicU64 = AtomicU64::new(0);
+
 /// Start-up timing: stderr and `sdmc:/switch/clannad-remake/startup-times.txt`. Marks only
 /// append in memory; [`startup_flush`] writes the file at a few checkpoints. Rewriting it on
 /// every mark cost one SD write per stage, and `bundled_file` called a mark while holding the
 /// asset cache lock, so the log serialised the very reads it was meant to measure.
 pub fn startup_mark(stage: &str) {
+    let enter = std::time::Instant::now();
     let mut log = STARTUP_LOG.lock().unwrap_or_else(|e| e.into_inner());
+    let lock_us = enter.elapsed().as_micros() as u64;
     let (start, text) = log.get_or_insert_with(|| {
         // The build on the first line: a log from an older install is told apart at a glance.
         let header = format!("版本 {}\n", crate::asset_data::BUILD_COMMIT);
         (std::time::Instant::now(), header)
     });
-    let line = format!("{:8.3}s  {stage}\n", start.elapsed().as_secs_f64());
+    let mut line = format!("{:8.3}s  {stage}", start.elapsed().as_secs_f64());
+    // The timestamp above is taken after the lock is held, so a wait here is invisible in it.
+    // Surface it, otherwise a stalled mark looks like a gap in the programme instead of a gap
+    // in the logging.
+    if lock_us > 10_000 {
+        line.push_str(&format!("  [等锁{:.0}ms]", lock_us as f64 / 1000.0));
+    }
+    let prev_print_us = MARK_PRINT_US.swap(0, Ordering::Relaxed);
+    if prev_print_us > 50_000 {
+        line.push_str(&format!(
+            "  [前一条输出{:.0}ms]",
+            prev_print_us as f64 / 1000.0
+        ));
+    }
+    line.push('\n');
+    let print_enter = std::time::Instant::now();
     eprint!("[startup] {line}");
+    MARK_PRINT_US.store(print_enter.elapsed().as_micros() as u64, Ordering::Relaxed);
     text.push_str(&line);
 }
 
