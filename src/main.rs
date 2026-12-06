@@ -107,6 +107,9 @@ struct App {
     /// The Switch: real-time audio starts once the first frame is on screen, not before it.
     #[cfg(target_os = "horizon")]
     pending_audio: bool,
+    /// The Switch: the story's reads wait for the title fade-in, not just for the audio.
+    #[cfg(target_os = "horizon")]
+    pending_io_release: bool,
     #[cfg(target_os = "horizon")]
     switch: switch_input::SwitchState,
 }
@@ -541,13 +544,19 @@ impl ApplicationHandler for App {
                     self.ui.start_audio();
                     clannad_remake::switch::cpu_boost(false);
                     clannad_remake::startup_mark("音频就绪");
-                    // Start-up's own storage reads are all done now, so the story may have the
-                    // card. Releasing at the first frame was measured to cost 1.6 s here:
-                    // Audio::new() reads effect-SIZEN.wav from an asset bank (asset_data::
-                    // read_slot), and that read queued behind the story's 117 MB. The music
-                    // record write in heard_music() queues the same way when saves live on the
-                    // card (.nro), so the gate waits for audio rather than for the first frame.
+                    // Start-up's own storage reads are all done now, but the story still waits.
+                    // Releasing here stalled the frames that draw the title fade-in: no frame
+                    // completed for ~2.1 s, so one delta jumped the 1250 ms intro past its end
+                    // and the animation was never seen. The gate now opens once the intro has
+                    // played out (Ui::title_intro_done); wait_background_io's 10 s deadline
+                    // still bounds it if no frame ever arrives.
+                    self.pending_io_release = true;
+                }
+                #[cfg(target_os = "horizon")]
+                if self.pending_io_release && self.ui.title_intro_done() {
+                    self.pending_io_release = false;
                     clannad_remake::switch::release_background_io();
+                    clannad_remake::startup_mark("入场动画结束，剧本开始读取");
                 }
                 self.smoke_step(events);
                 self.next_frame = Instant::now() + self.frame_interval();
@@ -685,6 +694,8 @@ fn main() -> Result<()> {
         consumed_window_press: false,
         #[cfg(target_os = "horizon")]
         pending_audio: false,
+        #[cfg(target_os = "horizon")]
+        pending_io_release: false,
         #[cfg(target_os = "horizon")]
         switch: switch_input::SwitchState::new(),
     };

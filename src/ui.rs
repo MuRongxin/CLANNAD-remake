@@ -481,6 +481,15 @@ impl Ui {
     pub fn story_loading(&self) -> bool {
         self.story_job.is_some()
     }
+    /// The Switch: true once the title's fade-in has played out, or the player has left the
+    /// title. The story's 117 MB is held until then. Releasing it as soon as the audio was up
+    /// stalled the very frames that draw the fade: the card serialized, no frame completed for
+    /// ~2.1 s, and that whole span arrived as one delta which jumped the 1250 ms intro past its
+    /// end -- measured as "入场计时 2287ms", i.e. the animation was never drawn.
+    #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
+    pub fn title_intro_done(&self) -> bool {
+        self.view != View::Title || self.title.ready()
+    }
     /// Called every frame: installs the story once its background parse finishes.
     /// `Ok(true)` on the frame it was installed; `Err` when the data is broken.
     pub fn poll_story(&mut self) -> anyhow::Result<bool> {
