@@ -189,10 +189,6 @@ mod horizon {
                 ));
                 continue;
             }
-            if let Some(error) = check_version(root) {
-                problems.push(error);
-                continue;
-            }
             let _ = PACK.set(pack);
             return Ok(());
         }
@@ -233,30 +229,22 @@ mod horizon {
         }
     }
 
-    fn check_version(root: &Path) -> Option<String> {
-        let Ok(text) = std::fs::read_to_string(root.join("ASSETS_VERSION")) else {
-            return Some(format!(
-                "{} 没有 ASSETS_VERSION，无法确认数据版本。\
-                 请用 make-data.sh 重新生成 data。",
-                root.display()
-            ));
+    fn check_version(root: &Path, index: &[u8]) -> Result<()> {
+        use sha2::{Digest, Sha256};
+        let text = std::fs::read_to_string(root.join("ASSETS_VERSION")).context("缺少资源版本记录")?;
+        let commit = manifest_field(&text, "commit").unwrap_or_default();
+        let (short, long) = if commit.len() < BUILD_COMMIT.len() {
+            (commit, BUILD_COMMIT)
+        } else {
+            (BUILD_COMMIT, commit)
         };
-        let list = manifest_field(&text, "list")
-            .and_then(|v| u64::from_str_radix(v.trim_start_matches("0x"), 16).ok());
-        let same_commit = manifest_field(&text, "commit").is_some_and(|commit| {
-            let (short, long) = if commit.len() < BUILD_COMMIT.len() {
-                (commit, BUILD_COMMIT)
-            } else { (BUILD_COMMIT, commit) };
-            short.len() >= 7 && long.starts_with(short) && long.bytes().all(|c| c.is_ascii_hexdigit())
-        });
-        if same_commit && list == Some(LIST_FINGERPRINT) {
-            return None;
-        }
-        Some(format!(
-            "数据版本与程序不一致{}，需要：{}。请重新生成 data 文件夹。",
-            found_version(root),
-            expected_version()
-        ))
+        ensure!(short.len() >= 7 && long.starts_with(short) && long.bytes().all(|c| c.is_ascii_hexdigit()),
+            "资源构建版本与程序不符");
+        let list = manifest_field(&text, "list").and_then(|s| u64::from_str_radix(s, 16).ok());
+        ensure!(list == Some(LIST_FINGERPRINT), "资源排列与程序不符");
+        let checksum = format!("{:x}", Sha256::digest(index));
+        ensure!(manifest_field(&text, "standard_idx_sha256") == Some(checksum.as_str()), "资源索引校验失败");
+        Ok(())
     }
 
     fn open(root: &Path) -> Result<Pack> {
@@ -270,6 +258,7 @@ mod horizon {
             "standard.idx 有 {} 个资源，本程序需要 {COUNT} 个",
             index.len().saturating_sub(8) / 12
         );
+        check_version(root, &index)?;
         let word = |b: &[u8]| u32::from_le_bytes(b.try_into().unwrap());
         let count = word(&index[4..8]) as usize;
         ensure!((1..=64).contains(&count), "standard.idx 的 bank 数量无效");

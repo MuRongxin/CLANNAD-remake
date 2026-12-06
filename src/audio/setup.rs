@@ -266,7 +266,7 @@ fn run_check(
     };
     progress.message = "正在定位原版音频资源…".into();
     report(&progress);
-    let root = match directory.canonicalize().and_then(|path| {
+    let root = match super::original::installation_path(&directory).and_then(|path| {
         if path.is_dir() {
             Ok(path)
         } else {

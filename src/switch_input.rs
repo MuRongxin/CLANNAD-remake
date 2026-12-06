@@ -92,6 +92,15 @@ impl App {
             mapper.update(&raw, now_ms)
         };
 
+        if self.audio_setup.is_some() {
+            if pad_events.iter().any(|event| matches!(event, Event::Down(PadAction::Confirm | PadAction::Back | PadAction::Menu))) {
+                events.exit();
+            }
+            self.switch.pad = Some(pad);
+            self.switch.mapper = Some(mapper);
+            return;
+        }
+
         if pad_events.contains(&Event::Emergency) {
             self.switch.save_config(&mapper.cfg);
             self.ui.show_notice("按键已恢复默认（+ 与 - 同时按住 3 秒）");

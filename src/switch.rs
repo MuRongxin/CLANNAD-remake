@@ -216,7 +216,6 @@ pub fn init() -> anyhow::Result<()> {
                 if romfs { "已挂载（完整 NSP）" } else { "无（精简 NSP 或 .nro，从 SD 卡读取）" }
             );
             eprintln!("{detail}");
-            write_fatal(&detail);
             show_fatal_message("无法启动 CLANNAD", &detail);
             close_saves();
             anyhow::bail!("game data unavailable: {message}");
@@ -270,6 +269,7 @@ fn shared_font(kind: i32) -> Option<&'static [u8]> {
 /// system asks the program to close.
 pub fn show_fatal_message(title: &str, body: &str) {
     use glyphon::{Attrs, Buffer, Color, Family, FontSystem, Metrics, Shaping, SwashCache, Wrap, fontdb};
+    write_fatal(&format!("{title}\n{body}"));
     const W: u32 = 1280;
     const H: u32 = 720;
     const LEFT: i32 = 80;
@@ -278,9 +278,7 @@ pub fn show_fatal_message(title: &str, body: &str) {
     // SAFETY: the window is still free: winit and EGL start after this.
     if fonts.is_empty() || !unsafe { nxshim_fb_open(W, H) } {
         let text = std::ffi::CString::new(format!(
-            "CLANNAD: the game data is missing or does not match this program.\n\
-             Copy the data folder to {}\nDetails: {SD_ROOT}/fatal.txt",
-            crate::asset_data::SD_DATA
+            "CLANNAD: check data/ and original/ under {SD_ROOT}.\nDetails: {SD_ROOT}/fatal.txt"
         ))
         .unwrap_or_default();
         // SAFETY: NUL-terminated ASCII; the console owns the window until it returns.

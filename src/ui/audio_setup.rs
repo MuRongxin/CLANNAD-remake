@@ -464,6 +464,9 @@ impl State {
         Err("当前平台的剪贴板尚未接入。".into())
     }
     pub fn key(&mut self, key: &Key) -> bool {
+        if cfg!(target_os = "horizon") {
+            return matches!(key, Key::Named(NamedKey::Enter | NamedKey::Escape));
+        }
         if matches!(key, Key::Named(NamedKey::Tab)) {
             self.focus = (self.focus
                 + if self.modifiers.shift_key() {
@@ -668,6 +671,18 @@ impl State {
         let notch = frame.quads.last_mut().unwrap();
         notch.rotation = std::f32::consts::FRAC_PI_4;
         notch.pivot = [267., y + 56.8];
+        // On Switch this card is reached only when verified SD resources disappear during play.
+        if cfg!(target_os = "horizon") {
+            self.buttons.clear();
+            text(&mut frame, "audio-error-heading", "原版资源读取失败", [298., y + 42., 710., 48.], 29., INK, true);
+            frame.text("audio-error-help", "请退出游戏，检查 SD 卡上的 switch/clannad-remake/original/ 后重新启动。",
+                [298., y + 128., 710., 84.], 20., INK);
+            if let Some(detail) = self.progress.errors.first() {
+                frame.text("audio-error-detail", detail, [298., y + 224., 710., 100.], 16., MUTED);
+            }
+            self.button(&mut frame, Control::Quit, [812., y + 356., 192., 54.], "退出游戏", true, true);
+            return frame;
+        }
         text(
             &mut frame,
             "audio-setup-heading",
