@@ -347,7 +347,11 @@ impl Ui {
         control(
             f,
             "history_language",
-            &format!("{}  ⌄", h.mode.label()),
+            &format!(
+                "{}  {}",
+                h.mode.label(),
+                if cfg!(target_os = "horizon") { "▼" } else { "⌄" }
+            ),
             [selector[0], selector[1] + 8., selector[2], 26.],
             QUIET,
         );
@@ -488,7 +492,13 @@ impl Ui {
         } else {
             f.text(
                 "history_range",
-                format!("第 {}–{} 条 / 共 {} 条", start + 1, end, h.rows.len()),
+                format!(
+                    "第 {}{}{} 条 / 共 {} 条",
+                    start + 1,
+                    if cfg!(target_os = "horizon") { "-" } else { "–" },
+                    end,
+                    h.rows.len()
+                ),
                 [LIST[0], 633., 360., 36.],
                 14.,
                 QUIET,

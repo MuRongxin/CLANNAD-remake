@@ -180,12 +180,15 @@ impl State {
         let parent = self.path.parent().expect("achievement save directory");
         fs::create_dir_all(parent)?;
         // Keep unlocks monotonic if two game instances use the same profile.
+        // The Switch runs one instance and its file systems have no advisory locks.
+        #[cfg(not(target_os = "horizon"))]
         let lock = OpenOptions::new()
             .read(true)
             .write(true)
             .create(true)
             .truncate(false)
             .open(self.path.with_extension("lock"))?;
+        #[cfg(not(target_os = "horizon"))]
         lock.lock()?;
         let previous = crate::settings::read_json(&self.path)?.unwrap_or_default();
         self.records = previous;

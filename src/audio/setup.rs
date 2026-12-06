@@ -434,6 +434,12 @@ fn check_local(path: &Path) -> io::Result<()> {
         Err(io::Error::other("无法识别 Ogg／WAV 音频头"))
     }
 }
+#[cfg(target_os = "horizon")]
+fn check_movie_path(path: &Path, _cancel: &AtomicBool) -> io::Result<()> {
+    check_local(path)
+}
+
+#[cfg(not(target_os = "horizon"))]
 fn check_movie_path(path: &Path, cancel: &AtomicBool) -> io::Result<()> {
     let mut child = super::original::ffmpeg()
         .args(["-nostdin", "-v", "error", "-threads", "1", "-i"])
@@ -479,6 +485,17 @@ pub(crate) fn test_verified(root: PathBuf) -> Verified {
         plan: None,
     }
 }
+#[cfg(target_os = "horizon")]
+pub fn verify_switch(root: &Path) -> anyhow::Result<()> {
+    let index = root.with_file_name(INDEX_FILE);
+    let verified = run_check(Vec::new(), Some(root.to_owned()), true, None, Some(&index),
+        &AtomicBool::new(false), |_| {}, &requirements())
+        .map_err(|failure| anyhow::anyhow!("{}\n{}", failure.message,
+            failure.errors.first().map_or("", String::as_str)))?;
+    sources::install(verified.sources);
+    Ok(())
+}
+
 pub fn check_headless(directory: Option<PathBuf>, force: bool) -> anyhow::Result<()> {
     let directory = if force {
         directory

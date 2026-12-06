@@ -548,7 +548,8 @@ impl Ui {
                 f.rect(rect, color([230, 237, 223], 1.));
             }
             let number = if i == s.current && s.playing {
-                "♫".into()
+                // U+266B is missing from the console font; a filled dot marks playback.
+                if cfg!(target_os = "horizon") { "●".into() } else { "♫".into() }
             } else {
                 format!("{:02}", i + 1)
             };

@@ -1,0 +1,115 @@
+name: Nintendo Switch homebrew
+on:
+  workflow_dispatch:
+  push:
+    branches: [switch_platform, 'maintain/switch-pr-*']
+    paths-ignore:
+      - '**.[mM][dD]'
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  nro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Free runner disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force >/dev/null || true
+          df -h /
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          # Every asset is needed (build.rs indexes them all); the historical full-story
+          # snapshots are only for desktop regression tests.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/assets/direction/opening-*-v5.json
+            !/assets/story/opening-*-v5.json
+      - run: du -sh assets .git && df -h /
+      - name: Cache toolchain and build
+        uses: actions/cache@v4
+        with:
+          path: |
+            .ci-cache
+            target/aarch64-nintendo-switch-newlib
+            target/release
+          key: switch-${{ hashFiles('Cargo.lock', 'switch/patches/*.patch', 'switch/std/std.patch', 'switch/scripts/env.sh') }}-${{ github.sha }}
+          restore-keys: |
+            switch-${{ hashFiles('Cargo.lock', 'switch/patches/*.patch', 'switch/std/std.patch', 'switch/scripts/env.sh') }}-
+      - name: Build hacBrewPack from source (for the NSP kit; runs on the player's machine)
+        run: |
+          git clone -q https://github.com/rlaphoenix/hacBrewPack "$RUNNER_TEMP/hacbrewpack"
+          cd "$RUNNER_TEMP/hacbrewpack"
+          git checkout -q 745b16ecfc9ce055743067d200572204cb2aac6c
+          cp config.mk.template config.mk
+          make -j4 LDFLAGS="-static -lmbedtls -lmbedx509 -lmbedcrypto" >/dev/null
+          mkdir -p "$GITHUB_WORKSPACE/.ci-cache"
+          cp hacbrewpack "$GITHUB_WORKSPACE/.ci-cache/hacbrewpack"
+          file "$GITHUB_WORKSPACE/.ci-cache/hacbrewpack"
+      - name: Build clannad-remake.nro and the NSP kit in devkitpro/devkita64
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work \
+            -e CARGO_BUILD_JOBS=4 -e CARGO_TERM_COLOR=always \
+            -e HACBREWPACK=/work/.ci-cache/hacbrewpack -e ASSET_COMMIT=${{ github.sha }} \
+            -e CLANNAD_BUILD_COMMIT=${{ github.sha }} \
+            -e ASSET_REPO=${{ github.server_url }}/${{ github.repository }}.git \
+            devkitpro/devkita64:latest bash switch/scripts/ci-container.sh
+          sudo chown -R "$(id -u):$(id -g)" .ci-cache target switch/build
+          df -h /
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clannad-remake-switch-nro
+          path: |
+            switch/build/clannad-remake.nro
+            switch/build/assets.txt
+            switch/build/files.txt
+          if-no-files-found: error
+      - name: Check the data folder the kit builds (all assets present; sizes)
+        run: |
+          # Reproduce a player checkout: only assets/ is visible, no Cargo target/ tree.
+          mkdir -p "$RUNNER_TEMP/player"
+          ln -s "$GITHUB_WORKSPACE/assets" "$RUNNER_TEMP/player/assets"
+          bash switch/build/nsp-kit/make-data.sh --assets "$RUNNER_TEMP/player" --out "$RUNNER_TEMP/data"
+          cat "$RUNNER_TEMP/data/ASSETS_VERSION"
+          du -sh "$RUNNER_TEMP/data" "$RUNNER_TEMP/data/text"
+          # --update keeps compatible banks and rewrites text/ + ASSETS_VERSION.
+          rm -rf "$RUNNER_TEMP/data/text"
+          python3 switch/scripts/pack_assets.py --update "$RUNNER_TEMP/data" --root . \
+            --list switch/build/assets.txt --files switch/build/files.txt --commit ${{ github.sha }}
+          rm -rf "$RUNNER_TEMP/data"
+          # The slim NSP is exefs + control: report what goes into it.
+          ls -la switch/build/nsp-kit/exefs
+          du -sh switch/build/nsp-kit/exefs switch/build/nsp-kit/control
+      - name: Smoke-test make-nsp.sh (default, options, --diag) with throwaway random keys
+        run: |
+          # Random header/key-area keys: the NSPs are structurally complete but useless on a
+          # console. No console keys exist in CI. Runs on a copy so the artifact stays clean.
+          cp -r switch/build/nsp-kit "$RUNNER_TEMP/kit-test"
+          cd "$RUNNER_TEMP/kit-test"
+          printf 'header_key = %s\nkey_area_key_application_00 = %s\n' \
+            "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" > "$RUNNER_TEMP/dummy.keys"
+          sha256sum exefs/main.npdm control/control.nacp > "$RUNNER_TEMP/kit.sum"
+          file diag/logo/* diag/canary
+          python3 scripts/patch_npdm.py --print-tid exefs/main.npdm
+          python3 scripts/patch_npdm.py --print-tid diag/libnx-template.npdm
+          ./make-nsp.sh "$RUNNER_TEMP/dummy.keys"
+          ./make-nsp.sh --logo --tid 05004C414E4E0000 --npdm-template --no-save --out opts.nsp "$RUNNER_TEMP/dummy.keys"
+          ./make-nsp.sh --canary "$RUNNER_TEMP/dummy.keys"
+          ./make-nsp.sh --diag "$RUNNER_TEMP/dummy.keys"
+          for v in T-canary-environment U-canary-our-metadata A-game-logo B-game-libnx-npdm \
+              C-game-no-save D-game-all-combined; do test -s "diag-nsp/$v.nsp"; done
+          grep -h "Title ID\|Logo Section\|RomFS Section" work/hacbrewpack-*.log
+          sha256sum -c "$RUNNER_TEMP/kit.sum"   # hacBrewPack must not have edited the kit's files
+          rm -rf "$RUNNER_TEMP/kit-test" "$RUNNER_TEMP/dummy.keys"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nsp-kit
+          path: switch/build/nsp-kit
+          if-no-files-found: error

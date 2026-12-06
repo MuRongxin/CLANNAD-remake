@@ -357,6 +357,9 @@ pub enum Step {
     },
     Voice {
         clip_id: String,
+        /// Speaker code for the voice settings' character groups.
+        #[serde(default)]
+        actor_code: Option<u8>,
         #[serde(default)]
         source: Option<VoiceSource>,
         #[serde(default)]
@@ -1151,7 +1154,7 @@ impl Director {
     }
 
     pub fn embedded() -> Result<Self> {
-        Self::parse(include_str!("../assets/direction/opening.json"))
+        Self::parse(&crate::bundled_text!("assets/direction/opening.json")?)
     }
 
     pub fn validate_nodes(&self, nodes: &[String]) -> Result<()> {
@@ -1184,8 +1187,8 @@ impl Director {
                     "未绑定的影片"
                 ),
                 Step::TrueCredits { .. } => ensure!(
-                    !crate::movies::TV_FILM.pictures.is_empty()
-                        && crate::assets::music_bytes(crate::movies::TV_ENDING).is_some(),
+                    crate::movies::has_tv_film()
+                        && crate::assets::has_music(crate::movies::TV_ENDING),
                     "未绑定的真结局片尾资源"
                 ),
                 Step::RouteCredits { .. } => ensure!(
@@ -1244,6 +1247,14 @@ impl Director {
     pub fn reset(&mut self) -> Vec<Cue> { self.reset_with_flags(HashMap::new()) }
 
     pub fn persistent_flags(&self) -> &[String] { &self.score.persistent_flags }
+
+    /// Each voice clip with its speaker code (the voice settings' character groups).
+    pub fn voice_actors(&self) -> impl Iterator<Item = (&str, u8)> + '_ {
+        self.score.steps.iter().filter_map(|step| match step {
+            Step::Voice { clip_id, actor_code: Some(actor), .. } => Some((clip_id.as_str(), *actor)),
+            _ => None,
+        })
+    }
 
     pub fn entry_first_message(&self, name: &str) -> Option<&str> {
         self.score.entry_points.get(name).map(|e|e.first_message.as_str())
@@ -1504,6 +1515,7 @@ impl Director {
                     source,
                     effect_only,
                     caption_voice,
+                    ..
                 } => {
                     self.state.effects.caption_voice = caption_voice.then_some((clip_id.clone(),self.now_ms));
                     self.state.effects.voice_started_ms = self.now_ms;
@@ -2657,9 +2669,9 @@ pub struct AnimationFrame {
 }
 impl AnimationBank {
     pub fn embedded() -> Result<Self> {
-        Ok(serde_json::from_str(include_str!(
-            "../assets/direction/animations.json"
-        ))?)
+        Ok(serde_json::from_str(&crate::bundled_text!(
+            "assets/direction/animations.json"
+        )?)?)
     }
     pub fn sample(&self, name: &str, set: usize, elapsed: u64) -> Option<&AnimationFrame> {
         let animation = self.animations.get(&name.to_ascii_lowercase())?;

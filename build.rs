@@ -9,6 +9,9 @@ use std::{
 /// They remain read-only data in the executable, with the same slice API.
 struct EmbeddedBytes {
     native: bool,
+    /// Nintendo Switch (target_os = "horizon"): nothing is embedded. Each slot becomes an index
+    /// into banks read on demand from RomFS or the SD card (switch/scripts/make-romfs.sh).
+    horizon: bool,
     assembly: String,
     files: Vec<PathBuf>,
     expressions: HashMap<PathBuf, String>,
@@ -16,6 +19,7 @@ struct EmbeddedBytes {
 impl EmbeddedBytes {
     fn new() -> Self {
         Self {
+            horizon: env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("horizon"),
             native: env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux")
                 && env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64")
                 && env::var("HOST") == env::var("TARGET"),
@@ -32,12 +36,21 @@ impl EmbeddedBytes {
                 "original-game audio must remain external"
             );
         }
-        if !self.native {
+        if !self.native && !self.horizon {
             return format!("include_bytes!({path:?})");
         }
         let path = path.canonicalize().expect("asset path");
         if let Some(expression) = self.expressions.get(&path) {
             return expression.clone();
+        }
+        if self.horizon {
+            let expression = format!(
+                "clannad_remake::asset_data::AssetData::Packed({})",
+                self.files.len()
+            );
+            self.files.push(path.clone());
+            self.expressions.insert(path, expression.clone());
+            return expression;
         }
         let symbol = format!("CLANNAD_BYTES_{}", self.files.len());
         let size = fs::metadata(&path).expect("asset metadata").len();
@@ -53,6 +66,59 @@ impl EmbeddedBytes {
         expression
     }
     fn finish(mut self) {
+        if self.horizon {
+            // The slot order make-romfs.sh packs: one path per line, relative to the
+            // repository where possible ("@OUT/..." for files this script generated).
+            let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+            let root = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap())
+                .canonicalize()
+                .unwrap();
+            let out_canonical = out.canonicalize().unwrap();
+            let lines: Vec<String> = self
+                .files
+                .iter()
+                .map(|p| {
+                    if let Ok(relative) = p.strip_prefix(&out_canonical) {
+                        format!("@OUT/{}", relative.to_str().unwrap())
+                    } else {
+                        p.strip_prefix(&root).expect("Switch asset outside checkout and OUT_DIR")
+                            .to_str().unwrap().replace('\\', "/")
+                    }
+                })
+                .collect();
+            let list = lines.join("\n") + "\n";
+            fs::write(out.join("horizon-assets.txt"), &list).unwrap();
+            if let Some(copy) = env::var_os("CLANNAD_ASSET_LIST") {
+                fs::write(copy, &list).unwrap();
+            }
+            println!("cargo:rerun-if-env-changed=CLANNAD_ASSET_LIST");
+            fs::write(out.join("horizon-count.rs"), self.files.len().to_string()).unwrap();
+            // The data folder's ASSETS_VERSION carries the same fingerprint (pack_assets.py).
+            fs::write(
+                out.join("horizon-fingerprint.rs"),
+                format!("0x{:016x}u64", fnv1a64(list.as_bytes())),
+            )
+            .unwrap();
+            // Files the program reads whole from the data folder's text/ (bundled_text!,
+            // bundled_bytes!): fonts, the opening's artwork, large JSON.
+            let files = horizon_bundled_files(&root.join("src"));
+            for file in &files {
+                assert!(root.join(file).is_file(), "bundled file {file} is missing");
+            }
+            let file_list: String = files.iter().map(|f| format!("{f}\n")).collect();
+            fs::write(out.join("horizon-files.txt"), &file_list).unwrap();
+            if let Some(copy) = env::var_os("CLANNAD_FILE_LIST") {
+                fs::write(copy, &file_list).unwrap();
+            }
+            println!("cargo:rerun-if-env-changed=CLANNAD_FILE_LIST");
+            println!("cargo:rerun-if-changed=src");
+            fs::write(
+                out.join("horizon-files.rs"),
+                format!("[{}]", files.iter().map(|f| format!("{f:?}")).collect::<Vec<_>>().join(", ")),
+            )
+            .unwrap();
+            return;
+        }
         if !self.native {
             return;
         }
@@ -103,6 +169,42 @@ impl EmbeddedBytes {
         println!("cargo:rustc-link-lib=static=clannad_bytes");
     }
 }
+/// FNV-1a, 64 bit (also in switch/scripts/pack_assets.py).
+fn fnv1a64(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, &byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)
+    })
+}
+
+/// Repository paths named by `bundled_text!("...")`, `bundled_bytes!("...")`,
+/// `bundled_asset!("...")` and render.rs's `artwork!("...")` anywhere under `src`.
+fn horizon_bundled_files(src: &Path) -> Vec<String> {
+    fn walk(dir: &Path, found: &mut std::collections::BTreeSet<String>) {
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                walk(&path, found);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                let text = fs::read_to_string(&path).unwrap();
+                for marker in ["bundled_text!(", "bundled_bytes!(", "bundled_asset!(", "artwork!("] {
+                    for (at, _) in text.match_indices(marker) {
+                        let Some(rest) = text[at + marker.len()..].trim_start().strip_prefix('"')
+                        else {
+                            continue;
+                        };
+                        if let Some(end) = rest.find('"') {
+                            found.insert(rest[..end].to_owned());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let mut found = std::collections::BTreeSet::new();
+    walk(src, &mut found);
+    found.into_iter().collect()
+}
+
 fn main() {
     let base = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     for input in ["assets/ui/timeline", "assets/story/timeline.json", "assets/story/opening.json",
@@ -277,7 +379,7 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/art/chapter-layout.tsv");
     let layouts = fs::read_to_string(base.join("assets/art/chapter-layout.tsv")).unwrap();
     let mut source = String::from(
-        "pub struct Art { pub resource: &'static str, pub texture: usize, pub path: &'static str, pub bytes: &'static [u8], pub size: [f32;2], pub sprite_rect: [f32;4] }\npub static CHAPTER_ART: &[Art] = &[\n",
+        "use clannad_remake::asset_data::{AssetData, resolve};\npub struct Art { pub resource: &'static str, pub texture: usize, pub path: &'static str, pub bytes: AssetData, pub size: [f32;2], pub sprite_rect: [f32;4] }\npub static CHAPTER_ART: &[Art] = &[\n",
     );
     for (i, file) in arts.iter().enumerate() {
         println!("cargo:rerun-if-changed={}", file.display());
@@ -328,7 +430,7 @@ pub fn art(resource:&str)->Option<&'static Art>{
         .filter(|p| p.extension().is_some_and(|s| s == "jpg"))
         .collect();
     movie_frames.sort();
-    source.push_str("pub static OP00_FRAMES: &[(usize,&[u8])] = &[\n");
+    source.push_str("pub static OP00_FRAMES: &[(usize,AssetData)] = &[\n");
     for (i, file) in movie_frames.iter().enumerate() {
         let bytes = embedded.slice(file);
         source.push_str(&format!("({},{bytes}),\n", 17 + arts.len() + i));
@@ -347,12 +449,12 @@ pub fn art(resource:&str)->Option<&'static Art>{
             canonical.push(*name);
         }
     }
-    source.push_str("pub static SZZC_CANONICAL_FRAMES: &[(usize,&[u8])] = &[\n");
+    source.push_str("pub static SZZC_CANONICAL_FRAMES: &[(usize,AssetData)] = &[\n");
     for (i, name) in canonical.iter().enumerate() {
         let bytes = embedded.slice(&memory_folder.join(name));
         source.push_str(&format!("({},{bytes}),\n", 17 + arts.len() + movie_frames.len() + i));
     }
-    source.push_str("];\npub static SZZC_FRAMES: &[(usize,&[u8])] = &[\n");
+    source.push_str("];\npub static SZZC_FRAMES: &[(usize,AssetData)] = &[\n");
     for name in &memory_frames {
         source.push_str(&format!("SZZC_CANONICAL_FRAMES[{}],\n", memory_indices[name]));
     }
@@ -370,17 +472,17 @@ pub fn art(resource:&str)->Option<&'static Art>{
         .filter(|p| p.extension().is_some_and(|ext| ext == "mjpg")).collect();
     banks.sort();
     assert!(!banks.is_empty(), "missing TV ending frames");
-    source.push_str("pub static TV_ENDING_BANKS: &[&[u8]] = &[\n");
+    source.push_str("pub static TV_ENDING_BANKS: &[AssetData] = &[\n");
     for bank in banks {
         source.push_str(&embedded.slice(&bank));
         source.push_str(",\n");
     }
     source.push_str("];\n");
     let sizes = embedded.slice(&tv_folder.join("sizes.le32"));
-    source.push_str(&format!("pub static TV_ENDING_SIZES: &[u8] = {sizes};\n"));
+    source.push_str(&format!("pub static TV_ENDING_SIZES: AssetData = {sizes};\n"));
     let soundtrack = embedded.slice(&tv_folder.join("soundtrack.ogg"));
     source.push_str(&format!(
-        "pub static TV_ENDING_AUDIO: &[u8] = {soundtrack};\n"
+        "pub static TV_ENDING_AUDIO: AssetData = {soundtrack};\n"
     ));
     let catalog: serde_json::Value = serde_json::from_str(
         &fs::read_to_string(base.join("assets/audio/music-loops.json")).unwrap(),
@@ -397,7 +499,7 @@ pub fn art(resource:&str)->Option<&'static Art>{
     for id in ids {
         source.push_str(&format!("{id:?},\n"));
     }
-    source.push_str("];\npub fn has_music(resource: &str) -> bool { resource == \"TV_ENDING\" || MUSIC_IDS.contains(&resource) }\npub fn music_bytes(resource: &str) -> Option<&'static [u8]> { (resource == \"TV_ENDING\").then_some(TV_ENDING_AUDIO) }\n");
+    source.push_str("];\npub fn has_music(resource: &str) -> bool { resource == \"TV_ENDING\" || MUSIC_IDS.contains(&resource) }\npub fn music_bytes(resource: &str) -> Option<&'static [u8]> { (resource == \"TV_ENDING\").then(|| resolve(TV_ENDING_AUDIO)) }\n");
     fs::write(
         PathBuf::from(env::var("OUT_DIR").unwrap()).join("chapter_assets.rs"),
         source,

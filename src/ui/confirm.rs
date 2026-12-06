@@ -44,6 +44,18 @@ impl State {
     }
 
     fn quit_portrait(&mut self, now: std::time::Instant) -> Option<Portrait> {
+        if cfg!(target_os = "horizon") {
+            let mut choices = QUIT_PORTRAITS.into_iter().filter_map(assets::art).collect::<Vec<_>>();
+            if choices.is_empty() { return None; }
+            let offset = RandomState::new().hash_one(now) as usize % choices.len();
+            choices.rotate_left(offset);
+            let last = self.last_quit;
+            let portrait = choices.iter().copied().filter(|art| Some(art.texture) != last)
+                .chain(choices.iter().copied().filter(|art| Some(art.texture) == last))
+                .find_map(|art| self.check(art))?;
+            self.last_quit = Some(portrait.art.texture);
+            return Some(portrait);
+        }
         let mut choices: Vec<_> = QUIT_PORTRAITS
             .into_iter()
             .filter_map(assets::art)
@@ -393,13 +405,24 @@ impl Ui {
             ),
             ResetScope::All => (
                 "恢复所有设置？".into(),
-                "所有环境设置、文字样式和窗口模式将恢复默认。\n存档和已读记录会保留。",
+                if cfg!(target_os = "horizon") {
+                    "所有环境设置和文字样式将恢复默认。\n存档和已读记录会保留。"
+                } else {
+                    "所有环境设置、文字样式和窗口模式将恢复默认。\n存档和已读记录会保留。"
+                },
                 "恢复全部设置",
                 None,
             ),
             ResetScope::Page(i) => {
                 let (name, detail) = match i {
-                    0 => ("显示", "窗口模式、动画、不透明度和帧率限制将恢复默认。"),
+                    0 => (
+                        "显示",
+                        if cfg!(target_os = "horizon") {
+                            "动画、不透明度和帧率限制将恢复默认。"
+                        } else {
+                            "窗口模式、动画、不透明度和帧率限制将恢复默认。"
+                        },
+                    ),
                     1 => ("阅读", "文字速度、自动阅读、快进等选项将恢复默认。"),
                     2 => (
                         "声音",
@@ -601,7 +624,7 @@ impl Ui {
 // The bottom of a bust may be cropped. Exposed cuts along the head or sides
 // become visible when the dialog places the sprite away from the stage edge.
 fn visible_portrait_bounds(art: &Art) -> Option<Rect> {
-    let pixels = image::load_from_memory(art.bytes).ok()?.into_rgba8();
+    let pixels = image::load_from_memory(&clannad_remake::asset_data::load(art.bytes)).ok()?.into_rgba8();
     let (width, height) = pixels.dimensions();
     let (mut left, mut top, mut right, mut bottom) = (width, height, 0, 0);
     let (mut solid_left, mut solid_top, mut solid_right) = (width, height, 0);

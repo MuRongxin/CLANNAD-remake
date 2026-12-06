@@ -35,7 +35,8 @@ pub const CG_THUMBNAILS_TEXTURE: usize = TITLE_LIGHTS_TEXTURE + 1;
 pub const ACHIEVEMENT_ICONS_TEXTURE: usize = CG_THUMBNAILS_TEXTURE + 1;
 pub const TIMELINE_NAV_TEXTURE: usize = ACHIEVEMENT_ICONS_TEXTURE + 1;
 pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
-pub const TV_ENDING_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
+pub const SWITCH_GUIDE_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = SWITCH_GUIDE_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     ChevronDown = 2,
@@ -479,6 +480,7 @@ impl Renderer {
             .get_default_config(&adapter, size.width.max(1), size.height.max(1))
             .context("显示器不支持此图形配置")?;
         surface.configure(&device, &config);
+        clannad_remake::startup_mark("图形设备与表面就绪");
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("new 2D scene shader"),
             source: wgpu::ShaderSource::Wgsl(
@@ -562,12 +564,12 @@ impl Renderer {
             min_filter: wgpu::FilterMode::Linear,
             ..Default::default()
         });
+        clannad_remake::startup_mark("渲染管线已建立");
+        // On the Switch these files come from the data folder (text/), not the program.
+        use clannad_remake::bundled_asset;
         macro_rules! artwork {
             ($path:literal) => {
-                (
-                    Some(include_bytes!(concat!("../", $path)).as_slice()),
-                    Some($path),
-                )
+                (Some(bundled_asset!($path)), Some($path))
             };
         }
         let (mut texture_bytes, hd_sources): (Vec<_>, Vec<_>) = [
@@ -581,11 +583,11 @@ impl Renderer {
             artwork!("assets/art/opening-v3/nagisa-b.png"),
             artwork!("assets/art/opening-v3/nagisa-c.png"),
             artwork!("assets/art/opening-v3/nagisa-d.png"),
-            (Some(include_bytes!("../assets/branding/key-presented.png").as_slice()), None),
+            (Some(bundled_asset!("assets/branding/key-presented.png")), None),
             artwork!("assets/art/title-v1/grove.png"),
-            (Some(include_bytes!("../assets/branding/clannad-wordmark.png").as_slice()), None),
-            (Some(include_bytes!("../assets/branding/clannad-ruby.png").as_slice()), None),
-            (Some(include_bytes!("../assets/branding/clannad-copyright.png").as_slice()), None),
+            (Some(bundled_asset!("assets/branding/clannad-wordmark.png")), None),
+            (Some(bundled_asset!("assets/branding/clannad-ruby.png")), None),
+            (Some(bundled_asset!("assets/branding/clannad-copyright.png")), None),
             artwork!("assets/art/opening-v4/nagisa-e.png"),
             artwork!("assets/art/opening-v4/uphill.png"),
         ]
@@ -608,20 +610,35 @@ impl Renderer {
         );
         texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::credits::PHOTO_COUNT));
         texture_bytes.extend([
-            Some(include_bytes!("../assets/branding/staff/album.png").as_slice()),
-            Some(include_bytes!("../assets/branding/staff/ornaments.png").as_slice()),
-            Some(include_bytes!("../assets/branding/staff/dedication.png").as_slice()),
+            Some(bundled_asset!("assets/branding/staff/album.png")),
+            Some(bundled_asset!("assets/branding/staff/ornaments.png")),
+            Some(bundled_asset!("assets/branding/staff/dedication.png")),
             None, // Title letter masks are generated from the bundled font.
-            Some(include_bytes!("../assets/art/title-v1/lights.png").as_slice()),
-            Some(include_bytes!("../assets/cg-gallery/thumbnails.jpg").as_slice()),
-            Some(include_bytes!("../assets/ui/achievements/icons.png").as_slice()),
+            Some(bundled_asset!("assets/art/title-v1/lights.png")),
+            Some(bundled_asset!("assets/cg-gallery/thumbnails.jpg")),
+            Some(bundled_asset!("assets/ui/achievements/icons.png")),
             None, None, None, // Three navigation maps, rasterized from the story layout on demand.
-            Some(include_bytes!("../assets/ui/icons/controls.png").as_slice()),
+            Some(bundled_asset!("assets/ui/icons/controls.png")),
         ]);
+        debug_assert_eq!(texture_bytes.len(), SWITCH_GUIDE_TEXTURE);
+        #[cfg(target_os = "horizon")]
+        texture_bytes.push(Some(clannad_remake::asset_data::embedded(include_bytes!(
+            "../switch/assets/controller-guide.webp"
+        ))));
+        #[cfg(not(target_os = "horizon"))]
+        texture_bytes.push(None);
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
+        // The Switch reads assets on demand; its ending film is not decoded up front
+        // (milestone 1 leaves those textures blank).
+        #[cfg(not(target_os = "horizon"))]
         texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));
+        #[cfg(target_os = "horizon")]
+        texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::movies::tv_picture_count()));
+        clannad_remake::startup_mark("纹理清单已建立（美术按帧惰性读取）");
         let textures = textures::TextureCache::new(layout, sampler, texture_bytes, hd_sources)?;
+        clannad_remake::startup_mark("纹理缓存已建立");
         let fonts = fonts::font_system();
+        clannad_remake::startup_mark("字体系统已建立");
         let cache = Cache::new(&device);
         let viewport = Viewport::new(&device, &cache);
         let mut atlas = TextAtlas::new(&device, &queue, &cache, config.format);
@@ -641,6 +658,7 @@ impl Renderer {
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
+        clannad_remake::startup_mark("文本与顶点缓冲已建立");
         Ok(Self {
             instance,
             surface,
@@ -1142,6 +1160,14 @@ impl Renderer {
         }
         self.queue.submit(Some(encoder.finish()));
         self.queue.present(output);
+        #[cfg(target_os = "horizon")]
+        {
+            static FIRST_PRESENT: std::sync::Once = std::sync::Once::new();
+            FIRST_PRESENT.call_once(|| {
+                clannad_remake::startup_mark("首帧已提交显示");
+                clannad_remake::startup_flush();
+            });
+        }
         if reconfigure {
             // Present consumes the acquired frame before replacing its swapchain.
             self.surface.configure(&self.device, &self.config);
