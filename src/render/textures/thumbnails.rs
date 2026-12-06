@@ -13,7 +13,7 @@ const PENDING_LIMIT: usize = 2;
 
 struct Request {
     index: usize,
-    bytes: &'static [u8],
+    bytes: clannad_remake::asset_data::AssetData,
 }
 
 struct Texture {
@@ -45,7 +45,7 @@ impl Cache {
             .name("timeline-thumbnails".into())
             .spawn(move || {
                 while let Ok(Request { index, bytes }) = work.recv() {
-                    if completed.send((index, decode(bytes))).is_err() {
+                    if completed.send((index, decode(&clannad_remake::asset_data::load(bytes)))).is_err() {
                         break;
                     }
                 }
@@ -68,7 +68,7 @@ impl Cache {
         layout: &wgpu::BindGroupLayout,
         sampler: &wgpu::Sampler,
         quads: &[Quad],
-        bytes: &[Option<&'static [u8]>],
+        bytes: &[Option<clannad_remake::asset_data::AssetData>],
         frame: u64,
     ) {
         let active: HashSet<_> = quads
@@ -143,7 +143,7 @@ impl Cache {
             let Some(Some(bytes)) = bytes.get(index) else {
                 continue;
             };
-            match self.requests.try_send(Request { index, bytes }) {
+            match self.requests.try_send(Request { index, bytes: *bytes }) {
                 Ok(()) => {
                     self.pending.insert(index);
                 }

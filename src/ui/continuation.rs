@@ -194,6 +194,14 @@ fn heading(
     );
 }
 
+/// The console's shared font has no ‹ › glyphs (they render as boxes); arrows are
+/// present in every font this game uses, so Switch gets arrows instead.
+fn prev_mark() -> &'static str {
+    if cfg!(target_os = "horizon") { "←" } else { "‹" }
+}
+fn next_mark() -> &'static str {
+    if cfg!(target_os = "horizon") { "→" } else { "›" }
+}
 fn centered(
     f: &mut Frame,
     id: impl Into<String>,
@@ -751,7 +759,7 @@ impl Ui {
         self.review_control(
             f,
             "review_chapters_prev",
-            "‹",
+            prev_mark(),
             [93., 540., 42., 30.],
             (page > 0).then_some(Action::ReviewChapterPage(-1)),
         );
@@ -766,7 +774,7 @@ impl Ui {
         self.review_control(
             f,
             "review_chapters_next",
-            "›",
+            next_mark(),
             [269., 540., 42., 30.],
             (page + 1 < pages).then_some(Action::ReviewChapterPage(1)),
         );
@@ -774,7 +782,7 @@ impl Ui {
         self.review_control(
             f,
             "review_school",
-            "‹ 学园篇日期",
+            &format!("{} 学园篇日期", prev_mark()),
             [93., 596., 218., 36.],
             Some(Action::ReviewGroup(0)),
         );
@@ -886,7 +894,7 @@ impl Ui {
         self.review_control(
             f,
             "back",
-            "‹ 返回",
+            &format!("{} 返回", prev_mark()),
             [78., 73., 78., 43.],
             Some(Action::Back),
         );
@@ -1022,14 +1030,14 @@ impl Ui {
             self.review_control(
                 f,
                 "review_previous_chapter",
-                "‹ 上一章",
+                &format!("{} 上一章", prev_mark()),
                 [666., 616., 102., 40.],
                 previous,
             );
             self.review_control(
                 f,
                 "review_next_chapter",
-                "下一章 ›",
+                &format!("下一章 {}", next_mark()),
                 [780., 616., 102., 40.],
                 next,
             );
@@ -1037,14 +1045,14 @@ impl Ui {
         self.review_control(
             f,
             "review_prev",
-            "‹ 上一页",
+            &format!("{} 上一页", prev_mark()),
             [978., 616., 102., 40.],
             (self.review_page > 0).then_some(Action::ReviewPage(-1)),
         );
         self.review_control(
             f,
             "review_next",
-            "下一页 ›",
+            &format!("下一页 {}", next_mark()),
             [1090., 616., 105., 40.],
             (self.review_page + 1 < pages).then_some(Action::ReviewPage(1)),
         );

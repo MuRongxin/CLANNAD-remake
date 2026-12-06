@@ -7,10 +7,21 @@
 <p align="center"><strong>学园篇 · After Story</strong><br>从樱花坡道上的相遇开始</p>
 
 <p align="center">
-  <a href="#开始游玩">开始游玩</a>　·　<a href="#阅读与鉴赏">阅读与鉴赏</a>　·　<a href="#游戏美术">游戏美术</a>　·　<a href="#高清素材">4× 高清素材</a>　·　<a href="#从源码构建">从源码构建</a>
+  <a href="#switch-版">Switch 版</a>　·　<a href="#开始游玩">开始游玩</a>　·　<a href="#阅读与鉴赏">阅读与鉴赏</a>　·　<a href="#游戏美术">游戏美术</a>　·　<a href="#高清素材">4× 高清素材</a>　·　<a href="#从源码构建">从源码构建</a>
 </p>
 
 《CLANNAD》是一部从校园延伸到家庭的视觉小说。本项目用 Rust 重写剧情引擎和游戏界面，以重绘的背景、立绘和事件 CG 呈现原作的故事、选择与配音。
+
+## Switch 版
+
+Switch 使用同一份玩家原版资源启动 NRO 和 NSP。在电脑上解开构建产物 `nsp-kit`，准备 Python 3、Git 和 FFmpeg，然后运行：
+
+```sh
+bash make-data.sh
+python3 prepare-original.py "/你的/CLANNAD原版游戏目录" original
+```
+
+将生成的 `data/` 和 `original/` 并排复制到 SD 卡的 `switch/clannad-remake/`。原版音频来自玩家提供的游戏，后续可在画面设置中选用原版美术。NRO 启动与 NSP 安装见 [Switch 指南](switch/README.md)。
 
 ## 开始游玩
 

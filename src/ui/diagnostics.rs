@@ -61,11 +61,23 @@ pub(super) struct Logger {
     audio_sources: HashMap<String, String>,
 }
 impl Logger {
+    pub(super) fn for_platform() -> anyhow::Result<Self> {
+        if cfg!(target_os = "horizon") {
+            Ok(Self {
+                sequence: 0, started: Instant::now(), verbose_audio: false,
+                events: Vec::new(), messages: HashMap::new(), voices: HashMap::new(),
+                layers: HashMap::new(), audio_sources: HashMap::new(),
+            })
+        } else {
+            Self::new()
+        }
+    }
+
     pub(super) fn new() -> anyhow::Result<Self> {
         let score: Score =
-            serde_json::from_str(include_str!("../../assets/direction/opening.json"))?;
+            serde_json::from_str(&clannad_remake::bundled_text!("assets/direction/opening.json")?)?;
         let assets: Vec<AudioAsset> =
-            serde_json::from_str(include_str!("../../assets/audio/provenance.json"))?;
+            serde_json::from_str(&clannad_remake::bundled_text!("assets/audio/provenance.json")?)?;
         let mut messages = HashMap::new();
         let mut voices = HashMap::new();
         for (i, event) in score.steps.iter().enumerate() {
@@ -102,6 +114,15 @@ impl Logger {
 
 impl Ui {
     pub fn enable_verbose_audio_diagnostics(&mut self) {
+        if cfg!(target_os = "horizon") && !self.diagnostics.verbose_audio {
+            match Logger::new() {
+                Ok(logger) => self.diagnostics = logger,
+                Err(err) => {
+                    eprintln!("[diagnostics] {err:#}");
+                    return;
+                }
+            }
+        }
         self.diagnostics.verbose_audio = true;
     }
 
@@ -151,14 +172,26 @@ impl Ui {
 
     /// One snapshot per release, including actions already handled on press.
     pub fn mouse_released(&mut self, button: MouseButton, artwork: &[PresentedArtwork]) -> Signal {
-        self.mouse_released_into(button, artwork, &mut std::io::stdout().lock())
+        let report = !cfg!(target_os = "horizon") || self.diagnostics.verbose_audio;
+        self.handle_mouse_release(button, artwork, report, || std::io::stdout().lock())
     }
 
+    #[cfg(test)]
     fn mouse_released_into(
         &mut self,
         button: MouseButton,
         artwork: &[PresentedArtwork],
         output: &mut impl Write,
+    ) -> Signal {
+        self.handle_mouse_release(button, artwork, true, || output)
+    }
+
+    fn handle_mouse_release<W: Write>(
+        &mut self,
+        button: MouseButton,
+        artwork: &[PresentedArtwork],
+        report: bool,
+        output: impl FnOnce() -> W,
     ) -> Signal {
         let skip_click = self.inputs.skip_clicks.remove(&button);
         if !skip_click && button == MouseButton::Left && self.view == View::Timeline && self.timeline.release() {
@@ -240,6 +273,9 @@ impl Ui {
             self.archive.cancel_double_click();
         }
         let signal = action.clone().map_or(Signal::None, |a| self.perform(a));
+        if !report || matches!(signal, Signal::Quit) {
+            return signal;
+        }
         let result = if skip_click {
             "skip_click_consumed"
         } else if music_dragged {
@@ -279,6 +315,7 @@ impl Ui {
             artwork,
         );
         // Diagnostics must not terminate gameplay if a pipe/terminal is closed.
+        let mut output = output();
         let _ = output.write_all(report.as_bytes());
         let _ = output.flush();
         signal

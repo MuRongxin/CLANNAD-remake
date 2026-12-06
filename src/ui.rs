@@ -27,6 +27,8 @@ mod cg_gallery;
 mod music_room;
 mod diagnostics;
 mod fonts;
+#[cfg(target_os = "horizon")]
+mod gamepad;
 mod history;
 mod menu;
 mod original_art;
@@ -219,15 +221,159 @@ pub struct Ui {
     skip_held: bool,
     skip_blocked: bool,
     read_dirty: bool,
+    /// The save folder before the story id is appended (the story may still be parsing).
+    base_save_dir: PathBuf,
+    /// Start-up on the Switch: the story parses in the background while the title shows.
+    story_job: Option<std::thread::JoinHandle<anyhow::Result<StoryData>>>,
 }
+
+/// The parsed story, direction score and animations, built on other threads at start-up.
+pub struct StoryData {
+    engine: Engine,
+    director: Director,
+    animations: AnimationBank,
+}
+
+/// Stand-ins while the real story parses: enough for the title screen, nothing to play.
+fn placeholder_story() -> anyhow::Result<StoryData> {
+    Ok(StoryData {
+        engine: Engine::parse(
+            r#"{"id":"loading","title":"","start":"loading","preview":"loading","nodes":[{"id":"loading","text":""}]}"#,
+        )?,
+        director: Director::parse(r#"{"steps":[{"kind":"message","node_id":"loading"}]}"#)?,
+        animations: serde_json::from_str(r#"{"animations":{}}"#)?,
+    })
+}
+
+/// Story, Japanese catalogue, animations and direction score, on up to three cores.
+/// `background`: called off the main thread at start-up; the main core stays free for the
+/// renderer, so the Japanese catalogue and animations follow the story on this thread.
+fn parse_story_data(background: bool) -> anyhow::Result<StoryData> {
+    // The Switch: the card serializes, so the story's 117 MB waits until start-up's own reads
+    // are done (fonts, first frame, title audio). Otherwise every main-thread read queues
+    // behind it and start-up stretches by the whole transfer.
+    #[cfg(target_os = "horizon")]
+    if background {
+        clannad_remake::switch::wait_background_io();
+    }
+    // The direction score (the largest file) parses on another core while the story
+    // parses here.
+    let director_job = spawn_director_parse();
+    // The Japanese catalogue and the animation bank parse on a third core meanwhile.
+    let side_job = if background { None } else { spawn_side_parse() };
+    let mut engine = Engine::parse(&clannad_remake::bundled_text!("assets/story/opening.json")?)?;
+    clannad_remake::startup_mark("剧本已解析");
+    let (japanese, animations) = match side_job {
+        Some(job) => job
+            .join()
+            .map_err(|_| anyhow::anyhow!("日文文本解析线程异常退出"))?,
+        None => (parse_japanese(), AnimationBank::embedded()),
+    };
+    engine.attach_japanese_catalogue(japanese?)?;
+    let animations = animations?;
+    clannad_remake::startup_mark("日文文本与动画已解析");
+    let director = match director_job {
+        Some(job) => job
+            .join()
+            .map_err(|_| anyhow::anyhow!("演出时间轴解析线程异常退出"))??,
+        None => Director::embedded()?,
+    };
+    clannad_remake::startup_mark("演出时间轴已解析");
+    director.validate_nodes(
+        &engine
+            .story
+            .nodes
+            .iter()
+            .map(|n| n.id.clone())
+            .collect::<Vec<_>>(),
+    )?;
+    Ok(StoryData { engine, director, animations })
+}
+
+/// The Switch application: parse the story on a background thread so the title shows first.
+/// `None` elsewhere, in the .nro (applet memory), and with the serial-parse diagnosis file.
+fn spawn_story_parse() -> Option<std::thread::JoinHandle<anyhow::Result<StoryData>>> {
+    #[cfg(target_os = "horizon")]
+    {
+        if !clannad_remake::switch::full_memory() || clannad_remake::switch::serial_parse() {
+            return None;
+        }
+        std::thread::Builder::new()
+            .name("story-parse".into())
+            .stack_size(8 << 20)
+            .spawn(|| {
+                // Core 2 (core 1 takes the direction score): core 0 builds the renderer.
+                clannad_remake::switch::pin_current_thread(2);
+                parse_story_data(true)
+            })
+            .ok()
+    }
+    #[cfg(not(target_os = "horizon"))]
+    {
+        None
+    }
+}
+fn parse_japanese() -> anyhow::Result<clannad_remake::story::JapaneseCatalogue> {
+    clannad_remake::story::JapaneseCatalogue::parse(&clannad_remake::bundled_text!(
+        "assets/story/japanese.json"
+    )?)
+}
+
+type SideParse = (
+    anyhow::Result<clannad_remake::story::JapaneseCatalogue>,
+    anyhow::Result<AnimationBank>,
+);
+
+/// The Japanese catalogue and the animation bank on their own thread (core 2 on the Switch).
+fn spawn_side_parse() -> Option<std::thread::JoinHandle<SideParse>> {
+    #[cfg(target_os = "horizon")]
+    if !clannad_remake::switch::full_memory() || clannad_remake::switch::serial_parse() {
+        return None;
+    }
+    std::thread::Builder::new()
+        .name("side-parse".into())
+        .stack_size(8 << 20)
+        .spawn(|| {
+            #[cfg(target_os = "horizon")]
+            clannad_remake::switch::pin_current_thread(2);
+            let japanese = parse_japanese();
+            clannad_remake::startup_mark("  [核心2] 日文文本解析完");
+            let animations = AnimationBank::embedded();
+            clannad_remake::startup_mark("  [核心2] 动画解析完");
+            (japanese, animations)
+        })
+        .ok()
+}
+
+/// Parses the direction score on its own thread (core 1 on the Switch). `None`: parse it on
+/// the caller's thread (no thread available, or the Switch .nro's small applet memory).
+fn spawn_director_parse() -> Option<std::thread::JoinHandle<anyhow::Result<Director>>> {
+    #[cfg(target_os = "horizon")]
+    if !clannad_remake::switch::full_memory() || clannad_remake::switch::serial_parse() {
+        return None;
+    }
+    std::thread::Builder::new()
+        .name("director-parse".into())
+        .stack_size(8 << 20)
+        .spawn(|| {
+            #[cfg(target_os = "horizon")]
+            clannad_remake::switch::pin_current_thread(1);
+            let director = Director::embedded();
+            clannad_remake::startup_mark("  [核心1] 演出时间轴解析完");
+            director
+        })
+        .ok()
+}
+
 impl Ui {
     pub fn cursor_visible(&self) -> bool {
         self.view != View::Play || !self.director.state.effects.cursor_hidden
     }
     pub fn new(save_dir: PathBuf) -> anyhow::Result<Self> {
-        let mut engine = Engine::parse(include_str!("../assets/story/opening.json"))?;
-        engine.attach_japanese(include_str!("../assets/story/japanese.json"))?;
-        // The asynchronous audio setup verifies availability before enabling gameplay.
+        // The Switch shows the title on stand-ins while the real story parses behind it.
+        let StoryData { engine, director, animations } = placeholder_story()?;
+        clannad_remake::startup_mark("占位剧本就绪");
+        let base_save_dir = save_dir.clone();
         let font_preferences_path = save_dir.join("font-settings.json");
         let (font_preferences, font_error) = match FontPreferences::load(&font_preferences_path) {
             Ok(preferences) => (preferences, None),
@@ -238,40 +384,32 @@ impl Ui {
             Ok(settings) => (settings, None),
             Err(error) => (Settings::default(), Some(error.to_string())),
         };
+        clannad_remake::startup_mark("字体与游戏设置已读取");
+        // Started only now: the settings are small and must not queue behind the story's large
+        // reads. The background parse itself waits for the fonts (see parse_story_data).
+        let story_job = spawn_story_parse();
+        // Replaced by `install_story` once the real story id is known.
         let save_dir = save_dir.join(&engine.story.id);
         let read_progress_path = save_dir.join("read-progress.json");
-        let read_progress = crate::settings::read_json(&read_progress_path)
-            .unwrap_or_else(|error| {
-                eprintln!("无法读取已读记录：{error}");
-                None
-            })
-            .unwrap_or_default();
-        let mut director = Director::embedded()?;
-        director.set_visual_preferences(
-            settings.transition_speed,
-            settings.no_transition_animation,
-            settings.no_window_animation,
-        );
-        let story_progress_path=save_dir.join("story-progress.json");
-        let story_progress=progress::load(&story_progress_path,&director);
+        let read_progress = ReadProgress::default();
+        let story_progress_path = save_dir.join("story-progress.json");
+        let story_progress = clannad_remake::profile::Progress::default();
         let mut audio = Audio::inactive();
         audio.apply_settings(&settings.audio);
-        director.validate_nodes(
-            &engine
-                .story
-                .nodes
-                .iter()
-                .map(|n| n.id.clone())
-                .collect::<Vec<_>>(),
-        )?;
-        let archive = archive::Archive::new(&engine)?;
+        let archive = archive::Archive::default();
         let music_room = music_room::State::load(&save_dir);
-        Ok(Self {
-            cg_gallery: cg_gallery::State::load(&save_dir),
-            achievements: achievements::State::load(&save_dir, &story_progress),
+        let cg_gallery = cg_gallery::State::load(&save_dir);
+        let achievements = achievements::State::load(&save_dir, &story_progress);
+        let timeline = timeline::Timeline::new(&save_dir);
+        clannad_remake::startup_mark("画廊/成就/音乐/时间线记录已读取");
+        let diagnostics = diagnostics::Logger::for_platform()?;
+        clannad_remake::startup_mark("诊断日志已打开");
+        let mut ui = Self {
+            cg_gallery,
+            achievements,
             extras: Default::default(),
             music_room,
-            timeline: timeline::Timeline::new(&save_dir),
+            timeline,
             archive,
             engine,
             audio,
@@ -291,12 +429,12 @@ impl Ui {
                 .or(settings_error)
                 .map(|error| (format!("{error}，已使用默认设置"), Instant::now())),
             director,
-            animations: AnimationBank::embedded()?,
+            animations,
             last_tick: Instant::now(),
             direction_history: Vec::new(),
             departure: None,
             submillis_us: 0,
-            diagnostics: diagnostics::Logger::new()?,
+            diagnostics,
             title: title::TitleState::default(),
             credits: credits::State::default(),
             menu: menu::MenuState::default(),
@@ -335,13 +473,79 @@ impl Ui {
             skip_held: false,
             skip_blocked: false,
             read_dirty: false,
-        })
+            base_save_dir,
+            story_job,
+        };
+        if ui.story_job.is_none() {
+            ui.install_story(parse_story_data(false)?)?;
+        }
+        Ok(ui)
+    }
+    /// True while the story still parses in the background (the title shows meanwhile).
+    pub fn story_loading(&self) -> bool {
+        self.story_job.is_some()
+    }
+    /// Called every frame: installs the story once its background parse finishes.
+    /// `Ok(true)` on the frame it was installed; `Err` when the data is broken.
+    pub fn poll_story(&mut self) -> anyhow::Result<bool> {
+        if !self.story_job.as_ref().is_some_and(|job| job.is_finished()) {
+            return Ok(false);
+        }
+        let job = self.story_job.take().expect("checked above");
+        let data = job
+            .join()
+            .map_err(|_| anyhow::anyhow!("剧本解析线程异常退出"))??;
+        self.install_story(data)?;
+        Ok(true)
+    }
+    /// Puts the parsed story in place, with everything saved under its id.
+    fn install_story(&mut self, data: StoryData) -> anyhow::Result<()> {
+        let StoryData { engine, mut director, animations } = data;
+        for node in &engine.story.nodes {
+            if let Some(id) = &node.voice {
+                anyhow::ensure!(
+                    crate::audio::voice_bound(id),
+                    "Missing retained audio: {id}"
+                );
+            }
+        }
+        crate::audio::seed_voice_metadata(director.voice_actors());
+        director.set_visual_preferences(
+            self.settings.transition_speed,
+            self.settings.no_transition_animation,
+            self.settings.no_window_animation,
+        );
+        let save_dir = self.base_save_dir.join(&engine.story.id);
+        let read_progress_path = save_dir.join("read-progress.json");
+        self.read_progress = crate::settings::read_json(&read_progress_path)
+            .unwrap_or_else(|error| {
+                eprintln!("无法读取已读记录：{error}");
+                None
+            })
+            .unwrap_or_default();
+        self.read_progress_path = read_progress_path;
+        let story_progress_path = save_dir.join("story-progress.json");
+        self.story_progress = progress::load(&story_progress_path, &director);
+        self.story_progress_path = story_progress_path;
+        self.archive = archive::Archive::new(&engine)?;
+        self.cg_gallery = cg_gallery::State::load(&save_dir);
+        self.achievements = achievements::State::load(&save_dir, &self.story_progress);
+        self.music_room = music_room::State::load(&save_dir);
+        self.timeline = timeline::Timeline::new(&save_dir);
+        self.save_dir = save_dir;
+        self.engine = engine;
+        self.director = director;
+        self.animations = animations;
+        clannad_remake::startup_mark("进度与校验完成，剧本与演出就绪");
+        clannad_remake::startup_flush();
+        Ok(())
     }
     pub(crate) fn notify(&mut self, text: impl Into<String>) {
         self.toast = Some((text.into(), Instant::now()));
     }
     pub fn start_audio(&mut self) {
         self.audio = Audio::new();
+        clannad_remake::startup_mark("  音频输出已打开");
         self.audio.apply_settings(&self.settings.audio);
         if self.view == View::Play {
             self.sync_audio(true);
@@ -350,6 +554,7 @@ impl Ui {
         } else {
             self.audio.set_theme("title");
         }
+        clannad_remake::startup_mark("  标题音乐已就绪");
         self.reset_frame_clock();
     }
     pub fn reset_frame_clock(&mut self) {
@@ -641,6 +846,26 @@ impl Ui {
         }
     }
     pub fn perform(&mut self, action: Action) -> Signal {
+        // The story still parsing at start-up: nothing that plays or browses it yet.
+        if self.story_job.is_some()
+            && matches!(
+                action,
+                Action::Start(_)
+                    | Action::StartAfterStory
+                    | Action::Jump(_)
+                    | Action::Calendar(_)
+                    | Action::Continue
+                    | Action::Advance
+                    | Action::Choice(_)
+                    | Action::Load(_)
+                    | Action::Open(_)
+                    | Action::PickArchive(_)
+                    | Action::ArchivePage(_)
+            )
+        {
+            self.notify("剧本仍在加载，请稍候");
+            return Signal::None;
+        }
         if !matches!(action, Action::FontSizeInput) { self.finish_font_size_edit(); }
         if self.menu.closing()
             && matches!(
@@ -1010,7 +1235,7 @@ impl Ui {
                 let tab = tab.min(5);
                 self.finish_slider();
                 if self.panel.focus.is_some() {
-                    self.panel.focus = Some(Self::settings_tab_rect(tab));
+                    self.panel.focus = Some(Self::settings_tab_hit_rect(tab));
                 }
                 if self.settings_tab != tab {
                     self.settings_design.page.begin();
@@ -1163,6 +1388,14 @@ impl Ui {
         } else if self.view != View::Title {
             self.perform(Action::Back);
         }
+    }
+    /// Starts the animation clock again, just before the first frame. `last_tick` is set when
+    /// `Ui::new` finishes, but the first `update()` only runs once the renderer is built — on the
+    /// Switch more than a second later. That whole span would arrive as one delta and jump the
+    /// title intro past its end, so the intro would never be seen.
+    pub fn restart_clock(&mut self) {
+        self.last_tick = Instant::now();
+        self.submillis_us = 0;
     }
     pub fn update(&mut self) {
         self.poll_artwork();
@@ -1375,6 +1608,10 @@ impl Ui {
                 ..Default::default()
             },
         );
+        // Touch: the bar is only 31 px tall, so on the Switch each button also takes the
+        // 40 px strip above it (between the dialogue and the bar's rule).
+        #[cfg(target_os = "horizon")]
+        let rect = [x, y - 40., width, height + 40.];
         self.buttons.push(Button { rect, action });
     }
 

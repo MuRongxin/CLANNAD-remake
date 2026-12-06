@@ -55,6 +55,16 @@ pub(super) fn installed() -> Option<&'static Pack> {
 }
 
 fn find_pack() -> Option<Pack> {
+    // The Switch: an optional HD pack copied next to the game's data on the SD card.
+    #[cfg(target_os = "horizon")]
+    {
+        let sd = PathBuf::from("sdmc:/switch/clannad-remake").join(PACK_DIR);
+        if sd.join("manifest.json").exists() {
+            return Pack::read(sd).ok();
+        }
+        return None;
+    }
+    #[allow(unreachable_code)]
     let exe = env::current_exe().ok()?;
     let directory = exe.parent()?;
     let local = directory.join(PACK_DIR);

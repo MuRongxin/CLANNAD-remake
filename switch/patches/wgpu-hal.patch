@@ -1,0 +1,487 @@
+diff -ruN a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -162,19 +162,6 @@
+ name = "wgpu_hal"
+ path = "src/lib.rs"
+ 
+-[[example]]
+-name = "halmark"
+-path = "examples/halmark/main.rs"
+-
+-[[example]]
+-name = "raw-gles"
+-path = "examples/raw-gles.rs"
+-required-features = ["gles"]
+-
+-[[example]]
+-name = "ray-traced-triangle"
+-path = "examples/ray-traced-triangle/main.rs"
+-
+ [dependencies.arrayvec]
+ version = "0.7.1"
+ optional = true
+@@ -325,9 +312,17 @@
+ ]
+ default-features = false
+ 
+-[target.'cfg(not(target_arch = "wasm32"))'.dependencies.ash]
++[target.'cfg(not(any(target_arch = "wasm32", target_os = "horizon")))'.dependencies.ash]
++version = "0.38"
++optional = true
++
++# Horizon has no dynamic loader: NVK is linked statically and src/vulkan/instance.rs calls its
++# vkGetInstanceProcAddr, so ash goes without its `loaded` feature (libloading).
++[target.'cfg(target_os = "horizon")'.dependencies.ash]
+ version = "0.38"
+ optional = true
++default-features = false
++features = ["debug", "std"]
+ 
+ [target.'cfg(not(target_arch = "wasm32"))'.dependencies.gpu-allocator]
+ version = "0.28"
+@@ -335,16 +330,16 @@
+ optional = true
+ default-features = false
+ 
+-[target.'cfg(not(target_arch = "wasm32"))'.dependencies.khronos-egl]
++[target.'cfg(not(any(target_arch = "wasm32", target_os = "horizon")))'.dependencies.khronos-egl]
+ version = "6"
+ features = ["dynamic"]
+ optional = true
+ 
+-[target.'cfg(not(target_arch = "wasm32"))'.dependencies.libloading]
++[target.'cfg(not(any(target_arch = "wasm32", target_os = "horizon")))'.dependencies.libloading]
+ version = "0.8"
+ optional = true
+ 
+-[target.'cfg(not(target_arch = "wasm32"))'.dependencies.renderdoc-sys]
++[target.'cfg(not(any(target_arch = "wasm32", target_os = "horizon")))'.dependencies.renderdoc-sys]
+ version = "1"
+ optional = true
+ 
+@@ -540,3 +535,9 @@
+     'cfg(feature, values("cargo-clippy"))',
+     "cfg(web_sys_unstable_apis)",
+ ]
++
++# The Switch: libEGL from switch-mesa, linked statically.
++[target.'cfg(target_os = "horizon")'.dependencies.khronos-egl]
++version = "6"
++features = ["static", "no-pkg-config"]
++optional = true
+diff -ruN a/build.rs b/build.rs
+--- a/build.rs
++++ b/build.rs
+@@ -7,6 +7,8 @@
+         ) },
+         webgl: { all(target_arch = "wasm32", not(target_os = "emscripten"), gles) },
+         Emscripten: { all(target_os = "emscripten", gles) },
++        // EGL linked into the program: Emscripten, and the Switch (no dynamic loader).
++        static_egl: { all(any(target_os = "emscripten", target_os = "horizon"), gles) },
+         dx12: { all(target_os = "windows", feature = "dx12") },
+         gles: { all(feature = "gles") },
+         // Within the GL ES backend, use `std` and be Send + Sync only if we are using a target
+@@ -28,6 +30,8 @@
+             any(target_os = "linux", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd")
+         ) },
+         any_backend: { any(dx12, metal, vulkan, gles) },
++        // RenderDoc is loaded at run time; the Switch has no dynamic loader.
++        renderdoc_native: { all(native, feature = "renderdoc", not(target_os = "horizon")) },
+         // ⚠️ Keep in sync with target.cfg() definition in Cargo.toml and cfg_alias in `wgpu` crate ⚠️
+         static_dxc: { all(target_os = "windows", feature = "static-dxc", not(target_arch = "aarch64"), target_env = "msvc") },
+         supports_64bit_atomics: { target_has_atomic = "64" },
+diff -ruN a/src/auxil/mod.rs b/src/auxil/mod.rs
+--- a/src/auxil/mod.rs
++++ b/src/auxil/mod.rs
+@@ -4,7 +4,7 @@
+ #[cfg(any(dx12, all(vulkan, windows)))]
+ pub(super) mod dxgi;
+ 
+-#[cfg(all(native, feature = "renderdoc"))]
++#[cfg(renderdoc_native)]
+ pub(super) mod renderdoc;
+ 
+ pub mod db {
+diff -ruN a/src/auxil/renderdoc.rs b/src/auxil/renderdoc.rs
+--- a/src/auxil/renderdoc.rs
++++ b/src/auxil/renderdoc.rs
+@@ -1,5 +1,7 @@
+ //! RenderDoc integration - <https://renderdoc.org/>
+ #![cfg_attr(not(any(feature = "gles", feature = "vulkan")), allow(dead_code))]
++// bevy-horizon: on Horizon, `RenderDoc::new` never loads RenderDoc, so some of this goes unused.
++#![cfg_attr(target_os = "horizon", allow(unused_imports, dead_code))]
+ 
+ use alloc::format;
+ use alloc::string::String;
+@@ -10,6 +12,8 @@
+ #[derive(Debug)]
+ pub struct RenderDocApi {
+     api: renderdoc_sys::RENDERDOC_API_1_4_1,
++    // bevy-horizon: libloading doesn't build for Horizon (see `RenderDoc::new` below).
++    #[cfg(not(target_os = "horizon"))]
+     lib: libloading::Library,
+ }
+ 
+@@ -32,10 +36,20 @@
+ }
+ 
+ // TODO: replace with libloading API once supported
+-#[cfg(unix)]
++#[cfg(all(unix, not(target_os = "horizon")))]
+ const RTLD_NOLOAD: i32 = 0x4;
+ 
+ impl RenderDoc {
++    /// bevy-horizon: Horizon (Nintendo Switch) has no dynamic loader to find RenderDoc with, and
++    /// RenderDoc doesn't run there anyway.
++    #[cfg(target_os = "horizon")]
++    pub unsafe fn new() -> Self {
++        RenderDoc::NotAvailable {
++            reason: "RenderDoc isn't available on Horizon".into(),
++        }
++    }
++
++    #[cfg(not(target_os = "horizon"))]
+     pub unsafe fn new() -> Self {
+         type GetApiFn = unsafe extern "C" fn(version: u32, out: *mut *mut ffi::c_void) -> i32;
+ 
+diff -ruN a/src/gles/adapter.rs b/src/gles/adapter.rs
+--- a/src/gles/adapter.rs
++++ b/src/gles/adapter.rs
+@@ -1116,7 +1116,7 @@
+             device: super::Device {
+                 shared: Arc::clone(&self.shared),
+                 main_vao,
+-                #[cfg(all(native, feature = "renderdoc"))]
++                #[cfg(renderdoc_native)]
+                 render_doc: Default::default(),
+                 counters: Default::default(),
+             },
+@@ -1376,7 +1376,8 @@
+                 composite_alpha_modes: vec![wgt::CompositeAlphaMode::Opaque], //TODO
+                 maximum_frame_latency: 2..=2, //TODO, unused currently
+                 current_extent: None,
+-                usage: wgt::TextureUses::COLOR_TARGET,
++                // The swapchain image is a texture (see `egl::Swapchain`).
++                usage: wgt::TextureUses::COLOR_TARGET | wgt::TextureUses::COPY_SRC,
+             })
+         } else {
+             None
+diff -ruN a/src/gles/device.rs b/src/gles/device.rs
+--- a/src/gles/device.rs
++++ b/src/gles/device.rs
+@@ -1765,7 +1765,7 @@
+     }
+ 
+     unsafe fn start_graphics_debugger_capture(&self) -> bool {
+-        #[cfg(all(native, feature = "renderdoc"))]
++        #[cfg(renderdoc_native)]
+         return unsafe {
+             self.render_doc
+                 .start_frame_capture(self.shared.context.raw_context(), ptr::null_mut())
+@@ -1774,7 +1774,7 @@
+         false
+     }
+     unsafe fn stop_graphics_debugger_capture(&self) {
+-        #[cfg(all(native, feature = "renderdoc"))]
++        #[cfg(renderdoc_native)]
+         unsafe {
+             self.render_doc
+                 .end_frame_capture(ptr::null_mut(), ptr::null_mut())
+diff -ruN a/src/gles/egl.rs b/src/gles/egl.rs
+--- a/src/gles/egl.rs
++++ b/src/gles/egl.rs
+@@ -23,14 +23,29 @@
+ const EGL_GL_COLORSPACE_KHR: u32 = 0x309D;
+ const EGL_GL_COLORSPACE_SRGB_KHR: u32 = 0x3089;
+ 
+-#[cfg(not(Emscripten))]
++#[cfg(not(static_egl))]
+ type EglInstance = khronos_egl::DynamicInstance<khronos_egl::EGL1_4>;
+ 
+-#[cfg(Emscripten)]
++#[cfg(static_egl)]
+ type EglInstance = khronos_egl::Instance<khronos_egl::Static>;
+ 
+ type EglLabel = *const ffi::c_void;
+ 
++/// The Switch port's trace: the first presented frames.
++#[cfg(target_os = "horizon")]
++static SWITCH_FRAMES: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
++#[cfg(target_os = "horizon")]
++fn switch_trace(step: &str) {
++    let frame = SWITCH_FRAMES.load(core::sync::atomic::Ordering::Relaxed);
++    if frame < 6 {
++        log::warn!("Switch EGL frame {frame}: {step} ({:?})", std::thread::current().name());
++    }
++}
++
++/// The Switch: the default `NWindow`'s one EGL surface (its address), kept for the process.
++#[cfg(target_os = "horizon")]
++static SWITCH_WINDOW_SURFACE: Mutex<usize> = Mutex::new(0);
++
+ #[allow(clippy::upper_case_acronyms)]
+ type EGLDEBUGPROCKHR = Option<
+     unsafe extern "system" fn(
+@@ -179,12 +194,30 @@
+ 
+ impl EglContext {
+     fn make_current(&self) {
++        #[cfg(target_os = "horizon")]
++        if std::thread::current().name() != Some("Render thread") {
++            static OTHER: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
++            if OTHER.fetch_add(1, core::sync::atomic::Ordering::Relaxed) < 8 {
++                log::warn!("Switch EGL: context locked on {:?}", std::thread::current().name());
++            }
++        }
++        #[cfg(target_os = "horizon")]
++        let surface = match *SWITCH_WINDOW_SURFACE.lock() {
++            0 => self.pbuffer,
++            window => Some(unsafe { khronos_egl::Surface::from_ptr(window as khronos_egl::EGLSurface) }),
++        };
++        #[cfg(not(target_os = "horizon"))]
++        let surface = self.pbuffer;
+         self.instance
+-            .make_current(self.display, self.pbuffer, self.pbuffer, Some(self.raw))
++            .make_current(self.display, surface, surface, Some(self.raw))
+             .unwrap();
+     }
+ 
+     fn unmake_current(&self) {
++        // The Switch: the window stays bound (see `make_current`); one thread draws.
++        if cfg!(target_os = "horizon") {
++            return;
++        }
+         self.instance
+             .make_current(self.display, None, None, None)
+             .unwrap();
+@@ -725,11 +758,11 @@
+         use raw_window_handle::RawDisplayHandle as Rdh;
+ 
+         profiling::scope!("Init OpenGL (EGL) Backend");
+-        #[cfg(Emscripten)]
++        #[cfg(static_egl)]
+         let egl_result: Result<EglInstance, khronos_egl::Error> =
+             Ok(khronos_egl::Instance::new(khronos_egl::Static));
+ 
+-        #[cfg(not(Emscripten))]
++        #[cfg(not(static_egl))]
+         let egl_result = if cfg!(windows) {
+             unsafe {
+                 khronos_egl::DynamicInstance::<khronos_egl::EGL1_4>::load_required_from_filename(
+@@ -760,10 +793,10 @@
+             client_ext_str.split_whitespace().collect::<Vec<_>>()
+         );
+ 
+-        #[cfg(not(Emscripten))]
++        #[cfg(not(static_egl))]
+         let egl1_5 = egl.upcast::<khronos_egl::EGL1_5>();
+ 
+-        #[cfg(Emscripten)]
++        #[cfg(static_egl)]
+         let egl1_5: Option<&Arc<EglInstance>> = Some(&egl);
+ 
+         let (display, wsi_kind) = match (desc.display.map(|d| d.as_raw()), egl1_5) {
+@@ -933,6 +966,9 @@
+             (Rwh::Win32(_), _) => {}
+             (Rwh::AppKit(_), _) => {}
+             (Rwh::OhosNdk(_), _) => {}
++            // The Switch: the handle is the default `NWindow`, Mesa takes it as it is.
++            #[cfg(target_os = "horizon")]
++            (Rwh::AndroidNdk(_), _) => {}
+             #[cfg(target_os = "android")]
+             (Rwh::AndroidNdk(handle), _) => {
+                 let format = inner
+@@ -1085,7 +1121,9 @@
+     surface: khronos_egl::Surface,
+     wl_window: Option<*mut wayland_sys::egl::wl_egl_window>,
+     framebuffer: glow::Framebuffer,
+-    renderbuffer: glow::Renderbuffer,
++    /// A texture rather than a renderbuffer, so frames can be copied from
++    /// (the menu blur reads the frame drawn so far).
++    renderbuffer: glow::Texture,
+     /// Extent because the window lies
+     extent: wgt::Extent3d,
+     format: wgt::TextureFormat,
+@@ -1120,6 +1158,8 @@
+             "Surface has no swap-chain configured",
+         ))?;
+ 
++        #[cfg(target_os = "horizon")]
++        switch_trace("present: make_current");
+         self.egl
+             .instance
+             .make_current(
+@@ -1169,6 +1209,8 @@
+ 
+         unsafe { gl.bind_framebuffer(glow::READ_FRAMEBUFFER, None) };
+ 
++        #[cfg(target_os = "horizon")]
++        switch_trace("present: blit done, swap_buffers");
+         self.egl
+             .instance
+             .swap_buffers(self.egl.display, sc.surface)
+@@ -1177,6 +1219,13 @@
+                 crate::SurfaceError::Lost
+                 // TODO: should we unset the current context here?
+             })?;
++        #[cfg(target_os = "horizon")]
++        {
++            switch_trace("present: swapped");
++            SWITCH_FRAMES.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
++        }
++        // The Switch keeps the window bound (see `EglContext::make_current`).
++        #[cfg(not(target_os = "horizon"))]
+         self.egl
+             .instance
+             .make_current(self.egl.display, None, None, None)
+@@ -1198,7 +1247,7 @@
+         let gl = &device.shared.context.lock();
+         match self.swapchain.write().take() {
+             Some(sc) => {
+-                unsafe { gl.delete_renderbuffer(sc.renderbuffer) };
++                unsafe { gl.delete_texture(sc.renderbuffer) };
+                 unsafe { gl.delete_framebuffer(sc.framebuffer) };
+                 Some((sc.surface, sc.wl_window))
+             }
+@@ -1333,14 +1382,22 @@
+                 }
+                 attributes.push(khronos_egl::ATTRIB_NONE as i32);
+ 
+-                #[cfg(not(Emscripten))]
++                #[cfg(not(static_egl))]
+                 let egl1_5 = self.egl.instance.upcast::<khronos_egl::EGL1_5>();
+ 
+-                #[cfg(Emscripten)]
++                #[cfg(static_egl)]
+                 let egl1_5: Option<&Arc<EglInstance>> = Some(&self.egl.instance);
+ 
+                 // Careful, we can still be in 1.4 version even if `upcast` succeeds
+-                let raw_result = match egl1_5 {
++                #[cfg(target_os = "horizon")]
++                let cached = *SWITCH_WINDOW_SURFACE.lock();
++                #[cfg(not(target_os = "horizon"))]
++                let cached = 0usize;
++                #[cfg(target_os = "horizon")]
++                log::warn!("Switch EGL: configure {}x{}, {} window surface", config.extent.width, config.extent.height, if cached != 0 { "reusing the" } else { "creating the" });
++                let raw_result = if cached != 0 {
++                    Ok(unsafe { khronos_egl::Surface::from_ptr(cached as khronos_egl::EGLSurface) })
++                } else { match egl1_5 {
+                     Some(egl) if self.wsi.kind != WindowKind::Unknown => {
+                         let attributes_usize = attributes
+                             .into_iter()
+@@ -1363,8 +1420,12 @@
+                             Some(&attributes),
+                         )
+                     },
+-                };
++                } };
+ 
++                #[cfg(target_os = "horizon")]
++                let raw_result = raw_result.inspect(|raw| {
++                    *SWITCH_WINDOW_SURFACE.lock() = raw.as_ptr() as usize;
++                });
+                 match raw_result {
+                     Ok(raw) => (raw, wl_window),
+                     Err(e) => {
+@@ -1377,33 +1438,35 @@
+ 
+         let format_desc = device.shared.describe_texture_format(config.format);
+         let gl = &device.shared.context.lock();
+-        let renderbuffer = unsafe { gl.create_renderbuffer() }.map_err(|error| {
+-            log::error!("Internal swapchain renderbuffer creation failed: {error}");
++        let renderbuffer = unsafe { gl.create_texture() }.map_err(|error| {
++            log::error!("Internal swapchain texture creation failed: {error}");
+             crate::DeviceError::OutOfMemory
+         })?;
+-        unsafe { gl.bind_renderbuffer(glow::RENDERBUFFER, Some(renderbuffer)) };
++        unsafe { gl.bind_texture(glow::TEXTURE_2D, Some(renderbuffer)) };
+         unsafe {
+-            gl.renderbuffer_storage(
+-                glow::RENDERBUFFER,
++            gl.tex_storage_2d(
++                glow::TEXTURE_2D,
++                1,
+                 format_desc.internal,
+                 config.extent.width as _,
+                 config.extent.height as _,
+             )
+         };
++        unsafe { gl.bind_texture(glow::TEXTURE_2D, None) };
+         let framebuffer = unsafe { gl.create_framebuffer() }.map_err(|error| {
+             log::error!("Internal swapchain framebuffer creation failed: {error}");
+             crate::DeviceError::OutOfMemory
+         })?;
+         unsafe { gl.bind_framebuffer(glow::READ_FRAMEBUFFER, Some(framebuffer)) };
+         unsafe {
+-            gl.framebuffer_renderbuffer(
++            gl.framebuffer_texture_2d(
+                 glow::READ_FRAMEBUFFER,
+                 glow::COLOR_ATTACHMENT0,
+-                glow::RENDERBUFFER,
++                glow::TEXTURE_2D,
+                 Some(renderbuffer),
++                0,
+             )
+         };
+-        unsafe { gl.bind_renderbuffer(glow::RENDERBUFFER, None) };
+         unsafe { gl.bind_framebuffer(glow::READ_FRAMEBUFFER, None) };
+ 
+         let mut swapchain = self.swapchain.write();
+@@ -1422,6 +1485,13 @@
+     }
+ 
+     unsafe fn unconfigure(&self, device: &super::Device) {
++        // The Switch keeps its window surface (see `SWITCH_WINDOW_SURFACE`).
++        #[cfg(target_os = "horizon")]
++        {
++            let _ = unsafe { self.unconfigure_impl(device) };
++            return;
++        }
++        #[allow(unreachable_code)]
+         if let Some((surface, wl_window)) = unsafe { self.unconfigure_impl(device) } {
+             self.egl
+                 .instance
+@@ -1447,8 +1517,9 @@
+             "Surface has no swap-chain configured",
+         ))?;
+         let texture = super::Texture {
+-            inner: super::TextureInner::Renderbuffer {
++            inner: super::TextureInner::Texture {
+                 raw: sc.renderbuffer,
++                target: glow::TEXTURE_2D,
+             },
+             drop_guard: None,
+             array_layer_count: 1,
+diff -ruN a/src/gles/mod.rs b/src/gles/mod.rs
+--- a/src/gles/mod.rs
++++ b/src/gles/mod.rs
+@@ -341,7 +341,7 @@
+ pub struct Device {
+     shared: Arc<AdapterShared>,
+     main_vao: glow::VertexArray,
+-    #[cfg(all(native, feature = "renderdoc"))]
++    #[cfg(renderdoc_native)]
+     render_doc: crate::auxil::renderdoc::RenderDoc,
+     counters: Arc<wgt::HalCounters>,
+ }
+diff -ruN a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -441,6 +441,16 @@
+         // account.
+         const MB: u64 = 1024 * 1024;
+ 
++        // [bevy-horizon patch] On Horizon, NVK takes every VkDeviceMemory from the process's
++        // malloc heap (mesa-switch `nouveau_horizon_memory.c`), the same ~3 GiB the game's own
++        // allocations come from. `Performance`'s 128-256 MiB device blocks and 64-128 MiB host
++        // blocks would hold back a large part of it, so the default hint gets the `MemoryUsage`
++        // sizes there.
++        #[cfg(target_os = "horizon")]
++        let memory_hints = match memory_hints {
++            wgt::MemoryHints::Performance => &wgt::MemoryHints::MemoryUsage,
++            other => other,
++        };
+         match memory_hints {
+             wgt::MemoryHints::Performance => Self {
+                 min_device_memblock_size: 128 * MB,

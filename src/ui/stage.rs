@@ -1004,7 +1004,7 @@ mod may_tests {
                 .unwrap();
             assert_eq!(quad.rect, [160., 0., 960., 720.]);
             let image =
-                image::load_from_memory(clannad_remake::assets::OP00_FRAMES[index].1).unwrap();
+                image::load_from_memory(clannad_remake::asset_data::resolve(clannad_remake::assets::OP00_FRAMES[index].1)).unwrap();
             assert_eq!((image.width(), image.height()), (960, 720));
         }
         effects.movie = None;

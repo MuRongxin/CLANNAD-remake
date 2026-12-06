@@ -1,4 +1,11 @@
-use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player, Source};
+use rodio::{Decoder, Player, Source};
+#[cfg(not(target_os = "horizon"))]
+use rodio::{DeviceSinkBuilder, MixerDeviceSink};
+// The Switch: rodio has no output backend there; its mixer feeds audout (audio/horizon.rs).
+#[cfg(target_os = "horizon")]
+mod horizon;
+#[cfg(target_os = "horizon")]
+use horizon::HorizonOutput as MixerDeviceSink;
 use anyhow::Context;
 use std::{borrow::Cow, io::Cursor};
 pub(crate) mod original;
@@ -12,7 +19,8 @@ pub(crate) use sources::take_failure as take_source_failure;
 use music::MusicSource;
 use clannad_remake::movies::TV_ENDING;
 pub use settings::{
-    AudioBus, AudioSettings, VOICE_CHARACTERS, actor_group, voice_actor, voice_preview_id,
+    AudioBus, AudioSettings, VOICE_CHARACTERS, actor_group, seed_voice_metadata, voice_actor,
+    voice_preview_id,
 };
 include!(concat!(env!("OUT_DIR"), "/voice_assets.rs"));
 
@@ -126,11 +134,15 @@ impl Audio {
     }
     pub fn new() -> Self {
         let mut result = Self::inactive();
-        result.device = match DeviceSinkBuilder::open_default_sink() {
-            Ok(mut device) => {
-                device.log_on_drop(false);
-                Some(device)
-            }
+        #[cfg(not(target_os = "horizon"))]
+        let opened = DeviceSinkBuilder::open_default_sink().map(|mut device| {
+            device.log_on_drop(false);
+            device
+        });
+        #[cfg(target_os = "horizon")]
+        let opened = MixerDeviceSink::open();
+        result.device = match opened {
+            Ok(device) => Some(device),
             Err(error) => {
                 eprintln!("Audio device unavailable: {error}");
                 None
@@ -806,6 +818,13 @@ impl Audio {
         self.refresh_mix();
     }
 
+    /// The Switch's HOME menu and sleep: stop feeding audout until the game is back.
+    #[cfg(target_os = "horizon")]
+    pub fn pause_output(&self, paused: bool) {
+        if let Some(device) = &self.device {
+            device.set_paused(paused);
+        }
+    }
     pub fn set_focused(&mut self, focused: bool) {
         self.focused = focused;
         self.refresh_mix();

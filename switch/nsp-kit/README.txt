@@ -1,0 +1,31 @@
+CLANNAD 重制版 Switch NSP 制作包（nsp-kit）
+
+在 Linux 或 WSL 中运行。prod.keys 必须用 Lockpick_RCM 从你自己的主机导出，切勿分享。
+
+1) 精简 NSP（默认，推荐）：只含程序，几十 MB，不需要素材和 git：
+
+    chmod +x make-nsp.sh make-data.sh hacbrewpack
+    ./make-nsp.sh /你的/prod.keys            # → CLANNAD.nsp
+
+2) 在电脑上准备 Git、Python 3 和 FFmpeg，在工具包目录执行：
+
+    bash make-data.sh
+    python3 prepare-original.py "/你的/CLANNAD原版游戏目录" original
+
+   将 data/ 和 original/ 复制到 SD 卡的 switch/clannad-remake/，保留两个子目录。
+   更新版本时用同版本的工具包重新生成 data/。保留玩家自己的 original/。
+
+3) 完整 NSP（内置重制版数据，玩家的 original/ 仍从 SD 卡读取）：
+
+    ./make-nsp.sh --full /你的/prod.keys     # → CLANNAD-full.nsp
+
+4) 装上后提示“无法启动软件。请在HOME菜单中再试一次”：
+
+    ./make-nsp.sh --diag /你的/prod.keys     # → diag-nsp/ 里 T、U、A、B、C、D 六个小 NSP
+
+   先检查 sys-patch 日志 sdmc:/config/sys-patch/log.ini 里 [ldr] noacidsigchk 是否 Patched
+   （最常见原因：loader 没有 ACID 签名补丁）。然后全部安装，先启动 T。结果含义见
+   diag-nsp/README.txt 和仓库 switch/README.md 的“NSP 无法启动”。
+
+两种 NSP 标题 ID 相同，可以互相覆盖安装，存档保留。
+original/ 含玩家的原版素材，仅限自己的主机使用，不要分发。详见仓库 switch/README.md。

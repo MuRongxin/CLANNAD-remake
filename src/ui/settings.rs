@@ -38,6 +38,26 @@ pub enum SettingChange {
 
 const SAMPLE: &str = "这条长长的坡道，\n我们一起攀登吧。";
 pub(super) const TAB_RAIL: Rect = [110., 174., 1060., 46.];
+pub(super) fn settings_hit_rect(rect: Rect, left: f32, right: f32) -> Rect {
+    if cfg!(target_os = "horizon") {
+        let [x, y, w, h] = rect;
+        [x - left, y - 14., w + left + right, h + 14.]
+    } else {
+        rect
+    }
+}
+
+fn display_row_y(row: u8, switch: bool) -> f32 {
+    236. + 48. * f32::from(if switch { row.saturating_sub(1) } else { row })
+}
+
+#[test]
+fn switch_display_starts_without_a_reserved_window_row() {
+    assert_eq!(display_row_y(1, true), 236.);
+    assert_eq!(display_row_y(6, true), 476.);
+    assert_eq!(display_row_y(1, false), 284.);
+    assert_eq!(display_row_y(6, false), 524.);
+}
 pub(super) const SETTINGS_TABS: [(usize, &str); 6] = [
     (0, "显示与画面"),
     (5, "文本与字体"),
@@ -73,6 +93,11 @@ impl Ui {
         let [x, y, width, height] = TAB_RAIL;
         let cell = width / SETTINGS_TABS.len() as f32;
         [x + position as f32 * cell, y + 2., cell, height - 4.]
+    }
+    pub(super) fn settings_tab_hit_rect(tab: usize) -> Rect {
+        settings_hit_rect(Self::settings_tab_rect(tab),
+            if tab == SETTINGS_TABS[0].0 { 20. } else { 0. },
+            if tab == SETTINGS_TABS[SETTINGS_TABS.len() - 1].0 { 20. } else { 0. })
     }
     pub(super) fn settings_toggle(
         &mut self,
@@ -176,6 +201,7 @@ impl Ui {
         );
         f.text.last_mut().unwrap().style.scale = scale;
         if let Some(action) = action {
+            let rect = if self.settings_tab == 0 { settings_hit_rect(rect, 255., 52.) } else { rect };
             self.buttons.push(Button { rect, action });
         }
     }
@@ -196,25 +222,29 @@ impl Ui {
         self.settings_slider_presented(f, id, rect, target, enabled, value);
     }
     fn draw_display_settings(&mut self, f: &mut Frame) {
-        let row_y = |row: u8| 236. + 48. * f32::from(row);
-        Self::settings_label(f, "display_mode_label", "画面模式", row_y(0));
+        let row_y = |row| display_row_y(row, cfg!(target_os = "horizon"));
         let animated = !self.settings.no_window_animation;
-        let selected = usize::from(self.settings.fullscreen);
-        let motion = self
-            .settings_design
-            .display_mode_selection
-            .selection_sample(selected, animated);
-        self.draw_segmented_choices(
-            f,
-            "display_mode",
-            [375., row_y(0), 216., 40.],
-            [
-                ("窗口", Action::Setting(SettingChange::Fullscreen(false))),
-                ("全屏", Action::Setting(SettingChange::Fullscreen(true))),
-            ],
-            selected,
-            motion,
-        );
+        // The Switch has no window / fullscreen distinction: drop the display-mode row
+        // and shift the remaining rows up so the page keeps its original spacing.
+        if !cfg!(target_os = "horizon") {
+            Self::settings_label(f, "display_mode_label", "画面模式", row_y(0));
+            let selected = usize::from(self.settings.fullscreen);
+            let motion = self
+                .settings_design
+                .display_mode_selection
+                .selection_sample(selected, animated);
+            self.draw_segmented_choices(
+                f,
+                "display_mode",
+                [375., row_y(0), 216., 40.],
+                [
+                    ("窗口", Action::Setting(SettingChange::Fullscreen(false))),
+                    ("全屏", Action::Setting(SettingChange::Fullscreen(true))),
+                ],
+                selected,
+                motion,
+            );
+        }
         let original = self.settings.original_art;
         Self::settings_label(f, "art_style_label", "游戏美术", row_y(1));
         let selected = usize::from(original);
@@ -341,7 +371,7 @@ impl Ui {
         );
         let preview = [835., 236., 310., 310. * 9. / 16.];
         self.settings_preview(f, "display", preview, false);
-        if !self.settings.fullscreen {
+        if !self.settings.fullscreen && !cfg!(target_os = "horizon") {
             f.text(
                 "window_drag_note",
                 "拖动窗口边缘即可调整大小",
@@ -388,71 +418,79 @@ impl Ui {
             selected,
             motion,
         );
-        for (row, id, label, value, change) in [
+        let mut row = 0u8;
+        for (id, label, value, change) in [
             (
-                0,
                 "skip_unread",
                 "允许快进未读文字",
                 self.settings.skip_unread,
                 SettingChange::SkipUnread,
             ),
             (
-                1,
                 "wheel_advance",
                 "滚轮向下推进",
                 self.settings.wheel_advance,
                 SettingChange::WheelAdvance,
             ),
             (
-                2,
                 "continue_voice",
                 "换句时继续配音",
                 self.settings.audio.continue_voice,
                 SettingChange::ContinueVoice,
             ),
             (
-                3,
                 "show_date",
                 "剧情日期显示",
                 self.settings.show_date,
                 SettingChange::ShowDate,
             ),
         ] {
-            let y = 386. + row as f32 * 50.;
+            // Switch ignores wheel scroll while reading, so this toggle does nothing.
+            if id == "wheel_advance" && cfg!(target_os = "horizon") {
+                continue;
+            }
+            let y = 386. + f32::from(row) * 50.;
             Self::settings_label(f, &format!("{id}_label"), label, y);
             self.settings_toggle(f, id, 375., y, value, change);
+            row += 1;
         }
         let skip = self.settings.bindings.get(crate::bindings::Shortcut::Skip);
+        let skip_help: String = if cfg!(target_os = "horizon") {
+            // Fast-forward is a held controller action, not a keyboard key.
+            "按住快进键可连续快进".into()
+        } else if skip.is_empty() {
+            "快进尚未绑定键位".into()
+        } else {
+            format!(
+                "按住 {} 快进",
+                skip.iter()
+                    .map(|s| crate::bindings::label(s))
+                    .collect::<Vec<_>>()
+                    .join(" / ")
+            )
+        };
         f.text(
             "skip_help",
-            if skip.is_empty() {
-                "快进尚未绑定键位".into()
-            } else {
-                format!(
-                    "按住 {} 快进",
-                    skip.iter()
-                        .map(|s| crate::bindings::label(s))
-                        .collect::<Vec<_>>()
-                        .join(" / ")
-                )
-            },
+            skip_help,
             [510., 394., 280., 30.],
             18.,
             MUTED,
         );
-        f.text(
-            "wheel_help",
-            match self.settings.bindings.owner("WheelDown") {
-                Some((crate::bindings::Shortcut::Advance, _)) => {
-                    "控制向下滚动是否推进对话。".into()
-                }
-                Some((group, _)) => format!("向下滚动可{}", group.title()),
-                None => "滚轮向下未绑定".into(),
-            },
-            [510., 444., 290., 30.],
-            18.,
-            MUTED,
-        );
+        if !cfg!(target_os = "horizon") {
+            f.text(
+                "wheel_help",
+                match self.settings.bindings.owner("WheelDown") {
+                    Some((crate::bindings::Shortcut::Advance, _)) => {
+                        "控制向下滚动是否推进对话。".into()
+                    }
+                    Some((group, _)) => format!("向下滚动可{}", group.title()),
+                    None => "滚轮向下未绑定".into(),
+                },
+                [510., 444., 290., 30.],
+                18.,
+                MUTED,
+            );
+        }
         self.settings_preview(f, "reading", [835., 236., 310., 250.], true);
         self.button(
             f,

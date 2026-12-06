@@ -94,7 +94,9 @@ impl Ui {
             .panel
             .sliders
             .iter()
-            .find(|s| contains(s.rect, self.cursor)
+            .find(|s| contains(if s.target == SliderTarget::Opacity {
+                super::settings::settings_hit_rect(s.rect, 0., 0.)
+            } else { s.rect }, self.cursor)
                 && (self.font_dropdown.is_none() || matches!(s.target, SliderTarget::FontSize(_)))
                 && (self.font_color_picker.is_none() || matches!(s.target, SliderTarget::FontColor(..))))
             .copied();
@@ -445,7 +447,7 @@ mod tests {
             if ui
                 .panel
                 .focus
-                .is_some_and(|r| same_rect(r, Ui::settings_tab_rect(1)))
+                .is_some_and(|r| same_rect(r, Ui::settings_tab_hit_rect(1)))
             {
                 break;
             }

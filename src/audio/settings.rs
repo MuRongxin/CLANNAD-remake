@@ -219,8 +219,30 @@ struct VoiceMetadata {
     samples: [Option<String>; 20],
 }
 
+static METADATA: OnceLock<VoiceMetadata> = OnceLock::new();
+
+fn build_voice_metadata(events: impl Iterator<Item = (String, u8)>) -> VoiceMetadata {
+    let mut metadata = VoiceMetadata {
+        actors: HashMap::new(),
+        samples: std::array::from_fn(|_| None),
+    };
+    for (clip, actor) in events {
+        let group = actor_group(actor);
+        if metadata.samples[group].is_none() && super::voice_bound(&clip) {
+            metadata.samples[group] = Some(clip.clone());
+        }
+        metadata.actors.insert(clip, actor);
+    }
+    metadata
+}
+
+/// From the direction score already parsed at start-up, so the 83 MB file is not read and
+/// parsed a second time when the first voice plays.
+pub fn seed_voice_metadata<'a>(events: impl Iterator<Item = (&'a str, u8)>) {
+    let _ = METADATA.set(build_voice_metadata(events.map(|(clip, actor)| (clip.to_owned(), actor))));
+}
+
 fn voice_metadata() -> &'static VoiceMetadata {
-    static METADATA: OnceLock<VoiceMetadata> = OnceLock::new();
     METADATA.get_or_init(|| {
         #[derive(Deserialize)]
         struct Score {
@@ -232,24 +254,10 @@ fn voice_metadata() -> &'static VoiceMetadata {
             actor_code: Option<u8>,
         }
         let events =
-            serde_json::from_str::<Score>(include_str!("../../assets/direction/opening.json"))
+            serde_json::from_str::<Score>(&clannad_remake::bundled_text!("assets/direction/opening.json").expect("opening direction"))
                 .expect("validated embedded voice metadata")
                 .steps;
-        let mut metadata = VoiceMetadata {
-            actors: HashMap::new(),
-            samples: std::array::from_fn(|_| None),
-        };
-        for event in events {
-            let (Some(clip), Some(actor)) = (event.clip_id, event.actor_code) else {
-                continue;
-            };
-            let group = actor_group(actor);
-            if metadata.samples[group].is_none() && super::voice_bound(&clip) {
-                metadata.samples[group] = Some(clip.clone());
-            }
-            metadata.actors.insert(clip, actor);
-        }
-        metadata
+        build_voice_metadata(events.into_iter().filter_map(|event| Some((event.clip_id?, event.actor_code?))))
     })
 }
 

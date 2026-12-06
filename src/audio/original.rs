@@ -269,6 +269,15 @@ impl OriginalAudio {
     }
 
     /// Read only the original movie's audio into memory; no media cache is written.
+    #[cfg(target_os = "horizon")]
+    pub fn opening_soundtrack(&self) -> Result<Vec<u8>> {
+        let mut data = Vec::new();
+        File::open(self.opening_path()?)?.take(MAX_AUDIO_BYTES as u64 + 1).read_to_end(&mut data)?;
+        if data.len() > MAX_AUDIO_BYTES { return Err(invalid("片头音轨过大")); }
+        Ok(data)
+    }
+
+    #[cfg(not(target_os = "horizon"))]
     pub fn opening_soundtrack(&self) -> Result<Vec<u8>> {
         use std::process::Stdio;
         let path = lookup(&self.movies, "OP00_HIGH")?;
@@ -400,6 +409,9 @@ fn scan_cancellable(root: &Path, cancel: &std::sync::atomic::AtomicBool) -> Resu
                 {
                     &mut files.voices
                 }
+                #[cfg(target_os = "horizon")]
+                "wav" if id == "OP00_HIGH" => &mut files.movies,
+                #[cfg(not(target_os = "horizon"))]
                 "wmv" | "omv" => &mut files.movies,
                 _ => continue,
             };
