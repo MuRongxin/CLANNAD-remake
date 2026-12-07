@@ -459,7 +459,8 @@ impl ApplicationHandler for App {
                 self.ui.mouse_pressed(button);
             }
             WindowEvent::ModifiersChanged(modifiers) => {
-                self.ui.set_settings_shift(modifiers.state().shift_key())
+                self.ui.set_settings_shift(modifiers.state().shift_key());
+                self.ui.set_settings_ctrl(modifiers.state().control_key())
             }
             WindowEvent::MouseInput {
                 state: ElementState::Released,
@@ -688,6 +689,9 @@ impl App {
     }
 }
 fn main() -> Result<()> {
+    if let Some(code) = clannad_remake::legacy_cli::run(std::env::args_os().skip(1))? {
+        std::process::exit(code);
+    }
     if std::env::args().any(|arg| arg == "--audio-policy") {
         println!(
             "{{\"schema\":1,\"policy\":\"CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1\",\"original_audio_embedded\":false,\"local_audio_directory\":\"assets/audio\"}}"

@@ -11,11 +11,13 @@ use std::time::Duration;
 use unicode_segmentation::UnicodeSegmentation;
 use winit::keyboard::{Key, NamedKey};
 
-const PAGES: usize = 10;
+// 15 pages × 8 cards = 120 manual slots. The original game allows 100 manual
+// saves, so imports always fit and 20 slots stay free for new remake saves.
+const PAGES: usize = 15;
 const SLOTS_PER_PAGE: usize = 8;
 const COLUMNS: usize = 4;
-const MANUAL_SLOTS: std::ops::RangeInclusive<usize> = 1..=PAGES * SLOTS_PER_PAGE;
-const PAGE_RAIL: Rect = [748., 107., 432., 44.];
+pub(super) const MANUAL_SLOTS: std::ops::RangeInclusive<usize> = 1..=PAGES * SLOTS_PER_PAGE;
+const PAGE_RAIL: Rect = [700., 107., 480., 44.];
 
 fn page_button(page: usize) -> Rect {
     let [x, y, w, h] = PAGE_RAIL;
@@ -54,6 +56,8 @@ pub(super) struct Archive {
     marker: settings_design::ValueMotion,
     page_hover: [f32; PAGES],
     quick: bool,
+    /// Slots recorded by `import-manifest.json`, badged on the card.
+    imported: std::collections::BTreeSet<usize>,
     selection: Option<usize>,
     last_click: Option<(usize, Instant, (f32, f32))>,
 }
@@ -379,6 +383,9 @@ impl Ui {
                 .map_or_else(|| self.read_archive_slot(slot), |(_, entry)| entry)
         });
         self.archive.quick = self.slot(0).is_file();
+        self.archive.imported = clannad_remake::legacy::manifest::Manifest::load(&self.save_dir)
+            .map(|manifest| manifest.imported_slots())
+            .unwrap_or_default();
         self.archive.selection = None;
         self.archive.cancel_double_click();
     }
@@ -632,6 +639,21 @@ impl Ui {
                     13.,
                     muted,
                 );
+                if self.archive.imported.contains(&slot) {
+                    // Same row as the timestamp so it stays readable on any artwork.
+                    f.rect([x + w - 74., y + 182., 62., 21.], [0.90, 0.96, 0.90, 0.96]);
+                    f.styled_text(
+                        format!("slot_{slot}_imported"),
+                        "旧存档",
+                        [x + w - 74., y + 184., 62., 18.],
+                        11.,
+                        [46, 108, 83, 255],
+                        TextStyle {
+                            centered: true,
+                            ..Default::default()
+                        },
+                    );
+                }
             } else {
                 let label = match (entry, saving) {
                     (Slot::Unavailable, _) => "存档不可用",
@@ -703,6 +725,17 @@ impl Ui {
             15.,
             muted,
         );
+        if !saving {
+            self.button(
+                f,
+                "legacy_import",
+                "从旧存档导入",
+                [560., 601., 180., 41.],
+                Action::LegacyImport(super::legacy_import::Control::Open),
+                true,
+                false,
+            );
+        }
         if !saving && self.archive.quick {
             self.button(
                 f,
