@@ -23,9 +23,10 @@
 | Linux x86_64 | 完整解压 `.tar.gz`，保留目录结构，在解压目录运行 `./clannad-remake`。片头音轨读取工具已随包提供。若提示没有执行权限，运行 `chmod +x clannad-remake tools/ffmpeg`。[Linux 使用说明](packaging/linux/README.txt) |
 | Windows 10 / 11 x64 | 完整解压 ZIP，保留文件夹结构，双击 `clannad-remake.exe`。[Windows 使用说明][windows-guide] |
 | Android 7.0 及以上 · ARM64 | 在手机上打开 APK，按系统提示安装。 |
+| iPadOS 15 及以上 · ARM64 | 下载同一版本的未签名 IPA 和全部 iPad 资源分卷。自行签名安装 IPA，用 7-Zip 打开以 `ios-arm64-resources.7z.001` 结尾的第一卷，解压出 `standard.pak`。 |
 | macOS | 可从源码构建。见[从源码构建](#从源码构建)。 |
 
-如需校验下载，`SHA256SUMS.txt` 对应分卷，`ORIGINAL-SHA256SUMS.txt` 对应还原后的完整游戏包。
+如需校验下载，`SHA256SUMS.txt` 对应分卷和 iPad 的 IPA，`ORIGINAL-SHA256SUMS.txt` 对应还原后的完整游戏包及 iPad 的 `standard.pak`。
 
 ### 首次启动
 
@@ -33,8 +34,9 @@
 
 - **Linux / Windows**　启动重制版，在标题画面的引导中点击「选择文件夹」，指定原版游戏的位置。也可以直接输入或粘贴原版目录路径，再点「检查目录」。
 - **Android**　把电脑上的整个原版游戏文件夹复制到手机上容易找到的位置，例如内部存储的 `Documents/CLANNAD`。启动重制版，点击「选择文件夹」，在系统文件选择器中选中刚复制的游戏目录，并允许访问。
+- **iPad**　用「文件」App 把 `standard.pak` 和整个原版游戏目录（内含 `bgm`、`koe`、`wav`、`mov`）放进「我的 iPad / CLANNAD」。启动后按应用提示完成核验。
 
-选中目录后，游戏会自动查找所需资源。核验通过即进入游戏，下次启动会记住这个位置。若提示缺少资源，请确认选中的是完整的原版游戏文件夹。
+选中目录后，游戏会自动查找所需资源。核验通过即进入游戏，下次启动会记住这个位置（iPad 上固定读取「我的 iPad / CLANNAD」，不保存其他位置）。若提示缺少资源，请确认原版游戏文件夹完整。
 
 默认直接读取原版目录。想把资源复制到重制版，可以在选择目录前勾选「游戏资源加速」。进入游戏后会在后台复制所需资源，期间可以正常游玩。磁盘空间有限时，保持默认即可。
 
