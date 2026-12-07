@@ -471,14 +471,32 @@ mod horizon {
         }
     }
 
-    /// 裸读吞吐基准（`io-bench` 开关）：同一个文件用几种读法各读一遍，回答「实测的
-    /// 约 49MB/s 是不是这张卡的上限」。最后一遍重复第一种读法，用来暴露卡/控制器的缓存
-    /// 效应——否则后几种读法可能只是因为读过了才更快，会把结论带偏。
+    /// 裸读与 zlib 解码吞吐基准（`io-bench` 开关）。裸读用同一个文件几种读法各读一遍，
+    /// 最后一遍重复第一种读法，用来暴露卡/控制器的缓存效应——否则后几种读法可能只是
+    /// 因为读过了才更快，会把结论带偏。
+    ///
+    /// zlib 用刚读出的真实 JSON 在机内压缩再解压，不需要额外测试文件。74a5d6d 的 `.z`
+    /// 试验只记了总时长，901aeed 又只说「比直接读慢」，无法分辨卡读取与解码各占多少；
+    /// 这里把两者分开。压缩本身可能数秒，仅诊断开关下执行。
     pub fn bench_read() {
-        let Ok(root) = mounted_root() else { return };
-        const PATH: &str = "story/japanese.json";
+        let root = match mounted_root() {
+            Ok(root) => root,
+            Err(error) => {
+                crate::startup_mark(&format!("读吞吐基准无法确定数据目录：{error:#}"));
+                return;
+            }
+        };
+        // read_text 的调用参数带 assets/；真实路径是 text/assets/story/...。fixed29 漏掉
+        // 这一层，metadata 失败后静默返回，所以日志只有「读吞吐基准=开」而没有测量行。
+        const PATH: &str = "assets/story/japanese.json";
         let file = root.join("text").join(PATH);
-        let Ok(meta) = std::fs::metadata(&file) else { return };
+        let meta = match std::fs::metadata(&file) {
+            Ok(meta) => meta,
+            Err(error) => {
+                crate::startup_mark(&format!("读吞吐基准找不到 {}：{error}", file.display()));
+                return;
+            }
+        };
         let size = meta.len() as usize;
         if size == 0 {
             return;
@@ -518,6 +536,38 @@ mod horizon {
         let t = std::time::Instant::now();
         let n = std::fs::read_to_string(&file).map(|s| s.len()).unwrap_or(0);
         report("read_to_string（第二遍）", n, t.elapsed());
+
+        let raw = match std::fs::read(&file) {
+            Ok(raw) => raw,
+            Err(error) => {
+                crate::startup_mark(&format!("zlib 基准读取失败 {}：{error}", file.display()));
+                return;
+            }
+        };
+        crate::startup_mark("zlib 基准：机内压缩同一份 JSON（这一步可能数秒）");
+        let t = std::time::Instant::now();
+        let packed = miniz_oxide::deflate::compress_to_vec_zlib(&raw, 6);
+        let compress_secs = t.elapsed().as_secs_f64();
+        crate::startup_mark(&format!(
+            "  zlib 压缩：{:.2}MB -> {:.2}MB（{:.2}x），{compress_secs:.3}s",
+            raw.len() as f64 / 1048576.0,
+            packed.len() as f64 / 1048576.0,
+            raw.len() as f64 / packed.len().max(1) as f64
+        ));
+        let t = std::time::Instant::now();
+        let decoded = miniz_oxide::inflate::decompress_to_vec_zlib(&packed);
+        let decode_time = t.elapsed();
+        match decoded {
+            Ok(decoded) if decoded.as_slice() == raw.as_slice() => {
+                report("miniz_oxide zlib 解压（字节校验一致）", raw.len(), decode_time);
+            }
+            Ok(decoded) => crate::startup_mark(&format!(
+                "  zlib 解压校验失败：原 {}B，解出 {}B 且内容不同",
+                raw.len(),
+                decoded.len()
+            )),
+            Err(error) => crate::startup_mark(&format!("  zlib 解压失败：{error:?}")),
+        }
     }
 
     /// `(resident slot bytes, file-cache bytes)` for the play-time memory log. Resident slots

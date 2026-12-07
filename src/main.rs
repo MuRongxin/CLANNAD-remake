@@ -527,11 +527,13 @@ impl ApplicationHandler for App {
                 match self.ui.poll_story() {
                     Ok(_installed) => {
                         // 剧本刚装好这一刻是量裸读吞吐的唯一干净窗口：大读取都已结束，
-                        // 不会和它要测的对象抢卡。只在 io-bench 开关下跑，约 0.8s。
+                        // 不会和它要测的对象抢卡。只在 io-bench 开关下跑；读取约 0.8s，
+                        // zlib 机内压缩另需数秒。同步落盘，避免诊断结果还在后台线程里
+                        // 用户就已经退出或拷走日志。
                         #[cfg(target_os = "horizon")]
                         if _installed && clannad_remake::switch::io_bench_enabled() {
                             clannad_remake::asset_data::bench_read();
-                            clannad_remake::startup_flush();
+                            clannad_remake::switch::startup_flush_sync();
                         }
                     }
                     Err(error) => {
