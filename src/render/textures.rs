@@ -4,6 +4,7 @@ use super::{
     original_art::{Key, Pack},
 };
 use anyhow::{Result, ensure};
+use clannad_remake::{asset_data::AssetData, assets::decode_image};
 use image::RgbaImage;
 use std::{
     borrow::Cow,
@@ -24,7 +25,7 @@ struct HdKey {
 
 struct HdRequest {
     key: HdKey,
-    standard: &'static [u8],
+    standard: AssetData,
 }
 
 struct HdTexture {
@@ -35,7 +36,7 @@ struct HdTexture {
 }
 
 struct HdCache {
-    pack: &'static hd_art::Pack,
+    pack: Arc<hd_art::Pack>,
     entries: Vec<Option<usize>>,
     requests: mpsc::Sender<HdRequest>,
     results: mpsc::Receiver<(HdKey, Result<RgbaImage>)>,
@@ -46,28 +47,33 @@ struct HdCache {
 }
 
 impl HdCache {
-    fn new(pack: &'static hd_art::Pack, sources: &[Option<&str>]) -> Option<Self> {
+    fn new(pack: Arc<hd_art::Pack>, sources: &[Option<&str>]) -> Option<Self> {
         let (requests, work) = mpsc::channel::<HdRequest>();
         let (completed, results) = mpsc::channel();
+        let worker_pack = pack.clone();
         std::thread::Builder::new()
             .name("hd-artwork".into())
             .spawn(move || {
                 while let Ok(HdRequest { key, standard }) = work.recv() {
-                    if completed
-                        .send((key, pack.decode(key.entry, standard, key.edge)))
-                        .is_err()
-                    {
+                    let result = (|| -> Result<RgbaImage> {
+                        let bytes = standard.load()?;
+                        worker_pack.decode(key.entry, bytes.as_ref(), key.edge)
+                    })();
+                    if result.is_err() {
+                        worker_pack.mark_incomplete();
+                    }
+                    if completed.send((key, result)).is_err() {
                         break;
                     }
                 }
             })
             .ok()?;
         Some(Self {
-            pack,
             entries: sources
                 .iter()
                 .map(|source| source.and_then(|path| pack.entry(path)))
                 .collect(),
+            pack,
             requests,
             results,
             pending: HashSet::new(),
@@ -112,7 +118,7 @@ pub(super) struct TextureCache {
     originals: HashMap<Key, (wgpu::BindGroup, usize, u64)>,
     layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
-    bytes: Vec<Option<&'static [u8]>>,
+    bytes: Vec<Option<AssetData>>,
     artwork_paths: Vec<Option<&'static str>>,
     groups: Vec<Option<wgpu::BindGroup>>,
     last_used: Vec<u64>,
@@ -125,7 +131,7 @@ impl TextureCache {
     pub fn new(
         layout: wgpu::BindGroupLayout,
         sampler: wgpu::Sampler,
-        bytes: Vec<Option<&'static [u8]>>,
+        bytes: Vec<Option<AssetData>>,
         sources: Vec<Option<&'static str>>,
     ) -> Result<Self> {
         let count = bytes.len();
@@ -153,6 +159,16 @@ impl TextureCache {
         scale: f32,
     ) -> Result<()> {
         self.frame += 1;
+        // A new selection is an immutable generation. Dropping the old cache
+        // also disconnects its worker; late results cannot cross generations.
+        let installed = hd_art::installed();
+        if match (&self.hd, &installed) {
+            (Some(cache), Some(pack)) => !Arc::ptr_eq(&cache.pack, pack),
+            (None, None) => false,
+            _ => true,
+        } {
+            self.hd = installed.and_then(|pack| HdCache::new(pack, &self.artwork_paths));
+        }
         self.prepare_originals(device, queue, quads, original_pack);
         self.thumbnails.prepare(device, queue, &self.layout, &self.sampler, quads, &self.bytes, self.frame);
         if let Some(hd) = &mut self.hd {
@@ -256,7 +272,7 @@ impl TextureCache {
                     index - clannad_remake::credits::texture_start(),
                 )?)
             } else if let Some(bytes) = self.bytes[index] {
-                Cow::Owned(image::load_from_memory(bytes)?.to_rgba8())
+                Cow::Owned(decode_image(bytes)?.into_rgba8())
             } else {
                 Cow::Owned(image::RgbaImage::from_pixel(
                     1,

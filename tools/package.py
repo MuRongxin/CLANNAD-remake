@@ -1,8 +1,9 @@
 """Bundle a native binary and its notices on the platform that built it."""
 from pathlib import Path
-import argparse,os,platform,shutil,subprocess,plistlib,tarfile,zipfile
+import argparse,os,platform,shutil,subprocess,tarfile,zipfile
 from release_metadata import metadata, signing_identity, sign_archive
 from verify_audio_policy import check_binary, check_package
+from macos_bundle import inspect_macho, native_macos_arch, package_macos
 
 base=Path(__file__).resolve().parents[1]
 FONT_NOTICES = [
@@ -13,26 +14,58 @@ FONT_NOTICES = [
 parser=argparse.ArgumentParser()
 parser.add_argument('--profile',choices=['release','debug'],default='release')
 parser.add_argument('--signing-config', type=Path, help='local publisher signing.json (never packaged)')
+parser.add_argument('--bundle-resource-root', type=Path,
+                    help='macOS only: explicitly authorized local resources, for personal testing (no publisher signing)')
+parser.add_argument('--bundle-audio-helper', type=Path,
+                    help='macOS arm64 only: prebuilt helper output from packaging/macos/build-audio-helper.sh (local testing)')
 args=parser.parse_args()
-release=metadata()
-identity=signing_identity(args.signing_config) if args.profile=='release' else None
 system=platform.system().lower()
-arch=platform.machine().lower()
+local_bundle = args.bundle_resource_root is not None or args.bundle_audio_helper is not None
+if local_bundle:
+    if system != 'darwin':
+        parser.error('optional resource/helper bundles are supported on native macOS only')
+    if args.signing_config is not None:
+        parser.error('local resource/helper bundles cannot use publisher signing')
+
+release=metadata()
+identity=signing_identity(args.signing_config) if args.profile=='release' and not local_bundle else None
+arch=native_macos_arch() if system=='darwin' else platform.machine().lower()
 name=f'clannad-remake-v{release.version}-{system}-{arch}'
+if local_bundle:
+    name += '-local'
+    if args.bundle_resource_root is not None:
+        name += '-resources'
+    if args.bundle_audio_helper is not None:
+        name += '-helper'
 output=base/'dist'/name
-output.mkdir(parents=True,exist_ok=True)
+if system!='darwin':output.mkdir(parents=True,exist_ok=True)
 package_files=[]
 source=base/'target'/args.profile/('clannad-remake.exe' if system=='windows' else 'clannad-remake')
 if not source.exists():raise SystemExit(f'Build the executable first: {source}')
-check_binary(source)
 if system=='darwin':
-    app=output/'CLANNAD.app/Contents'
-    (app/'MacOS').mkdir(parents=True,exist_ok=True)
-    binary=app/'MacOS/clannad-remake'
-    with (app/'Info.plist').open('wb') as f:
-        plistlib.dump(dict(CFBundleName='CLANNAD',CFBundleDisplayName='CLANNAD 春日坂道',CFBundleExecutable='clannad-remake',CFBundleIdentifier='org.springhill.clannad-remake',CFBundlePackageType='APPL',CFBundleShortVersionString=release.version,CFBundleVersion=str(release.build),NSHumanReadableCopyright=release.publisher,NSHighResolutionCapable=True),f)
-    package_files.append(app/'Info.plist')
-else:binary=output/source.name
+    system_version=platform.mac_ver()[0]
+    expected=inspect_macho(source, arch, system_version)
+    check_binary(source)
+    archive=package_macos(output, source, 'CLANNAD.app',
+        dict(CFBundleName='CLANNAD',CFBundleDisplayName='CLANNAD 春日坂道',CFBundleExecutable='clannad-remake',CFBundleIdentifier='org.springhill.clannad-remake',CFBundlePackageType='APPL',CFBundleShortVersionString=release.version,CFBundleVersion=str(release.build),NSHumanReadableCopyright=release.publisher,NSHighResolutionCapable=True),
+        [(base/relative, name_) for relative, name_ in FONT_NOTICES],
+        expected, system_version, check_package,
+        (lambda archive: sign_archive(archive, identity)) if identity is not None else None,
+        resource_root=args.bundle_resource_root,
+        helper_output=args.bundle_audio_helper,
+        helper_recipe=(base/'packaging/macos/build-audio-helper.sh')
+                      if args.bundle_audio_helper is not None else None)
+    if args.bundle_audio_helper is not None:
+        print('Local-only audio helper: nested ad-hoc signature and matching source/license/recipe; no publisher signature')
+    if args.bundle_resource_root is not None:
+        print('Local-only resource bundle: exact external descriptors; no publisher signature')
+    print('Verified Mach-O:',expected.arch,'minimum macOS',expected.minimum)
+    print('Linked system dependencies:',', '.join(expected.dependencies))
+    print('Native package:',output)
+    print('Archive:',archive)
+    raise SystemExit(0)
+check_binary(source)
+binary=output/source.name
 shutil.copy2(source,binary)
 package_files.append(binary)
 if system!='windows':binary.chmod(0o755)
