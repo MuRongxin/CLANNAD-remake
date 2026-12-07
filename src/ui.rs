@@ -28,7 +28,9 @@ mod music_room;
 mod diagnostics;
 mod fonts;
 mod history;
+mod hd_import;
 mod menu;
+mod original_art;
 mod preferences;
 mod settings;
 mod settings_design;
@@ -101,6 +103,9 @@ pub enum Action {
     FontColorPreset([u8; 3]),
     Ignore,
     SettingsTab(usize),
+    HdHelp,
+    HdChoose(bool),
+    HdRemove,
     Setting(settings::SettingChange),
     SelectVoice(usize),
     ScrollVoice(f32),
@@ -204,6 +209,8 @@ pub struct Ui {
     font_color_picker: Option<FontColor>,
     pub settings: Settings,
     settings_path: PathBuf,
+    artwork: original_art::Selection,
+    hd_import: hd_import::State,
     settings_tab: usize,
     settings_design: settings_design::State,
     settings_preview_started: Instant,
@@ -319,6 +326,8 @@ impl Ui {
             font_color_picker: None,
             settings,
             settings_path,
+            artwork: Default::default(),
+            hd_import: Default::default(),
             settings_tab: 0,
             settings_design: settings_design::State::default(),
             settings_preview_started: Instant::now(),
@@ -638,6 +647,10 @@ impl Ui {
         }
     }
     pub fn perform(&mut self, action: Action) -> Signal {
+        if self.hd_import.help {
+            if matches!(action, Action::Back) { self.close_hd_help(); }
+            return Signal::None;
+        }
         if !matches!(action, Action::FontSizeInput) { self.finish_font_size_edit(); }
         if self.menu.closing()
             && matches!(
@@ -1002,6 +1015,9 @@ impl Ui {
                 }
             }
             Action::Ignore => {}
+            Action::HdHelp => self.open_hd_help(),
+            Action::HdChoose(append) => self.choose_hd_zips(append),
+            Action::HdRemove => self.remove_hd_zips(),
             Action::SettingsTab(tab) => {
                 self.inputs.edit = None;
                 let tab = tab.min(5);
@@ -1082,6 +1098,7 @@ impl Ui {
             Action::ResetSettings => {
                 self.font_preview_target = None;
                 self.reveal_all |= self.complete();
+                self.cancel_artwork_selection();
                 self.settings = Settings::default();
                 self.font_preferences = FontPreferences::default();
                 self.font_dropdown = None;
@@ -1154,6 +1171,7 @@ impl Ui {
         }
     }
     pub fn escape(&mut self) {
+        if self.hd_import.help { self.close_hd_help(); return; }
         if self.view == View::Play {
             self.perform(Action::Open(View::Pause));
         } else if self.view != View::Title {
@@ -1161,6 +1179,8 @@ impl Ui {
         }
     }
     pub fn update(&mut self) {
+        self.poll_artwork();
+        self.poll_hd_import();
         let now = Instant::now();
         let micros = now
             .duration_since(self.last_tick)
@@ -1404,7 +1424,18 @@ impl Ui {
             let x = (layer.position[0] + frame.x) as f32;
             let y = (layer.position[1] + frame.y) as f32 * 0.75;
             let resource = layer.resource.to_ascii_uppercase();
-            if resource == "SPSCKEY00" {
+            if let Some(pack) = &f.original_pack
+                && (resource.starts_with("SPSCKEY")
+                    || resource.starts_with("SPSCLT")
+                    || resource.starts_with("SPSCLN"))
+                && let Some(key) = pack.pattern(&resource, frame.pattern as usize)
+                && let Some([w, h]) = pack.size(key)
+            {
+                f.image([x, y, w, h * 0.75], 0, alpha);
+                let q = f.quads.last_mut().unwrap();
+                q.original = Some(key);
+                q.additive = layer.blend_id == 1;
+            } else if resource == "SPSCKEY00" {
                 // Preserve cloud proportions using cover/overscan for the original 1440px tall pan.
                 f.image(
                     [x - 320., y, 1920., 1080.],
@@ -1471,10 +1502,21 @@ impl Ui {
         }
     }
 
-    fn draw_story_stage(&self, f: &mut Frame, state: &StageState, now: u64, hide_portraits: bool, in_play: bool) {
-        if state.effects.route_credits.is_some() && clannad_remake::credits::misae_prelude(&state.flags) {
+    fn draw_story_stage(
+        &self,
+        f: &mut Frame,
+        state: &StageState,
+        now: u64,
+        hide_portraits: bool,
+        in_play: bool,
+    ) {
+        let start = (f.quads.len(), f.text.len());
+        if state.effects.route_credits.is_some()
+            && clannad_remake::credits::misae_prelude(&state.flags)
+        {
             // The credits take over the final scene, including its existing FGMS15 portrait.
             draw_stage(f, "BG043B", &[], 1.);
+            f.pillarbox_stage(start);
             return;
         }
         let transition = state.transition.as_ref();
@@ -1570,6 +1612,7 @@ impl Ui {
                 );
             }
         }
+        f.pillarbox_stage(start);
     }
 
     fn draw_story_overlays(&self, f: &mut Frame, state: &StageState, now: u64) {
@@ -1616,6 +1659,9 @@ impl Ui {
         }
         let mut f = Frame::with_fonts(self.font_preferences.clone());
         f.hd_art = self.settings.hd_art;
+        if self.settings.original_art {
+            f.original_pack = self.artwork.pack.clone();
+        }
         f.text_mode = self.settings.text_mode;
         self.buttons.clear();
         self.panel.sliders.clear();
@@ -1959,6 +2005,7 @@ impl Ui {
         }
         self.draw_settings_overlay(&mut f);
         self.menu_finish_frame(&mut f, menu_start);
+        self.draw_hd_help(&mut f);
         if let Some((message, started)) = &self.toast {
             // System feedback stays above all UI text and outside scene shake.
             toast::draw(&mut f, message, started.elapsed());
@@ -1991,13 +2038,30 @@ fn draw_stage(f: &mut Frame, resource: &str, portraits: &[String], alpha: f32) {
     if resource == "AKA" {
         f.rect([0., 0., 1280., 720.], [1., 0., 0., alpha]);
     } else if let Some(art) = clannad_remake::assets::art(resource) {
-        f.image([0., 0., 1280., 720.], art.texture, alpha);
+        f.story_image(resource, art.texture, [0., 0., 1280., 720.], alpha, false);
     } else {
-        draw_scene(f, resource_scene(resource), alpha);
+        let scene = resource_scene(resource);
+        if matches!(scene, Scene::White | Scene::Black) {
+            draw_scene(f, scene, alpha);
+        } else {
+            f.story_image(
+                resource,
+                crate::render::scene_texture(scene),
+                [0., 0., 1280., 720.],
+                alpha,
+                false,
+            );
+        }
     }
     for portrait in portraits {
         if let Some(art) = clannad_remake::assets::portrait_art(portrait, resource) {
-            f.image(art.sprite_rect, art.texture, alpha);
+            f.story_image(
+                portrait,
+                art.texture,
+                art.sprite_rect,
+                alpha,
+                portrait.starts_with("CG"),
+            );
         } else if ["KURO", "SIRO", "AKA"].contains(&portrait.as_str()) {
             draw_stage(f, portrait, &[], alpha);
         } else if clannad_remake::captions::get(portrait).is_some() {

@@ -5,6 +5,8 @@
 mod audio;
 mod bindings;
 mod fonts;
+#[cfg(target_os = "macos")]
+mod macos_resources;
 mod render;
 mod settings;
 mod ui;
@@ -35,6 +37,14 @@ enum WindowGrip {
 }
 
 impl WindowGrip {
+    // AppKit provides resize and move hit testing on a normal decorated window.
+    // winit's drag_resize_window() is unsupported on macOS.
+    #[cfg(target_os = "macos")]
+    fn at(_window: &Window, _position: PhysicalPosition<f64>) -> Self {
+        Self::Content
+    }
+
+    #[cfg(not(target_os = "macos"))]
     fn at(window: &Window, position: PhysicalPosition<f64>) -> Self {
         if window.fullscreen().is_some() {
             return Self::Content;
@@ -90,6 +100,8 @@ struct App {
     stage_started: Instant,
     smoke_position: String,
     error: Option<String>,
+    #[cfg(target_os = "macos")]
+    external_resource_error: bool,
     occluded: bool,
     font_ime: Option<[i32; 4]>,
     window_grip: WindowGrip,
@@ -304,7 +316,7 @@ impl ApplicationHandler for App {
         }
         let attributes = Window::default_attributes()
             .with_title("CLANNAD")
-            .with_decorations(false)
+            .with_decorations(cfg!(target_os = "macos"))
             .with_inner_size({
                 let (width, height) = settings::WINDOW_SIZES[self.ui.settings.window_size];
                 LogicalSize::new(width, height)
@@ -367,6 +379,12 @@ impl ApplicationHandler for App {
                 self.renderer = Some(renderer);
             }
             Err(error) => {
+                #[cfg(target_os = "macos")]
+                {
+                    self.external_resource_error = error.downcast_ref::<
+                        clannad_remake::resource_image::ExternalImageFailure
+                    >().is_some();
+                }
                 self.error = Some(format!("{error:#}"));
                 events.exit();
             }
@@ -380,9 +398,6 @@ impl ApplicationHandler for App {
             WindowEvent::CloseRequested => {
                 drop(self.audio_setup.take());
                 self.background_import = Default::default();
-                if !self.smoke && self.ui.view != View::Title {
-                    self.ui.autosave();
-                }
                 events.exit();
             }
             WindowEvent::Resized(size) => {
@@ -555,6 +570,13 @@ impl ApplicationHandler for App {
                         self.setup_smoke = None;
                     }
                     let warning = setup.warning.take();
+                    self.ui.artwork_directory(
+                        verified
+                            .root
+                            .as_deref()
+                            .or_else(|| setup.selected_directory()),
+                    );
+                    self.ui.resume_artwork();
                     self.background_import = audio::setup::install(verified);
                     self.audio_setup = None;
                     self.awaiting_startup_title = false;
@@ -608,6 +630,17 @@ impl ApplicationHandler for App {
                         Ok(true) => {}
                         Ok(false) => return,
                         Err(error) => {
+                            #[cfg(target_os = "macos")]
+                            {
+                                self.external_resource_error = error.downcast_ref::<
+                                    clannad_remake::resource_image::ExternalImageFailure
+                                >().is_some();
+                                // Match normal close autosave rules; inspection
+                                // does not replace the player's continue slot.
+                                if self.external_resource_error && !self.smoke {
+                                    self.ui.autosave_on_exit();
+                                }
+                            }
                             self.error = Some(format!("{error:#}"));
                             events.exit();
                             return;
@@ -674,6 +707,15 @@ impl ApplicationHandler for App {
         }
         events.set_control_flow(ControlFlow::WaitUntil(self.next_frame));
     }
+
+    fn exiting(&mut self, _events: &ActiveEventLoop) {
+        // AppKit's Quit / Cmd+Q can end the event loop without a
+        // CloseRequested event. All ordinary exit paths save here once.
+        // Renderer failures retain their separate recovery policy above.
+        if !self.smoke && self.error.is_none() {
+            self.ui.autosave_on_exit();
+        }
+    }
 }
 impl App {
     fn frame_interval(&self) -> Duration {
@@ -681,6 +723,14 @@ impl App {
     }
 }
 fn main() -> Result<()> {
+    #[cfg(target_os = "macos")]
+    if std::env::args_os().any(|arg| arg == "--resource-descriptors") {
+        clannad_remake::asset_data::manifest::write_external_inventory(
+            std::io::stdout().lock(),
+            clannad_remake::assets::CHAPTER_ART.iter().map(|art| art.bytes),
+        )?;
+        return Ok(());
+    }
     if std::env::args().any(|arg| arg == "--audio-policy") {
         println!(
             "{{\"schema\":1,\"policy\":\"CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1\",\"original_audio_embedded\":false,\"local_audio_directory\":\"assets/audio\"}}"
@@ -711,6 +761,12 @@ fn main() -> Result<()> {
     if arguments.iter().any(|a| a == "--check-audio-setup") {
         return audio::setup::check_headless(original_directory, force_original);
     }
+    #[cfg(target_os = "macos")]
+    if !macos_resources::select_and_configure(&arguments)? {
+        return Ok(());
+    }
+    #[cfg(target_os = "macos")]
+    render::hd_art::start_restore();
     let smoke = std::env::args().any(|a| a == "--smoke-test");
     anyhow::ensure!(
         !(std::env::args().any(|a| a == "--x11") && std::env::args().any(|a| a == "--wayland")),
@@ -729,6 +785,15 @@ fn main() -> Result<()> {
     } else {
         None
     };
+    let remembered_art_root = audio::setup::remembered(&audio_config)
+        .ok()
+        .flatten()
+        .map(|s| s.original_directory);
+    ui.artwork_directory(
+        original_directory
+            .as_deref()
+            .or(remembered_art_root.as_deref()),
+    );
     let audio_setup = Some(ui::audio_setup::State::new(
         audio_config.clone(),
         original_directory,
@@ -793,6 +858,8 @@ fn main() -> Result<()> {
         stage_started: Instant::now(),
         smoke_position: String::new(),
         error: None,
+        #[cfg(target_os = "macos")]
+        external_resource_error: false,
         occluded: false,
         font_ime: None,
         window_grip: WindowGrip::Content,
@@ -816,6 +883,10 @@ fn main() -> Result<()> {
         let _ = std::fs::remove_dir_all(save_dir);
     }
     if let Some(error) = app.error {
+        #[cfg(target_os = "macos")]
+        if app.external_resource_error && !smoke {
+            macos_resources::report_runtime_failure(&error);
+        }
         anyhow::bail!(error)
     }
     Ok(())

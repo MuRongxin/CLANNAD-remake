@@ -515,6 +515,7 @@ impl Ui {
                 ))
     }
     pub fn pointer_moved(&mut self, pointer: (f32, f32)) {
+        if self.hd_import.help { self.cursor = pointer; return; }
         if pointer == (-1., -1.) && self.panel.dragging.is_some() {
             return;
         }
@@ -597,6 +598,10 @@ impl Ui {
         }
     }
     pub fn menu_key(&mut self, key: &Key) -> Option<Signal> {
+        if self.hd_import.help {
+            if matches!(key, Key::Named(NamedKey::Escape)) { self.close_hd_help(); }
+            return Some(Signal::None);
+        }
         if self.view == View::Timeline { return self.timeline_key(key); }
         if let Some(signal) = self.collection_key(key) {
             return Some(signal);
@@ -664,7 +669,7 @@ impl Ui {
             resource: "STT_BG00",
             texture: crate::render::TITLE_BACKGROUND_TEXTURE,
             path: crate::render::TITLE_BACKGROUND_ASSET,
-            bytes: include_bytes!("../../assets/art/title-v1/grove.png"),
+            bytes: clannad_remake::asset_data::AssetData::Embedded(include_bytes!("../../assets/art/title-v1/grove.png")),
             size: [1672., 941.],
             sprite_rect: [0., 0., 1280., 720.],
         };
