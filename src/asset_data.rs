@@ -400,8 +400,48 @@ mod horizon {
     }
 
     /// Large JSON copied by pack_assets.py under `text/`, parsed then dropped by the caller.
+    ///
+    /// A zlib copy named `<path>.z` is preferred when present; the plain file remains the
+    /// fallback. fixed30 measured this decoder at 196.1 MiB/s on the console against about
+    /// 50 MiB/s from the card, while the four start-up JSON documents pack to about a tenth.
+    /// Read and decode times are separate so a future regression cannot hide behind a total.
     pub fn read_text(path: &str) -> Result<Cow<'static, str>> {
         let file = mounted_root()?.join("text").join(path);
+        let packed = file.with_file_name(format!(
+            "{}.z",
+            file.file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default()
+        ));
+        let packed_started = std::time::Instant::now();
+        let traced = crate::io_trace_start();
+        match std::fs::read(&packed) {
+            Ok(bytes) => {
+                let packed_len = bytes.len();
+                let read_secs = packed_started.elapsed().as_secs_f64();
+                crate::io_trace_end(traced, &format!("{path}.z"), packed_len);
+                let decode_started = std::time::Instant::now();
+                let raw = miniz_oxide::inflate::decompress_to_vec_zlib(&bytes)
+                    .map_err(|error| anyhow::anyhow!("解压 {}: {error:?}", packed.display()))?;
+                let decode_secs = decode_started.elapsed().as_secs_f64();
+                drop(bytes);
+                let text = String::from_utf8(raw)
+                    .with_context(|| format!("{} 不是 UTF-8", packed.display()))?;
+                crate::startup_mark(&format!(
+                    "  读取 {path}.z {:.2} MB 用时 {read_secs:.3}s，解压到 {:.2} MB 用时 {decode_secs:.3}s，合计 {:.3}s",
+                    packed_len as f64 / 1048576.0,
+                    text.len() as f64 / 1048576.0,
+                    packed_started.elapsed().as_secs_f64()
+                ));
+                return Ok(Cow::Owned(text));
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                crate::io_trace_end(traced, &format!("{path}.z（不存在）"), 0);
+            }
+            Err(error) => {
+                return Err(error).with_context(|| format!("读取 {}", packed.display()));
+            }
+        }
         let started = std::time::Instant::now();
         let traced = crate::io_trace_start();
         let text =
