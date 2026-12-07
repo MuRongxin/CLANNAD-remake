@@ -152,7 +152,8 @@ jobs:
       - name: Install macOS tools
         if: runner.os == 'macOS'
         run: |
-          brew install ffmpeg sevenzip openssl@3
+          brew install ffmpeg-full sevenzip openssl@3
+          echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
           echo "$(brew --prefix openssl@3)/bin" >> "$GITHUB_PATH"
       - name: Install Windows cross target
         if: matrix.platform == 'windows-x64'

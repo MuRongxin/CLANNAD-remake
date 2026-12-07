@@ -1,6 +1,6 @@
 # Apple Silicon 本地构建与验收
 
-本流程面向原生 arm64 macOS。CI 为目标分支 macos-dev 的代码 PR 使用 macos-26 runner。请记录所构建的提交、系统版本、工具版本和编码探针输出，便于在第二台机器重复验证。
+本流程面向原生 arm64 macOS。针对 `macos_platform` 的 PR 在 Apple Silicon 的 `macos-15` 上构建程序、打包并检查 ZIP。请记录所构建的提交、系统版本、工具版本和编码探针输出，便于在第二台机器重复验证。
 
 ## 准备工具与源码
 
@@ -38,7 +38,7 @@ macOS 构建将大型美术资源保留为本地读取的描述符，以避免�
 ./target/debug/clannad-remake --resource-root "$PWD"
 ```
 
-也可使用 CLANNAD_RESOURCE_ROOT。Finder 启动时，程序重新校验用户主动选择的目录并优先使用它；旧版记忆记录仍先检查应用包 Resources 根目录。没有有效目录时显示原生文件夹选择器。所选目录需要包含与构建时的资源路径、长度元数据相符的文件；默认不复制资源到应用包，配置保存在用户数据目录。原版游戏安装目录仍由音频设置单独选择。命令行音频策略检查不依赖美术资源根。若游玩期间资源丢失或解码失败，程序将尝试按正常退出规则保存可继续的进度，并在下次启动时提示重新选择目录；也可在无显式资源根参数时使用 `--reselect-resource-root`（覆盖环境变量）。macOS 使用系统窗口边框与标题栏进行移动和缩放，避免不支持的自定义拖拽调整接口。
+也可使用 CLANNAD_RESOURCE_ROOT。Finder 启动时，程序重新校验用户主动选择的目录并优先使用它；旧版记忆记录仍先检查应用包 Resources 根目录。没有有效目录时显示原生文件夹选择器。所选目录需要包含与构建时的资源路径、长度元数据相符的文件；正式包内含标准资源，配置保存在用户数据目录。原版游戏安装目录仍由音频设置单独选择。命令行音频策略检查不依赖美术资源根。若游玩期间资源丢失或解码失败，程序将尝试按正常退出规则保存可继续的进度，并在下次启动时提示重新选择目录；也可在无显式资源根参数时使用 `--reselect-resource-root`（覆盖环境变量）。macOS 使用系统窗口边框与标题栏进行移动和缩放，避免不支持的自定义拖拽调整接口。
 
 如选择可选的「游戏资源加速」，macOS 将核验后的导入存放在
 `~/Library/Application Support/org.springhill.clannad-remake/assets/audio/imported/current`，不写入应用包或可执行文件目录。已有旧位置的导入仍可只读使用，不会自动迁移或删除。再次导入在独立暂存目录完成核验后原子替换；取消、核验失败或文件系统不支持原子交换时保留原导入。
@@ -57,23 +57,11 @@ python3 -m unittest discover -s tools -p test_macos_bundle.py -v
 
 如已核实可打包的内容权利，才可在本机运行 `python3 tools/package.py --profile debug` 创建游戏应用包。macOS 打包要求使用与真实 Mach-O 单一架构相符的原生 Python（ARM64 主机不可用 Rosetta），检查 Mach-O 文件类型、最低 macOS 版本及系统库依赖；最低版本记录到 Info.plist，并不等于该版本已有实机测试。当前最小 app 不包含第三方动态库，因此拒绝 Homebrew、本地构建路径和 @rpath 依赖。
 
-### 可选本地自包含验收包（不用于发布）
+### Apple Silicon 游戏包
 
-默认包仍不含外部美术资源及 FFmpeg 助手。仅当持有相应的本地资源使用和复制权限时，可选择 `--bundle-resource-root`，指向已获授权、与该可执行文件匹配的资源根目录。打包器从**实际暂存的可执行文件**读取 `--resource-descriptors` 返回的路径和字节长度，不扫描或整体复制资源树，也不包含原版音频、额外高清包、存档、配置等非描述符内容。只接受规范相对路径及长度匹配的普通文件，拒绝内部链接和有歧义的路径。所有资源在 app 签名前放入 `Contents/Resources`，复制时和 ZIP 解压后校验字节 SHA-256。该校验确认复制一致，不证明源素材的版权或构建时原始内容身份。
+使用 `python3 tools/package.py --profile release --signing-config 签名配置路径` 生成正式 ZIP。打包器根据当前可执行文件的清单复制标准素材到 `CLANNAD.app/Contents/Resources`，并构建原生 FFmpeg 助手放入 `Contents/Helpers/ffmpeg`。助手的源码、许可证和构建记录位于 ZIP 的 `licenses/ffmpeg/`。本机开发可用 `--profile debug` 验证同一套打包流程。
 
-Apple Silicon 上可另外构建可选的本机 FFmpeg 运行助手（[构建、许可证及合成探针说明](AUDIO-HELPER.md)），然后通过 `--bundle-audio-helper` 提供已经成功构建的助手输出目录。打包器不自动下载或编译助手。它检查助手的 arm64 Mach-O、系统库依赖、最低系统版本、源归档固定 SHA-256、许可证及构建记录；在主 app 签名前单独 ad-hoc 签名 `Contents/Helpers/ffmpeg`。其配套源归档、许可证、构建配方和构建记录随包放在 `licenses/ffmpeg/`，解包后再次核对助手签名及文件内容。
-
-在已核实标准素材复制与受控测试权限的前提下，志愿者一体化包示例（需要本机成功编译）：
-
-```bash
-bash packaging/macos/build-audio-helper.sh target/macos-audio-helper
-python3 tools/package.py --profile debug \
-    --bundle-resource-root "$PWD" --bundle-audio-helper target/macos-audio-helper
-```
-
-首次启动应自动使用签名包内标准资源，不需要自己组装，也不需要另装 FFmpeg；原版游戏目录仍由玩家自己提供。实际物理 Mac 与首次原版导入尚需人工验收。
-
-选择其中一个或两个可选参数时，输出以 `-local-resources`、`-local-helper` 或 `-local-resources-helper` 结尾，使用者自行在本机验收；无论 debug 或 release 构建，均不生成发布者归档签名，不读取发布者签名配置。正式打包的默认行为不变。原版音频目录仍需在程序中单独选择。这些选项不授予第三方内容的复制或发布权限。
+玩家完整解压 ZIP，从 Finder 打开 `CLANNAD.app`，首次启动时选择自己的《CLANNAD》原版游戏目录。玩家无需另装 FFmpeg。若要单独测试自选素材或预编译助手，可显式指定 `--bundle-resource-root` 或 `--bundle-audio-helper`，产物使用独立的 `-local` 文件名。
 
 打包在 dist 内唯一私有临时目录完成；先写入 plist 和可执行文件，再暂存并验证显式选择的资源及助手（如有），然后对整个 app 做本机 ad-hoc 签名，验证签名资源封印，生成 ZIP 后实际解压校验 plist、文件清单、所有文件的字节内容和权限、Mach-O 元数据及签名。通过后才公布版本目录、签名附属文件及 ZIP（ZIP 为完成标志）；正常失败撤回本次新建文件，不覆盖或复用已有完整输出。强制终止或电源故障发生于多文件发布的极短间隙时，仍需人工检查没有 ZIP 完成标志的残留版本目录或附属文件后再处理，打包器不会自动删除未知已有路径。ad-hoc 签名不是 Developer ID 或公证；正式 release 的发布者归档签名仍需既有签名配置，并在公布前完成。应用包未验证内容授权前不得上传或公开分发。
 
