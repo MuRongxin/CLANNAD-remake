@@ -4,6 +4,8 @@ mod background;
 mod import;
 pub use background::BackgroundImport;
 mod index;
+mod record;
+pub use record::{Saved, remember, remembered};
 use super::{music, original::OriginalAudio, sources};
 use index::{Index, Stamp};
 use sha2::{Digest, Sha256};
@@ -12,13 +14,12 @@ use std::{
     fs::{self, File},
     io::{self, Read},
     path::{Path, PathBuf},
-    process::Stdio,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
         mpsc,
     },
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 pub const LABELS: [&str; 4] = ["音乐", "角色语音", "音效与环境声", "片头音轨"];
@@ -91,10 +92,15 @@ pub fn startup_directory(saved: Option<PathBuf>) -> Option<PathBuf> {
     if saved
         .as_ref()
         .is_none_or(|p| p.ends_with(Path::new(import::FOLDER).join("current")))
-        && let Ok(store) = import::store()
-        && store.join("current").is_dir()
     {
-        return Some(store.join("current"));
+        let store = import::store().ok();
+        // Preserve previous imports for reading, without writing into the app
+        // or silently moving files. New imports always target user data.
+        #[cfg(target_os = "macos")]
+        let legacy = import::legacy_store().ok();
+        #[cfg(not(target_os = "macos"))]
+        let legacy: Option<PathBuf> = None;
+        return import::select_current(saved, store.as_deref(), legacy.as_deref());
     }
     saved
 }
@@ -114,13 +120,27 @@ pub fn check(directory: Option<PathBuf>, force: bool, copy: bool, config: Option
     let cache = config.map(|path| path.with_file_name(INDEX_FILE));
     std::thread::spawn(move || {
         let outcome = (|| {
-            let store = import::store().map_err(|e| failure("无法定位 remake 目录", e))?;
-            import::cleanup(&store);
+            #[cfg(target_os = "macos")]
+            let store = match import::store() {
+                Ok(store) => Some(store),
+                Err(error) if !copy => {
+                    // Optional acceleration must not prevent direct, read-only
+                    // use of a valid original installation.
+                    eprintln!("无法定位用户导入目录：{error}");
+                    None
+                }
+                Err(error) => return Err(failure("无法定位用户导入目录", error)),
+            };
+            #[cfg(not(target_os = "macos"))]
+            let store = Some(import::store().map_err(|e| failure("无法定位 remake 目录", e))?);
+            if let Some(store) = &store {
+                import::cleanup(store);
+            }
             run_check(
                 sources::local_roots(),
                 directory,
                 force,
-                copy.then_some(store.as_path()),
+                if copy { store.as_deref() } else { None },
                 cache.as_deref(),
                 &cancellation,
                 |progress| {
@@ -323,7 +343,10 @@ fn run_check(
                 signature.update(include_str!("../../assets/audio/music-loops.json").as_bytes());
             }
             let entry = (stamp.clone(), format!("{:x}", signature.finalize()));
-            if cache.original.get(path) != Some(&entry) {
+            // The file's stamp cannot establish that external FFmpeg still
+            // exists or works after a user changes their Homebrew installation.
+            if cache.original.get(path) != Some(&entry) || (cfg!(target_os = "macos") && group == 3)
+            {
                 for item in &items {
                     import::interrupted(cancel)?;
                     check_binding(&original, item, cancel)
@@ -434,8 +457,16 @@ fn check_local(path: &Path) -> io::Result<()> {
         Err(io::Error::other("无法识别 Ogg／WAV 音频头"))
     }
 }
+#[cfg(target_os = "macos")]
 fn check_movie_path(path: &Path, cancel: &AtomicBool) -> io::Result<()> {
-    let mut child = super::original::ffmpeg()
+    // Selection already validates actual decoding of a sample from this file.
+    super::original::ffmpeg(path, cancel, super::original::FfmpegPurpose::Decode).map(|_| ())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn check_movie_path(path: &Path, cancel: &AtomicBool) -> io::Result<()> {
+    use std::{process::Stdio, time::Instant};
+    let mut child = super::original::ffmpeg(path, cancel, super::original::FfmpegPurpose::Decode)?
         .args(["-nostdin", "-v", "error", "-threads", "1", "-i"])
         .arg(path)
         .args(["-map", "0:a:0", "-t", "0", "-f", "null", "-"])
@@ -500,29 +531,6 @@ pub fn check_headless(directory: Option<PathBuf>, force: bool) -> anyhow::Result
         }
     }
 }
-#[derive(serde::Serialize, serde::Deserialize)]
-pub struct Saved {
-    version: u32,
-    pub original_directory: PathBuf,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub import_requested: bool,
-}
-pub fn remembered(path: &Path) -> Result<Option<Saved>, String> {
-    let saved: Option<Saved> = crate::settings::read_json(path).map_err(|e| e.to_string())?;
-    Ok(saved.filter(|s| s.version == 1))
-}
-pub fn remember(path: &Path, root: &Path, import_requested: bool) -> Result<(), String> {
-    index::write_atomic(
-        path,
-        &Saved {
-            version: 1,
-            original_directory: root.to_owned(),
-            import_requested,
-        },
-    )
-    .map_err(|e| e.to_string())
-}
-
 pub fn normalize_path(text: &str) -> Result<PathBuf, String> {
     let text = text.trim();
     let text = if text.len() >= 2
@@ -562,6 +570,20 @@ pub fn choose_directory(
     let (sender, receiver) = mpsc::channel();
     let cancel = Arc::new(AtomicBool::new(false));
     let cancellation = Arc::clone(&cancel);
+    // Winit exposes the AppKit window handle only on the main thread. Prepare
+    // the parented dialog here (called from the UI) before starting its worker.
+    // Rfd dispatches the synchronous macOS panel back to the AppKit main thread.
+    #[cfg(target_os = "macos")]
+    let dialog = {
+        let mut dialog = rfd::FileDialog::new().set_title("请选择原版游戏安装目录");
+        if let Some(window) = &parent {
+            dialog = dialog.set_parent(window.as_ref());
+        }
+        if let Some(path) = initial.filter(|p| p.is_dir()) {
+            dialog = dialog.set_directory(path);
+        }
+        dialog
+    };
     std::thread::spawn(move || {
         #[cfg(target_os = "linux")]
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -575,7 +597,14 @@ pub fn choose_directory(
             dialog.pick_folder()
         }))
         .map_err(|_| "无法打开系统文件夹选择器，请手动输入或粘贴路径。".into());
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(target_os = "macos")]
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            // Keep the native window alive until the dialog has closed.
+            let _parent = parent;
+            dialog.pick_folder()
+        }))
+        .map_err(|_| "无法打开系统文件夹选择器，请手动输入或粘贴路径。".into());
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         let result: Result<Option<PathBuf>, String> = {
             let _ = (initial, parent);
             Err("当前平台的系统文件夹选择尚未接入，请手动输入路径。".into())
@@ -706,18 +735,29 @@ fn read_vdf(path: &Path) -> Result<Value, String> {
     }
     vdf(std::str::from_utf8(&bytes).map_err(|e| e.to_string())?)
 }
-fn steam_installs(cancel: &AtomicBool) -> Result<Vec<PathBuf>, String> {
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .ok_or("无法定位 Steam 的用户目录。")?;
+fn steam_roots(home: &Path, xdg_data: Option<PathBuf>, macos: bool) -> Vec<PathBuf> {
     let mut roots = vec![
         home.join(".steam/steam"),
         home.join(".local/share/Steam"),
         home.join(".var/app/com.valvesoftware.Steam/.local/share/Steam"),
     ];
-    if let Some(data) = std::env::var_os("XDG_DATA_HOME") {
-        roots.push(PathBuf::from(data).join("Steam"));
+    if macos {
+        roots.insert(0, home.join("Library/Application Support/Steam"));
     }
+    if let Some(data) = xdg_data {
+        roots.push(data.join("Steam"));
+    }
+    roots
+}
+fn steam_installs(cancel: &AtomicBool) -> Result<Vec<PathBuf>, String> {
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .ok_or("无法定位 Steam 的用户目录。")?;
+    let roots = steam_roots(
+        &home,
+        std::env::var_os("XDG_DATA_HOME").map(PathBuf::from),
+        cfg!(target_os = "macos"),
+    );
     let mut libraries = BTreeSet::new();
     for root in roots {
         if let Ok(path) = root.canonicalize() {
@@ -809,6 +849,24 @@ mod tests {
         );
         assert!(normalize_path("\"\"").is_err());
         assert!(normalize_path("a\nb").is_err());
+    }
+    #[test]
+    fn steam_roots_include_native_macos_path_and_preserve_linux_candidates() {
+        let home = Path::new("/home/player");
+        let xdg = Some(PathBuf::from("/custom data"));
+        let linux = steam_roots(home, xdg.clone(), false);
+        assert_eq!(
+            linux,
+            [
+                home.join(".steam/steam"),
+                home.join(".local/share/Steam"),
+                home.join(".var/app/com.valvesoftware.Steam/.local/share/Steam"),
+                PathBuf::from("/custom data/Steam"),
+            ]
+        );
+        let macos = steam_roots(home, xdg, true);
+        assert_eq!(macos[0], home.join("Library/Application Support/Steam"));
+        assert_eq!(&macos[1..], linux.as_slice());
     }
     #[test]
     fn vdf_accepts_steam_libraries_and_rejects_truncation() {
@@ -958,7 +1016,7 @@ mod tests {
         let provider = imported.original().unwrap().unwrap();
         assert!(provider.effect("TRET").unwrap().starts_with(b"RIFF"));
         assert!(!store.join("current/S00.nwa").exists());
-        let live = store.join("current");
+        let live = store.join("current").canonicalize().unwrap();
         let saved = remembered(&config).unwrap().unwrap();
         assert_eq!(saved.original_directory, live);
         assert!(!saved.import_requested);

@@ -33,6 +33,7 @@
 
 - **Linux / Windows**　启动重制版，在标题画面的引导中点击「选择文件夹」，指定原版游戏的位置。也可以直接输入或粘贴原版目录路径，再点「检查目录」。
 - **Android**　把电脑上的整个原版游戏文件夹复制到手机上容易找到的位置，例如内部存储的 `Documents/CLANNAD`。启动重制版，点击「选择文件夹」，在系统文件选择器中选中刚复制的游戏目录，并允许访问。
+- **macOS**　将自己合法拥有的原版游戏目录复制到 Mac 或保留在可访问的外置磁盘中。打开重制版，在首次启动的引导中点击「选择文件夹」，选中完整原版游戏目录。无需运行 Windows 客户端；重制版仅在本地读取需要的原版音频和原版美术。发行包不包含这些原版文件。
 
 选中目录后，游戏会自动查找所需资源。核验通过即进入游戏，下次启动会记住这个位置。若提示缺少资源，请确认选中的是完整的原版游戏文件夹。
 
@@ -85,15 +86,9 @@ Android 会沿用首次启动时授予的目录访问权限。如果移动了文
 
 4× 高清扩展包用于「重绘」模式。扩展包分为 **11 个独立 ZIP**，可按需下载或全部安装。[高清美术扩展包发行页][hd-release]
 
-桌面版把下载的高清 ZIP 逐个解压到下表的目录，合并同名文件夹；如果 `assets/` 不存在，先创建这个文件夹。完成后应能在该目录中找到 `art-upscaled/4x/manifest.json`。
+Linux / Windows 便携包和桌面源码开发版可逐个解压 ZIP 到可执行文件所在目录或仓库根目录下的 `assets/`（如不存在则创建），合并同名文件夹；解压后应有 `assets/art-upscaled/4x/manifest.json`。安装后重启，在 **Config → 显示与画面 → 高清素材** 中切换。
 
-| 运行方式 | 高清 ZIP 的解压位置 |
-| --- | --- |
-| Linux / Windows 便携包 | 可执行文件同级的 `assets/` |
-| macOS 本地打包的应用 | 在 Finder 对 `CLANNAD.app` 选择「显示包内容」，进入 `Contents/MacOS/`，创建或打开 `assets/` |
-| 桌面源码开发版 | 仓库根目录的 `assets/` |
-
-桌面版重启后，在 **Config → 显示与画面 → 高清素材** 中切换。个别高清图缺失或过期时，该图会使用标准版。
+**macOS** 在同一设置页点击「选择资源包」，通过系统文件选择器选择一个或多个上游发行页原始 ZIP；不需要解压、复制或合并。问号按钮打开安装教程（点空白遮罩、右上角 × 或按 Esc 退出）。校验通过后启用，重启恢复选择；保留已选 ZIP，移动或删除后可更换路径。部分分包或缺图时自动回退到标准素材。可用「补充」加入同版本分包、「更换资源包」重新选择，或「移除」取消 ZIP 选择（不删除原文件）。旧解压版仍可从所选外部资源根或 `~/Library/Application Support/org.springhill.clannad-remake/assets/` 读取；请勿修改已签名的 `CLANNAD.app`，不同根的素材不会合并。
 
 Android 在同一设置页点击「选择资源包」，通过系统文件选择器一次选择一个或多个同版本 ZIP。导入成功后立即启用，重新启动游戏会恢复访问。无需解压或复制整包，请保留选中的原 ZIP；文件无法访问、单图缺失、损坏或过期时使用标准素材。已导入后显示高清开关与资源状态；缺少分包或素材过期时显示「资源不完整」，可用「补充资源包」保留原选择并追加同版本分包。资源齐全时使用「更换资源包」重新选择。[美术素材目录](assets/art/README.md)
 
@@ -164,15 +159,7 @@ python3 packaging/android/build.py --debug-key
 <details>
 <summary><strong>macOS</strong> · 原生构建与应用打包</summary>
 
-在 Mac 上准备 Xcode 命令行工具和上述共用依赖，然后运行：
-
-```bash
-git switch macos_platform
-cargo build --release --locked
-python3 tools/package.py --profile release
-```
-
-生成的 ZIP 和包含 `CLANNAD.app` 的目录位于 `dist/` 下。[macOS 打包脚本][macos-package]
+本 fork 的 Apple Silicon 移植使用 `macos-dev`。请按[原生 macOS 本地构建与验收指南](packaging/macos/README.md)准备依赖，检出明确的待验收提交，并进行本地构建及音频编码探针。指南区分本地 debug 打包与需要发布者签名配置的正式 release；不要在未核实内容权利前公开分发游戏包。
 
 </details>
 
