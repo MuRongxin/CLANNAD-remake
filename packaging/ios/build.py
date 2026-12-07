@@ -25,9 +25,9 @@ EXECUTABLE = "CLANNAD"
 MAGIC = b"CLNPKR1\n"
 MINIMUM_OS = "15.0"
 
-# Frameworks that the host sources use directly. They are not in the Rust
-# archive's own link line, so the host has to name them itself.
-HOST_FRAMEWORKS = ("UniformTypeIdentifiers",)
+# Frameworks that the host sources use directly. None at the moment: the pack
+# and the installation are both read from Documents, so no picker is linked.
+HOST_FRAMEWORKS = ()
 
 
 def run(*args, **kwargs):
