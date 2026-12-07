@@ -81,7 +81,8 @@ pub fn serial_parse() -> bool {
     *FLAG.get_or_init(|| std::path::Path::new(&format!("{SD_ROOT}/serial-parse")).exists())
 }
 
-/// 标题按键在入场动画结束后再延后多少毫秒出现，`menu-hold.txt` 可覆盖（写 0 即恢复原样）。
+/// 标题按键在入场动画结束后再延后多少毫秒出现，默认 2000ms；`menu-hold.txt` 可覆盖
+///（写 0 即恢复原样）。
 ///
 /// 只推迟按键，**不推迟素材闸门**：闸门看的是 `Title::ready()`，若把延后加进 ready()，
 /// 剧本读取会跟着一起推迟，等待窗口反而变长。见 `Title::menu_live()`。
@@ -91,7 +92,7 @@ pub fn menu_hold_ms() -> u64 {
         let ms = std::fs::read_to_string(format!("{SD_ROOT}/menu-hold.txt"))
             .ok()
             .and_then(|text| text.trim().parse::<u64>().ok())
-            .unwrap_or(1500);
+            .unwrap_or(2000);
         startup_mark(&format!("标题按键延后={}ms", ms));
         ms
     })
