@@ -13,6 +13,10 @@ bool ClannadPackVerified(void);
 /// reason, as a nul-terminated UTF-8 string that lives for the process.
 extern const char *clannad_ios_pack_check(void);
 
+/// Checks the installation found in Documents without showing anything. Called
+/// once by the runtime after its first frame; the sheet only opens on failure.
+bool clannad_ios_resource_check(void);
+
 @interface ClannadSetupController : UIViewController
 /// `runtime` is YES once the Rust event loop exists: the pack is already
 /// mounted, and the original folder can be checked for real.

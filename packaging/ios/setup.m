@@ -5,7 +5,6 @@
 #import "setup.h"
 
 #import <CommonCrypto/CommonDigest.h>
-#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include <errno.h>
 #include <stdio.h>
 #include <sys/stat.h>
@@ -247,6 +246,9 @@ static void TraceAppend(NSString *line) {
 #pragma mark - Wizard
 
 static ClannadSetupController *active;
+/// Set by a silent check that failed. The sheet, when it opens, reports it
+/// instead of re-running the check the player just waited for.
+static NSString *PendingFailure;
 
 static UIViewController *Host(void) {
     UIViewController *host = nil;
@@ -259,7 +261,7 @@ static UIViewController *Host(void) {
     return host;
 }
 
-@interface ClannadSetupController () <UIDocumentPickerDelegate>
+@interface ClannadSetupController ()
 @property(nonatomic) BOOL runtime;
 @property(nonatomic, strong) UILabel *pakState;
 @property(nonatomic, strong) UILabel *folderState;
@@ -273,7 +275,7 @@ static UIViewController *Host(void) {
 @property(nonatomic, strong) UIView *folderCard;
 @property(nonatomic, strong) UIView *footerBox;
 @property(nonatomic, strong) UIImageView *footerIcon;
-@property(nonatomic, strong) UIButton *pakButton;
+@property(nonatomic, strong) UIButton *pakRescan;
 @property(nonatomic, strong) UIButton *scanButton;
 @property(nonatomic, strong) UIStackView *logBox;
 @property(nonatomic, strong) NSURL *url;
@@ -344,21 +346,6 @@ static UILabel *Badge(void) {
     [badge.widthAnchor constraintEqualToConstant:36].active = YES;
     [badge.heightAnchor constraintEqualToConstant:36].active = YES;
     return badge;
-}
-
-static UIButton *Filled(NSString *title, NSString *symbol, id target, SEL action) {
-    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
-    UIButtonConfiguration *config = [UIButtonConfiguration filledButtonConfiguration];
-    config.title = title;
-    config.image = [UIImage systemImageNamed:symbol];
-    config.imagePadding = 7;
-    config.cornerStyle = UIButtonConfigurationCornerStyleMedium;
-    config.baseBackgroundColor = Accent();
-    config.baseForegroundColor = UIColor.whiteColor;
-    config.contentInsets = NSDirectionalEdgeInsetsMake(11, 16, 11, 16);
-    button.configuration = config;
-    [button addTarget:target action:action forControlEvents:UIControlEventTouchUpInside];
-    return button;
 }
 
 static UIButton *Tinted(NSString *title, NSString *symbol, id target, SEL action) {
@@ -454,12 +441,13 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
     self.pakState = Line(@"", UIFontTextStyleCallout, UIColor.secondaryLabelColor);
     self.pakTag = Tag();
     UIStackView *pakHead = StepHead(self.pakBadge, @"资源包 standard.pak", self.pakState, self.pakTag);
-    self.pakButton = Filled(@"选择 standard.pak", @"square.and.arrow.down", self, @selector(choosePack));
-    UILabel *pakHint = Line(@"选择与本次安装包同一次构建提供的 standard.pak。"
-                             "也可以先用「文件」App 直接放进本应用的文件夹。",
-                            UIFontTextStyleCaption1, UIColor.tertiaryLabelColor);
+    self.pakRescan = Tinted(@"重新检查资源包", @"arrow.clockwise", self, @selector(recheckPack));
+    UILabel *pakHint =
+        Line(@"把与本次安装包同一次构建下载的 standard.pak，用「文件」App 直接放进"
+              "「我的 iPad / CLANNAD」，放好后点上方按钮。",
+             UIFontTextStyleFootnote, UIColor.secondaryLabelColor);
     UIStackView *pakBody =
-        [[UIStackView alloc] initWithArrangedSubviews:@[pakHead, self.pakButton, pakHint]];
+        [[UIStackView alloc] initWithArrangedSubviews:@[pakHead, self.pakRescan, pakHint]];
     pakBody.axis = UILayoutConstraintAxisVertical;
     pakBody.spacing = 12;
     [pakBody setCustomSpacing:6 afterView:pakHead];
@@ -473,9 +461,9 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
         StepHead(self.folderBadge, @"《CLANNAD》原版游戏文件夹", self.folderState, self.folderTag);
     self.scanButton = Tinted(@"重新扫描原版文件夹", @"arrow.clockwise", self, @selector(scanFolder));
     UILabel *folderHint =
-        Line(@"在「文件」App 中打开「我的 iPad / CLANNAD」，把整个原版游戏目录原样复制进来"
+        Line(@"把整个原版游戏目录原样复制进「文件」App 的「我的 iPad / CLANNAD」"
               "（其中应有 bgm、koe、wav、mov 四个文件夹），再点上方按钮。",
-             UIFontTextStyleCaption1, UIColor.tertiaryLabelColor);
+             UIFontTextStyleFootnote, UIColor.secondaryLabelColor);
     UIStackView *folderBody =
         [[UIStackView alloc] initWithArrangedSubviews:@[folderHead, self.scanButton, folderHint]];
     folderBody.axis = UILayoutConstraintAxisVertical;
@@ -610,8 +598,8 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
 - (void)refresh {
     BOOL ready = self.pakReady && self.folderReady;
     BOOL located = !self.runtime && self.url != nil;
-    self.pakButton.hidden = self.runtime || self.pakReady;
-    self.pakButton.enabled = !self.pakBusy;
+    self.pakRescan.hidden = self.pakReady;
+    self.pakRescan.enabled = !self.pakBusy;
     self.scanButton.enabled = !self.folderBusy;
 
     [self paintBadge:self.pakBadge
@@ -667,13 +655,27 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
     if (self.runtime) {
         self.pakReady = YES;
         self.pakState.text = @"✓ 已就绪（已挂载）";
+        // The runtime already checked the folder quietly; the sheet only opens
+        // when that check failed, so it starts on the recorded reason.
+        if (PendingFailure.length > 0) {
+            self.folderReady = NO;
+            self.folderState.text = [@"✗ " stringByAppendingString:PendingFailure];
+        } else {
+            self.folderState.text = @"正在检查原版游戏文件夹…";
+        }
         [self refresh];
-        [self findOriginal];
         return;
     }
     [self refresh];
     [self verifyPack];
     [self locateOriginal];
+}
+
+/// The "重新检查" action. No file picker exists on this platform: the pack is
+/// put in Documents through the Files app, and this re-reads it in place.
+- (void)recheckPack {
+    if (self.pakBusy) return;
+    [self verifyPack];
 }
 
 - (void)verifyPack {
@@ -768,106 +770,13 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
     [self refresh];
 }
 
-- (void)choosePack {
-    if (self.pakBusy) return;
-    TraceAppend(@"choose: presenting the pack picker");
-    // UTTypeItem picks files of any type: the pack has no registered one, and
-    // greying out unknown extensions is the usual reason a picker looks empty.
-    // `asCopy:NO` hands over a security-scoped URL instead of duplicating the
-    // pack into a temporary inbox first.
-    UIDocumentPickerViewController *picker =
-        [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[UTTypeItem] asCopy:NO];
-    picker.delegate = self;
-    picker.allowsMultipleSelection = NO;
-    [(Host() ?: self) presentViewController:picker animated:YES completion:nil];
-}
-
-- (void)importPack:(NSURL *)url {
-    if (self.pakBusy) return;
-    BOOL scoped = [url startAccessingSecurityScopedResource];
-    struct stat selected, installed;
-    if (url.isFileURL && stat(url.fileSystemRepresentation, &selected) == 0 &&
-        stat(ClannadPackPath().fileSystemRepresentation, &installed) == 0 &&
-        selected.st_dev == installed.st_dev && selected.st_ino == installed.st_ino) {
-        if (scoped) [url stopAccessingSecurityScopedResource];
-        [self verifyPack];
-        return;
-    }
-    self.pakBusy = YES;
-    self.pakState.text = @"正在导入 standard.pak…";
-    [self refresh];
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-      NSFileManager *manager = NSFileManager.defaultManager;
-      NSString *partial = [ClannadPackPath() stringByAppendingString:@".partial"];
-      NSError *error = nil;
-      [manager removeItemAtPath:partial error:nil];
-      if (![manager createFileAtPath:partial contents:nil attributes:nil])
-          error = [NSError errorWithDomain:NSPOSIXErrorDomain code:EIO userInfo:nil];
-      NSFileHandle *output = error ? nil
-                                   : [NSFileHandle fileHandleForWritingToURL:[NSURL fileURLWithPath:partial]
-                                                                      error:&error];
-      NSFileHandle *input = error ? nil : [NSFileHandle fileHandleForReadingFromURL:url error:&error];
-      CC_SHA256_CTX hash;
-      CC_SHA256_Init(&hash);
-      unsigned long long copied = 0;
-      while (!error) {
-          @autoreleasepool {
-              NSData *chunk = [input readDataUpToLength:4u << 20 error:&error];
-              if (!chunk.length) break;
-              if (output && ![output writeData:chunk error:&error]) break;
-              CC_SHA256_Update(&hash, chunk.bytes, (CC_LONG)chunk.length);
-              copied += chunk.length;
-              if ((copied >> 20) % 256 == 0) {
-                  unsigned long long mb = copied >> 20;
-                  dispatch_async(dispatch_get_main_queue(), ^{
-                    if (self.pakBusy)
-                        self.pakState.text = [NSString stringWithFormat:@"正在导入 standard.pak… %llu MB", mb];
-                  });
-              }
-          }
-      }
-      [input closeAndReturnError:nil];
-      if (output && !error) [output synchronizeAndReturnError:&error];
-      if (output) {
-          NSError *closeError = nil;
-          [output closeAndReturnError:&closeError];
-          if (!error) error = closeError;
-      }
-      NSString *digest = [self finishHash:&hash];
-      if (!error && ![digest isEqualToString:[NSString stringWithUTF8String:clannad_ios_pack_sha256()]])
-          error = [NSError errorWithDomain:@"CLANNAD"
-                                      code:1
-                                  userInfo:@{NSLocalizedDescriptionKey:
-                                                 @"文件不完整或与本次安装包不匹配，请选择同一次构建的 standard.pak。"}];
-      if (!error && rename(partial.fileSystemRepresentation, ClannadPackPath().fileSystemRepresentation))
-          error = [NSError errorWithDomain:NSPOSIXErrorDomain code:errno userInfo:nil];
-      if (error) [manager removeItemAtPath:partial error:nil];
-      if (!error) {
-          PreparePack();
-          [NSUserDefaults.standardUserDefaults setObject:PackStamp() forKey:StampKey];
-      }
-      if (scoped) [url stopAccessingSecurityScopedResource];
-      dispatch_async(dispatch_get_main_queue(), ^{
-        self.pakBusy = NO;
-        if (error) {
-            TraceAppend([NSString stringWithFormat:@"import: %@", error.localizedDescription]);
-            self.pakReady = NO;
-            self.pakState.text = [@"✗ " stringByAppendingString:error.localizedDescription];
-            [self reveal];
-            [self refresh];
-            return;
-        }
-        [self confirmPack];
-      });
-    });
-}
-
 #pragma mark Original installation
 
 /// Before the runtime exists there is nothing to verify audio against, so this
 /// only reports what is on disk. The check itself runs on the next launch.
 - (void)locateOriginal {
     self.url = CopiedInstall();
+    if (self.url) PendingFailure = nil;
     self.folderState.text = self.url ? @"已找到原版文件夹，等待核验资源。"
                                      : @"✗ 请把原版游戏文件夹复制到「我的 iPad / CLANNAD」，再点重新扫描。";
     [self refresh];
@@ -886,7 +795,7 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
     self.queue = queue;
     self.attempt = 0;
     if (queue.count == 0) {
-        self.folderState.text = @"✗ 把整个原版游戏文件夹放进「我的 iPad / CLANNAD」，再点下面的按钮。";
+        self.folderState.text = @"✗ 把整个原版游戏文件夹放进「我的 iPad / CLANNAD」，再点上方按钮。";
         [self refresh];
         return;
     }
@@ -895,7 +804,7 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
 
 - (void)next {
     if (self.attempt >= self.queue.count) {
-        self.folderState.text = [@"✗ " stringByAppendingString:self.reason ?: @"请选择原版游戏安装目录。"];
+        self.folderState.text = [@"✗ " stringByAppendingString:self.reason ?: @"请把整个原版游戏文件夹放进「我的 iPad / CLANNAD」，再点重新扫描。"];
         [self refresh];
         return;
     }
@@ -914,7 +823,7 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
     TraceAppend([NSString stringWithFormat:@"check: scoped=%d path=%@", (int)self.scoped,
                                            path ? [NSString stringWithUTF8String:path] : @"(null)"]);
     if (path == NULL) {
-        [self fail:@"系统没有给出这个文件夹的本地路径，请重新选择。"];
+        [self fail:@"系统没有给出这个文件夹的本地路径，请重新扫描。"];
         return;
     }
     clannad_ios_check_directory(path);
@@ -949,32 +858,6 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
     }
     if (!self.pakBusy && !self.pakReady) [self verifyPack];
     [self locateOriginal];
-}
-
-#pragma mark Picker
-
-- (void)documentPicker:(UIDocumentPickerViewController *)picker
-    didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
-    TraceAppend([NSString stringWithFormat:@"picked: %lu url(s)", (unsigned long)urls.count]);
-    for (NSURL *url in urls) TraceAppend([NSString stringWithFormat:@"picked: %@", url.absoluteString]);
-    if (urls.firstObject == nil) {
-        // iOS reports an empty array when it cannot materialise the item --
-        // iCloud items that are not downloaded, or a share it cannot open.
-        [picker dismissViewControllerAnimated:YES
-                                   completion:^{
-                                     [self reveal];
-                                     self.pakState.text =
-                                         @"✗ 系统没有把所选文件交给应用。先把文件复制到「我的 iPad」本机，再选择它。";
-                                     [self refresh];
-                                   }];
-        return;
-    }
-    [self importPack:urls.firstObject];
-}
-
-- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)picker {
-    TraceAppend(@"cancelled by the user");
-    [picker dismissViewControllerAnimated:YES completion:nil];
 }
 
 #pragma mark Runtime callbacks
@@ -1020,7 +903,45 @@ bool clannad_ios_resource_prompt(void) {
     return true;
 }
 
+/// Opens the sheet for a failure nobody is on screen to hear about. The window
+/// is not necessarily ready on the first attempt, hence the short retry.
+static void PresentFailure(NSInteger attempt) {
+    if (clannad_ios_resource_prompt()) return;
+    if (attempt <= 0) {
+        TraceAppend(@"silent: no host to present the failure");
+        return;
+    }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{ PresentFailure(attempt - 1); });
+}
+
+/// Called once, after the first frame. Looks for the installation in Documents
+/// and checks it with no UI at all: a launch that is fine stays silent, and a
+/// launch that is not opens the sheet on the reason.
+bool clannad_ios_resource_check(void) {
+    NSURL *root = CopiedInstall();
+    if (root == nil) {
+        PendingFailure = @"还没有原版游戏文件夹。请把整个原版目录放进"
+                          "「文件」App 的「我的 iPad / CLANNAD」。";
+        TraceAppend(@"silent: no installation in Documents");
+        PresentFailure(4);
+        return true;
+    }
+    TraceAppend([NSString stringWithFormat:@"silent: checking %@", root.path]);
+    clannad_ios_check_directory(root.fileSystemRepresentation);
+    return true;
+}
+
 void clannad_ios_resource_status(int state, const char *text) {
     NSString *message = text ? [NSString stringWithUTF8String:text] : @"";
-    dispatch_async(dispatch_get_main_queue(), ^{ [active applyStatus:message state:state]; });
+    dispatch_async(dispatch_get_main_queue(), ^{
+      if (state > 0) PendingFailure = nil;
+      // A failure with no sheet on screen is the silent check's verdict.
+      if (state < 0 && active == nil) {
+          PendingFailure = message;
+          PresentFailure(4);
+          return;
+      }
+      [active applyStatus:message state:state];
+    });
 }

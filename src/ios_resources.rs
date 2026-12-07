@@ -7,10 +7,10 @@ use std::{
 };
 
 static READY: AtomicBool = AtomicBool::new(false);
-static PRESENTED: AtomicBool = AtomicBool::new(false);
+static CHECKED: AtomicBool = AtomicBool::new(false);
 
 unsafe extern "C" {
-    fn clannad_ios_resource_prompt() -> bool;
+    fn clannad_ios_resource_check() -> bool;
     fn clannad_ios_resource_status(state: i32, message: *const c_char);
 }
 
@@ -18,15 +18,20 @@ pub fn ready() -> bool {
     READY.load(Ordering::Acquire)
 }
 
+/// Runs once, after the first frame. The check happens without any UI: the
+/// sheet is a report of a failure, not a step to walk through on every launch.
 pub fn after_present() {
-    if !PRESENTED.load(Ordering::Acquire) && unsafe { clannad_ios_resource_prompt() } {
-        PRESENTED.store(true, Ordering::Release);
+    if CHECKED.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    unsafe {
+        clannad_ios_resource_check();
     }
 }
 
 pub fn reopen() {
     READY.store(false, Ordering::Release);
-    PRESENTED.store(false, Ordering::Release);
+    CHECKED.store(false, Ordering::Release);
 }
 
 fn status(state: i32, text: &str) {
