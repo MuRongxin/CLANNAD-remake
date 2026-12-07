@@ -62,7 +62,7 @@ jobs:
     if: >-
       needs.scope.outputs.code == 'true' &&
       contains(fromJSON('["windows_platform","android_platform","macos_platform","macos-dev"]'), github.base_ref)
-    runs-on: ${{ github.base_ref == 'windows_platform' && 'windows-latest' || github.base_ref == 'macos-dev' && 'macos-26' || github.base_ref == 'macos_platform' && 'macos-latest' || 'ubuntu-latest' }}
+    runs-on: ${{ github.base_ref == 'windows_platform' && 'windows-latest' || startsWith(github.base_ref, 'macos') && 'macos-15' || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
         if: github.base_ref == 'android_platform'
@@ -106,18 +106,18 @@ jobs:
       - if: runner.os == 'macOS'
         run: bash .github/ci/macos-ffmpeg.sh
       - name: Check the native desktop target
-        if: runner.os != 'Linux' && github.base_ref != 'macos-dev'
+        if: runner.os == 'Windows'
         env:
           CARGO_BUILD_JOBS: '1'
           CARGO_PROFILE_DEV_DEBUG: '0'
         run: cargo check --locked --bin clannad-remake
 
       - name: Verify native macOS app ZIP with synthetic executable
-        if: github.base_ref == 'macos-dev'
+        if: runner.os == 'macOS'
         run: python3 -m unittest discover -s tools -p test_macos_bundle.py -v
 
       - name: Build and check the Apple Silicon executable
-        if: github.base_ref == 'macos-dev'
+        if: runner.os == 'macOS'
         env:
           CARGO_BUILD_JOBS: '1'
           CARGO_PROFILE_DEV_DEBUG: '0'
@@ -127,6 +127,14 @@ jobs:
           cargo build --locked --bin clannad-remake
           python3 .github/ci/check-macos-layout.py target/debug/clannad-remake
           bash .github/ci/macos-executable.sh target/debug/clannad-remake
+      - name: Package and verify the standalone Apple Silicon app
+        if: runner.os == 'macOS'
+        run: |
+          python3 tools/package.py --profile debug
+          app=(dist/clannad-remake-*-darwin-arm64/CLANNAD.app)
+          test -d "${app[0]}/Contents/Resources/assets/art"
+          test -x "${app[0]}/Contents/Helpers/ffmpeg"
+          bash -c 'source packaging/macos/build-audio-helper.sh; probe_runtime "$1" "$2/probe"' _ "${app[0]}/Contents/Helpers/ffmpeg" "$RUNNER_TEMP"
 
   acceptance:
     name: PR acceptance

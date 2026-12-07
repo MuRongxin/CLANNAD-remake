@@ -23,7 +23,7 @@
 | Linux x86_64 | 完整解压 `.tar.gz`，保留目录结构，在解压目录运行 `./clannad-remake`。片头音轨读取工具已随包提供。若提示没有执行权限，运行 `chmod +x clannad-remake tools/ffmpeg`。[Linux 使用说明](packaging/linux/README.txt) |
 | Windows 10 / 11 x64 | 完整解压 ZIP，保留文件夹结构，双击 `clannad-remake.exe`。[Windows 使用说明][windows-guide] |
 | Android 7.0 及以上 · ARM64 | 在手机上打开 APK，按系统提示安装。 |
-| macOS | 可从源码构建。见[从源码构建](#从源码构建)。 |
+| macOS · Apple Silicon | 完整解压 macOS ZIP，从 Finder 打开 `CLANNAD.app`。标准素材和 FFmpeg 助手均在包内。[构建与验收说明](packaging/macos/README.md) |
 
 如需校验下载，`SHA256SUMS.txt` 对应分卷，`ORIGINAL-SHA256SUMS.txt` 对应还原后的完整游戏包。
 
@@ -159,7 +159,7 @@ python3 packaging/android/build.py --debug-key
 <details>
 <summary><strong>macOS</strong> · 原生构建与应用打包</summary>
 
-本 fork 的 Apple Silicon 移植使用 `macos-dev`。请按[原生 macOS 本地构建与验收指南](packaging/macos/README.md)准备依赖，检出明确的待验收提交，并进行本地构建及音频编码探针。指南区分本地 debug 打包与需要发布者签名配置的正式 release；不要在未核实内容权利前公开分发游戏包。
+Apple Silicon 移植使用 `macos_platform`。请按[原生 macOS 本地构建与验收指南](packaging/macos/README.md)准备依赖，检出明确的待验收提交，并进行本地构建及音频编码探针。指南区分本地 debug 打包与需要发布者签名配置的正式 release；不要在未核实内容权利前公开分发游戏包。
 
 </details>
 

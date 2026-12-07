@@ -473,7 +473,7 @@ class TransactionTests(unittest.TestCase):
                              0o644)
         self.assertEqual((plan.root / "data/unlisted.bin").read_bytes(), b"never copy")
 
-    def test_resource_bundle_forbids_publisher_signature(self):
+    def test_partial_resource_bundle_forbids_publisher_signature(self):
         plan = self.resource_fixture()
         with self.assertRaisesRegex(ValueError, "publisher-signed"):
             self.package(resource_plan=plan, signer=self.signer)
@@ -537,7 +537,8 @@ class TransactionTests(unittest.TestCase):
     def test_helper_signing_order_notice_archive_and_extraction(self):
         fixture = self.helper_fixture()
         plan = self.resource_fixture()
-        self.assertEqual(self.package(helper_fixture=fixture, resource_plan=plan), self.archive)
+        self.assertEqual(self.package(helper_fixture=fixture, resource_plan=plan, signer=self.signer), self.archive)
+        self.assertTrue(Path(str(self.archive) + ".sig").is_file())
         signing = [Path(args[-1]).name for args in self.calls
                    if args[0] == "codesign" and "--sign" in args]
         self.assertEqual(signing, ["ffmpeg", "Fixture.app"])

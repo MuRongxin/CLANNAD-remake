@@ -46,19 +46,20 @@ if system=='darwin':
     system_version=platform.mac_ver()[0]
     expected=inspect_macho(source, arch, system_version)
     check_binary(source)
+    resource_root = args.bundle_resource_root
+    helper = args.bundle_audio_helper
+    recipe = base / 'packaging/macos/build-audio-helper.sh'
+    if arch == 'arm64' and not local_bundle:
+        resource_root = base
+        helper = base / 'target/macos-audio-helper'
+        subprocess.run(['bash', str(recipe), str(helper)], check=True)
     archive=package_macos(output, source, 'CLANNAD.app',
         dict(CFBundleName='CLANNAD',CFBundleDisplayName='CLANNAD 春日坂道',CFBundleExecutable='clannad-remake',CFBundleIdentifier='org.springhill.clannad-remake',CFBundlePackageType='APPL',CFBundleShortVersionString=release.version,CFBundleVersion=str(release.build),NSHumanReadableCopyright=release.publisher,NSHighResolutionCapable=True),
         [(base/relative, name_) for relative, name_ in FONT_NOTICES],
         expected, system_version, check_package,
         (lambda archive: sign_archive(archive, identity)) if identity is not None else None,
-        resource_root=args.bundle_resource_root,
-        helper_output=args.bundle_audio_helper,
-        helper_recipe=(base/'packaging/macos/build-audio-helper.sh')
-                      if args.bundle_audio_helper is not None else None)
-    if args.bundle_audio_helper is not None:
-        print('Local-only audio helper: nested ad-hoc signature and matching source/license/recipe; no publisher signature')
-    if args.bundle_resource_root is not None:
-        print('Local-only resource bundle: exact external descriptors; no publisher signature')
+        resource_root=resource_root, helper_output=helper,
+        helper_recipe=recipe if helper is not None else None)
     print('Verified Mach-O:',expected.arch,'minimum macOS',expected.minimum)
     print('Linked system dependencies:',', '.join(expected.dependencies))
     print('Native package:',output)

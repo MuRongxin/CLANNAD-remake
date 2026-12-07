@@ -384,8 +384,8 @@ def package_macos(output, source, app_name, plist, notices, expected, system_ver
     # module but must never execute macOS-specific paths.
     import fcntl
 
-    if (resource_root is not None or helper_output is not None) and signer is not None:
-        raise ValueError("Local resource/helper bundles cannot be publisher-signed")
+    if signer is not None and (resource_root is None) != (helper_output is None):
+        raise ValueError("Partial resource/helper bundles cannot be publisher-signed")
     if (helper_output is None) != (helper_recipe is None):
         raise ValueError("Specify both a prebuilt audio helper output and its recipe")
     output, source = Path(output), Path(source)
