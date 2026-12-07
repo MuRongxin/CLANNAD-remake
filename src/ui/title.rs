@@ -598,6 +598,7 @@ impl Ui {
     }
     pub fn menu_key(&mut self, key: &Key) -> Option<Signal> {
         if self.view == View::Timeline { return self.timeline_key(key); }
+        if self.view == View::LegacyImport { return self.legacy_import_key(key); }
         if let Some(signal) = self.collection_key(key) {
             return Some(signal);
         }

@@ -386,10 +386,23 @@ impl Engine {
     }
 }
 
+/// The published story graph, embedded once for the whole binary.
+///
+/// Kept out of `Engine` itself so tests can still parse fixtures, but a single
+/// `include_str!` avoids duplicating the ~100 MB document in the image.
+pub const EMBEDDED_STORY: &str = include_str!("../assets/story/opening.json");
+
+impl Engine {
+    /// Parse the embedded story graph.
+    pub fn embedded() -> Result<Self> {
+        Self::parse(EMBEDDED_STORY)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    const DEMO: &str = include_str!("../assets/story/opening.json");
+    const DEMO: &str = super::EMBEDDED_STORY;
     #[test]
     fn every_authored_branch_is_reachable_and_default_route_finishes() {
         let mut e = Engine::parse(DEMO).unwrap();
