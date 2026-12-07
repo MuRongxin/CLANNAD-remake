@@ -67,7 +67,7 @@ pub struct State {
     candidates: Vec<PathBuf>,
     candidate_scroll: usize,
     pub warning: Option<String>,
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     clipboard: Option<arboard::Clipboard>,
 }
 impl State {
@@ -132,7 +132,7 @@ impl State {
             candidates: Vec::new(),
             candidate_scroll: 0,
             warning,
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             clipboard: None,
         };
         if show {
@@ -169,6 +169,10 @@ impl State {
         self.details = false;
         self.candidates.clear();
     }
+    pub(crate) fn selected_directory(&self) -> Option<&std::path::Path> {
+        (!self.path.is_empty()).then(|| std::path::Path::new(&self.path))
+    }
+
     pub fn check_path(&mut self) {
         match setup::normalize_path(&self.path) {
             Ok(root) => {
@@ -442,7 +446,7 @@ impl State {
         self.preedit.clear();
         self.changed();
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     fn clipboard(&mut self, write: Option<String>) -> Result<String, String> {
         if self.clipboard.is_none() {
             self.clipboard = Some(arboard::Clipboard::new().map_err(|e| e.to_string())?);
@@ -455,7 +459,7 @@ impl State {
             clipboard.get_text().map_err(|e| e.to_string())
         }
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     fn clipboard(&mut self, _write: Option<String>) -> Result<String, String> {
         Err("当前平台的剪贴板尚未接入。".into())
     }

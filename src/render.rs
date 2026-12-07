@@ -1,10 +1,11 @@
 mod frost;
 pub(crate) mod hd_art;
+pub(crate) mod original_art;
 mod textures;
 use crate::fonts::{self, FontPreferences, FontTarget, TextMode};
 use anyhow::{Context, Result};
 use bytemuck::{Pod, Zeroable};
-use clannad_remake::story::Scene;
+use clannad_remake::{asset_data::AssetData, story::Scene};
 use glyphon::cosmic_text::{Align, Wrap};
 use glyphon::{
     Attrs, Buffer, Cache, Color, Family, FontSystem, Metrics, Resolution, Shaping, SwashCache,
@@ -34,7 +35,8 @@ pub const CG_THUMBNAILS_TEXTURE: usize = TITLE_LIGHTS_TEXTURE + 1;
 pub const ACHIEVEMENT_ICONS_TEXTURE: usize = CG_THUMBNAILS_TEXTURE + 1;
 pub const TIMELINE_NAV_TEXTURE: usize = ACHIEVEMENT_ICONS_TEXTURE + 1;
 pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
-pub const TV_ENDING_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
+pub const HD_HELP_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = HD_HELP_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     ChevronDown = 2,
@@ -59,6 +61,7 @@ pub fn scene_texture(scene: Scene) -> usize {
 }
 #[derive(Clone)]
 pub struct Quad {
+    pub original: Option<original_art::Key>,
     pub rect: Rect,
     pub texture: usize,
     /// Save and chapter previews use the bundled artwork.
@@ -210,6 +213,7 @@ impl Default for TextStyle {
 }
 #[derive(Clone, Default)]
 pub struct Frame {
+    pub original_pack: Option<std::sync::Arc<original_art::Pack>>,
     pub quads: Vec<Quad>,
     pub hd_art: bool,
     pub text: Vec<Text>,
@@ -236,6 +240,7 @@ impl Frame {
     }
     pub fn rect(&mut self, rect: Rect, tint: [f32; 4]) {
         self.quads.push(Quad {
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -256,6 +261,7 @@ impl Frame {
     }
     pub fn image(&mut self, rect: Rect, texture: usize, alpha: f32) {
         self.quads.push(Quad {
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -284,6 +290,7 @@ impl Frame {
     }
     pub fn vertical_gradient(&mut self, rect: Rect, top: [f32; 4], bottom: [f32; 4]) {
         self.quads.push(Quad {
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -304,6 +311,7 @@ impl Frame {
     }
     pub fn horizontal_gradient(&mut self, rect: Rect, left: [f32; 4], right: [f32; 4]) {
         self.quads.push(Quad {
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -324,6 +332,7 @@ impl Frame {
     }
     pub fn glow(&mut self, rect: Rect, tint: [f32; 4], ring: bool) {
         self.quads.push(Quad {
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -557,7 +566,7 @@ impl Renderer {
         macro_rules! artwork {
             ($path:literal) => {
                 (
-                    Some(include_bytes!(concat!("../", $path)).as_slice()),
+                    Some(AssetData::Embedded(include_bytes!(concat!("../", $path)).as_slice())),
                     Some($path),
                 )
             };
@@ -573,11 +582,11 @@ impl Renderer {
             artwork!("assets/art/opening-v3/nagisa-b.png"),
             artwork!("assets/art/opening-v3/nagisa-c.png"),
             artwork!("assets/art/opening-v3/nagisa-d.png"),
-            (Some(include_bytes!("../assets/branding/key-presented.png").as_slice()), None),
+            (Some(AssetData::Embedded(include_bytes!("../assets/branding/key-presented.png").as_slice())), None),
             artwork!("assets/art/title-v1/grove.png"),
-            (Some(include_bytes!("../assets/branding/clannad-wordmark.png").as_slice()), None),
-            (Some(include_bytes!("../assets/branding/clannad-ruby.png").as_slice()), None),
-            (Some(include_bytes!("../assets/branding/clannad-copyright.png").as_slice()), None),
+            (Some(AssetData::Embedded(include_bytes!("../assets/branding/clannad-wordmark.png").as_slice())), None),
+            (Some(AssetData::Embedded(include_bytes!("../assets/branding/clannad-ruby.png").as_slice())), None),
+            (Some(AssetData::Embedded(include_bytes!("../assets/branding/clannad-copyright.png").as_slice())), None),
             artwork!("assets/art/opening-v4/nagisa-e.png"),
             artwork!("assets/art/opening-v4/uphill.png"),
         ]
@@ -591,27 +600,32 @@ impl Renderer {
         texture_bytes.extend(
             clannad_remake::assets::OP00_FRAMES
                 .iter()
-                .map(|(_, bytes)| Some(*bytes)),
+                .map(|(_, bytes)| Some(AssetData::Embedded(*bytes))),
         );
         texture_bytes.extend(
             clannad_remake::assets::SZZC_CANONICAL_FRAMES
                 .iter()
-                .map(|(_, bytes)| Some(*bytes)),
+                .map(|(_, bytes)| Some(AssetData::Embedded(*bytes))),
         );
         texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::credits::PHOTO_COUNT));
         texture_bytes.extend([
-            Some(include_bytes!("../assets/branding/staff/album.png").as_slice()),
-            Some(include_bytes!("../assets/branding/staff/ornaments.png").as_slice()),
-            Some(include_bytes!("../assets/branding/staff/dedication.png").as_slice()),
+            Some(AssetData::Embedded(include_bytes!("../assets/branding/staff/album.png").as_slice())),
+            Some(AssetData::Embedded(include_bytes!("../assets/branding/staff/ornaments.png").as_slice())),
+            Some(AssetData::Embedded(include_bytes!("../assets/branding/staff/dedication.png").as_slice())),
             None, // Title letter masks are generated from the bundled font.
-            Some(include_bytes!("../assets/art/title-v1/lights.png").as_slice()),
-            Some(include_bytes!("../assets/cg-gallery/thumbnails.jpg").as_slice()),
-            Some(include_bytes!("../assets/ui/achievements/icons.png").as_slice()),
+            Some(AssetData::Embedded(include_bytes!("../assets/art/title-v1/lights.png").as_slice())),
+            Some(AssetData::Embedded(include_bytes!("../assets/cg-gallery/thumbnails.jpg").as_slice())),
+            Some(AssetData::Embedded(include_bytes!("../assets/ui/achievements/icons.png").as_slice())),
             None, None, None, // Three navigation maps, rasterized from the story layout on demand.
-            Some(include_bytes!("../assets/ui/icons/controls.png").as_slice()),
+            Some(AssetData::Embedded(include_bytes!("../assets/ui/icons/controls.png").as_slice())),
         ]);
+        debug_assert_eq!(texture_bytes.len(), HD_HELP_TEXTURE);
+        #[cfg(any(target_os = "macos", test))]
+        texture_bytes.push(Some(AssetData::Embedded(include_bytes!("../assets/ui/help/hd-zip-install-guide.png"))));
+        #[cfg(not(any(target_os = "macos", test)))]
+        texture_bytes.push(None);
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
-        texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));
+        texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(|bytes| Some(AssetData::Embedded(bytes))));
         let textures = textures::TextureCache::new(layout, sampler, texture_bytes, hd_sources)?;
         let fonts = fonts::font_system();
         let cache = Cache::new(&device);
@@ -693,6 +707,7 @@ impl Renderer {
             &self.device,
             &self.queue,
             &frame.quads,
+            frame.original_pack.as_ref(),
             frame.hd_art,
             scale,
         )?;

@@ -59,16 +59,41 @@ jobs:
       - name: Verify public audio distribution policy
         run: python tools/verify_audio_policy.py --source .
       - run: python tools/export_timeline.py --check
+      - name: Verify external resource descriptor alias compatibility
+        if: runner.os == 'Linux'
+        run: |
+          rustc --edition 2024 --test build_support/resource_descriptor.rs -o "$RUNNER_TEMP/resource-descriptor-tests"
+          "$RUNNER_TEMP/resource-descriptor-tests"
+      - name: Verify macOS ZIP helper with synthetic fixtures on Linux
+        if: runner.os == 'Linux'
+        run: |
+          python3 -B -m unittest discover -s tools -p test_macos_bundle.py -v
+          python3 -B -m unittest discover -s tools -p test_staged_movie_banks.py -v
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg libasound2-dev libxkbcommon-dev libwayland-dev
       - if: runner.os == 'macOS'
-        run: command -v ffmpeg >/dev/null || brew install ffmpeg
+        run: bash .github/ci/macos-ffmpeg.sh
       - if: runner.os == 'Windows'
         run: if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y }
       - if: runner.os == 'Linux'
         run: bash tools/build.sh test --locked --lib --bin clannad-remake school_ending_completion -- --test-threads=1
       - if: runner.os != 'Linux'
         run: cargo test --locked --lib --bin clannad-remake school_ending_completion -- --test-threads=1
+      - name: Exercise portable macOS hardening fixtures on Linux
+        if: runner.os == 'Linux'
+        run: |
+          bash tools/build.sh test --locked --lib asset_data:: -- --test-threads=1
+          bash tools/build.sh test --locked --lib resource_image:: -- --test-threads=1
+          bash tools/build.sh test --locked --lib persistence::atomic:: -- --test-threads=1
+          bash tools/build.sh test --locked --bin clannad-remake render::hd_art:: -- --test-threads=1
+          bash tools/build.sh test --locked --bin clannad-remake hd_help_modal_dismissal_and_input_isolation -- --test-threads=1
+          bash tools/build.sh test --locked --bin clannad-remake hd_selection_reports_settings_write_failure -- --test-threads=1
+          bash tools/build.sh test --locked --bin clannad-remake exit_autosave_restores_progress_and_preserves_title_and_inspection -- --test-threads=1
+          bash tools/build.sh test --locked --bin clannad-remake opening_audio_child_enforces_size_exit_and_total_deadline -- --test-threads=1
+          bash tools/build.sh test --locked --bin clannad-remake macos_helper_discovery -- --test-threads=1
+          bash tools/build.sh test --locked --bin clannad-remake ffmpeg_fallback -- --test-threads=1
+          bash tools/build.sh test --locked --bin clannad-remake ffmpeg_fallback_real_synthetic_audio -- --ignored --test-threads=1
+          bash tools/build.sh test --locked --bin clannad-remake generic_settings_json_keeps_previous_value -- --test-threads=1
       - if: runner.os == 'Linux' && !(github.event_name == 'workflow_dispatch' && inputs.build_release)
         run: bash tools/build.sh build --locked
       - if: runner.os != 'Linux' && !(github.event_name == 'workflow_dispatch' && inputs.build_release)
