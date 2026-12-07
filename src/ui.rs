@@ -1178,6 +1178,31 @@ impl Ui {
             self.hidden = !self.hidden;
         }
     }
+    #[cfg(target_os = "android")]
+    pub fn dialogue_touch_available(&self) -> bool {
+        self.view == View::Play && !self.menu.closing()
+    }
+
+    #[cfg(target_os = "android")]
+    pub fn defer_dialogue_touch_press(&self) -> bool {
+        self.view == View::Play
+            && (self.hidden || matches!(self.mapped_action("MouseLeft"), Some(Action::ToggleDialogue)))
+    }
+
+    #[cfg(target_os = "android")]
+    pub fn apply_dialogue_tap(&mut self, tap: crate::touch::Tap) -> bool {
+        if !self.dialogue_touch_available() || (!self.hidden && tap == crate::touch::Tap::Single) {
+            return false;
+        }
+        self.toggle_dialogue();
+        if self.hidden {
+            self.stop_skipping();
+        } else if self.line_completed_ms.is_some() {
+            self.line_completed_ms = Some(self.director.now_ms);
+        }
+        true
+    }
+
     pub fn escape(&mut self) {
         if self.view == View::Play {
             self.perform(Action::Open(View::Pause));
@@ -1269,9 +1294,13 @@ impl Ui {
         if self.title_background() && self.view != View::MusicRoom {
             self.tick_title_orbs(delta);
         }
+        let reading_paused = cfg!(target_os = "android") && self.view == View::Play && self.hidden;
         if self.view == View::Play && !closing {
             let cues = self.director.tick(delta);
             self.apply_cues(cues);
+            if reading_paused && self.view == View::Play {
+                self.hidden = true;
+            }
         } else if self.view == View::Title {
             self.tick_title(delta);
         }
@@ -1286,12 +1315,13 @@ impl Ui {
         if !self.skipping && !self.skip_held {
             self.record_read();
         }
-        if !closing {
+        if !closing && !reading_paused {
             self.update_skipping();
         }
         let count = self.displayed_character_count();
         if self.view == View::Play
             && !closing
+            && !reading_paused
             && self.automatic
             && self.director.is_message()
             && self.complete()

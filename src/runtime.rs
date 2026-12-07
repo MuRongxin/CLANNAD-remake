@@ -74,6 +74,14 @@ impl WindowGrip {
     }
 }
 
+#[cfg(target_os = "android")]
+struct TouchPress {
+    id: u64,
+    anchor: (f32, f32),
+    scrolled: bool,
+    deferred: bool,
+}
+
 struct App {
     renderer: Option<render::Renderer>,
     ui: Ui,
@@ -91,7 +99,7 @@ struct App {
     consumed_window_press: bool,
     mouse_position: Option<(f32, f32)>,
     #[cfg(target_os = "android")]
-    touch: Option<(u64, (f32, f32), bool)>,
+    touch: Option<TouchPress>,
     #[cfg(target_os = "android")]
     gestures: crate::touch::Gestures,
     #[cfg(target_os = "android")]
@@ -705,6 +713,7 @@ impl App {
     }
 
     fn android_touch(&mut self, touch: winit::event::Touch, events: &ActiveEventLoop) {
+        use crate::touch::{Area, Phase};
         use winit::event::TouchPhase;
         let Some(renderer) = self.renderer.as_ref() else {
             return;
@@ -713,12 +722,19 @@ impl App {
         let p = renderer.logical_pointer(touch.location.x as f32, touch.location.y as f32, ignore_safe_area);
         let inside = renderer.touch_in_bounds(touch.location.x as f32, touch.location.y as f32, ignore_safe_area);
         let phase = match touch.phase {
-            TouchPhase::Started => crate::touch::Phase::Start,
-            TouchPhase::Moved => crate::touch::Phase::Move,
-            TouchPhase::Ended => crate::touch::Phase::End,
-            TouchPhase::Cancelled => crate::touch::Phase::Cancel,
+            TouchPhase::Started => Phase::Start,
+            TouchPhase::Moved => Phase::Move,
+            TouchPhase::Ended => Phase::End,
+            TouchPhase::Cancelled => Phase::Cancel,
         };
-        let gesture = self.gestures.update(touch.id, phase, p, inside && self.ui.timeline_pinch_allowed(p));
+        let area = if self.ui.dialogue_touch_available() {
+            Area::Dialogue
+        } else if inside && self.ui.timeline_pinch_allowed(p) {
+            Area::Timeline
+        } else {
+            Area::Other
+        };
+        let gesture = self.gestures.update(touch.id, phase, p, area, Instant::now());
         if gesture.began {
             self.touch = None;
             self.ui.cancel_touch();
@@ -726,39 +742,63 @@ impl App {
         if let Some(pinch) = gesture.pinch {
             self.ui.timeline_pinch(pinch);
         }
-        if gesture.suppress { return; }
+        if let Some(tap) = gesture.tap
+            && self.ui.apply_dialogue_tap(tap)
+        {
+            self.touch = None;
+            self.ui.cancel_touch();
+            renderer.window.request_redraw();
+            return;
+        }
+        if gesture.suppress {
+            return;
+        }
         if touch.phase == TouchPhase::Started {
             if self.touch.is_none() && inside {
-                self.touch = Some((touch.id, p, false));
+                let deferred = self.ui.defer_dialogue_touch_press();
+                self.touch = Some(TouchPress {
+                    id: touch.id,
+                    anchor: p,
+                    scrolled: false,
+                    deferred,
+                });
                 self.ui.pointer_moved(p);
-                self.ui.mouse_pressed(MouseButton::Left);
+                if !deferred {
+                    self.ui.mouse_pressed(MouseButton::Left);
+                }
             }
             return;
         }
-        let Some((id, anchor, scrolled)) = self.touch.as_mut() else {
+        let Some(press) = self.touch.as_mut() else {
             return;
         };
-        if *id != touch.id {
+        if press.id != touch.id {
             return;
         }
         match touch.phase {
             TouchPhase::Moved => {
                 self.ui.pointer_moved(p);
-                let dy = p.1 - anchor.1;
+                let dy = p.1 - press.anchor.1;
                 if self.ui.touch_scrollable() && dy.abs() >= 32. {
                     self.ui.wheel(dy.signum());
-                    *scrolled = true;
-                    *anchor = p;
+                    press.scrolled = true;
+                    press.anchor = p;
                 }
             }
-            TouchPhase::Ended
-                if !*scrolled && inside =>
-            {
+            TouchPhase::Ended if !press.scrolled && inside => {
+                let deferred = press.deferred;
+                self.touch = None;
+                if deferred && gesture.tap.is_none() {
+                    self.ui.cancel_touch();
+                    return;
+                }
                 self.ui.pointer_moved(p);
+                if deferred {
+                    self.ui.mouse_pressed(MouseButton::Left);
+                }
                 let signal = self
                     .ui
                     .mouse_released(MouseButton::Left, renderer.presented_artwork());
-                self.touch = None;
                 self.signal(signal, events);
             }
             TouchPhase::Ended | TouchPhase::Cancelled => {
