@@ -127,16 +127,22 @@ static void HideCover(void) {
 
 static void InstallLifecycleObservers(void) {
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    // Autoplay can run for minutes without a touch, and iOS dims the screen
+    // after the usual idle timeout long before a scene is over. The idle timer
+    // stays off for as long as the game owns the foreground, and comes back on
+    // as soon as the app is no longer the one being used.
     [center addObserverForName:UIApplicationWillResignActiveNotification
                         object:nil
                          queue:NSOperationQueue.mainQueue
                     usingBlock:^(NSNotification *note) {
+                      UIApplication.sharedApplication.idleTimerDisabled = NO;
                       ShowCover();
                     }];
     [center addObserverForName:UIApplicationDidBecomeActiveNotification
                         object:nil
                          queue:NSOperationQueue.mainQueue
                     usingBlock:^(NSNotification *note) {
+                      UIApplication.sharedApplication.idleTimerDisabled = YES;
                       HideCover();
                       clannad_ios_audio_activate();
                     }];
