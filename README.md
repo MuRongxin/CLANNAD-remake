@@ -10,7 +10,7 @@
   <a href="#开始游玩">开始游玩</a>　·　<a href="#阅读与鉴赏">阅读与鉴赏</a>　·　<a href="#游戏美术">游戏美术</a>　·　<a href="#高清素材">4× 高清素材</a>　·　<a href="#从源码构建">从源码构建</a>
 </p>
 
-《CLANNAD》是一部从校园延伸到家庭的视觉小说。本项目用 Rust 重写剧情引擎和游戏界面，以重绘的背景、立绘和事件 CG 呈现原作的故事、选择与配音。
+《CLANNAD》是一部从校园延伸到家庭的视觉小说。本项目用 Rust 重写剧情引擎和游戏界面，以重绘的背景、立绘和事件 CG 呈现原作的故事、选择与配音。**运行本重制版必须依赖《CLANNAD》原版游戏提供的必要资源。**
 
 ## 开始游玩
 
@@ -199,8 +199,9 @@ python3 tools/package.py --profile release
 
 ## 贡献者与致谢
 
-- **makabaka11（Retr0）** 将游戏移植到 iPad，并完善了首次启动时的原版目录识别和资源检查提示。[iPad 移植](https://github.com/MuRongxin/CLANNAD-remake/pull/1) · [资源引导改进](https://github.com/MuRongxin/CLANNAD-remake/pull/2)
+- **makabaka11（Retr0）** 将游戏移植到 iPad，完善了原版目录识别、启动时的资源检查和提示，并把 iPadOS 包纳入统一发布。[iPad 移植](https://github.com/MuRongxin/CLANNAD-remake/pull/1) · [资源引导](https://github.com/MuRongxin/CLANNAD-remake/pull/2) · [启动检查](https://github.com/MuRongxin/CLANNAD-remake/pull/4) · [发布流程](https://github.com/MuRongxin/CLANNAD-remake/pull/5)
 - **niceboat0** 提交了 Nintendo Switch 移植，支持手柄操作与主机存档。其中署名 **GTA5-NX** 的提交优化了启动时的资源读取和标题淡入。[Switch 移植](https://github.com/MuRongxin/CLANNAD-remake/pull/3)
+- **AlbireoSaya** 完善了 Apple Silicon Mac 的原生构建、应用打包和首次启动时的原版目录选择，并修复了启动和片尾音轨转换问题。[macOS 适配](https://github.com/MuRongxin/CLANNAD-remake/pull/7)
 
 感谢下载后继续做种的玩家，让更多人能通过 P2P 获取游戏和高清美术扩展包。
 
