@@ -219,7 +219,16 @@ pub(super) struct MenuState {
     selection_y: f32,
     emphasis: [f32; 6],
     stationary_start: Option<(usize, usize)>,
+    /// Save-page geometry held under the game while that page fades away. Moved out of
+    /// `sheet_layer` for the transition; not a second framebuffer.
+    reveal: Option<Reveal>,
+    arm_reveal: bool,
 }
+struct Reveal {
+    layer: Layer,
+    elapsed: f32,
+}
+const REVEAL_MS: f32 = 280.;
 impl Default for MenuState {
     fn default() -> Self {
         Self {
@@ -240,6 +249,8 @@ impl Default for MenuState {
             selection_y: ROWS[0],
             emphasis: [1., 0., 0., 0., 0., 0.],
             stationary_start: None,
+            reveal: None,
+            arm_reveal: false,
         }
     }
 }
@@ -257,7 +268,23 @@ impl MenuState {
         self.drawer.change(view == View::Pause, animate, true);
         self.sheet
             .change(is_menu(view) && view != View::Pause, animate, false);
-        if matches!(view, View::Title | View::Extras | View::MusicRoom | View::CgGallery | View::Achievements | View::Timeline) {
+        // The title and the extras index are drawn in the shared frame, so a menu that was
+        // open over them can finish closing. The other full-screen pages paint themselves and
+        // would never show that departure; drop it instead of leaving a stuck layer.
+        let departing = !self.drawer.hidden() || !self.sheet.hidden();
+        let keeps_departure =
+            animate && departing && matches!(view, View::Title | View::Extras);
+        if !keeps_departure
+            && matches!(
+                view,
+                View::Title
+                    | View::Extras
+                    | View::MusicRoom
+                    | View::CgGallery
+                    | View::Achievements
+                    | View::Timeline
+            )
+        {
             self.amount = 0.;
             self.target = 0.;
             self.drawer = SurfaceMotion::default();
@@ -280,6 +307,53 @@ impl MenuState {
             self.keyboard = false;
             self.selection_y = ROWS[0];
             self.emphasis = [1., 0., 0., 0., 0., 0.];
+        }
+    }
+    /// The next view change away from the archive should reveal the game under the page
+    /// that is already on screen, instead of fading that page's text back over the game.
+    pub fn arm_archive_reveal(&mut self) {
+        self.arm_reveal = true;
+    }
+    pub fn take_archive_reveal(&mut self) -> bool {
+        std::mem::take(&mut self.arm_reveal)
+    }
+    /// Move the current sheet into the reveal slot. False when there is nothing to hold,
+    /// in which case the caller shows the game at once.
+    pub fn begin_reveal(&mut self) -> bool {
+        let Some(layer) = self.sheet_layer.take() else {
+            return false;
+        };
+        self.reveal = Some(Reveal {
+            layer,
+            elapsed: 0.,
+        });
+        true
+    }
+    pub fn reveal_active(&self) -> bool {
+        self.reveal.is_some()
+    }
+    /// How opaque the prepared game should be (0 = the save page still covers it).
+    pub fn reveal_alpha(&self) -> Option<f32> {
+        let reveal = self.reveal.as_ref()?;
+        let t = (reveal.elapsed / REVEAL_MS).clamp(0., 1.);
+        Some(t * t * (3. - 2. * t))
+    }
+    /// Advance the reveal by real milliseconds. True on the frame it finishes.
+    pub fn tick_reveal(&mut self, delta: f32) -> bool {
+        let Some(reveal) = self.reveal.as_mut() else {
+            return false;
+        };
+        reveal.elapsed += delta;
+        if reveal.elapsed >= REVEAL_MS {
+            self.reveal = None;
+            true
+        } else {
+            false
+        }
+    }
+    pub fn paint_reveal_under(&self, f: &mut Frame) {
+        if let Some(reveal) = &self.reveal {
+            reveal.layer.paint_under(f);
         }
     }
     fn select(&mut self, index: usize) -> bool {
@@ -556,6 +630,21 @@ impl Ui {
         }
         if matches!(self.view, View::Save | View::Load) {
             self.open_archive();
+        }
+        if self.menu.take_archive_reveal() {
+            // Keep the page that was just drawn, under the game. Snap the menu so its
+            // closing pass does not paint that text back on top, and so the dialogue
+            // is drawn on this frame instead of after the sheet finishes leaving.
+            let held = !self.settings.no_window_animation && self.menu.begin_reveal();
+            self.menu.drawer_layer = None;
+            self.menu.change(self.view, false);
+            if !held {
+                self.load_note = false;
+                if self.view != View::Title {
+                    self.notify("已回到存档位置");
+                }
+            }
+            return;
         }
         self.menu
             .change(self.view, !self.settings.no_window_animation);
@@ -899,6 +988,16 @@ impl Ui {
     }
 }
 impl Layer {
+    /// Draw this surface as its own layer, before whatever the caller adds next.
+    /// Ignores the overlay split: text stays with these quads, under the game.
+    fn paint_under(&self, f: &mut Frame) {
+        f.quads.extend(self.quads.iter().cloned());
+        for original in &self.text {
+            let mut text = original.clone();
+            text.id = format!("archive_under:{}", text.id);
+            f.text.push(text);
+        }
+    }
     fn paint(&self, f: &mut Frame, amount: f32, transform: SurfaceTransform, outgoing: bool) {
         let start = (f.quads.len(), f.text.len());
         if let Some((q, t)) = self.overlay {

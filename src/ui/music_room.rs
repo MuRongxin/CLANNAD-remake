@@ -274,6 +274,15 @@ impl Ui {
             None => {}
         }
     }
+    /// Seek, volume and the catalog scroller own the finger. A dismiss swipe must not start there.
+    pub(super) fn music_gesture_claimed(&self, point: (f32, f32)) -> bool {
+        if self.view != View::MusicRoom {
+            return false;
+        }
+        contains(SEEK, player().inverse(point))
+            || contains(VOLUME, player().inverse(point))
+            || contains(SCROLL, catalog().inverse(point))
+    }
     pub(super) fn end_music_drag(&mut self) -> bool {
         let drag = self.music_room.drag.take();
         if drag == Some(Drag::Seek)

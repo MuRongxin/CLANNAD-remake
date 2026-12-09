@@ -325,6 +325,7 @@ mod tests {
                 assert_eq!(ui.view, View::Achievements);
                 assert!(ui.frame().text.iter().any(|t| t.value == "本地成就"));
                 ui.escape();
+                ui.tick_page(400);
                 assert_eq!(ui.view, View::Extras);
                 ui.menu_key(&Key::Named(NamedKey::ArrowUp));
                 ui.menu_key(&Key::Named(NamedKey::Enter));
@@ -340,6 +341,7 @@ mod tests {
                 assert_eq!(ui.view, View::MusicRoom);
                 assert!(ui.frame().text.iter().any(|t| t.value == "音乐鉴赏室"));
                 ui.escape();
+                ui.tick_page(400);
                 assert_eq!(ui.view, View::Extras);
                 ui.menu_key(&Key::Named(NamedKey::ArrowDown));
                 ui.menu_key(&Key::Named(NamedKey::ArrowDown));
@@ -347,10 +349,12 @@ mod tests {
                 assert_eq!(ui.view, View::Timeline);
                 assert!(ui.frame().text.iter().any(|t| t.value == "← 返回特别收录"));
                 ui.menu_key(&Key::Named(NamedKey::Escape));
+                ui.tick_page(400);
                 assert_eq!(ui.view, View::Extras);
                 ui.menu_key(&Key::Named(NamedKey::Enter));
                 assert_eq!(ui.view, View::Timeline);
                 ui.perform(Action::Timeline(super::timeline::Control::Exit));
+                ui.tick_page(400);
                 assert_eq!(ui.view, View::Extras);
             }
             ui.escape();
@@ -381,6 +385,7 @@ mod tests {
     fn title_load_exposes_and_restores_the_quick_save() {
         let (mut ui, path) = ui("quick-load");
         ui.perform(Action::Jump("hill.question".into()));
+        let cursor = ui.director.cursor();
         let before = ui.director.snapshot();
         ui.save(0);
         ui.perform(Action::Open(View::Title));
@@ -397,7 +402,12 @@ mod tests {
         ui.perform(Action::PickArchive(0));
         assert_eq!(ui.view, View::Play);
         assert_eq!(ui.engine.node().id, "hill.question");
-        assert_eq!(ui.director.snapshot(), before);
+        assert_eq!(ui.director.cursor(), cursor);
+        assert_eq!(ui.director.state.resource, before.state.resource);
+        assert_eq!(ui.director.state.message, before.state.message);
+        // Entering from the save page finishes an in-progress window open, so the
+        // dialogue is fully up before the page fades away.
+        assert_eq!(ui.director.state.window.opacity(ui.director.now_ms), 1.);
         std::fs::remove_dir_all(path).unwrap();
     }
 }

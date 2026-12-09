@@ -265,6 +265,9 @@ impl State {
             false
         }
     }
+    pub(super) fn gallery_holds_pointer(&self) -> bool {
+        self.compare_mouse
+    }
     pub(super) fn release_mouse(&mut self) -> bool {
         std::mem::take(&mut self.compare_mouse)
     }

@@ -1,10 +1,12 @@
 //! Touch gestures (Switch). The patched winit reports the touch screen as the mouse, so a finger
 //! is a left press, cursor moves and a left release. In Play a quick downward swipe opens the
-//! backlog and a quick leftward swipe opens the pause menu; neither advances the text. A press
-//! that started on a control and drifted past the touch-cancel distance is not a tap either, so
-//! the lift does not advance the line. A short tap on empty space still does. In the backlog a
-//! drag scrolls the list with the finger and keeps gliding after release; a drag is never also
-//! a tap. Desktop mice keep the old behaviour (`Touch::enabled` is off there).
+//! backlog and a quick rightward swipe opens the pause menu; neither advances the text. A
+//! leftward swipe no longer opens pause, and it does not advance the line either. A press that
+//! started on a control and drifted past the touch-cancel distance is not a tap, so the lift
+//! does not advance the line. A short tap on empty space still does. In the backlog a drag
+//! scrolls the list with the finger and keeps gliding after release; a drag is never also a
+//! tap. An upward flick that starts below the list (the bottom band) closes the backlog and
+//! does not scroll it. Desktop mice keep the old behaviour (`Touch::enabled` is off there).
 use super::super::touch::CANCEL_DISTANCE;
 use super::*;
 use std::time::Instant;
@@ -29,7 +31,9 @@ const FLING_IDLE_MS: u128 = 90;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::ui) enum Swipe {
     Down,
+    Up,
     Left,
+    Right,
 }
 
 /// The swipe a finger stroke of `(dx, dy)` canvas pixels over `ms` milliseconds makes, if any.
@@ -38,11 +42,22 @@ pub(in crate::ui) fn classify(dx: f32, dy: f32, ms: u128) -> Option<Swipe> {
         None
     } else if dy >= SWIPE_DISTANCE && dy >= AXIS_RATIO * dx.abs() {
         Some(Swipe::Down)
+    } else if -dy >= SWIPE_DISTANCE && -dy >= AXIS_RATIO * dx.abs() {
+        Some(Swipe::Up)
     } else if -dx >= SWIPE_DISTANCE && -dx >= AXIS_RATIO * dy.abs() {
         Some(Swipe::Left)
+    } else if dx >= SWIPE_DISTANCE && dx >= AXIS_RATIO * dy.abs() {
+        Some(Swipe::Right)
     } else {
         None
     }
+}
+
+/// A settings list the finger can drag. Stored at press time so a later move scrolls it
+/// instead of tapping a row or dismissing the page.
+enum ListGrab {
+    Voices { origin: f32 },
+    Fonts { origin: i32, row: f32 },
 }
 
 struct Press {
@@ -62,6 +77,9 @@ struct Press {
     on_control: bool,
     /// It has since drifted past the touch-cancel distance. Sticky, matching `touch_moved`.
     cancelled_control: bool,
+    /// Started below the backlog list, so an upward flick closes instead of scrolling.
+    from_bottom: bool,
+    list: Option<ListGrab>,
 }
 
 pub(in crate::ui) struct Touch {
@@ -129,11 +147,18 @@ impl Ui {
             && self.menu.pointer_ready()
             && !self.history.languages_open
             && !self.history.rewinding();
+        let now = Instant::now();
+        let origin = self.cursor;
+        let local = self.menu.local_point(false, origin);
+        let from_bottom = self.view == View::History && self.history_below_list(origin);
+        let list = self.settings_list_grab(local);
+        let on_control = self
+            .buttons
+            .iter()
+            .any(|button| contains(button.rect, origin));
         let touch = &mut self.history.touch;
         let caught = backlog && touch.velocity.abs() > GLIDE_CATCH;
         touch.velocity = 0.;
-        let now = Instant::now();
-        let origin = self.cursor;
         touch.press = Some(Press {
             start: origin,
             at: now,
@@ -143,11 +168,10 @@ impl Ui {
             caught,
             last: (origin.1, now),
             velocity: 0.,
-            on_control: self
-                .buttons
-                .iter()
-                .any(|button| contains(button.rect, origin)),
+            on_control,
             cancelled_control: false,
+            from_bottom,
+            list,
         });
     }
 
@@ -158,21 +182,48 @@ impl Ui {
         }
         let backlog = self.view == View::History && !self.history.languages_open;
         let max = self.history.max_scroll();
+        let grabbed = {
+            let Some(p) = self.history.touch.press.as_mut() else {
+                return;
+            };
+            let (dx, dy) = (pointer.0 - p.start.0, pointer.1 - p.start.1);
+            // Cancel sticks for the rest of the press, even if the finger later returns.
+            if p.on_control && dx * dx + dy * dy > CANCEL_DISTANCE * CANCEL_DISTANCE {
+                p.cancelled_control = true;
+            }
+            if !p.dragged && dx * dx + dy * dy > DRAG_SLOP * DRAG_SLOP {
+                p.dragged = true;
+                p.anchor = pointer.1;
+                p.last = (pointer.1, Instant::now());
+                return;
+            }
+            if p.dragged {
+                match &p.list {
+                    Some(ListGrab::Voices { origin }) => {
+                        Some((*origin - (pointer.1 - p.start.1), None))
+                    }
+                    Some(ListGrab::Fonts { origin, row }) => {
+                        let rows = ((pointer.1 - p.start.1) / row.max(1.)).round() as i32;
+                        Some((0., Some(*origin - rows)))
+                    }
+                    None => None,
+                }
+            } else {
+                None
+            }
+        };
+        if let Some((voice, None)) = grabbed {
+            self.settings_design.drag_voices(voice);
+            return;
+        } else if let Some((_, Some(row))) = grabbed {
+            self.drag_font_dropdown(row);
+            return;
+        }
         let Some(p) = self.history.touch.press.as_mut() else {
             return;
         };
-        let (dx, dy) = (pointer.0 - p.start.0, pointer.1 - p.start.1);
-        // Cancel sticks for the rest of the press, even if the finger later returns.
-        if p.on_control && dx * dx + dy * dy > CANCEL_DISTANCE * CANCEL_DISTANCE {
-            p.cancelled_control = true;
-        }
-        if !p.dragged && dx * dx + dy * dy > DRAG_SLOP * DRAG_SLOP {
-            p.dragged = true;
-            p.anchor = pointer.1;
-            p.last = (pointer.1, Instant::now());
-            return;
-        }
-        let Some(from) = p.scroll.filter(|_| p.dragged && backlog) else {
+        // A flick that started under the list closes the page; it must not move the list.
+        let Some(from) = p.scroll.filter(|_| p.dragged && backlog && !p.from_bottom) else {
             return;
         };
         let now = Instant::now();
@@ -193,8 +244,21 @@ impl Ui {
     /// tap/click handling run.
     pub(in crate::ui) fn gesture_released(&mut self) -> Option<Option<Action>> {
         let p = self.history.touch.press.take()?;
-        if p.scroll.is_some() && self.view == View::History {
-            if p.dragged {
+        let (dx, dy) = (self.cursor.0 - p.start.0, self.cursor.1 - p.start.1);
+        let travelled = dx * dx + dy * dy;
+        let swipe = classify(dx, dy, p.at.elapsed().as_millis());
+        let cancelled =
+            p.cancelled_control || (p.on_control && travelled > CANCEL_DISTANCE * CANCEL_DISTANCE);
+        if self.view == View::History {
+            // Up from the bottom band closes. Anywhere in the list, the same motion scrolls.
+            if p.from_bottom
+                && matches!(swipe, Some(Swipe::Up))
+                && self.menu.pointer_ready()
+                && !self.history.rewinding()
+            {
+                return Some(Some(Action::Back));
+            }
+            if p.scroll.is_some() && p.dragged && !p.from_bottom {
                 let fresh = p.last.1.elapsed().as_millis() <= FLING_IDLE_MS;
                 self.history.touch.velocity = if fresh && !self.history.languages_open {
                     p.velocity.clamp(-GLIDE_MAX, GLIDE_MAX)
@@ -206,18 +270,26 @@ impl Ui {
                 }
                 return Some(None);
             }
+            if p.from_bottom && (p.dragged || p.caught) {
+                return Some(None);
+            }
             return p.caught.then_some(None);
+        }
+        // A drag inside a settings list scrolls it and must not also tap the row or dismiss.
+        if p.list.is_some() && p.dragged {
+            return Some(None);
+        }
+        if let Some(action) = self.dismiss_swipe(swipe, p.start) {
+            return Some(Some(action));
         }
         if self.view != View::Play || !self.menu.pointer_ready() || self.inputs.edit.is_some() {
             return None;
         }
-        let (dx, dy) = (self.cursor.0 - p.start.0, self.cursor.1 - p.start.1);
-        let travelled = dx * dx + dy * dy;
-        let cancelled =
-            p.cancelled_control || (p.on_control && travelled > CANCEL_DISTANCE * CANCEL_DISTANCE);
-        match classify(dx, dy, p.at.elapsed().as_millis()) {
+        match swipe {
             Some(Swipe::Down) => Some(Some(Action::Open(View::History))),
-            Some(Swipe::Left) => Some(Some(Action::Open(View::Pause))),
+            Some(Swipe::Right) => Some(Some(Action::Open(View::Pause))),
+            // Left used to open pause. It must not fall through and advance the line.
+            Some(Swipe::Left | Swipe::Up) => Some(None),
             // The button already will not fire. Swallow the lift so Play does not
             // treat it as the default left click (advance, or finish the typewriter).
             // A real swipe above still wins. Empty space keeps SWIPE_SLOP.
@@ -227,7 +299,75 @@ impl Ui {
             None => None,
         }
     }
+
+    /// True when the point is under the backlog list, in the page's own coordinates.
+    fn history_below_list(&self, screen: (f32, f32)) -> bool {
+        let local = self.menu.local_point(false, screen);
+        local.1 >= super::LIST[1] + super::LIST[3]
+    }
+
+    fn settings_list_grab(&self, local: (f32, f32)) -> Option<ListGrab> {
+        if !self.history.touch.enabled
+            || self.view != View::Settings
+            || self.panel.reset.is_some()
+            || self.inputs.edit.is_some()
+        {
+            return None;
+        }
+        if self.font_dropdown.is_some() && self.font_list_contains(local) {
+            return Some(ListGrab::Fonts {
+                origin: self.font_dropdown_offset as i32,
+                row: 31.,
+            });
+        }
+        if self.settings_tab == 3 && contains(VOICE_LIST, local) {
+            return Some(ListGrab::Voices {
+                origin: self.settings_design.voice_scroll_value(),
+            });
+        }
+        None
+    }
+
+    /// Swipe-to-dismiss for pages whose close used to be only a corner button.
+    /// Play is not here: down opens history and right opens pause.
+    fn dismiss_swipe(&self, swipe: Option<Swipe>, origin: (f32, f32)) -> Option<Action> {
+        if !self.menu.pointer_ready() || self.inputs.edit.is_some() || self.page_is_leaving() {
+            return None;
+        }
+        let back = Some(Action::Back);
+        match (self.view, swipe) {
+            // Pause now opens with a right swipe, so the reverse closes it.
+            (View::Pause, Some(Swipe::Left)) => back,
+            (View::Save | View::Load, Some(Swipe::Right)) if !self.archive_zooming() => back,
+            (View::Settings | View::Fonts, Some(Swipe::Right))
+                if !self.settings_slider_at(origin) && self.settings_list_grab(self.menu.local_point(false, origin)).is_none() =>
+            {
+                back
+            }
+            (View::Extras, Some(Swipe::Right)) => back,
+            (View::MusicRoom, Some(Swipe::Right)) if !self.music_gesture_claimed(origin) => back,
+            (View::Achievements, Some(Swipe::Right)) => back,
+            (View::Credits, Some(Swipe::Right)) => back,
+            // Horizontal flicks stay free for stepping pictures.
+            (View::CgGallery, Some(Swipe::Down)) if !self.cg_gallery.gallery_holds_pointer() => {
+                back
+            }
+            _ => None,
+        }
+    }
+
+    fn settings_slider_at(&self, screen: (f32, f32)) -> bool {
+        self.panel.dragging.is_some()
+            || self
+                .panel
+                .sliders
+                .iter()
+                .any(|slider| contains(slider.rect, screen))
+    }
 }
+
+/// Character names on the voice tab. Local page coordinates, matching the drawn grid.
+const VOICE_LIST: Rect = [489., 281., 656., 146.];
 
 /// In Play, a stroke longer than this that is not a swipe is swallowed instead of advancing.
 /// A press that started on a control is swallowed earlier, once it passes
@@ -244,11 +384,11 @@ mod tests {
     fn swipes_need_distance_one_axis_and_speed() {
         assert_eq!(classify(0., 120., 200), Some(Swipe::Down));
         assert_eq!(classify(-150., 20., 200), Some(Swipe::Left));
+        assert_eq!(classify(150., 10., 200), Some(Swipe::Right));
+        assert_eq!(classify(0., -150., 200), Some(Swipe::Up));
         assert_eq!(classify(0., 60., 200), None);
         assert_eq!(classify(-60., 0., 200), None);
         assert_eq!(classify(90., 100., 200), None);
-        assert_eq!(classify(150., 0., 200), None);
-        assert_eq!(classify(0., -150., 200), None);
         assert_eq!(classify(0., 150., 2000), None);
     }
 
@@ -277,10 +417,74 @@ mod tests {
         ui.history.touch.enabled = true;
         ui.perform(Action::CloseHistory);
         ui.menu.tick(2000, true);
-        stroke(&mut ui, (1250., 400.), (1050., 410.));
+        // Left no longer opens pause, and it must not advance the line either.
+        stroke(&mut ui, (400., 400.), (200., 410.));
+        assert_eq!(ui.view, View::Play);
+        assert_eq!(ui.director.cursor(), cursor);
+        // Pause opens with a rightward flick.
+        stroke(&mut ui, (200., 400.), (450., 410.));
         assert_eq!(ui.view, View::Pause);
         assert_eq!(ui.engine.node().id, node);
         assert_eq!(ui.director.cursor(), cursor);
+        if dir.exists() {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+
+    #[test]
+    fn history_closes_from_the_bottom_and_the_list_still_scrolls() {
+        use winit::event::MouseButton;
+        let (mut ui, dir) = crate::ui::tests::temporary_ui("touch-history-close");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Jump("hill.question".into()));
+        ui.history.touch.enabled = true;
+        ui.perform(Action::Open(View::History));
+        ui.menu.tick(1000, true);
+        ui.frame();
+        let stroke = |ui: &mut Ui, from: (f32, f32), to: (f32, f32)| {
+            ui.pointer_moved(from);
+            ui.mouse_pressed(MouseButton::Left);
+            ui.pointer_moved(((from.0 + to.0) * 0.5, (from.1 + to.1) * 0.5));
+            ui.pointer_moved(to);
+            ui.mouse_released(MouseButton::Left, &[]);
+        };
+        // Inside the list, an upward stroke scrolls (or is swallowed) and stays on history.
+        let list = super::super::LIST;
+        let inside = (list[0] + 80., list[1] + 80.);
+        stroke(&mut ui, inside, (inside.0, inside.1 - 140.));
+        assert_eq!(ui.view, View::History);
+        // Below the list, the same upward flick closes.
+        let bottom = (list[0] + 40., list[1] + list[3] + 36.);
+        stroke(&mut ui, bottom, (bottom.0, bottom.1 - 160.));
+        assert_eq!(ui.view, View::Play);
+        if dir.exists() {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+
+    #[test]
+    fn settings_voice_list_drags_and_a_right_swipe_closes() {
+        use winit::event::MouseButton;
+        let (mut ui, dir) = crate::ui::tests::temporary_ui("touch-settings");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Jump("hill.question".into()));
+        ui.history.touch.enabled = true;
+        ui.perform(Action::Open(View::Settings));
+        ui.perform(Action::SettingsTab(3));
+        ui.menu.tick(1000, true);
+        ui.frame();
+        let stroke = |ui: &mut Ui, from: (f32, f32), to: (f32, f32)| {
+            ui.pointer_moved(from);
+            ui.mouse_pressed(MouseButton::Left);
+            ui.pointer_moved(((from.0 + to.0) * 0.5, (from.1 + to.1) * 0.5));
+            ui.pointer_moved(to);
+            ui.mouse_released(MouseButton::Left, &[]);
+        };
+        stroke(&mut ui, (600., 360.), (600., 280.));
+        assert_eq!(ui.view, View::Settings);
+        assert!(ui.settings_design.voice_scroll_value() > 0.);
+        stroke(&mut ui, (180., 400.), (420., 405.));
+        assert_eq!(ui.view, View::Play);
         if dir.exists() {
             let _ = std::fs::remove_dir_all(dir);
         }

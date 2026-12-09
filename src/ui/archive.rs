@@ -665,6 +665,10 @@ impl Ui {
 
     /// True while the full-screen archive hides the whole stage, so the frame can skip
     /// drawing and blurring a scene nobody sees.
+    pub(super) fn archive_zooming(&self) -> bool {
+        self.archive.zoom.is_some()
+    }
+
     pub(super) fn archive_covers_screen(&self) -> bool {
         self.archive.fullscreen
             && matches!(self.view, View::Save | View::Load)
@@ -1178,7 +1182,10 @@ impl Ui {
             return;
         };
         // Nothing is pressable while the slot is on its way to (or back from) the screen.
+        // The picture is an overlay so it covers the page's text; text is composited
+        // after quads in the same layer.
         self.buttons.clear();
+        f.begin_overlay();
         f.rect(SCREEN, [0.0, 0.0, 0.0, 0.45 * amount]);
         let rect = lerp_rect(zoom.from, SCREEN, amount);
         let shadow = 18. * (1. - amount);

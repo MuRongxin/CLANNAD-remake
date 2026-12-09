@@ -538,6 +538,15 @@ impl State {
             self.control_hover.clear();
         }
     }
+    /// Follow the finger. The list is one row taller than the viewport, so 38 px shows everyone.
+    pub fn drag_voices(&mut self, scroll: f32) {
+        let scroll = scroll.clamp(0., 38.);
+        self.voice_scroll = scroll;
+        self.voice_scroll_target = scroll;
+    }
+    pub fn voice_scroll_value(&self) -> f32 {
+        self.voice_scroll
+    }
     pub fn tick(&mut self, delta: u64, animated: bool) {
         self.voice_scroll += (self.voice_scroll_target - self.voice_scroll)
             * if animated {
@@ -821,6 +830,12 @@ impl Ui {
                 rect: Self::settings_tab_hit_rect(index),
                 action: Action::SettingsTab(index),
             });
+            if selected {
+                f.rect(
+                    [x + 22., y + height - 6., width - 44., 4.],
+                    color([12, 122, 92], 1.),
+                );
+            }
         }
         if cfg!(target_os = "horizon") {
             // The shoulder buttons page through the tabs (wrapping); show them at the rail's ends.
@@ -868,19 +883,18 @@ impl Ui {
         let chip_right = (right + stretch).min(x + w - 3.);
         let inset = 3. + (h - 6.) * 0.04 * pulse;
         let chip = [chip_left, y + inset, chip_right - chip_left, h - 2. * inset];
+        rounded_all_corners(frame, chip, color([14, 108, 84], 1.), chip[3] / 2., 0.);
         rounded_all_corners(
             frame,
-            [chip[0], chip[1] + 1.5, chip[2], chip[3]],
-            color([50, 91, 70], 0.20),
+            chip,
+            color([255, 214, 120], 1.),
             chip[3] / 2.,
-            0.,
+            2.6,
         );
-        rounded_all_corners(frame, chip, color([249, 255, 243], 0.97), chip[3] / 2., 0.);
-        frame.quads.last_mut().unwrap().bottom_tint = color([224, 242, 229], 0.97);
         for (index, (caption, action)) in choices.into_iter().enumerate() {
             let rect = [x + 3. + cell * index as f32, y, cell, h];
             let (ink, scale, lift) = if index == selected {
-                ([21, 63, 48, 255], 1. + 0.07 * pulse, 0.)
+                ([255, 252, 240, 255], 1. + 0.04 * pulse, 0.)
             } else {
                 self.settings_hover_style(rect)
             };
@@ -1621,7 +1635,9 @@ impl Ui {
                 489. + (i % 4) as f32 * 167.,
                 281. + (i / 4) as f32 * 38. - self.settings_design.voice_scroll,
                 155.,
-                32.,
+                // The row pitch is 38. On the Switch the whole row is the target; the
+                // drawn chip stays 32 so neighbours do not overlap.
+                if cfg!(target_os = "horizon") { 38. } else { 32. },
             ];
             let top = y.max(viewport[1]);
             let bottom = (y + h).min(viewport_bottom);
@@ -1650,15 +1666,13 @@ impl Ui {
                 ];
                 if chip_height > 0. {
                     let fill = if dark_selection {
-                        [23, 94, 74]
+                        [12, 108, 84]
                     } else {
-                        [235, 252, 240]
+                        [214, 242, 226]
                     };
                     let radius = chip_height * 0.5;
                     rounded_all_corners(f, chip, color(fill, 1.), radius, 0.);
-                    if !dark_selection {
-                        rounded_all_corners(f, chip, color([23, 94, 74], 0.9), radius, 1.2);
-                    }
+                    rounded_all_corners(f, chip, color([255, 208, 110], 1.), radius, 2.4);
                 }
                 text_ink = if dark_selection {
                     [246, 255, 242, 255]
@@ -1703,7 +1717,7 @@ impl Ui {
             f,
             "voice_scroll_hint",
             if cfg!(target_os = "horizon") {
-                "右摇杆浏览全部 20 位角色"
+                "上下拖动名单，或用右摇杆浏览全部 20 位角色"
             } else {
                 "滚轮 / PgUp PgDn 浏览全部 20 位角色"
             },

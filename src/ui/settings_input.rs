@@ -49,28 +49,29 @@ pub(super) fn focus_highlight(f: &mut Frame, rect: Rect, amount: f32, row: bool)
     if amount <= 0. {
         return;
     }
-    let accent = [11, 101, 83];
+    let accent = [8, 110, 84];
     let [x, y, w, h] = rect;
-    let pad = [6., 4.];
+    let pad = [8., 6.];
     let lit = [x - pad[0], y - pad[1], w + 2. * pad[0], h + 2. * pad[1]];
-    let radius = (lit[3] * 0.5).min(14.);
+    let radius = (lit[3] * 0.5).min(16.);
     let content = super::settings::TAB_RAIL;
-    let in_content = y > content[1] + content[3] && y + h < 605. && w < content[2] * 0.7;
+    let in_content = y > content[1] + content[3] && y + h < 640. && w < content[2] * 0.75;
     if row && in_content {
         f.horizontal_gradient(
             [content[0], lit[1], content[2], lit[3]],
-            color(accent, 0.07 * amount),
-            color(accent, 0.),
+            color(accent, 0.28 * amount),
+            color(accent, 0.06 * amount),
         );
     }
-    rounded_all_corners(f, lit, color([255, 255, 248], 0.18 * amount), radius, 0.);
-    rounded_all_corners(f, lit, color(accent, 0.13 * amount), radius, 0.);
-    let bar_h = (lit[3] - 2. * radius.min(10.)).max(10.);
+    // Solid green fill plus a gold edge, so the focused row reads at a glance.
+    rounded_all_corners(f, lit, color(accent, 0.42 * amount), radius, 0.);
+    rounded_all_corners(f, lit, color([255, 214, 120], 0.95 * amount), radius, 2.6);
+    let bar_h = (lit[3] - 8.).max(16.);
     rounded_all_corners(
         f,
-        [lit[0] + 3., lit[1] + (lit[3] - bar_h) * 0.5, 3., bar_h],
-        color(accent, 0.75 * amount),
-        1.5,
+        [lit[0] + 4., lit[1] + (lit[3] - bar_h) * 0.5, 7., bar_h],
+        color([255, 236, 180], amount),
+        3.,
         0.,
     );
 }
@@ -634,7 +635,7 @@ mod tests {
         assert_eq!(ui.settings_tab, *order.last().unwrap());
         ui.perform(Action::RequestReset(ResetScope::All));
         assert!(!ui.settings_tab_step(1)); // A dialog owns the input.
-        std::fs::remove_dir_all(path).unwrap();
+        let _ = std::fs::remove_dir_all(path);
     }
 
     #[test]
@@ -663,7 +664,7 @@ mod tests {
         }
         assert_eq!(ui.panel.focus_amount, 0.);
         assert_eq!(ui.panel.focus_shown, None);
-        std::fs::remove_dir_all(path).unwrap();
+        let _ = std::fs::remove_dir_all(path);
     }
 
     #[test]

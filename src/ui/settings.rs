@@ -36,24 +36,39 @@ pub enum SettingChange {
 }
 
 const SAMPLE: &str = "这条长长的坡道，\n我们一起攀登吧。";
-pub(super) const TAB_RAIL: Rect = [110., 174., 1060., 46.];
+pub(super) const TAB_RAIL: Rect = if cfg!(target_os = "horizon") {
+    // Taller than the desktop rail so each tab is a comfortable finger target.
+    [96., 158., 1088., 60.]
+} else {
+    [110., 174., 1060., 46.]
+};
+/// Drawn control height. Switch rows are 52 px (was 40) so toggles and segments
+/// clear the 48 px touch minimum before the extra hit padding.
+pub(super) fn control_height() -> f32 {
+    if cfg!(target_os = "horizon") { 52. } else { 40. }
+}
 pub(super) fn settings_hit_rect(rect: Rect, left: f32, right: f32) -> Rect {
     if cfg!(target_os = "horizon") {
         let [x, y, w, h] = rect;
-        [x - left, y - 14., w + left + right, h + 14.]
+        // 52 px controls only need a few pixels of padding to reach the row pitch.
+        [x - left, y - 5., w + left + right, h + 10.]
     } else {
         rect
     }
 }
 
 fn display_row_y(row: u8, switch: bool) -> f32 {
-    236. + 54. * f32::from(if switch { row.saturating_sub(1) } else { row })
+    if switch {
+        246. + 64. * f32::from(row.saturating_sub(1))
+    } else {
+        236. + 54. * f32::from(row)
+    }
 }
 
 #[test]
 fn switch_display_starts_without_a_reserved_window_row() {
-    assert_eq!(display_row_y(1, true), 236.);
-    assert_eq!(display_row_y(6, true), 506.);
+    assert_eq!(display_row_y(1, true), 246.);
+    assert_eq!(display_row_y(6, true), 566.);
     assert_eq!(display_row_y(1, false), 290.);
     assert_eq!(display_row_y(6, false), 560.);
 }
@@ -113,7 +128,7 @@ impl Ui {
         value: bool,
         change: SettingChange,
     ) {
-        self.settings_toggle_at_end(f, id, [x, y, 108., 40.], value, change);
+        self.settings_toggle_at_end(f, id, [x, y, 108., control_height()], value, change);
     }
     pub(super) fn settings_toggle_at_end(
         &mut self,
@@ -147,7 +162,10 @@ impl Ui {
         let x = rect[0] + rect[2] - 108.;
         let y = rect[1];
         let (ink, scale, lift) = self.settings_hover_style(rect);
-        let track_center = [x + 21., y + 20. - lift];
+        let track_center = [x + 28., y + rect[3] * 0.5 - lift];
+        // Switch toggles are about a third larger than the desktop 36×20 switch.
+        let grow = if cfg!(target_os = "horizon") { 1.35 } else { 1. };
+        let scale = scale * grow;
         f.rect(
             [
                 track_center[0] - 18. * scale,
@@ -157,11 +175,11 @@ impl Ui {
             ],
             color(
                 if value {
-                    [64, 140, 115]
+                    [12, 118, 90]
                 } else {
-                    [119, 160, 139]
+                    [150, 176, 162]
                 },
-                if value { 1. } else { 0.5 },
+                if value { 1. } else { 0.55 },
             ),
         );
         let q = f.quads.last_mut().unwrap();
@@ -181,12 +199,13 @@ impl Ui {
         q.rounding = [7. * scale, 0.];
         q.shape = 4.;
         let text_width = 58.;
+        let text_x = if cfg!(target_os = "horizon") { 62. } else { 50. };
         f.text(
             id,
             label,
             [
-                x + 50. + text_width * 0.5 * (scale - 1.),
-                y + 9. - lift,
+                x + text_x + text_width * 0.5 * (scale - 1.),
+                y + (rect[3] - 30.) * 0.5 - lift,
                 text_width,
                 30.,
             ],
@@ -233,7 +252,7 @@ impl Ui {
             self.draw_segmented_choices(
                 f,
                 "display_mode",
-                [375., row_y(0), 216., 40.],
+                [375., row_y(0), 216., control_height()],
                 [
                     ("窗口", Action::Setting(SettingChange::Fullscreen(false))),
                     ("全屏", Action::Setting(SettingChange::Fullscreen(true))),
@@ -255,7 +274,7 @@ impl Ui {
         self.draw_segmented_choices(
             f,
             "transition_speed",
-            [375., row_y(1), 320., 40.],
+            [375., row_y(1), 320., control_height()],
             [("正常", 0), ("加快", 1), ("无动画", 2)].map(|(label, speed)| {
                 (
                     label,
@@ -287,7 +306,7 @@ impl Ui {
         self.settings_slider(
             f,
             "window_opacity",
-            [375., row_y(4), 420., 40.],
+            [375., row_y(4), 420., control_height()],
             SliderTarget::Opacity,
             true,
         );
@@ -340,7 +359,7 @@ impl Ui {
         self.settings_slider(
             f,
             "text_speed",
-            [375., 236., 420., 40.],
+            [375., 236., 420., control_height()],
             SliderTarget::TextSpeed,
             !self.settings.instant_text,
         );
@@ -367,7 +386,7 @@ impl Ui {
         self.draw_segmented_choices(
             f,
             "auto_speed",
-            [375., 336., 240., 40.],
+            [375., 336., 240., control_height()],
             waits.map(|(label, speed)| (label, Action::Setting(SettingChange::AutoSpeed(speed)))),
             selected,
             motion,
@@ -560,7 +579,7 @@ impl Ui {
             self.settings_slider(
                 f,
                 &format!("audio_volume{i}"),
-                [310., y, 370., 40.],
+                [310., y, 370., control_height()],
                 SliderTarget::Audio(bus),
                 true,
             );
@@ -592,7 +611,7 @@ impl Ui {
         self.settings_slider(
             f,
             "duck_volume",
-            [480., 536., 328., 40.],
+            [480., 536., 328., control_height()],
             SliderTarget::Duck,
             self.settings.audio.bgm_ducking,
         );

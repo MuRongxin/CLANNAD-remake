@@ -1020,6 +1020,7 @@ mod tests {
         ui.frame();
         assert_eq!(ui.timeline.trace.origin, None);
         ui.timeline_control(Control::Exit);
+        ui.tick_page(400);
         ui.play_from_timeline(MAP.start);
         let resume = ui.timeline.journal.resume;
         let visits = ui.timeline.journal.visits.len();
@@ -1056,6 +1057,7 @@ mod tests {
                     .any(|text| text.id == "tl-current" && text.value == "当前位置")
             );
             ui.timeline_control(Control::Exit);
+            ui.tick_page(400);
             assert_eq!(ui.view, View::Play);
             assert_eq!(ui.engine.node().id, message);
             assert_eq!(ui.director.snapshot(), stage);
@@ -1071,6 +1073,7 @@ mod tests {
         assert_eq!(ui.timeline.journal.visits.len(), visits);
         assert_eq!(std::fs::read(ui.slot(0)).unwrap(), saved);
         ui.perform(Action::Open(View::Title));
+        ui.tick_page(400);
         ui.perform(Action::Open(View::Timeline));
         assert_eq!(ui.timeline.current, MAP.start);
         std::fs::remove_dir_all(dir).unwrap();
@@ -1164,6 +1167,7 @@ mod tests {
         ui.escape();
         assert_eq!(ui.view, View::Pause);
         ui.perform(Action::Open(View::Title));
+        ui.tick_page(400);
         ui.perform(Action::Open(View::Timeline));
         assert_eq!(ui.timeline.current, menu);
         let after = MAP.scenes["after-story.19000030"];

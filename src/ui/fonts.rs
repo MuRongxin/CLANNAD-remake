@@ -224,8 +224,22 @@ impl Ui {
 
     pub(super) fn pointer_in_font_list(&self) -> bool {
         let point = self.menu.local_point(false, self.cursor);
+        self.font_list_contains(point)
+    }
+    pub(super) fn font_list_contains(&self, point: (f32, f32)) -> bool {
         let top = 496. - 44. * self.settings_design.font_picker.value;
         super::contains([116., top, 546., 608. - top], point)
+    }
+    pub(super) fn drag_font_dropdown(&mut self, offset: i32) {
+        if self.font_dropdown.is_none() {
+            return;
+        }
+        let max = self
+            .font_browser
+            .matches
+            .len()
+            .saturating_sub(VISIBLE_FONTS) as i32;
+        self.font_dropdown_offset = offset.clamp(0, max.max(0)) as usize;
     }
 
     pub(super) fn scroll_font_dropdown(&mut self, delta: i32) {
