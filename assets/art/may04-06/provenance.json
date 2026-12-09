@@ -2396,30 +2396,30 @@
       "output": "assets/art/may04-06/CGRY11G.png",
       "reference": "reference/original/images/cgry11g/cgry11g.png",
       "references": [
-        "reference/original/images/cgry11g/cgry11g.png"
+        "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY11G.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgry11g/cgry11g.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "efe6e1e05f8635809f545f8e101111f49a2a5ddaba35f34feb4be15342300c96"
+          "path": "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY11G.png",
+          "sha256": "221cebc9d16a70f0ecfbab9282103cfc5a18b66446d3a2d453270ed3713decb6",
+          "role": "重上色前的参考立绘"
         }
       ],
       "alpha": true,
       "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGRY11G. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "调整要求摘要：11 组发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "c69e60efd8861b18978755b5f9fea117388d469ff8b6150e401be039e6430eb1",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-8b7160d2-6930-4e97-9ab9-65c1366bcd01.png",
+      "sha256": "b625a67d0772d1ebb9ed211e262d62d47290f475e22a0460a17369cb430b26fe",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/ryou-cgry11-simple-hair/CGRY11G.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
         410,
-        95,
+        89,
         1052,
         1086
       ],
@@ -2428,37 +2428,38 @@
         97,
         926,
         960
-      ]
+      ],
+      "status": "adopted"
     },
     {
       "resource": "CGRY12E",
       "output": "assets/art/may04-06/CGRY12E.png",
       "reference": "reference/original/images/cgry12e/cgry12e.png",
       "references": [
-        "reference/original/images/cgry12e/cgry12e.png"
+        "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY12E.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgry12e/cgry12e.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "c653102d33923ec001c210379c1a797ad8c4956e96edcdc05b4d9912ea3e6a36"
+          "path": "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY12E.png",
+          "sha256": "d4004d4d9414b0b9e392ef37044e9aada20ed6bb5ceefebf8e9bbd4e98d1feff",
+          "role": "重上色前的参考立绘"
         }
       ],
       "alpha": true,
       "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGRY12E. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "68d2c1b49ab684ba383d4dbb0e7cae4731d9703b99708e10fd1a90ea1775e4eb",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-38baf254-9862-4d0a-ad18-0865ad835df7.png",
+      "sha256": "7e4c3a98ada55d19c5e583831587acb4d0a90d869a5900e0367285fc6118ac9d",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY12E.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
         418,
-        100,
+        93,
         1047,
         1086
       ],
@@ -2467,37 +2468,38 @@
         97,
         924,
         960
-      ]
+      ],
+      "status": "adopted"
     },
     {
       "resource": "CGRY12G",
       "output": "assets/art/may04-06/CGRY12G.png",
       "reference": "reference/original/images/cgry12g/cgry12g.png",
       "references": [
-        "reference/original/images/cgry12g/cgry12g.png"
+        "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY12G.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgry12g/cgry12g.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "89fcc7ee304e0ff6a4c481164dd31c1bd3cad1e78911d65fe905937cbff796c8"
+          "path": "output/imagegen/ryou-cgry11-cgry12-face-hair/CGRY12G.png",
+          "sha256": "a2b83320bf962f6e878f99467e7f1f8216a82802084a38cdfc133bf0880a6aba",
+          "role": "重上色前的参考立绘"
         }
       ],
       "alpha": true,
       "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGRY12G. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "64548f84a30122863273558df6c0be07016d5a0612300bd47410f7b0bfad8f78",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-210da445-ed45-4799-8acb-ca802d7b35f6.png",
+      "sha256": "b844c22cef0096396541b2de6250ec12789afce921e6d51a94392f9387b24e09",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY12G.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
         421,
-        103,
+        92,
         1057,
         1086
       ],
@@ -2506,38 +2508,39 @@
         97,
         926,
         960
-      ]
+      ],
+      "status": "adopted"
     },
     {
       "resource": "CGRY13D",
       "output": "assets/art/may04-06/CGRY13D.png",
       "reference": "reference/original/images/cgry13d/cgry13d.png",
       "references": [
-        "reference/original/images/cgry13d/cgry13d.png"
+        "output/imagegen/cgry13d-sunburst-max-face-hair-v1.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgry13d/cgry13d.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "13c3e67ab7a9cfd13b0cd867c190d1259bb5fb04ef19da943ee8df08fb317594"
+          "path": "output/imagegen/cgry13d-sunburst-max-face-hair-v1.png",
+          "sha256": "1d2ae72d3a7ce5b5aad5c92932662d9f2b77fd5aa956a2a13e691d5a10606809",
+          "role": "重上色前的参考立绘"
         }
       ],
       "alpha": true,
       "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGRY13D. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
       "size": [
         1447,
         1087
       ],
       "mode": "RGBA",
-      "sha256": "87432492befc0b6cd430d214fdc980787b1c7c8e62475f4258a3268799304700",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-703612e8-787f-4df8-9fbf-2a4b1a5824d6.png",
+      "sha256": "a9a542397c8ed482bb644aef15b80849afadba41f0e086b3b349cfc8e68f443c",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY13D.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
         411,
-        95,
-        1020,
+        94,
+        1025,
         1087
       ],
       "source_opaque_bounds": [
@@ -2545,37 +2548,38 @@
         97,
         896,
         960
-      ]
+      ],
+      "status": "adopted"
     },
     {
       "resource": "CGRY14B",
       "output": "assets/art/may04-06/CGRY14B.png",
       "reference": "reference/original/images/cgry14b/cgry14b.png",
       "references": [
-        "reference/original/images/cgry14b/cgry14b.png"
+        "output/imagegen/ryou-cgry14-face-hair/CGRY14B.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgry14b/cgry14b.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "006bbf96b06f4cc784d851d11ff8e1d0690243d02949521f1a10f1022b3c6cf9"
+          "path": "output/imagegen/ryou-cgry14-face-hair/CGRY14B.png",
+          "sha256": "ffb204c537a1f18e11c1f665bed0eeebcd35197476c81a27148585d0426896e0",
+          "role": "重上色前的参考立绘"
         }
       ],
       "alpha": true,
       "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGRY14B. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "ecf7eb4124cd8103db98292dfac9d42ab80006e45f88bed9240e64367fcffe43",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-9c165da1-7c54-42fd-a958-ae2ce043fbb5.png",
+      "sha256": "70605f9eaf68a313a5638696f16196aa8a11fc2154bac6915ced250cd5c377e8",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY14B.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
         399,
-        103,
+        99,
         1026,
         1086
       ],
@@ -2584,37 +2588,38 @@
         97,
         903,
         960
-      ]
+      ],
+      "status": "adopted"
     },
     {
       "resource": "CGRY15G",
       "output": "assets/art/may04-06/CGRY15G.png",
       "reference": "reference/original/images/cgry15g/cgry15g.png",
       "references": [
-        "reference/original/images/cgry15g/cgry15g.png"
+        "output/imagegen/ryou-cgry15-cgry16-face-hair/CGRY15G.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgry15g/cgry15g.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "3e82f1dc6a33be295c5f0a78039327d01e44840c418e8aac71e1412789378081"
+          "path": "output/imagegen/ryou-cgry15-cgry16-face-hair/CGRY15G.png",
+          "sha256": "ebc24d07102f5ae2084a1b98169599ced55a22836ff35aa0ee4219c5b37e16fc",
+          "role": "重上色前的参考立绘"
         }
       ],
       "alpha": true,
       "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGRY15G. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "3fb691631c0e54afad36e8e08cdf0afff5aa88a632dd31d86d66bfbab9a468d8",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-5709dfdd-d7c7-4124-b447-a8a63c222fe3.png",
+      "sha256": "a0f1e1c5ebbcc7fb5630300bb8fa1048833e3aab357b596296f5a03f16f2218e",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY15G.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
         420,
-        104,
+        109,
         1051,
         1086
       ],
@@ -2623,38 +2628,39 @@
         97,
         926,
         960
-      ]
+      ],
+      "status": "adopted"
     },
     {
       "resource": "CGRY18D",
       "output": "assets/art/may04-06/CGRY18D.png",
       "reference": "reference/original/images/cgry18d/cgry18d.png",
       "references": [
-        "reference/original/images/cgry18d/cgry18d.png"
+        "output/imagegen/cgry18d-eye-spacing-v2.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgry18d/cgry18d.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "0409abf3c02693a0ed11ea7d2e6307463d3e86adb323a9a5849a2361b5631129"
+          "path": "output/imagegen/cgry18d-eye-spacing-v2.png",
+          "sha256": "fc6452c9a698cad87e2395c443736486534cd7145b07b049ad2eda46279bf2e3",
+          "role": "重上色前的参考立绘"
         }
       ],
       "alpha": true,
       "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGRY18D. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "60d03daab0fbfb0c00ee341ea44921cfb0a80f68f86b60751ef5d74e10f66b7e",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-40583219-4026-47e3-8b6e-7ea213bcf959.png",
+      "sha256": "9773a5d755ddb389cd42c329e531a06da208628f0fc8097914346c672d48b0dd",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY18D.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
-        422,
-        101,
-        1009,
+        421,
+        93,
+        1011,
         1086
       ],
       "source_opaque_bounds": [
@@ -2662,38 +2668,39 @@
         97,
         896,
         960
-      ]
+      ],
+      "status": "adopted"
     },
     {
       "resource": "CGRY20E",
       "output": "assets/art/may04-06/CGRY20E.png",
       "reference": "reference/original/images/cgry20e/cgry20e.png",
       "references": [
-        "reference/original/images/cgry20e/cgry20e.png"
+        "output/imagegen/ryou-cgry20-eye-spacing/CGRY20E.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgry20e/cgry20e.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "21b48b07da5dc60b07f530c4233d274d007ecc93033a4cf173c2b9fd1d3f4108"
+          "path": "output/imagegen/ryou-cgry20-eye-spacing/CGRY20E.png",
+          "sha256": "1e1e66c2ca79bf1057237abfdc1b65ed04faf54bde994d056d904f28d8a03264",
+          "role": "重上色前的参考立绘"
         }
       ],
       "alpha": true,
       "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGRY20E. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
       "size": [
-        1447,
+        1446,
         1087
       ],
       "mode": "RGBA",
-      "sha256": "9bb1f0d7ab68a7259f59193ef68c65d0988f985955589671f4cf4610f0ac5fd1",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e2f4f80b-f00b-4fbd-a3b8-240579aa1ba8.png",
+      "sha256": "d48924f3d47e7631c96ebec15023f763814919ff8bc290cbba985fc756449487",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY20E.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
         415,
-        97,
-        1043,
+        93,
+        1044,
         1087
       ],
       "source_opaque_bounds": [
@@ -2701,38 +2708,39 @@
         97,
         924,
         960
-      ]
+      ],
+      "status": "adopted"
     },
     {
       "resource": "CGRY22E",
       "output": "assets/art/may04-06/CGRY22E.png",
       "reference": "reference/original/images/cgry22e/cgry22e.png",
       "references": [
-        "reference/original/images/cgry22e/cgry22e.png"
+        "output/imagegen/ryou-cgry22-cgry26-face-reference/CGRY22E.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgry22e/cgry22e.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "24962e01750cbb5f9b9fda7ecb81f1881832b18223b172bfd716c02fc365c308"
+          "path": "output/imagegen/ryou-cgry22-cgry26-face-reference/CGRY22E.png",
+          "sha256": "99cbb1eeebd51697f8d386a0351a20a8c1805a4dca91e7281b873bf8d69086bd",
+          "role": "重上色前的参考立绘"
         }
       ],
       "alpha": true,
       "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGRY22E. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "5f120d83299bef82083c149ddb74408549b411b621cf16c6445714f701002d42",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-22b37ace-05d4-4c22-949c-da27ceb3a551.png",
+      "sha256": "cb0fec7de217ff2e38682308d9ef21866a2d5a13c6de2286f100ed8fa28b6139",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY22E.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
-        417,
-        107,
-        1048,
+        412,
+        100,
+        1051,
         1086
       ],
       "source_opaque_bounds": [
@@ -2740,38 +2748,39 @@
         97,
         924,
         960
-      ]
+      ],
+      "status": "adopted"
     },
     {
       "resource": "CGRY24E",
       "output": "assets/art/may04-06/CGRY24E.png",
       "reference": "reference/original/images/cgry24e/cgry24e.png",
       "references": [
-        "reference/original/images/cgry24e/cgry24e.png"
+        "output/imagegen/ryou-cgry24-cgry26-face-hair-alignment/CGRY24E.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgry24e/cgry24e.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "4f6981ab3d6d453e9ac2be3544abb33acfabfb9a1587306a5207d2436d153570"
+          "path": "output/imagegen/ryou-cgry24-cgry26-face-hair-alignment/CGRY24E.png",
+          "sha256": "82832cc2f7470b04da67c0355fcb5b85c053c280dc52346ffcaeedcf9cc79f1d",
+          "role": "重上色前的参考立绘"
         }
       ],
       "alpha": true,
       "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGRY24E. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "b3f11f4e60acaafa39c66020c54ecfd48768209101de3b71a50a09a2b626210e",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-36a89cc9-bd77-482f-8e7c-74f8ed1d0f6a.png",
+      "sha256": "773123b2271dc0d5868149a8d21756e078d4095d92005927188b37c1cb147cd0",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY24E.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
-        417,
-        102,
-        1048,
+        415,
+        99,
+        1051,
         1086
       ],
       "source_opaque_bounds": [
@@ -2779,38 +2788,39 @@
         97,
         924,
         960
-      ]
+      ],
+      "status": "adopted"
     },
     {
       "resource": "CGRY25E",
       "output": "assets/art/may04-06/CGRY25E.png",
       "reference": "reference/original/images/cgry25e/cgry25e.png",
       "references": [
-        "reference/original/images/cgry25e/cgry25e.png"
+        "output/imagegen/ryou-cgry23-cgry26-face-hair-v2/CGRY25E.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgry25e/cgry25e.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "9b36709f7391413dfd43d3fc465b64da3e25a3e4d7bb3e3c212c0c2763cd493b"
+          "path": "output/imagegen/ryou-cgry23-cgry26-face-hair-v2/CGRY25E.png",
+          "sha256": "914d3d4265d3239a3ce1677946a8088007a5d4d945180f3ddd011315168a3bb8",
+          "role": "重上色前的参考立绘"
         }
       ],
       "alpha": true,
       "variant": "Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGRY25E. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Ryou Fujibayashi, short purple bob, blue eyes, white side ribbons. Preserve exact clothing in Image1: most variants wear a blue pinafore dress over white blouse with broad sailor-like collar and gold/ochre piping; CGRY14B instead wears cream SCHOOL sailor uniform with burgundy trim and dark-blue soft high collar, holding sleeve near chest. Preserve eyes, brows, mouth opening and shy blush individually. G variants hold a fan of fortune-telling cards with BOTH hands, E variants have hand/finger near cheek/chin, D arms low. Preserve all hand anatomy and correct card count/layout, no extra props. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "f2dc4321f09261b05ffd6af8f0e60dac7e5e3186cc699958f9b609085351e437",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-730bf440-f37e-4f61-91d9-8f0892061905.png",
+      "sha256": "9ffd3212436e94b8cb4c547e4c790bcd749d6fb88fecc9d89104b4a538594a6e",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY25E.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
-        420,
-        105,
-        1044,
+        418,
+        99,
+        1045,
         1086
       ],
       "source_opaque_bounds": [
@@ -2818,7 +2828,8 @@
         97,
         924,
         960
-      ]
+      ],
+      "status": "adopted"
     },
     {
       "resource": "CGTM19S",
