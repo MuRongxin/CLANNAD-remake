@@ -79,6 +79,9 @@ impl SwitchState {
 impl App {
     pub(crate) fn poll_pad(&mut self, events: &ActiveEventLoop) {
         self.system_events(events);
+        // A navigation tap acts once its release flash has shown (src/ui/touch.rs).
+        let signal = self.ui.take_touch_signal();
+        self.signal(signal, events);
         let mut pad = self.switch.pad.take().unwrap_or_default();
         let mut mapper = match self.switch.mapper.take() {
             Some(mapper) => mapper,
@@ -182,6 +185,7 @@ impl App {
             self.ui.audio.pause_output(true);
             self.ui.audio.set_focused(false);
             self.ui.clear_held_inputs();
+            self.ui.cancel_touch();
             if let Some(mapper) = &mut self.switch.mapper {
                 mapper.reset(0);
             }
@@ -215,6 +219,8 @@ impl App {
 
     /// The remap overlay, above everything else.
     pub(crate) fn draw_switch_overlay(&self, frame: &mut Frame) {
+        // Touch press/release feedback sits above the UI but below the remap overlay.
+        self.ui.draw_touch_feedback(frame);
         let (Some(overlay), Some(mapper)) = (&self.switch.overlay, &self.switch.mapper) else {
             return;
         };

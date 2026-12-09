@@ -641,8 +641,9 @@ impl Ui {
         }
         line(f, [310., 65.], [320., 75.], p.foreground(0.85));
         line(f, [320., 65.], [310., 75.], p.foreground(0.85));
+        // The close cross is 34 px; on the Switch its tap target grows to 48 px.
         self.buttons.push(Button {
-            rect: [298., 54., 34., 34.],
+            rect: super::touch::touch_target([298., 54., 34., 34.], 7.),
             action: Action::Back,
         });
         f.text(

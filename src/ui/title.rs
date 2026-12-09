@@ -448,6 +448,17 @@ fn menu_rect(index: usize) -> Rect {
     ]
 }
 
+/// The title row's tap target. On the Switch it takes the whole row step (the 5 px gap is
+/// split between neighbours) so every row is at least `touch::MIN_TARGET` tall.
+fn menu_hit_rect(index: usize) -> Rect {
+    let rect = menu_rect(index);
+    if !super::touch::ENABLED {
+        return rect;
+    }
+    let pad = (MENU_STEP - MENU_HEIGHT) * 0.5;
+    [rect[0], rect[1] - pad, rect[2], MENU_STEP.max(super::touch::MIN_TARGET)]
+}
+
 impl Ui {
     pub(super) fn show_story_end(&mut self) {
         self.audio.play_voice(None);
@@ -536,10 +547,11 @@ impl Ui {
             return;
         }
         if self.view == View::Timeline { self.timeline.pointer_moved(pointer); }
+        self.touch_moved(pointer);
         if pointer != self.cursor {
             self.collection_pointer(pointer);
             if self.view == View::Title && self.title.menu_live() && self.extras.progress == 0. {
-                let hovered = (0..MENU_ITEMS.len()).find(|i| contains(menu_rect(*i), pointer));
+                let hovered = (0..MENU_ITEMS.len()).find(|i| contains(menu_hit_rect(*i), pointer));
                 self.title.has_focus = hovered.is_some();
                 if let Some(index) = hovered {
                     self.title.selection = index;
@@ -840,7 +852,7 @@ impl Ui {
                     });
                 }
                 self.buttons.push(Button {
-                    rect,
+                    rect: if super::touch::ENABLED { menu_hit_rect(index) } else { rect },
                     action: Action::TitleSelect(index),
                 });
             }
