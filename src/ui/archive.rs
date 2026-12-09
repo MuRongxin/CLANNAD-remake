@@ -16,11 +16,123 @@ const SLOTS_PER_PAGE: usize = 8;
 const COLUMNS: usize = 4;
 const MANUAL_SLOTS: std::ops::RangeInclusive<usize> = 1..=PAGES * SLOTS_PER_PAGE;
 const PAGE_RAIL: Rect = [748., 107., 432., 44.];
+/// Full-screen layout (Switch): the rail keeps 56x52 touch targets.
+const FULL_PAGE_RAIL: Rect = [680., 43., 560., 52.];
+const SCREEN: Rect = [0., 0., 1280., 720.];
+/// A selected slot grows from its picture to the whole screen before it is saved or loaded.
+const ZOOM_OUT_MS: f32 = 300.;
+/// After saving, the picture settles back into its (now updated) slot.
+const ZOOM_BACK_MS: f32 = 260.;
 
-fn page_button(page: usize) -> Rect {
-    let [x, y, w, h] = PAGE_RAIL;
+fn rail(full: bool) -> Rect {
+    if full { FULL_PAGE_RAIL } else { PAGE_RAIL }
+}
+
+fn page_button(full: bool, page: usize) -> Rect {
+    let [x, y, w, h] = rail(full);
     let width = w / PAGES as f32;
     [x + page as f32 * width, y, width, h]
+}
+
+/// Vertical offsets inside a card, for the windowed and the full-screen layout.
+struct CardMetrics {
+    picture: f32,
+    date: f32,
+    date_size: f32,
+    title: f32,
+    title_size: f32,
+    body: f32,
+    body_size: f32,
+    rule: f32,
+    time: f32,
+    time_size: f32,
+}
+
+fn card_metrics(full: bool) -> CardMetrics {
+    if full {
+        // 283 x 159 is 16:9, so a card picture maps linearly onto the screen for the zoom.
+        CardMetrics {
+            picture: 159.,
+            date: 121.,
+            date_size: 25.,
+            title: 168.,
+            title_size: 21.,
+            body: 202.,
+            body_size: 16.,
+            rule: 234.,
+            time: 239.,
+            time_size: 14.,
+        }
+    } else {
+        CardMetrics {
+            picture: 107.,
+            date: 68.,
+            date_size: 24.,
+            title: 114.,
+            title_size: 20.,
+            body: 147.,
+            body_size: 15.,
+            rule: 177.,
+            time: 183.,
+            time_size: 13.,
+        }
+    }
+}
+
+fn ease_in_out(t: f32) -> f32 {
+    let t = t.clamp(0., 1.);
+    if t < 0.5 {
+        4. * t * t * t
+    } else {
+        1. - (-2. * t + 2.).powi(3) * 0.5
+    }
+}
+
+fn lerp_rect(a: Rect, b: Rect, t: f32) -> Rect {
+    std::array::from_fn(|i| a[i] + (b[i] - a[i]) * t)
+}
+
+/// Draw full-screen picture quads inside `rect`.
+fn place_picture(f: &mut Frame, picture: &[Quad], [x, y, w, h]: Rect) {
+    let (sx, sy) = (w / 1280., h / 720.);
+    for q in picture {
+        let mut q = q.clone();
+        let [qx, qy, qw, qh] = q.rect;
+        q.rect = [x + qx * sx, y + qy * sy, qw * sx, qh * sy];
+        q.pivot = [x + q.pivot[0] * sx, y + q.pivot[1] * sy];
+        f.quads.push(q);
+    }
+}
+
+/// On the Switch, previews decode off the render thread into the small thumbnail cache.
+/// Full-size art decoded synchronously for eight cards at once froze page turns.
+fn mark_thumbnails(quads: &mut [Quad]) {
+    if cfg!(target_os = "horizon") {
+        for q in quads {
+            q.thumbnail = q.texture != 0;
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum ZoomPhase {
+    Out,
+    Back,
+}
+
+struct Zoom {
+    slot: usize,
+    saving: bool,
+    from: Rect,
+    picture: Vec<Quad>,
+    phase: ZoomPhase,
+    elapsed: f32,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum ZoomDone {
+    Save(usize),
+    Load(usize),
 }
 
 #[derive(Deserialize)]
@@ -32,6 +144,8 @@ struct Section {
 
 struct Card {
     picture: Vec<Quad>,
+    /// The same scene laid out on the whole screen, for the zoom.
+    full: Vec<Quad>,
     date: String,
     title: String,
     line: String,
@@ -56,6 +170,14 @@ pub(super) struct Archive {
     quick: bool,
     selection: Option<usize>,
     last_click: Option<(usize, Instant, (f32, f32))>,
+    /// Full-screen layout and zoom (on by default on the Switch).
+    fullscreen: bool,
+    zoom: Option<Zoom>,
+    /// Cards of pages already read during this visit, so turning back reads nothing.
+    cards: HashMap<usize, Slot>,
+    /// `saved_at` of each manual slot by (length, modified time): reopening Load no longer
+    /// reads and parses all 80 save files to find the newest one.
+    stamps: HashMap<usize, (u64, Option<std::time::SystemTime>, Option<u64>)>,
 }
 
 impl Archive {
@@ -66,7 +188,10 @@ impl Archive {
         }
         let catalog: Catalog =
             serde_json::from_str(include_str!("../../assets/story/timeline-scenes.json"))?;
-        let mut archive = Self::default();
+        let mut archive = Self {
+            fullscreen: cfg!(target_os = "horizon"),
+            ..Self::default()
+        };
         for section in catalog.scenes {
             if let Some(source) = engine
                 .node_by_id(&section.entry_message)
@@ -132,6 +257,47 @@ impl Archive {
         first..first + SLOTS_PER_PAGE
     }
 
+    fn card_rect(&self, index: usize) -> Rect {
+        card_rect(self.fullscreen, index)
+    }
+
+    fn picture_rect(&self, index: usize) -> Rect {
+        let [x, y, w, _] = self.card_rect(index);
+        [x + 1., y + 1., w - 2., card_metrics(self.fullscreen).picture]
+    }
+
+    fn tick_zoom(&mut self, delta: u64) -> Option<ZoomDone> {
+        let zoom = self.zoom.as_mut()?;
+        zoom.elapsed += delta as f32;
+        let (phase, elapsed, saving, slot) = (zoom.phase, zoom.elapsed, zoom.saving, zoom.slot);
+        match phase {
+            ZoomPhase::Out if elapsed >= ZOOM_OUT_MS => {
+                if saving {
+                    zoom.phase = ZoomPhase::Back;
+                    zoom.elapsed = 0.;
+                    Some(ZoomDone::Save(slot))
+                } else {
+                    self.zoom = None;
+                    Some(ZoomDone::Load(slot))
+                }
+            }
+            ZoomPhase::Back if elapsed >= ZOOM_BACK_MS => {
+                self.zoom = None;
+                None
+            }
+            _ => None,
+        }
+    }
+
+    /// How far the zoomed picture has grown toward the full screen (0 = in its slot).
+    fn zoom_amount(&self) -> Option<f32> {
+        let zoom = self.zoom.as_ref()?;
+        Some(match zoom.phase {
+            ZoomPhase::Out => ease_in_out(zoom.elapsed / ZOOM_OUT_MS),
+            ZoomPhase::Back => 1. - ease_in_out(zoom.elapsed / ZOOM_BACK_MS),
+        })
+    }
+
     pub(super) fn tick_pages(&mut self, delta: u64, pointer: Option<(f32, f32)>, animated: bool) {
         self.marker.tick_duration(delta, animated, 260);
         let blend = if animated {
@@ -139,8 +305,9 @@ impl Archive {
         } else {
             1.
         };
+        let full = self.fullscreen;
         for (page, hover) in self.page_hover.iter_mut().enumerate() {
-            let over = pointer.is_some_and(|point| contains(page_button(page), point));
+            let over = pointer.is_some_and(|point| contains(page_button(full, page), point));
             let target = if over { 1. } else { 0. };
             *hover += (target - *hover) * blend;
         }
@@ -181,13 +348,13 @@ fn caption(value: &str, width: f32, size: f32) -> String {
     text
 }
 
-fn card_rect(index: usize) -> Rect {
-    [
-        100. + (index % COLUMNS) as f32 * 274.,
-        162. + (index / COLUMNS) as f32 * 224.,
-        258.,
-        209.,
-    ]
+fn card_rect(full: bool, index: usize) -> Rect {
+    let (column, row) = ((index % COLUMNS) as f32, (index / COLUMNS) as f32);
+    if full {
+        [40. + column * 305., 110. + row * 284., 285., 264.]
+    } else {
+        [100. + column * 274., 162. + row * 224., 258., 209.]
+    }
 }
 
 // Crop all stage layers through the same camera so portraits stay in their original positions.
@@ -289,14 +456,23 @@ impl Ui {
             }
         };
         let state = &direction.state;
-        let [x, y, w, _] = card_rect((slot - 1) % SLOTS_PER_PAGE);
-        let picture = scene_picture(
+        let index = (slot - 1) % SLOTS_PER_PAGE;
+        let [_, _, w, _] = self.archive.card_rect(index);
+        let mut picture = scene_picture(
             node,
             state,
             direction.now_ms,
-            [x + 1., y + 1., w - 2., 107.],
+            self.archive.picture_rect(index),
             0.5,
         );
+        mark_thumbnails(&mut picture);
+        let mut full = if self.archive.fullscreen {
+            scene_picture(node, state, direction.now_ms, SCREEN, 0.5)
+        } else {
+            Vec::new()
+        };
+        mark_thumbnails(&mut full);
+        let metrics = card_metrics(self.archive.fullscreen);
         let line = text::source_text(node, primary);
         let line = text::resolve_names(line, primary == FontTarget::Japanese, &state.flags);
         let date = if section.is_some_and(|s| s.date == "prologue") {
@@ -308,12 +484,13 @@ impl Ui {
         };
         Some(Card {
             picture,
+            full,
             date: date.to_owned(),
             title: section.map_or_else(
                 || format!("存档 {slot:02}"),
-                |s| caption(&s.title, w - 26., 20.),
+                |s| caption(&s.title, w - 26., metrics.title_size),
             ),
-            line: caption(&line, w - 26., 15.),
+            line: caption(&line, w - 26., metrics.body_size),
             saved_at: saved_at
                 .map(|secs| std::time::UNIX_EPOCH + Duration::from_secs(secs))
                 .or(modified)
@@ -340,7 +517,7 @@ impl Ui {
             .map_or(Slot::Unavailable, Slot::Saved)
     }
 
-    fn newest_archive_slot(&self) -> Option<(usize, Slot)> {
+    fn newest_archive_slot(&mut self) -> Option<(usize, Slot)> {
         // Rank by the clock recorded inside the save, falling back to the file timestamp
         // for saves written before it existed. Account saves report no timestamps, so
         // ranking on mtime alone leaves every slot tied at 1970. Decode newest first so a
@@ -350,20 +527,32 @@ impl Ui {
             #[serde(default)]
             saved_at: Option<u64>,
         }
-        let mut candidates: Vec<_> = MANUAL_SLOTS
-            .filter_map(|slot| {
-                let path = self.slot(slot);
-                let meta = std::fs::metadata(&path).ok()?;
-                if !meta.is_file() {
-                    return None;
+        let mut candidates = Vec::new();
+        for slot in MANUAL_SLOTS {
+            let path = self.slot(slot);
+            let Ok(meta) = std::fs::metadata(&path) else {
+                self.archive.stamps.remove(&slot);
+                continue;
+            };
+            if !meta.is_file() {
+                continue;
+            }
+            let (len, modified) = (meta.len(), meta.modified().ok());
+            // Reading and parsing every save (each carries its whole history) on each
+            // visit stalled the Switch for seconds; only changed files are read again.
+            let recorded = match self.archive.stamps.get(&slot) {
+                Some(&(l, m, recorded)) if l == len && m == modified => recorded,
+                _ => {
+                    let recorded = std::fs::read(&path)
+                        .ok()
+                        .and_then(|raw| serde_json::from_slice::<Stamp>(&raw).ok())
+                        .and_then(|stamp| stamp.saved_at);
+                    self.archive.stamps.insert(slot, (len, modified, recorded));
+                    recorded
                 }
-                let recorded = std::fs::read(&path)
-                    .ok()
-                    .and_then(|raw| serde_json::from_slice::<Stamp>(&raw).ok())
-                    .and_then(|stamp| stamp.saved_at);
-                Some((std::cmp::Reverse((recorded, meta.modified().ok())), slot))
-            })
-            .collect();
+            };
+            candidates.push((std::cmp::Reverse((recorded, modified)), slot));
+        }
         candidates.sort_unstable();
         candidates.into_iter().find_map(|(_, slot)| {
             let entry = self.read_archive_slot(slot);
@@ -372,9 +561,13 @@ impl Ui {
     }
 
     pub(super) fn open_archive(&mut self) {
-        let latest = (self.view == View::Load)
-            .then(|| self.newest_archive_slot())
-            .flatten();
+        self.archive.zoom = None;
+        self.archive.cards.clear();
+        let latest = if self.view == View::Load {
+            self.newest_archive_slot()
+        } else {
+            None
+        };
         let target = if self.view == View::Save {
             MANUAL_SLOTS
                 .into_iter()
@@ -390,19 +583,28 @@ impl Ui {
 
     fn refresh_archive(&mut self, mut cached: Option<(usize, Slot)>) {
         let first = self.archive.visible_slots().start;
-        self.archive.slots = std::array::from_fn(|i| {
+        let mut slots: [Slot; SLOTS_PER_PAGE] = Default::default();
+        for (i, entry) in slots.iter_mut().enumerate() {
             let slot = first + i;
-            cached
-                .take_if(|(id, _)| *id == slot)
-                .map_or_else(|| self.read_archive_slot(slot), |(_, entry)| entry)
-        });
+            *entry = match cached.take_if(|(id, _)| *id == slot) {
+                Some((_, entry)) => entry,
+                None => match self.archive.cards.remove(&slot) {
+                    Some(entry) => entry,
+                    None => self.read_archive_slot(slot),
+                },
+            };
+        }
+        self.archive.slots = slots;
         self.archive.quick = self.slot(0).is_file();
         self.archive.selection = None;
         self.archive.cancel_double_click();
     }
 
     pub(super) fn set_archive_page(&mut self, page: usize) {
-        if matches!(self.view, View::Save | View::Load) && page < PAGES && page != self.archive.page
+        if matches!(self.view, View::Save | View::Load)
+            && page < PAGES
+            && page != self.archive.page
+            && self.archive.zoom.is_none()
         {
             if self.settings.no_window_animation {
                 self.archive.marker.snap(page as f32);
@@ -410,6 +612,14 @@ impl Ui {
                 self.archive
                     .marker
                     .select(self.archive.page as f32, page as f32);
+            }
+            // Keep this page's cards for the rest of the visit.
+            let first = self.archive.visible_slots().start;
+            for (i, entry) in std::mem::take(&mut self.archive.slots)
+                .into_iter()
+                .enumerate()
+            {
+                self.archive.cards.insert(first + i, entry);
             }
             self.archive.page = page;
             // Discard old hit targets until the next frame builds this page's targets.
@@ -419,6 +629,8 @@ impl Ui {
     }
 
     pub(super) fn update_archive_slot(&mut self, slot: usize) {
+        self.archive.stamps.remove(&slot);
+        self.archive.cards.remove(&slot);
         let visible = self.archive.visible_slots();
         if visible.contains(&slot) {
             self.archive.slots[slot - visible.start] = self.read_archive_slot(slot);
@@ -426,17 +638,134 @@ impl Ui {
         }
     }
 
+    /// Advance the page rail and the slot zoom; run the save or load the zoom was for.
+    pub(super) fn tick_archive(&mut self, delta: u64) {
+        let pointer = self
+            .menu
+            .pointer_ready()
+            .then(|| self.menu.local_point(false, self.cursor));
+        self.archive
+            .tick_pages(delta, pointer, !self.settings.no_window_animation);
+        match self.archive.tick_zoom(delta) {
+            Some(ZoomDone::Save(slot)) => self.save(slot),
+            Some(ZoomDone::Load(slot)) => {
+                let _ = self.perform(Action::Load(slot));
+            }
+            None => {}
+        }
+    }
+
+    /// True while the full-screen archive hides the whole stage, so the frame can skip
+    /// drawing and blurring a scene nobody sees.
+    pub(super) fn archive_covers_screen(&self) -> bool {
+        self.archive.fullscreen
+            && matches!(self.view, View::Save | View::Load)
+            && !self.menu.closing()
+            && self.menu.amount >= 1.
+            && self.menu.pointer_ready()
+            && self.menu.local_rect(false, SCREEN) == SCREEN
+    }
+
+    fn zoom_allowed(&self, slot: usize) -> bool {
+        self.archive.fullscreen
+            && !self.settings.no_window_animation
+            && self.archive.visible_slots().contains(&slot)
+            && self.menu.pointer_ready()
+    }
+
+    /// Save from the archive: on the full-screen page the slot first grows to the screen.
+    pub(super) fn archive_save(&mut self, slot: usize) {
+        if self.archive.zoom.is_some() {
+            return;
+        }
+        if self.view != View::Save
+            || slot == 0
+            || !self.zoom_allowed(slot)
+            || self.director.gate == clannad_remake::direction::Gate::Ready
+        {
+            self.save(slot);
+            return;
+        }
+        let mut picture = scene_picture(
+            self.engine.node(),
+            &self.director.state,
+            self.director.now_ms,
+            SCREEN,
+            0.5,
+        );
+        // The stage art is already resident; keep it sharp for the full-screen frame.
+        for q in &mut picture {
+            q.thumbnail = false;
+        }
+        self.archive.selection = Some(slot);
+        self.archive.zoom = Some(Zoom {
+            slot,
+            saving: true,
+            from: self.archive.picture_rect((slot - 1) % SLOTS_PER_PAGE),
+            picture,
+            phase: ZoomPhase::Out,
+            elapsed: 0.,
+        });
+    }
+
+    fn archive_load(&mut self, slot: usize) {
+        if self.archive.zoom.is_some() {
+            return;
+        }
+        let visible = self.archive.visible_slots();
+        let picture = if self.zoom_allowed(slot) {
+            match &self.archive.slots[slot - visible.start] {
+                Slot::Saved(card) => Some(card.full.clone()),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        let Some(picture) = picture else {
+            self.load(slot);
+            return;
+        };
+        self.archive.selection = Some(slot);
+        self.archive.zoom = Some(Zoom {
+            slot,
+            saving: false,
+            from: self.archive.picture_rect((slot - 1) % SLOTS_PER_PAGE),
+            picture,
+            phase: ZoomPhase::Out,
+            elapsed: 0.,
+        });
+    }
+
     pub(super) fn pick_archive(&mut self, slot: usize) {
         if self.view == View::Load
+            && self.archive.zoom.is_none()
             && self
                 .archive
                 .activate_on_second_click(slot, Instant::now(), self.cursor)
         {
-            self.load(slot);
+            self.archive_load(slot);
         }
     }
 
     pub(super) fn archive_key(&mut self, key: &Key) -> Option<Signal> {
+        if self.archive.zoom.is_some() {
+            // The selected slot is already on its way to the screen.
+            return matches!(
+                key,
+                Key::Named(
+                    NamedKey::PageUp
+                        | NamedKey::PageDown
+                        | NamedKey::Enter
+                        | NamedKey::Space
+                        | NamedKey::ArrowRight
+                        | NamedKey::ArrowLeft
+                        | NamedKey::ArrowDown
+                        | NamedKey::ArrowUp
+                        | NamedKey::Tab
+                )
+            )
+            .then_some(Signal::None);
+        }
         match key {
             Key::Named(NamedKey::PageUp) => {
                 self.set_archive_page(self.archive.page.saturating_sub(1));
@@ -447,9 +776,9 @@ impl Ui {
             Key::Named(NamedKey::Enter | NamedKey::Space) => {
                 if let Some(slot) = self.archive.selection {
                     if self.view == View::Save {
-                        self.save(slot);
+                        self.archive_save(slot);
                     } else {
-                        self.load(slot);
+                        self.archive_load(slot);
                     }
                 }
             }
@@ -487,8 +816,27 @@ impl Ui {
         Some(Signal::None)
     }
 
+    /// The page background. Full screen it fills the canvas with the scene-tinted paper;
+    /// windowed it is the shared floating menu sheet.
+    fn archive_surface(&mut self, f: &mut Frame) {
+        if !self.archive.fullscreen {
+            self.menu_surface(f, [70., 55., 1140., 610.]);
+            return;
+        }
+        let start = f.quads.len();
+        self.menu_surface(f, SCREEN);
+        // Keep only the tinted artwork: no drop shadow, rounded corners or frame lines.
+        if f.quads.len() > start + 1 {
+            let mut background = f.quads[start + 1].clone();
+            background.rounding = [0., 0.];
+            f.quads.truncate(start);
+            f.quads.push(background);
+        }
+    }
+
     pub(super) fn draw_archive(&mut self, f: &mut Frame) {
-        self.menu_surface(f, [70., 55., 1140., 610.]);
+        self.archive_surface(f);
+        let full = self.archive.fullscreen;
         let saving = self.view == View::Save;
         let p = self.menu.palette;
         let accent = self.menu_accent(0.95);
@@ -498,17 +846,27 @@ impl Ui {
             [69, 89, 105, 255]
         };
         let pointer = self.menu.local_point(false, self.cursor);
+        let metrics = card_metrics(full);
 
-        self.button(
-            f,
-            "archive_back",
-            "←",
-            [92., 82., 48., 48.],
-            Action::Back,
-            true,
-            false,
-        );
-        f.rect([148., 75., 1., 61.], self.menu_accent(0.60));
+        let (back, divider, heading, heading_size, hint) = if full {
+            (
+                [28., 28., 56., 56.],
+                [100., 30., 1., 52.],
+                [118., 18., 400., 52.],
+                32.,
+                [120., 66., 420., 26.],
+            )
+        } else {
+            (
+                [92., 82., 48., 48.],
+                [148., 75., 1., 61.],
+                [168., 65., 340., 59.],
+                35.,
+                [170., 117., 340., 27.],
+            )
+        };
+        self.button(f, "archive_back", "←", back, Action::Back, true, false);
+        f.rect(divider, self.menu_accent(0.60));
         f.styled_text(
             "panel_heading",
             if saving {
@@ -516,8 +874,8 @@ impl Ui {
             } else {
                 "回到故事里"
             },
-            [168., 65., 340., 59.],
-            35.,
+            heading,
+            heading_size,
             p.ink,
             TextStyle {
                 weight: Weight::SEMIBOLD,
@@ -526,24 +884,31 @@ impl Ui {
         );
         f.text(
             "archive_hint",
-            if saving {
-                "单击槽位，保存当前画面。"
-            } else {
-                "单击选中，双击读取。"
+            match (saving, full) {
+                (true, false) => "单击槽位，保存当前画面。",
+                (true, true) => "选择槽位，保存当前画面。",
+                (false, false) => "单击选中，双击读取。",
+                (false, true) => "选中后再按一次读取。",
             },
-            [170., 117., 340., 27.],
+            hint,
             15.,
             muted,
         );
-        let baseline = PAGE_RAIL[1] + PAGE_RAIL[3] - 1.;
-        f.rect([100., baseline, 1080., 1.], self.menu_accent(0.6));
+        let page_rail = rail(full);
+        let baseline = page_rail[1] + page_rail[3] - 1.;
+        if full {
+            f.rect([40., baseline, 1200., 1.], self.menu_accent(0.6));
+        } else {
+            f.rect([100., baseline, 1080., 1.], self.menu_accent(0.6));
+        }
         let page_ink = if p.dark {
             [179, 214, 232, 255]
         } else {
             [63, 101, 124, 255]
         };
+        let (page_text_y, page_text_size) = if full { (12., 19.) } else { (6., 17.) };
         for page in 0..PAGES {
-            let rect = page_button(page);
+            let rect = page_button(full, page);
             let [x, y, w, _] = rect;
             let selected = page == self.archive.page;
             let hover = self.archive.page_hover[page];
@@ -554,8 +919,8 @@ impl Ui {
             f.styled_text(
                 format!("archive_page_{page}"),
                 (page + 1).to_string(),
-                [x, y + 6. - 2. * hover, w, 29.],
-                17.,
+                [x, y + page_text_y - 2. * hover, w, 29.],
+                page_text_size,
                 ink,
                 TextStyle {
                     centered: true,
@@ -574,52 +939,66 @@ impl Ui {
                 });
             }
         }
-        let width = PAGE_RAIL[2] / PAGES as f32;
-        let center = PAGE_RAIL[0] + (self.archive.marker.value + 0.5) * width;
+        let width = page_rail[2] / PAGES as f32;
+        let center = page_rail[0] + (self.archive.marker.value + 0.5) * width;
         let bookmark = settings_design::color([page_ink[0], page_ink[1], page_ink[2]], 1.);
         f.rect(
             [center - width * 0.37, baseline - 5., width * 0.74, 6.],
             bookmark,
         );
         f.quads.last_mut().unwrap().shape = 14.;
+        let zooming = self.archive.zoom.as_ref().map(|z| z.slot);
         for (index, (slot, entry)) in self
             .archive
             .visible_slots()
             .zip(&self.archive.slots)
             .enumerate()
         {
-            let rect = card_rect(index);
+            let rect = self.archive.card_rect(index);
             let [x, y, w, h] = rect;
             let filled = matches!(entry, Slot::Saved(_));
             let enabled = saving || filled;
             let selected = self.archive.selection == Some(slot);
-            let hover = enabled && contains(rect, pointer);
+            let hover = enabled && zooming.is_none() && contains(rect, pointer);
             let paper = if p.dark {
                 [0.010, 0.027, 0.042, 0.96]
             } else {
                 [0.966, 0.973, 0.953, 0.96]
             };
+            if full && (selected || hover) {
+                // Soft focus: a translucent accent glow behind the card, no hard outline.
+                let glow = self.menu_accent(if selected { 0.34 } else { 0.18 });
+                f.rect([x - 6., y - 6., w + 12., h + 12.], glow);
+                f.quads.last_mut().unwrap().rounding = [10., 0.];
+            }
             f.rect(
                 rect,
                 [
                     paper[0],
                     paper[1],
                     paper[2],
-                    if filled { 0.96 } else { 0.27 },
+                    if filled {
+                        0.96
+                    } else if full && (selected || hover) {
+                        0.55
+                    } else {
+                        0.27
+                    },
                 ],
             );
             if let Slot::Saved(card) = entry {
+                let ph = metrics.picture;
                 f.quads.extend_from_slice(&card.picture);
                 f.vertical_gradient(
-                    [x + 1., y + 45., w - 2., 63.],
+                    [x + 1., y + ph - 62., w - 2., 63.],
                     [0., 0., 0., 0.],
                     [0.003, 0.009, 0.017, 0.70],
                 );
                 f.text(
                     format!("slot_{slot}_date"),
                     &card.date,
-                    [x + 13., y + 68., w - 22., 38.],
-                    24.,
+                    [x + 13., y + metrics.date, w - 22., 38.],
+                    metrics.date_size,
                     [255; 4],
                 );
                 f.rect([x + 12., y + 1., 29., 29.], [0.84, 0.88, 0.84, 1.]);
@@ -627,8 +1006,8 @@ impl Ui {
                 f.styled_text(
                     format!("slot_{slot}_name"),
                     &card.title,
-                    [x + 13., y + 114., w - 26., 31.],
-                    20.,
+                    [x + 13., y + metrics.title, w - 26., 31.],
+                    metrics.title_size,
                     p.ink,
                     TextStyle {
                         weight: Weight::SEMIBOLD,
@@ -638,16 +1017,19 @@ impl Ui {
                 f.game_text(
                     format!("slot_{slot}_body"),
                     &card.line,
-                    [x + 13., y + 147., w - 26., 25.],
-                    15.,
+                    [x + 13., y + metrics.body, w - 26., 25.],
+                    metrics.body_size,
                     p.ink,
                 );
-                f.rect([x + 13., y + 177., w - 26., 1.], self.menu_accent(0.45));
+                f.rect(
+                    [x + 13., y + metrics.rule, w - 26., 1.],
+                    self.menu_accent(0.45),
+                );
                 f.text(
                     format!("slot_{slot}_time"),
                     &card.saved_at,
-                    [x + 13., y + 183., w - 26., 23.],
-                    13.,
+                    [x + 13., y + metrics.time, w - 26., 23.],
+                    metrics.time_size,
                     muted,
                 );
             } else {
@@ -656,9 +1038,14 @@ impl Ui {
                     (_, true) => "存到这里",
                     _ => "空位",
                 };
+                let (mark_y, name_y) = if full {
+                    (h * 0.5 - 32., h * 0.5)
+                } else {
+                    (75., 107.)
+                };
                 for (key, value, dy, size) in [
-                    ("mark", if saving { "＋" } else { "—" }, 75., 21.),
-                    ("name", label, 107., 16.),
+                    ("mark", if saving { "＋" } else { "—" }, mark_y, 21.),
+                    ("name", label, name_y, 16.),
                 ] {
                     f.styled_text(
                         format!("slot_{slot}_{key}"),
@@ -680,22 +1067,44 @@ impl Ui {
                 16.,
                 if filled { [46, 66, 80, 255] } else { muted },
             );
-            f.rect(
-                rect,
-                if hover || selected {
-                    accent
+            if full {
+                f.rect(
+                    rect,
+                    self.menu_accent(if selected {
+                        0.80
+                    } else if hover {
+                        0.62
+                    } else {
+                        0.40
+                    }),
+                );
+                let border = f.quads.last_mut().unwrap();
+                if filled || hover || selected {
+                    border.rounding = [1., 1.];
                 } else {
-                    self.menu_accent(0.46)
-                },
-            );
-            let border = f.quads.last_mut().unwrap();
-            if filled || hover || selected {
-                border.rounding = [1., if hover || selected { 2.4 } else { 1. }];
+                    border.shape = 8.;
+                }
+                if selected {
+                    f.rect([x + 1., y + h - 5., w - 2., 4.], accent);
+                }
             } else {
-                border.shape = 8.;
-            }
-            if selected {
-                f.rect([x + 1., y + 109., 3., h - 110.], accent);
+                f.rect(
+                    rect,
+                    if hover || selected {
+                        accent
+                    } else {
+                        self.menu_accent(0.46)
+                    },
+                );
+                let border = f.quads.last_mut().unwrap();
+                if filled || hover || selected {
+                    border.rounding = [1., if hover || selected { 2.4 } else { 1. }];
+                } else {
+                    border.shape = 8.;
+                }
+                if selected {
+                    f.rect([x + 1., y + 109., 3., h - 110.], accent);
+                }
             }
             if enabled {
                 self.buttons.push(Button {
@@ -714,10 +1123,23 @@ impl Ui {
             .iter()
             .filter(|s| !matches!(s, Slot::Empty))
             .count();
+        let (count, quick, quick_mark) = if full {
+            (
+                [40., 672., 260., 32.],
+                [1000., 664., 240., 48.],
+                [1012., 709., 180., 2.],
+            )
+        } else {
+            (
+                [100., 609., 240., 31.],
+                [795., 601., 202., 41.],
+                [807., 638., 156., 2.],
+            )
+        };
         f.text(
             "archive_count",
             format!("本页存档   {used} / {SLOTS_PER_PAGE}"),
-            [100., 609., 240., 31.],
+            count,
             15.,
             muted,
         );
@@ -725,16 +1147,47 @@ impl Ui {
             self.button(
                 f,
                 "quick_load",
-                "双击读取快速存档",
-                [795., 601., 202., 41.],
+                if full {
+                    "读取快速存档"
+                } else {
+                    "双击读取快速存档"
+                },
+                quick,
                 Action::PickArchive(0),
                 true,
                 false,
             );
             if self.archive.selection == Some(0) {
-                f.rect([807., 638., 156., 2.], accent);
+                f.rect(quick_mark, accent);
             }
         }
+        self.draw_archive_zoom(f);
+    }
+
+    fn draw_archive_zoom(&mut self, f: &mut Frame) {
+        let (Some(zoom), Some(amount)) = (self.archive.zoom.as_ref(), self.archive.zoom_amount())
+        else {
+            return;
+        };
+        // Nothing is pressable while the slot is on its way to (or back from) the screen.
+        self.buttons.clear();
+        f.rect(SCREEN, [0.0, 0.0, 0.0, 0.45 * amount]);
+        let rect = lerp_rect(zoom.from, SCREEN, amount);
+        let shadow = 18. * (1. - amount);
+        if shadow > 0.5 {
+            f.rect(
+                [
+                    rect[0] - shadow * 0.5,
+                    rect[1] - shadow * 0.2,
+                    rect[2] + shadow,
+                    rect[3] + shadow,
+                ],
+                [0.0, 0.0, 0.0, 0.28],
+            );
+            f.quads.last_mut().unwrap().rounding = [shadow, 0.];
+        }
+        f.rect(rect, [0.0, 0.0, 0.0, 1.]);
+        place_picture(f, &zoom.picture, rect);
     }
 }
 
@@ -852,6 +1305,41 @@ mod tests {
         ui.perform(Action::PickArchive(8));
         ui.perform(Action::PickArchive(8));
         assert_eq!(ui.engine.node().id, "chapter1.01100");
+        std::fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn full_screen_slots_zoom_to_the_screen_before_saving_and_loading() {
+        let (mut ui, path) = super::super::tests::temporary_ui("archive-zoom");
+        ui.archive.fullscreen = true;
+        ui.perform(Action::Jump("hill.question".into()));
+        ui.perform(Action::Open(View::Save));
+        ui.menu.tick(1000, true);
+        // The settled page covers the canvas, so the stage is neither drawn nor frosted.
+        assert!(ui.archive_covers_screen());
+        assert!(ui.frame().frost.is_none());
+        ui.perform(Action::Save(3));
+        assert!(ui.archive.zoom.is_some());
+        assert!(!ui.slot(3).exists());
+        ui.frame();
+        assert!(ui.buttons.is_empty());
+        ui.tick_archive(ZOOM_OUT_MS as u64 + 1);
+        assert!(ui.slot(3).exists());
+        assert!(matches!(ui.archive.slots[2], Slot::Saved(_)));
+        ui.tick_archive(ZOOM_BACK_MS as u64 + 1);
+        assert!(ui.archive.zoom.is_none());
+
+        ui.perform(Action::Jump("chapter1.01100".into()));
+        ui.perform(Action::Open(View::Load));
+        ui.menu.tick(1000, true);
+        ui.frame();
+        ui.perform(Action::PickArchive(3));
+        ui.perform(Action::PickArchive(3));
+        assert_eq!(ui.view, View::Load);
+        assert!(ui.archive.zoom.is_some());
+        ui.tick_archive(ZOOM_OUT_MS as u64 + 1);
+        assert_eq!(ui.view, View::Play);
+        assert_eq!(ui.engine.node().id, "hill.question");
         std::fs::remove_dir_all(path).unwrap();
     }
 }

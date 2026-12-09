@@ -1290,7 +1290,7 @@ impl Ui {
             }
             Action::ArchivePage(page) => self.set_archive_page(page),
             Action::PickArchive(slot) => self.pick_archive(slot),
-            Action::Save(slot) => self.save(slot),
+            Action::Save(slot) => self.archive_save(slot),
             Action::Load(slot) => self.load(slot),
             Action::Auto => {
                 self.automatic = !self.automatic;
@@ -1567,12 +1567,7 @@ impl Ui {
             .tick(delta, !self.settings.no_window_animation);
         self.tick_settings_hover(delta);
         if matches!(self.view, View::Save | View::Load) {
-            let pointer = self
-                .menu
-                .pointer_ready()
-                .then(|| self.menu.local_point(false, self.cursor));
-            self.archive
-                .tick_pages(delta, pointer, !self.settings.no_window_animation);
+            self.tick_archive(delta);
         }
         if self.view == View::Credits {
             self.credits.tick(
@@ -2037,7 +2032,10 @@ impl Ui {
             }
             return f;
         }
-        if self.title_background() {
+        // A settled full-screen save/load page hides the stage: skip drawing and frosting it.
+        let covered = self.archive_covers_screen();
+        if covered {
+        } else if self.title_background() {
             self.draw_title_background(&mut f);
         } else {
             self.draw_story_stage(
@@ -2048,7 +2046,7 @@ impl Ui {
                 self.view == View::Play,
             );
         }
-        if self.view != View::Title {
+        if self.view != View::Title && !covered {
             self.draw_story_overlays(&mut f, &self.director.state, self.director.now_ms);
         }
         if self.view == View::Play && !self.review_mode && !self.menu.closing() {
@@ -2058,7 +2056,7 @@ impl Ui {
             self.draw_history_rewind(&mut f);
             return f;
         }
-        if menu::is_menu(self.view) || self.menu.closing() {
+        if (menu::is_menu(self.view) || self.menu.closing()) && !covered {
             f.frost = Some((f.quads.len(), f.text.len(), self.menu.amount));
             f.rect(
                 [0., 0., 1280., 720.],
