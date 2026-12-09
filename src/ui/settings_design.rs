@@ -12,6 +12,8 @@ pub(super) const INK: [u8; 4] = [36, 75, 64, 255];
 pub(super) const MUTED: [u8; 4] = [46, 80, 66, 255];
 pub(super) const ACCENT: [u8; 4] = [11, 101, 83, 255];
 const INPUT_SELECTED: [u8; 3] = [40, 119, 91];
+/// The whole 1280x720 canvas: the Switch settings surface.
+pub(super) const SETTINGS_FULL_SCREEN: Rect = [0., 0., 1280., 720.];
 pub(super) fn color(rgb: [u8; 3], alpha: f32) -> [f32; 4] {
     let [r, g, b] = rgb.map(|v| {
         let c = v as f32 / 255.;
@@ -577,6 +579,7 @@ impl Ui {
     }
 
     pub(super) fn tick_settings_hover(&mut self, delta: u64) {
+        self.tick_settings_focus(delta);
         if self.settings.no_window_animation || !self.settings_hover_ready() {
             self.settings_design.control_hover.clear();
             return;
@@ -628,14 +631,21 @@ impl Ui {
     }
 
     pub(super) fn settings_surface(&self, f: &mut Frame, rect: Rect) {
-        rounded(
-            f,
-            [rect[0] + 2., rect[1] + 7., rect[2], rect[3]],
-            color([37, 79, 44], 0.16),
-            30.,
-            0.,
-        );
-        rounded(f, rect, [1.; 4], 30., 0.);
+        // On the Switch the settings page fills the whole canvas instead of floating as a
+        // card over the game: square edges, no drop shadow, no frame line.
+        let full = cfg!(target_os = "horizon");
+        let rect = if full { SETTINGS_FULL_SCREEN } else { rect };
+        let radius = if full { 0. } else { 30. };
+        if !full {
+            rounded(
+                f,
+                [rect[0] + 2., rect[1] + 7., rect[2], rect[3]],
+                color([37, 79, 44], 0.16),
+                30.,
+                0.,
+            );
+        }
+        rounded(f, rect, [1.; 4], radius, 0.);
         // The shader draws the accepted daylight/teal gradient in local panel
         // coordinates, so the surface is independent of the current scene.
         f.quads.last_mut().unwrap().shape = 3.;
@@ -660,6 +670,9 @@ impl Ui {
             if !near {
                 f.glow([x - 1.5, y - 1.5, 3., 3.], [1., 1., 0.91, alpha], false);
             }
+        }
+        if full {
+            return;
         }
         rounded(f, rect, color([134, 189, 170], 0.95), 30., 1.1);
         rounded(
@@ -808,6 +821,30 @@ impl Ui {
                 rect: Self::settings_tab_hit_rect(index),
                 action: Action::SettingsTab(index),
             });
+        }
+        if cfg!(target_os = "horizon") {
+            // The shoulder buttons page through the tabs (wrapping); show them at the rail's ends.
+            let middle = TAB_RAIL[1] + TAB_RAIL[3] * 0.5;
+            for (id, caption, x) in [
+                ("settings_tab_prev_key", "L", TAB_RAIL[0] - 50.),
+                ("settings_tab_next_key", "R", TAB_RAIL[0] + TAB_RAIL[2] + 22.),
+            ] {
+                let key = [x, middle - 11., 28., 22.];
+                rounded_all_corners(f, key, color([246, 250, 240], 0.30), 5., 0.);
+                rounded_all_corners(f, key, color([65, 102, 84], 0.45), 5., 1.);
+                f.styled_text(
+                    id,
+                    caption,
+                    [key[0], middle - 10., key[2], 20.],
+                    13.,
+                    [56, 89, 75, 255],
+                    TextStyle {
+                        centered: true,
+                        weight: Weight::BOLD,
+                        ..Default::default()
+                    },
+                );
+            }
         }
     }
 
