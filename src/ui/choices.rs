@@ -176,9 +176,12 @@ impl Ui {
         let alpha = 1. - (1. - progress).powi(3);
         for (index, option) in self.director.choice_options().iter().enumerate() {
             let rect = choice_rect_mode(index, count, self.choices.bilingual, self.choices.bottom, self.choices.row_height);
-            let [x, top, w, h] = rect;
+            // A tapped choice takes the controller-focus emphasis and shrinks slightly while
+            // the finger is down (src/ui/touch.rs); both are no-ops off the Switch.
+            let tap = Action::Choice(index);
+            let [x, top, w, h] = super::touch::scaled(rect, self.touch_scale(&tap));
             let y = top + (1. - alpha) * 6.;
-            let active = self.choices.emphasis[index];
+            let active = self.choices.emphasis[index].max(self.touch_emphasis(&tap));
             let pale = [
                 0.91 - active * 0.14,
                 0.97 - active * 0.04,
@@ -253,9 +256,11 @@ impl Ui {
                 text.style.tracking = 0.04;
             }
             // Geometry is stable throughout the entrance and hover transition.
+            // On the Switch the row also takes half of each gap, so a 36 px row is a 48 px
+            // finger target without reaching into its neighbour.
             self.buttons.push(Button {
-                rect,
-                action: Action::Choice(index),
+                rect: super::touch::touch_target(rect, GAP * 0.5),
+                action: tap,
             });
         }
     }

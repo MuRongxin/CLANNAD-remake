@@ -575,6 +575,24 @@ impl Ui {
             );
         }
         let cursor = self.menu.local_point(false, self.cursor);
+        if super::touch::ENABLED {
+            // Tapping anywhere outside the card cancels, as B does. Four strips around the card
+            // keep the card's own surface inert; they take the tap without press feedback.
+            let [cx, cy, cw, ch] = card;
+            for strip in [
+                [0., 0., 1280., cy],
+                [0., cy + ch, 1280., 720. - cy - ch],
+                [0., cy, cx, ch],
+                [cx + cw, cy, 1280. - cx - cw, ch],
+            ] {
+                if strip[2] > 0. && strip[3] > 0. {
+                    self.buttons.push(Button {
+                        rect: strip,
+                        action: dialog.no.clone(),
+                    });
+                }
+            }
+        }
         for (rect, label, action, fill, text, id) in [
             (cancel, "取消", dialog.no, paper, ink, "confirm_cancel"),
             (
@@ -586,7 +604,9 @@ impl Ui {
                 "confirm_accept",
             ),
         ] {
-            let hover = contains(rect, cursor);
+            // A finger on the button shows the same accent border as controller focus.
+            let pressed = self.touch_emphasis(&action);
+            let hover = contains(rect, cursor) || pressed > 0.5;
             frame.rect(rect, color(fill, 1.));
             frame.quads.last_mut().unwrap().rounding = [3., 0.];
             if hover {
@@ -616,7 +636,12 @@ impl Ui {
                     ..Default::default()
                 },
             );
-            self.buttons.push(Button { rect, action });
+            // 40 px tall; on the Switch the tap target grows to 48 px (4 px of the 12 px gap
+            // between the two buttons stays dead space).
+            self.buttons.push(Button {
+                rect: super::touch::touch_target(rect, 4.),
+                action,
+            });
         }
     }
 }

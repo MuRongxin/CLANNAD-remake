@@ -134,6 +134,10 @@ impl Ui {
     }
 
     pub fn mouse_pressed(&mut self, button: MouseButton) {
+        if button == MouseButton::Left && self.touch_swallows_press() {
+            self.inputs.skip_clicks.insert(button);
+            return;
+        }
         if self.is_fast_forwarding() {
             self.stop_skipping();
             self.inputs.skip_clicks.insert(button);
@@ -173,6 +177,7 @@ impl Ui {
                 })
                 .flatten();
             self.inputs.press = Some((self.cursor, action));
+            self.touch_down();
         }
         if self.view != View::Play
             || (button == MouseButton::Left
@@ -256,6 +261,9 @@ impl Ui {
                 {
                     return Some(Action::Timeline(control));
                 }
+                if super::touch::ENABLED {
+                    return self.touch_release_hit(press);
+                }
                 release_hit(&self.buttons, self.cursor, press, pointer_slop())
             })
             .flatten();
@@ -305,7 +313,16 @@ impl Ui {
         if self.view == View::Load && !matches!(action, Some(Action::PickArchive(_))) {
             self.archive.cancel_double_click();
         }
-        let signal = action.clone().map_or(Signal::None, |a| self.perform(a));
+        let action_now = if button == MouseButton::Left {
+            // On the Switch a navigation tap waits for its release flash (src/ui/touch.rs).
+            self.touch_release(action.clone())
+        } else {
+            action.clone()
+        };
+        let signal = action_now.map_or(Signal::None, |a| self.perform(a));
+        if button == MouseButton::Left {
+            self.touch_lifted();
+        }
         if !report || matches!(signal, Signal::Quit) {
             return signal;
         }

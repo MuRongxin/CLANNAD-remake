@@ -41,6 +41,8 @@ pub(super) struct InputState {
     /// Left-button press position and the control under it. A short drag that ends just
     /// outside that control still activates it; a long drag does not.
     pub press: Option<((f32, f32), Option<super::Action>)>,
+    /// Touchscreen press feedback and deferred taps (src/ui/touch.rs).
+    pub touch: super::touch::TouchState,
 }
 
 impl Ui {

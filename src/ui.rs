@@ -40,6 +40,7 @@ mod text;
 mod timeline;
 mod title;
 mod toast;
+mod touch;
 mod true_credits;
 pub(crate) use timeline::navigator::texture as timeline_navigation_texture;
 

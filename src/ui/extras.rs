@@ -236,6 +236,14 @@ impl Ui {
             return;
         }
         let dx = x + 9. * (1. - ink);
+        if super::touch::ENABLED && opening && t >= 1. {
+            // On the Switch, tapping the artwork beside the panel closes it, like B. Pushed
+            // first so every panel control keeps priority; it shows no press feedback.
+            self.buttons.push(Button {
+                rect: [0., 0., edge, 720.],
+                action: Action::Back,
+            });
+        }
         label(
             f,
             "extras.back",
