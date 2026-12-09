@@ -1,5 +1,5 @@
 //! The title-screen staff album. All layout values use the game's 1280 × 720 viewport.
-use super::extras::{Fit, cover, mark};
+use super::extras::{Fit, cover, mark as drawn};
 use super::settings_design::{color, line};
 use super::{Action, Button, Frame, Rect, Ui, contains};
 use crate::fonts::{DEFAULT_FAMILY, TITLE_MENU_FACE};
@@ -192,7 +192,7 @@ impl Ui {
         if animate {
             petals(f, ms, photo);
         }
-        let orbs = mark(f);
+        let orbs = drawn(f);
 
         let sun = entrance(ms, 70, 1050.);
         let ring = entrance(ms, 100, 980.);
@@ -229,7 +229,7 @@ impl Ui {
         );
 
         cover_orbs().apply(f, orbs, &mut []);
-        let titles = mark(f);
+        let titles = drawn(f);
         label(f, "Staff", 101., 438., 105., TITLE_MENU_FACE, CREAM)
             .style
             .tracking = -0.035;
@@ -242,7 +242,7 @@ impl Ui {
         mark.bottom_overlay_tint = mark.overlay_tint;
 
         cover_titles().apply(f, titles, &mut []);
-        let right = (mark(f), self.buttons.len());
+        let right = (drawn(f), self.buttons.len());
         label(f, "原作", 628., 156., 16.3, SERIF, GOLD)
             .style
             .tracking = 0.12;
