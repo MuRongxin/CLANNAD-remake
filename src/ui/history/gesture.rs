@@ -1,8 +1,11 @@
 //! Touch gestures (Switch). The patched winit reports the touch screen as the mouse, so a finger
 //! is a left press, cursor moves and a left release. In Play a quick downward swipe opens the
-//! backlog and a quick leftward swipe opens the pause menu; neither advances the text. In the
-//! backlog a drag scrolls the list with the finger and keeps gliding after release; a drag is
-//! never also a tap. Desktop mice keep the old behaviour (`Touch::enabled` is off there).
+//! backlog and a quick leftward swipe opens the pause menu; neither advances the text. A press
+//! that started on a control and drifted past the touch-cancel distance is not a tap either, so
+//! the lift does not advance the line. A short tap on empty space still does. In the backlog a
+//! drag scrolls the list with the finger and keeps gliding after release; a drag is never also
+//! a tap. Desktop mice keep the old behaviour (`Touch::enabled` is off there).
+use super::super::touch::CANCEL_DISTANCE;
 use super::*;
 use std::time::Instant;
 
@@ -55,6 +58,10 @@ struct Press {
     last: (f32, Instant),
     /// Scroll velocity in canvas pixels per millisecond (positive towards later lines).
     velocity: f32,
+    /// The finger went down on a button or other control.
+    on_control: bool,
+    /// It has since drifted past the touch-cancel distance. Sticky, matching `touch_moved`.
+    cancelled_control: bool,
 }
 
 pub(in crate::ui) struct Touch {
@@ -126,15 +133,21 @@ impl Ui {
         let caught = backlog && touch.velocity.abs() > GLIDE_CATCH;
         touch.velocity = 0.;
         let now = Instant::now();
+        let origin = self.cursor;
         touch.press = Some(Press {
-            start: self.cursor,
+            start: origin,
             at: now,
             scroll: backlog.then_some(self.history.scroll_y),
-            anchor: self.cursor.1,
+            anchor: origin.1,
             dragged: false,
             caught,
-            last: (self.cursor.1, now),
+            last: (origin.1, now),
             velocity: 0.,
+            on_control: self
+                .buttons
+                .iter()
+                .any(|button| contains(button.rect, origin)),
+            cancelled_control: false,
         });
     }
 
@@ -149,6 +162,10 @@ impl Ui {
             return;
         };
         let (dx, dy) = (pointer.0 - p.start.0, pointer.1 - p.start.1);
+        // Cancel sticks for the rest of the press, even if the finger later returns.
+        if p.on_control && dx * dx + dy * dy > CANCEL_DISTANCE * CANCEL_DISTANCE {
+            p.cancelled_control = true;
+        }
         if !p.dragged && dx * dx + dy * dy > DRAG_SLOP * DRAG_SLOP {
             p.dragged = true;
             p.anchor = pointer.1;
@@ -170,8 +187,9 @@ impl Ui {
         self.history.scroll_y = (from - (pointer.1 - p.anchor)).clamp(0., max);
     }
 
-    /// Left release. `Some(None)` swallows the release (a drag, a caught glide or a slow stroke
-    /// in Play); `Some(Some(action))` replaces it with the swipe's action; `None` lets the usual
+    /// Left release. `Some(None)` swallows the release (a drag, a caught glide, a slow stroke
+    /// in Play, or a press that started on a control and was cancelled by drift);
+    /// `Some(Some(action))` replaces it with the swipe's action; `None` lets the usual
     /// tap/click handling run.
     pub(in crate::ui) fn gesture_released(&mut self) -> Option<Option<Action>> {
         let p = self.history.touch.press.take()?;
@@ -194,17 +212,28 @@ impl Ui {
             return None;
         }
         let (dx, dy) = (self.cursor.0 - p.start.0, self.cursor.1 - p.start.1);
+        let travelled = dx * dx + dy * dy;
+        let cancelled =
+            p.cancelled_control || (p.on_control && travelled > CANCEL_DISTANCE * CANCEL_DISTANCE);
         match classify(dx, dy, p.at.elapsed().as_millis()) {
             Some(Swipe::Down) => Some(Some(Action::Open(View::History))),
             Some(Swipe::Left) => Some(Some(Action::Open(View::Pause))),
+            // The button already will not fire. Swallow the lift so Play does not
+            // treat it as the default left click (advance, or finish the typewriter).
+            // A real swipe above still wins. Empty space keeps SWIPE_SLOP.
+            None if cancelled => Some(None),
             // A stroke that travelled is not a tap, so it must not advance the text either.
-            None if dx * dx + dy * dy > SWIPE_SLOP * SWIPE_SLOP => Some(None),
+            None if travelled > SWIPE_SLOP * SWIPE_SLOP => Some(None),
             None => None,
         }
     }
 }
 
 /// In Play, a stroke longer than this that is not a swipe is swallowed instead of advancing.
+/// A press that started on a control is swallowed earlier, once it passes
+/// `touch::CANCEL_DISTANCE`: that press is already cancelled, and the lift must not fall
+/// through to Advance. Empty space keeps this larger slop, so a short drift there still
+/// advances. The two distances are intentionally not the same.
 const SWIPE_SLOP: f32 = 32.;
 
 #[cfg(test)]
@@ -251,6 +280,164 @@ mod tests {
         stroke(&mut ui, (1250., 400.), (1050., 410.));
         assert_eq!(ui.view, View::Pause);
         assert_eq!(ui.engine.node().id, node);
+        assert_eq!(ui.director.cursor(), cursor);
+        if dir.exists() {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+
+    fn reading_button(ui: &Ui, action: fn(&Action) -> bool) -> (f32, f32) {
+        let [x, y, w, h] = ui
+            .buttons
+            .iter()
+            .find(|button| action(&button.action))
+            .expect("reading control")
+            .rect;
+        (x + w * 0.5, y + h * 0.5)
+    }
+
+    /// 26 px: past the 20 px touch-cancel distance, short of the 32 px empty-space slop.
+    fn drift(from: (f32, f32), dx: f32, dy: f32) -> (f32, f32) {
+        let to = (from.0 + dx, from.1 + dy);
+        let distance = dx.hypot(dy);
+        assert!(
+            distance > 20. && distance < 32.,
+            "drift {distance} is outside the cancel window"
+        );
+        to
+    }
+
+    fn stroke(ui: &mut Ui, from: (f32, f32), to: (f32, f32)) {
+        use winit::event::MouseButton;
+        ui.pointer_moved(from);
+        ui.mouse_pressed(MouseButton::Left);
+        ui.pointer_moved(to);
+        ui.mouse_released(MouseButton::Left, &[]);
+    }
+
+    fn tap(ui: &mut Ui, at: (f32, f32)) {
+        stroke(ui, at, at);
+    }
+
+    fn hold_typewriter(ui: &mut Ui) {
+        ui.director.tick(500);
+        ui.reveal_all = false;
+        ui.settings.instant_text = false;
+        ui.director.state.effects.message_instant = false;
+        ui.director.state.message_started_ms = ui.director.now_ms;
+        ui.frame();
+        assert!(!ui.complete(), "the line should still be revealing");
+    }
+
+    #[test]
+    fn a_cancelled_control_press_does_not_advance_and_a_blank_tap_does() {
+        let (mut ui, dir) = crate::ui::tests::temporary_ui("touch-cancel-advance");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Jump("hill.question".into()));
+        ui.history.touch.enabled = true;
+        hold_typewriter(&mut ui);
+        let cursor = ui.director.cursor();
+        let node = ui.engine.node().id.clone();
+        let save = reading_button(&ui, |action| matches!(action, Action::Open(View::Save)));
+
+        // A tap that does not drift still activates the button.
+        tap(&mut ui, save);
+        assert_eq!(ui.view, View::Save);
+        ui.perform(Action::Back);
+        ui.frame();
+        assert_eq!(ui.view, View::Play);
+        assert!(!ui.complete());
+        let save = reading_button(&ui, |action| matches!(action, Action::Open(View::Save)));
+
+        // Still on the button, but past the cancel distance: the control does not fire.
+        stroke(&mut ui, save, drift(save, 26., 0.));
+        assert_eq!(ui.view, View::Play);
+        assert!(!ui.reveal_all);
+        assert_eq!(ui.director.cursor(), cursor);
+
+        // Off the button, inside the 20–32 px gap: the lift must not advance or reveal.
+        stroke(&mut ui, save, drift(save, 10., -24.));
+        assert_eq!(ui.view, View::Play);
+        assert!(!ui.reveal_all);
+        assert_eq!(ui.director.cursor(), cursor);
+        assert_eq!(ui.engine.node().id, node);
+
+        // A flick that starts on the same button is still a swipe.
+        stroke(&mut ui, save, (save.0, save.1 + 120.));
+        assert_eq!(ui.view, View::History);
+        assert!(!ui.reveal_all);
+        assert_eq!(ui.director.cursor(), cursor);
+        ui.history.touch.enabled = true;
+        ui.perform(Action::CloseHistory);
+        ui.menu.tick(2000, true);
+        ui.frame();
+        assert_eq!(ui.view, View::Play);
+        assert!(!ui.complete());
+
+        let blank = (160., 240.);
+        assert!(
+            ui.buttons
+                .iter()
+                .all(|button| !contains(button.rect, blank)),
+            "the blank tap landed on a control"
+        );
+        tap(&mut ui, blank);
+        assert!(ui.reveal_all);
+        assert_eq!(ui.director.cursor(), cursor);
+        assert_eq!(ui.engine.node().id, node);
+
+        let save = reading_button(&ui, |action| matches!(action, Action::Open(View::Save)));
+        stroke(&mut ui, save, drift(save, 10., -24.));
+        assert_eq!(ui.view, View::Play);
+        assert_eq!(ui.director.cursor(), cursor);
+
+        tap(&mut ui, blank);
+        assert_ne!(ui.director.cursor(), cursor);
+
+        if dir.exists() {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+
+    #[test]
+    fn a_cancelled_choice_press_does_not_select_it() {
+        use winit::event::MouseButton;
+        let (mut ui, dir) = crate::ui::tests::temporary_ui("touch-cancel-choice");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Jump("chapter1.02520".into()));
+        ui.perform(Action::Advance);
+        assert_eq!(ui.director.choice_options().len(), 2);
+        ui.history.touch.enabled = true;
+        ui.frame();
+        let node = ui.engine.node().id.clone();
+        let choice = reading_button(&ui, |action| matches!(action, Action::Choice(0)));
+        // Wide row: 26 px sideways is still over the choice, and past the cancel distance.
+        stroke(&mut ui, choice, drift(choice, 26., 0.));
+        assert_eq!(ui.view, View::Play);
+        assert_eq!(ui.engine.node().id, node);
+        assert_eq!(ui.director.choice_options().len(), 2);
+
+        ui.pointer_moved(choice);
+        ui.mouse_pressed(MouseButton::Left);
+        ui.mouse_released(MouseButton::Left, &[]);
+        assert_eq!(ui.engine.node().id, "chapter1.02900");
+
+        if dir.exists() {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+
+    #[test]
+    fn desktop_drag_off_a_reading_button_still_reaches_advance() {
+        let (mut ui, dir) = crate::ui::tests::temporary_ui("desktop-button-drag");
+        assert!(!ui.history.touch.enabled);
+        ui.perform(Action::Jump("hill.question".into()));
+        hold_typewriter(&mut ui);
+        let cursor = ui.director.cursor();
+        let save = reading_button(&ui, |action| matches!(action, Action::Open(View::Save)));
+        stroke(&mut ui, save, drift(save, 10., -24.));
+        assert_eq!(ui.view, View::Play);
+        assert!(ui.reveal_all);
         assert_eq!(ui.director.cursor(), cursor);
         if dir.exists() {
             let _ = std::fs::remove_dir_all(dir);

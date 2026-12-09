@@ -314,7 +314,15 @@ impl Archive {
     }
 
     fn activate_on_second_click(&mut self, slot: usize, now: Instant, pos: (f32, f32)) -> bool {
+        let selected = self.selection == Some(slot);
         self.selection = Some(slot);
+        if self.fullscreen {
+            // Full-screen page (Switch): the hint is "选中后再按一次读取". A later tap on
+            // the slot that is already selected loads it. The two taps need not be close
+            // in time or in position. The windowed page keeps the double-click below.
+            self.last_click = None;
+            return selected;
+        }
         if self
             .last_click
             .take()
@@ -1208,6 +1216,99 @@ mod tests {
         assert!(!click(8, 730, 80.));
         assert!(click(8, 770, 83.));
         assert!(!click(8, 800, 83.));
+    }
+
+    #[test]
+    fn switch_load_is_a_second_tap_on_the_selected_slot() {
+        let mut album = Archive::default();
+        album.fullscreen = true;
+        let start = Instant::now();
+        assert!(!album.activate_on_second_click(4, start, (10., 100.)));
+        assert_eq!(album.selection, Some(4));
+        // Another slot only becomes the selection, however far or late the tap is.
+        assert!(!album.activate_on_second_click(
+            5,
+            start + Duration::from_millis(50),
+            (400., 400.)
+        ));
+        assert_eq!(album.selection, Some(5));
+        // Same slot again: past 6 px and past 500 ms, and it still loads.
+        assert!(album.activate_on_second_click(5, start + Duration::from_millis(800), (12., 100.)));
+        assert_eq!(album.selection, Some(5));
+    }
+
+    fn label(frame: &Frame, id: &str) -> String {
+        frame
+            .text
+            .iter()
+            .find(|text| text.id == id)
+            .unwrap_or_else(|| panic!("missing {id}"))
+            .value
+            .clone()
+    }
+
+    #[test]
+    fn quick_load_label_matches_a_second_tap_on_switch_and_a_double_click_on_desktop() {
+        let (mut ui, path) = super::super::tests::temporary_ui("archive-quick-tap");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Jump("hill.question".into()));
+        let snap = ui.engine.snapshot();
+        persistence::write_snapshot(&ui.slot(0), &snap).unwrap();
+        persistence::write_snapshot(&ui.slot(6), &snap).unwrap();
+        ui.perform(Action::Jump("chapter1.01100".into()));
+
+        ui.archive.fullscreen = true;
+        ui.perform(Action::Open(View::Load));
+        let frame = ui.frame();
+        assert_eq!(label(&frame, "quick_load"), "读取快速存档");
+        assert_eq!(label(&frame, "archive_hint"), "选中后再按一次读取。");
+        ui.pointer_moved((30., 40.));
+        ui.perform(Action::PickArchive(6));
+        assert_eq!(ui.view, View::Load);
+        assert_eq!(ui.archive.selection, Some(6));
+        assert_eq!(ui.engine.node().id, "chapter1.01100");
+        ui.pointer_moved((240., 180.));
+        ui.perform(Action::PickArchive(6));
+        assert_eq!(ui.view, View::Play);
+        assert_eq!(ui.engine.node().id, "hill.question");
+
+        ui.pointer_moved((30., 40.));
+        ui.perform(Action::Open(View::Load));
+        ui.perform(Action::PickArchive(0));
+        assert_eq!(ui.view, View::Load);
+        ui.pointer_moved((240., 180.));
+        ui.perform(Action::PickArchive(0));
+        assert_eq!(ui.view, View::Play);
+        assert_eq!(ui.engine.node().id, "hill.question");
+
+        // Windowed page: a second click farther than 6 px only reselects.
+        ui.archive.fullscreen = false;
+        ui.perform(Action::Jump("chapter1.01100".into()));
+        ui.perform(Action::Open(View::Load));
+        let frame = ui.frame();
+        assert_eq!(label(&frame, "quick_load"), "双击读取快速存档");
+        assert_eq!(label(&frame, "archive_hint"), "单击选中，双击读取。");
+        ui.pointer_moved((30., 40.));
+        ui.perform(Action::PickArchive(6));
+        ui.pointer_moved((240., 180.));
+        ui.perform(Action::PickArchive(6));
+        assert_eq!(ui.view, View::Load);
+        assert_eq!(ui.engine.node().id, "chapter1.01100");
+        ui.perform(Action::PickArchive(6));
+        assert_eq!(ui.view, View::Play);
+        assert_eq!(ui.engine.node().id, "hill.question");
+
+        ui.pointer_moved((30., 40.));
+        ui.perform(Action::Open(View::Load));
+        ui.perform(Action::PickArchive(0));
+        ui.pointer_moved((240., 180.));
+        ui.perform(Action::PickArchive(0));
+        assert_eq!(ui.view, View::Load);
+        ui.pointer_moved((240., 180.));
+        ui.perform(Action::PickArchive(0));
+        assert_eq!(ui.view, View::Play);
+        assert_eq!(ui.engine.node().id, "hill.question");
+        std::fs::remove_dir_all(path).unwrap();
     }
 
     #[test]
