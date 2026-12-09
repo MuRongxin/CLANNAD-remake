@@ -381,6 +381,22 @@ impl Ui {
             Key::Named(NamedKey::ArrowDown) => 1,
             Key::Named(NamedKey::PageUp) => -(VISIBLE_ROWS as isize),
             Key::Named(NamedKey::PageDown) => VISIBLE_ROWS as isize,
+            Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowRight) => {
+                // Left and right step through the categories (the controller's only way there).
+                let at = CATEGORIES
+                    .iter()
+                    .position(|(category, _)| *category == state.browser.category)
+                    .unwrap_or(0);
+                let len = CATEGORIES.len();
+                let next = if matches!(key, Key::Named(NamedKey::ArrowLeft)) {
+                    (at + len - 1) % len
+                } else {
+                    (at + 1) % len
+                };
+                return Some(self.perform(Action::Achievement(Control::Category(
+                    CATEGORIES[next].0,
+                ))));
+            }
             Key::Named(NamedKey::Enter | NamedKey::Space) => {
                 if let Some(item) = state.selected() {
                     let control = if state.secret(item) {
@@ -399,7 +415,7 @@ impl Ui {
     }
 
     pub(super) fn achievement_wheel(&mut self, amount: f32) {
-        if !self.achievements.browser.memory && contains(layout::LIST, self.cursor) {
+        if !self.achievements.browser.memory && contains(layout::LIST, layout::fit().inverse(self.cursor)) {
             let state = &mut self.achievements;
             let step = amount.abs().ceil().clamp(1., 3.) as isize;
             state.browser.top = state

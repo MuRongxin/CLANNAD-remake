@@ -1,7 +1,7 @@
 use super::*;
 use crate::render::{ACHIEVEMENT_ICONS_TEXTURE, TITLE_WORDMARK_TEXTURE};
 use crate::ui::{
-    extras::{ROMAN, SERIF, cover, label, smooth},
+    extras::{Fit, ROMAN, SERIF, cover, label, mark, smooth, touch_targets},
     settings_design::{color, rounded_all_corners},
 };
 
@@ -18,6 +18,13 @@ const NOTICE_WIDTH: f32 = 100.;
 const NOTICE_HEIGHT: f32 = 40.;
 const NOTICE_DISTANCE: f32 = 244.;
 const DETAIL: Rect = [876., 99., 368., 558.];
+/// The page's authored frame. On the Switch it is stretched over the whole screen.
+const PAGE: Rect = [35., 23., 1210., 675.];
+
+pub(super) fn fit() -> Fit {
+    Fit::stretch(PAGE, [0., 0., 1280., 720.]).console()
+}
+
 const ICONS: [&str; 15] = [
     "light", "flower", "star", "music", "ribbon", "leaf", "cup", "cat", "home", "book", "bread",
     "comet", "lock", "check", "eye",
@@ -352,7 +359,10 @@ fn list(
         let unlocked = state.is_unlocked(item.id);
         let secret = state.secret(item);
         let selected = state.browser.selected == Some(item.id);
-        if selected || contains(rect, pointer) {
+        if selected && cfg!(target_os = "horizon") {
+            // A soft band for the controller's place in the list.
+            f.horizontal_gradient(rect, color(LEAF, 0.2), color(LEAF, 0.04));
+        } else if selected || contains(rect, pointer) {
             f.rect(
                 rect,
                 color(
@@ -366,7 +376,8 @@ fn list(
             );
         }
         if selected {
-            f.rect([LIST[0], y + 7., 3., ROW - 14.], color([110, 140, 99], 1.));
+            let alpha = if cfg!(target_os = "horizon") { 0.6 } else { 1. };
+            f.rect([LIST[0], y + 7., 3., ROW - 14.], color([110, 140, 99], alpha));
         }
         rule(f, LIST[0], y + ROW - 1., LIST[2] - 12.);
         if unlocked && item.image.is_some() {
@@ -677,17 +688,25 @@ impl Ui {
             .copied()
             .unwrap_or(0)
             .max(0) as usize;
-        cover(f, "grove", [0., 0., 1280., 720.], 0.48, 1.);
-        f.rect([0., 0., 1280., 720.], color([231, 238, 231], 0.93));
-        f.rect([36., 26., 1212., 674.], color([32, 69, 52], 0.12));
-        rounded_all_corners(f, [34., 23., 1212., 674.], color(PAPER, 1.), 5., 0.);
-        rounded_all_corners(
-            f,
-            [34., 23., 1212., 674.],
-            color([203, 217, 206], 1.),
-            5.,
-            1.,
-        );
+        let fit = fit();
+        let pointer = fit.inverse(self.cursor);
+        if cfg!(target_os = "horizon") {
+            // Full screen: the paper is the page, with no card or frame around it.
+            f.rect([0., 0., 1280., 720.], color(PAPER, 1.));
+        } else {
+            cover(f, "grove", [0., 0., 1280., 720.], 0.48, 1.);
+            f.rect([0., 0., 1280., 720.], color([231, 238, 231], 0.93));
+            f.rect([36., 26., 1212., 674.], color([32, 69, 52], 0.12));
+            rounded_all_corners(f, [34., 23., 1212., 674.], color(PAPER, 1.), 5., 0.);
+            rounded_all_corners(
+                f,
+                [34., 23., 1212., 674.],
+                color([203, 217, 206], 1.),
+                5.,
+                1.,
+            );
+        }
+        let section = (mark(f), self.buttons.len());
         title(f, "ach.title", "本地成就", [63., 39., 180., 51.], 35., INK);
         label(
             f,
@@ -703,7 +722,7 @@ impl Ui {
         control(
             f,
             &mut self.buttons,
-            self.cursor,
+            pointer,
             "ach.back",
             if self.navigation.last() == Some(&View::Extras) {
                 "返回特别收录"
@@ -716,8 +735,8 @@ impl Ui {
         );
         rule(f, 35., 98., 1210.);
         journey(f, state);
-        list(f, &mut self.buttons, state, light, self.cursor);
-        details(f, &mut self.buttons, state, light, self.cursor);
+        list(f, &mut self.buttons, state, light, pointer);
+        details(f, &mut self.buttons, state, light, pointer);
         rule(f, 35., 657., 1210.);
         text(
             f,
@@ -727,18 +746,28 @@ impl Ui {
             13.,
             MUTED,
         );
-        text(
-            f,
-            "ach.keyboard",
-            if cfg!(target_os = "horizon") {
-                "↑ ↓  选择成就     B  返回"
-            } else {
-                "↑ ↓  选择成就     Esc  返回"
-            },
-            [1011., 667., 215., 22.],
-            13.,
-            MUTED,
-        );
+        if cfg!(target_os = "horizon") {
+            text(
+                f,
+                "ach.keyboard",
+                "↑ ↓  选择成就     ← →  切换分类     A  查看     B  返回",
+                [826., 667., 400., 22.],
+                13.,
+                MUTED,
+            );
+        } else {
+            text(
+                f,
+                "ach.keyboard",
+                "↑ ↓  选择成就     Esc  返回",
+                [1011., 667., 215., 22.],
+                13.,
+                MUTED,
+            );
+        }
+        let (start, buttons) = section;
+        fit.apply(f, start, &mut self.buttons[buttons..]);
+        touch_targets(&mut self.buttons[buttons..]);
 
         if state.browser.memory
             && let Some(item) = state.selected()
@@ -765,6 +794,7 @@ impl Ui {
                 true,
                 Action::Back,
             );
+            touch_targets(&mut self.buttons);
         }
     }
 
