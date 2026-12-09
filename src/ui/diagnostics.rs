@@ -141,6 +141,9 @@ impl Ui {
         }
         // A release can be lost when the window loses focus.
         self.inputs.skip_clicks.remove(&button);
+        if button == MouseButton::Left {
+            self.gesture_pressed();
+        }
         if button == MouseButton::Left && self.view == View::Timeline {
             self.timeline.press(self.cursor);
             return;
@@ -225,6 +228,8 @@ impl Ui {
             None
         };
         let skip_click = self.inputs.skip_clicks.remove(&button);
+        // Touch swipes and drags (Switch) replace or swallow the tap.
+        let touch = if button == MouseButton::Left { self.gesture_released() } else { None };
         if !skip_click
             && button == MouseButton::Left
             && self.view == View::Timeline
@@ -262,6 +267,7 @@ impl Ui {
         let input = crate::bindings::mouse(button);
         let action = match button {
             _ if skip_click => None,
+            MouseButton::Left if touch.is_some() => touch.clone().flatten(),
             MouseButton::Left if music_dragged || gallery_compared => None,
             MouseButton::Left if slider_released => slider_target.map(Action::Slider),
             MouseButton::Left if self.view == View::Title && !self.title.ready() => {

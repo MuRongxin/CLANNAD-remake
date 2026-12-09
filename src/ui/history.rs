@@ -1,18 +1,37 @@
 //! Dialogue backlog. Lay out the visited lines once per language change.
+mod gesture;
 mod rewind;
 use super::*;
+use gesture::Touch;
 use rewind::Rewind;
 use crate::render::Quad;
 use winit::keyboard::{Key, NamedKey};
 
-const SHEET: Rect = [56., 43., 1168., 634.];
-const COVER: Rect = [56., 43., 350., 634.];
-const LIST: Rect = [440., 140., 748., 478.];
-const LANGUAGE_MENU: Rect = [953., 115., 183., 166.];
-const CLOSE: Rect = [1148., 69., 40., 42.];
-const NAV: [Rect; 2] = [[1006., 626., 85., 40.], [1096., 626., 85., 40.]];
-const BODY_X: f32 = 538.;
-const BODY_WIDTH: f32 = 596.;
+/// On the Switch the backlog fills the whole canvas (no floating sheet) and every control is a
+/// touch target of at least 48 px; the desktop keeps its paper sheet over the game.
+const FULL: bool = cfg!(target_os = "horizon");
+const SHEET: Rect = if FULL { [0., 0., 1280., 720.] } else { [56., 43., 1168., 634.] };
+const COVER: Rect = if FULL { [0., 0., 384., 720.] } else { [56., 43., 350., 634.] };
+const LIST: Rect = if FULL { [470., 124., 762., 520.] } else { [440., 140., 748., 478.] };
+const HEADING_Y: f32 = if FULL { 38. } else { 62. };
+const LANGUAGE_ITEM: f32 = if FULL { 48. } else { 39. };
+const LANGUAGE_MENU: Rect = if FULL {
+    [997., 106., 183., 10. + 4. * LANGUAGE_ITEM]
+} else {
+    [953., 115., 183., 166.]
+};
+const CLOSE: Rect = if FULL { [1188., 44., 56., 56.] } else { [1148., 69., 40., 42.] };
+const NAV: [Rect; 2] = if FULL {
+    [[1032., 656., 98., 52.], [1134., 656., 98., 52.]]
+} else {
+    [[1006., 626., 85., 40.], [1096., 626., 85., 40.]]
+};
+/// The rule above the footer and the "第 n 条" caption.
+const FOOTER_Y: f32 = LIST[1] + LIST[3] + 1.;
+const RANGE_Y: f32 = if FULL { 664. } else { 633. };
+const LIST_RIGHT: f32 = LIST[0] + LIST[2];
+const BODY_X: f32 = LIST[0] + 98.;
+const BODY_WIDTH: f32 = LIST[2] - 152.;
 const RULE: [f32; 4] = [0.25, 0.37, 0.31, 0.16];
 const PAPER_INK: [u8; 4] = [37, 63, 56, 255];
 const QUIET: [u8; 4] = [79, 102, 90, 255];
@@ -43,6 +62,7 @@ pub(super) struct History {
     nav_hover: [f32; 2],
     scroll_y: f32,
     height: f32,
+    touch: Touch,
 }
 
 fn date_caption(label: &str) -> String {
@@ -114,6 +134,7 @@ impl History {
         ready: bool,
         animated: bool,
     ) {
+        self.tick_glide(delta);
         let blend = if animated {
             1. - (-(delta as f32) / 45.).exp()
         } else {
@@ -237,6 +258,7 @@ impl Ui {
             cover,
             mode: self.settings.text_mode,
             fonts: self.font_preferences.clone(),
+            touch: self.history.touch.fresh(),
             ..Default::default()
         };
         self.history.layout();
@@ -291,10 +313,12 @@ impl Ui {
         let pointer = self.menu.local_point(false, self.cursor);
         let hover = [0.83, 0.90, 0.84, 1.];
         let [x, y, w, t] = SHEET;
-        f.rect([x + 2., y + 7., w, t], [0.09, 0.15, 0.12, 0.24]);
-        f.quads.last_mut().unwrap().rounding = [30., 0.];
+        if !FULL {
+            f.rect([x + 2., y + 7., w, t], [0.09, 0.15, 0.12, 0.24]);
+            f.quads.last_mut().unwrap().rounding = [30., 0.];
+        }
         f.horizontal_gradient(SHEET, PAPER, [0.975, 0.98, 0.95, 1.]);
-        f.quads.last_mut().unwrap().rounding = [30., 0.];
+        f.quads.last_mut().unwrap().rounding = [if FULL { 0. } else { 30. }, 0.];
         f.quads.extend_from_slice(&h.cover);
         f.vertical_gradient(
             [x, t + y - 230., COVER[2], 230.],
@@ -326,7 +350,7 @@ impl Ui {
         f.text(
             "panel_heading",
             "沿途的话语",
-            [440., 62., 480., 61.],
+            [LIST[0], HEADING_Y, 480., 61.],
             36.,
             PAPER_INK,
         );
@@ -352,7 +376,7 @@ impl Ui {
                 h.mode.label(),
                 if cfg!(target_os = "horizon") { "▼" } else { "⌄" }
             ),
-            [selector[0], selector[1] + 8., selector[2], 26.],
+            [selector[0], selector[1] + (selector[3] - 26.) * 0.5, selector[2], 26.],
             QUIET,
         );
         self.buttons.push(Button {
@@ -406,7 +430,12 @@ impl Ui {
                 if focused {
                     f.rect([arrow[0] + 5., line_y + 26., 17., 1.], color);
                 }
-                self.buttons.push(Button { rect: arrow, action: Action::HistoryJump(index) });
+                let rect = if FULL {
+                    [arrow[0] - 8., line_y - 9., 48., 48.]
+                } else {
+                    arrow
+                };
+                self.buttons.push(Button { rect, action: Action::HistoryJump(index) });
             }
             f.text(
                 format!("history_name{index}"),
@@ -448,7 +477,7 @@ impl Ui {
             for t in &mut f.text[text_start..] {
                 t.clip = Some(LIST);
             }
-            let button = [1147., line_y - 2., 34., 34.];
+            let button = [LIST_RIGHT - 41., line_y - 2., 34., 34.];
             if let Some(id) = &row.voice
                 && button[1] >= LIST[1]
                 && button[1] + button[3] <= LIST[1] + LIST[3]
@@ -471,8 +500,13 @@ impl Ui {
                         [0.27, 0.43, 0.35, 1.],
                     );
                 }
+                let rect = if FULL {
+                    [button[0] - 7., button[1] - 7., 48., 48.]
+                } else {
+                    button
+                };
                 self.buttons.push(Button {
-                    rect: button,
+                    rect,
                     action: Action::HistoryVoice(id.clone()),
                 });
             }
@@ -499,7 +533,7 @@ impl Ui {
                     end,
                     h.rows.len()
                 ),
-                [LIST[0], 633., 360., 36.],
+                [LIST[0], RANGE_Y, 360., 36.],
                 14.,
                 QUIET,
             );
@@ -507,9 +541,9 @@ impl Ui {
         if h.max_scroll() > 0. {
             let thumb = (LIST[3] * LIST[3] / h.height).max(20.);
             let pos = h.scroll_y / h.max_scroll() * (LIST[3] - thumb);
-            f.rect([1186., LIST[1] + pos, 3., thumb], [0.46, 0.58, 0.5, 0.65]);
+            f.rect([LIST_RIGHT - 2., LIST[1] + pos, 3., thumb], [0.46, 0.58, 0.5, 0.65]);
         }
-        f.rect([LIST[0], 619., LIST[2], 1.], RULE);
+        f.rect([LIST[0], FOOTER_Y, LIST[2], 1.], RULE);
         for (i, enabled) in h.navigation_enabled().into_iter().enumerate() {
             let rect = NAV[i];
             let direction = if i == 0 { -1. } else { 1. };
@@ -552,7 +586,12 @@ impl Ui {
             settings_design::rounded_all_corners(f, area, [0.98, 0.985, 0.96, 1.], 12., 0.);
             settings_design::rounded_all_corners(f, area, [0.3, 0.42, 0.35, 0.26], 12., 1.);
             for (i, mode) in TextMode::ALL.into_iter().enumerate() {
-                let rect = [area[0] + 5., 120. + 39. * i as f32, area[2] - 10., 39.];
+                let rect = [
+                    area[0] + 5.,
+                    area[1] + 5. + LANGUAGE_ITEM * i as f32,
+                    area[2] - 10.,
+                    LANGUAGE_ITEM,
+                ];
                 if mode == h.mode || contains(rect, pointer) {
                     settings_design::rounded_all_corners(f, rect, hover, 9., 0.);
                 }
