@@ -71,6 +71,100 @@ pub(super) fn cover(f: &mut Frame, resource: &str, rect: Rect, anchor: f32, alph
     f.image(rect, texture, alpha);
     f.quads.last_mut().unwrap().uv = [(1. - w) * anchor, (1. - h) * 0.5, w, h];
 }
+/// Places a block of authored 1280 × 720 coordinates onto another area of the viewport.
+/// The Switch spreads the collection pages over the whole screen this way, while the
+/// desktop keeps the original compositions (`Fit::NONE`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Fit {
+    scale: [f32; 2],
+    offset: [f32; 2],
+}
+impl Fit {
+    pub(super) const NONE: Self = Self {
+        scale: [1., 1.],
+        offset: [0., 0.],
+    };
+    /// The authored rectangle `from` lands exactly on `to`.
+    pub(super) fn stretch(from: Rect, to: Rect) -> Self {
+        let scale = [to[2] / from[2], to[3] / from[3]];
+        Self {
+            scale,
+            offset: [to[0] - from[0] * scale[0], to[1] - from[1] * scale[1]],
+        }
+    }
+    /// A uniform zoom that moves the authored point `from` onto `to`.
+    pub(super) fn zoom(scale: f32, from: [f32; 2], to: [f32; 2]) -> Self {
+        Self {
+            scale: [scale; 2],
+            offset: [to[0] - from[0] * scale, to[1] - from[1] * scale],
+        }
+    }
+    /// The fit on the Switch, the authored layout elsewhere.
+    pub(super) fn console(self) -> Self {
+        if cfg!(target_os = "horizon") { self } else { Self::NONE }
+    }
+    pub(super) fn point(self, p: [f32; 2]) -> [f32; 2] {
+        [
+            p[0] * self.scale[0] + self.offset[0],
+            p[1] * self.scale[1] + self.offset[1],
+        ]
+    }
+    pub(super) fn rect(self, r: Rect) -> Rect {
+        let [x, y] = self.point([r[0], r[1]]);
+        [x, y, r[2] * self.scale[0], r[3] * self.scale[1]]
+    }
+    /// A viewport pointer in authored coordinates; the "no pointer" marker stays as it is.
+    pub(super) fn inverse(self, p: (f32, f32)) -> (f32, f32) {
+        if p == (-1., -1.) {
+            return p;
+        }
+        (
+            (p.0 - self.offset[0]) / self.scale[0],
+            (p.1 - self.offset[1]) / self.scale[1],
+        )
+    }
+    /// Moves the quads, text and buttons added since `start` onto the fitted area.
+    pub(super) fn apply(self, f: &mut Frame, start: (usize, usize), buttons: &mut [Button]) {
+        if self == Self::NONE {
+            return;
+        }
+        let size = self.scale[0].min(self.scale[1]);
+        for q in &mut f.quads[start.0..] {
+            q.rect = self.rect(q.rect);
+            q.pivot = self.point(q.pivot);
+            // Shapes 15–18 keep animation values (stroke progress, disc spin) here.
+            if !(15. ..=18.).contains(&q.shape) {
+                q.rounding = q.rounding.map(|value| value * size);
+            }
+        }
+        for t in &mut f.text[start.1..] {
+            let [x, y] = self.point([t.rect[0], t.rect[1]]);
+            t.rect[0] = x;
+            t.rect[1] = y;
+            t.presentation_scale *= size;
+            t.clip = t.clip.map(|clip| self.rect(clip));
+        }
+        for b in buttons {
+            b.rect = self.rect(b.rect);
+        }
+    }
+}
+/// On the Switch, widens short buttons to a 48 px finger target around their middle.
+pub(super) fn touch_targets(buttons: &mut [Button]) {
+    if !cfg!(target_os = "horizon") {
+        return;
+    }
+    for b in buttons {
+        if b.rect[3] < 48. {
+            b.rect[1] -= (48. - b.rect[3]) / 2.;
+            b.rect[3] = 48.;
+        }
+    }
+}
+/// Where the next `Fit::apply` starts.
+pub(super) fn mark(f: &Frame) -> (usize, usize) {
+    (f.quads.len(), f.text.len())
+}
 pub(super) fn smooth(t: f32) -> f32 {
     let t = t.clamp(0., 1.);
     t * t * (3. - 2. * t)
