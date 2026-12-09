@@ -341,17 +341,23 @@ impl Ui {
             .settings_design
             .subtitle_selection
             .selection_sample(selected, animated);
+        let (mode_y, mode_h, target_y, target_h, family_y, selector_h, effect_y, effect_h) =
+            if cfg!(target_os = "horizon") {
+                (214., 52., 278., 52., 342., 52., 406., 52.)
+            } else {
+                (232., 41., 289., 40., 346., FONT_SELECTOR[3], 345., 40.)
+            };
         frame.text(
             "text_mode_label",
             "字幕模式",
-            [117., 242. - 6. * slide, 120., 30.],
+            [117., mode_y + 8. - 6. * slide, 120., 30.],
             20.,
             INK,
         );
         self.draw_segmented_choices(
             frame,
             "text_mode",
-            [230., 232. - 6. * slide, 934., 41.],
+            [230., mode_y - 6. * slide, 934., mode_h],
             TextMode::ALL.map(|mode| (mode.label(), Action::TextMode(mode))),
             selected,
             position,
@@ -362,7 +368,7 @@ impl Ui {
         frame.text(
             "font_target_label",
             "字体设置",
-            [130., 298. - 13. * slide, 110., 30.],
+            [130., target_y + 8. - 13. * slide, 110., 30.],
             20.,
             INK,
         );
@@ -374,7 +380,7 @@ impl Ui {
         self.draw_segmented_choices(
             frame,
             "font_target",
-            [248., 289. - 13. * slide, 462., 40.],
+            [248., target_y - 13. * slide, 462., target_h],
             [
                 ("中文", Action::FontEditTarget(FontTarget::Game)),
                 ("日文", Action::FontEditTarget(FontTarget::Japanese)),
@@ -392,10 +398,11 @@ impl Ui {
         frame.text(
             "font_family_label",
             label,
-            [130., 355. - 23. * slide, 110., 30.],
+            [130., family_y + 8. - 23. * slide, 110., 30.],
             18.,
             INK,
         );
+        let selector = [selector[0], family_y - 23. * slide, selector[2], selector_h];
         let [x, y, w, h] = selector;
         rounded_all_corners(frame, selector, color([240, 249, 238], 0.60), h / 2., 0.);
         rounded_all_corners(frame, selector, color([74, 130, 99], 0.25), h / 2., 0.8);
@@ -450,7 +457,7 @@ impl Ui {
             self.labeled_settings_toggle(
                 frame,
                 &format!("font_effect{index}"),
-                [815. + index as f32 * 115., 345. - 23. * slide, 108., 40.],
+                [815. + index as f32 * 115., effect_y - 23. * slide, 108., effect_h],
                 label,
                 enabled,
                 action,
@@ -480,7 +487,12 @@ impl Ui {
             Some(FontTarget::Ui) => ("UI 字体", None),
             None => (self.settings.text_mode.label(), Some(self.settings.text_mode)),
         };
-        frame.text("font_preview_label", format!("文本效果预览 · {label}"), [116., 457., 1048., 25.], 18., MUTED);
+        let preview_y = if cfg!(target_os = "horizon") { 528. } else { 457. };
+        frame.text("font_preview_label", format!("文本效果预览 · {label}"), [116., preview_y, 1048., 25.], 18., MUTED);
+        // The Switch page spends the space below on the larger controls and the size slider.
+        if cfg!(target_os = "horizon") {
+            return;
+        }
         let rect = [116., 484., 1048., 89.];
         rounded_all_corners(frame, rect, color(if dialogue_mode.is_some() { [62, 98, 82] } else { [229, 242, 232] }, self.settings.window_opacity), 8., 0.);
         if let Some(mode) = dialogue_mode {
@@ -507,7 +519,12 @@ impl Ui {
         kind: FontColor,
         slide: f32,
     ) {
-        let hit = [131. + index as f32 * 342., 398. - 35. * slide, 321., 42.];
+        let (color_y, color_h) = if cfg!(target_os = "horizon") {
+            (472., 48.)
+        } else {
+            (398., 42.)
+        };
+        let hit = [131. + index as f32 * 342., color_y - 35. * slide, 321., color_h];
         let [x, y, w, _] = hit;
         let (ink, scale, lift) = self.settings_hover_style(hit);
         let rgb = self.font_preferences.color(target, kind);

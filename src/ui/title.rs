@@ -49,6 +49,10 @@ impl TitleIntro {
     fn duration(self) -> u64 { self.menu_start() + self.menu_fade }
 }
 const TITLE_AXIS: f32 = 1000.;
+/// How long a chosen title row waits before it opens. Touch can tap the same row again to skip.
+fn depart_ms() -> u64 {
+    if cfg!(target_os = "horizon") { 320 } else { 1000 }
+}
 const MENU_Y: f32 = 293.76;
 const MENU_STEP: f32 = 52.;
 const MENU_WIDTH: f32 = 403.2;
@@ -605,6 +609,10 @@ impl Ui {
             if matches!(MENU_ITEMS[index].1, Action::Open(View::Extras)) {
                 self.title.has_focus = true;
                 self.perform_inner(Action::Open(View::Extras));
+            } else if cfg!(target_os = "horizon")
+                && self.title.pending.is_some_and(|(chosen, _)| chosen == index)
+            {
+                self.finish_title_choice(index);
             } else {
                 self.title.pending = Some((index, 0));
             }
@@ -628,18 +636,22 @@ impl Ui {
                 !self.settings.no_window_animation,
             );
         }
-        if let Some((index, elapsed)) = self.title.pending.as_mut() {
-            *elapsed = elapsed.saturating_add(delta);
-            if *elapsed >= 1000 {
-                let index = *index;
-                let action = MENU_ITEMS[index].1.clone();
-                self.title.pending = None;
-                self.title.has_focus = false;
-                self.title.selection = 0;
-                self.title.motion = Default::default();
-                self.perform(action);
+        if let Some((index, elapsed)) = self.title.pending {
+            let elapsed = elapsed.saturating_add(delta);
+            if elapsed >= depart_ms() {
+                self.finish_title_choice(index);
+            } else {
+                self.title.pending = Some((index, elapsed));
             }
         }
+    }
+    fn finish_title_choice(&mut self, index: usize) {
+        let action = MENU_ITEMS[index].1.clone();
+        self.title.pending = None;
+        self.title.has_focus = false;
+        self.title.selection = 0;
+        self.title.motion = Default::default();
+        self.perform(action);
     }
     pub fn menu_key(&mut self, key: &Key) -> Option<Signal> {
         if self.view == View::Timeline { return self.timeline_key(key); }
@@ -781,7 +793,7 @@ impl Ui {
         let leaving = self
             .title
             .pending
-            .map_or(0., |(_, elapsed)| (elapsed as f32 / 1000.).min(1.).powi(2));
+            .map_or(0., |(_, elapsed)| (elapsed as f32 / depart_ms() as f32).min(1.).powi(2));
         let logo = chrome
             * if intro.logo == 0 { background } else { self.title.phase(intro.menu_start() - intro.logo, intro.logo) }
             * if self.title.pending.is_some_and(|(index, _)| {
@@ -833,29 +845,15 @@ impl Ui {
                     },
                 );
             }
-            if interactive && self.title.ready() {
-                #[cfg(target_os = "horizon")]
-                {
-                    static TITLE_READY: std::sync::Once = std::sync::Once::new();
-                    TITLE_READY.call_once(|| {
-                        // The intro is 1250 ms. If the wall-clock gap from "音频就绪" is much
-                        // larger than this count, deltas were consumed while the view was not
-                        // Title, i.e. the intro started late rather than running slowly.
-                        clannad_remake::startup_mark(&format!(
-                            "标题菜单可操作（入场计时 {}ms）",
-                            self.title.elapsed_ms
-                        ));
-                        clannad_remake::startup_flush();
-                    });
-                }
-            }
             if interactive && self.title.menu_live() {
                 #[cfg(target_os = "horizon")]
                 {
                     static MENU_LIVE: std::sync::Once = std::sync::Once::new();
                     MENU_LIVE.call_once(|| {
+                        // Logged when the buttons actually accept a tap, after menu-hold,
+                        // not when the words have only finished fading in.
                         clannad_remake::startup_mark(&format!(
-                            "标题按键可用（入场计时 {}ms）",
+                            "标题菜单可操作（入场计时 {}ms，含 menu-hold）",
                             self.title.elapsed_ms
                         ));
                         clannad_remake::startup_flush();

@@ -1022,6 +1022,11 @@ impl Ui {
         if self.menu.reveal_active() && !matches!(action, Action::Quit | Action::Fullscreen) {
             return Signal::None;
         }
+        // The collection page is already fading out. Swallow stray taps; the queued
+        // close still runs because it sets skip_defer first.
+        if self.page_is_leaving() && !self.page.skip_defer {
+            return Signal::None;
+        }
         if self.story_job.is_some() && story_action_waits(&action) {
             // New Game / Load / After Story: keep the tap and run it when the score is in,
             // if the player is still on the title. Anything else that needs the story is
@@ -1286,6 +1291,9 @@ impl Ui {
                 }
             }
             Action::Back => {
+                if self.clear_archive_confirm() {
+                    return Signal::None;
+                }
                 if self.view == View::Timeline && self.timeline.dismiss_details() {
                     return Signal::None;
                 }
@@ -1802,10 +1810,10 @@ impl Ui {
                 ..Default::default()
             },
         );
-        // Touch: the bar is only 31 px tall, so on the Switch each button also takes the
-        // 40 px strip above it (between the dialogue and the bar's rule).
+        // The bar is 31 px. The dialogue body ends near y=669 and the bar starts at 689,
+        // so the Switch hit grows 16 px upward (47 px total) and stays below the text.
         #[cfg(target_os = "horizon")]
-        let rect = [x, y - 40., width, height + 40.];
+        let rect = [x, y - 16., width, height + 16.];
         self.buttons.push(Button { rect, action });
     }
 

@@ -264,6 +264,9 @@ impl TextureCache {
                     index - clannad_remake::credits::texture_start(),
                 )?)
             } else if let Some(bytes) = self.bytes[index] {
+                // Decoded on this thread and dropped after upload. A background decode would
+                // keep another full RGBA alive across frames; the Switch is already within
+                // about 2 MiB of its limit, so that copy is not kept.
                 Cow::Owned(image::load_from_memory(&clannad_remake::asset_data::load(bytes))?.to_rgba8())
             } else {
                 Cow::Owned(image::RgbaImage::from_pixel(

@@ -449,7 +449,10 @@ impl Timeline {
         if let Some((origin, offset)) = self.drag {
             let dx = p.0 - origin.0;
             let dy = p.1 - origin.1;
-            if self.dragged || dx.hypot(dy) > 5. {
+            // A finger tap drifts. On the Switch the canvas only becomes a drag past 20 px,
+            // so a slightly unsteady tap still selects a node. Desktop stays at 5 px.
+            let slop = if cfg!(target_os = "horizon") { 20. } else { 5. };
+            if self.dragged || dx.hypot(dy) > slop {
                 self.dragged = true;
                 self.last_click = None;
                 if self.library {
@@ -470,7 +473,8 @@ impl Timeline {
     pub(super) fn pending_double_click(&self, point: (f32, f32)) -> Option<Control> {
         let (i, last, origin) = self.last_click?;
         (last.elapsed() <= Duration::from_millis(500)
-            && (point.0 - origin.0).hypot(point.1 - origin.1) <= 5.)
+            && (point.0 - origin.0).hypot(point.1 - origin.1)
+                <= if cfg!(target_os = "horizon") { 20. } else { 5. })
             .then_some(Control::Pick(i))
     }
     pub(super) fn double_clicked_node_word(&mut self, left: bool, point: (f32, f32)) -> bool {

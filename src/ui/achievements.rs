@@ -414,6 +414,19 @@ impl Ui {
         Some(Signal::None)
     }
 
+    pub(super) fn achievement_scroll(&self) -> usize {
+        self.achievements.browser.top
+    }
+    pub(super) fn set_achievement_top(&mut self, top: i32) {
+        let max = self.achievements.visible().len().saturating_sub(VISIBLE_ROWS) as i32;
+        self.achievements.browser.top = top.clamp(0, max.max(0)) as usize;
+    }
+    pub(super) fn achievement_list_contains(&self, screen: (f32, f32)) -> bool {
+        if self.achievements.browser.memory {
+            return false;
+        }
+        contains(layout::LIST, layout::fit().inverse(screen))
+    }
     pub(super) fn achievement_wheel(&mut self, amount: f32) {
         if !self.achievements.browser.memory && contains(layout::LIST, layout::fit().inverse(self.cursor)) {
             let state = &mut self.achievements;

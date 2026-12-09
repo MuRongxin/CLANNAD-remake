@@ -55,9 +55,20 @@ pub(in crate::ui) fn classify(dx: f32, dy: f32, ms: u128) -> Option<Swipe> {
 
 /// A settings list the finger can drag. Stored at press time so a later move scrolls it
 /// instead of tapping a row or dismissing the page.
+#[derive(Clone, Copy)]
+enum ListKind {
+    Font,
+    Music,
+    Gallery,
+    Achievement,
+}
 enum ListGrab {
     Voices { origin: f32 },
-    Fonts { origin: i32, row: f32 },
+    Rows { kind: ListKind, origin: i32, row: f32 },
+}
+enum ListScroll {
+    Voice(f32),
+    Rows(ListKind, i32),
 }
 
 struct Press {
@@ -151,7 +162,9 @@ impl Ui {
         let origin = self.cursor;
         let local = self.menu.local_point(false, origin);
         let from_bottom = self.view == View::History && self.history_below_list(origin);
-        let list = self.settings_list_grab(local);
+        let list = self
+            .settings_list_grab(local)
+            .or_else(|| self.catalog_grab(origin));
         let on_control = self
             .buttons
             .iter()
@@ -198,13 +211,13 @@ impl Ui {
                 return;
             }
             if p.dragged {
-                match &p.list {
+                match p.list {
                     Some(ListGrab::Voices { origin }) => {
-                        Some((*origin - (pointer.1 - p.start.1), None))
+                        Some(ListScroll::Voice(origin - (pointer.1 - p.start.1)))
                     }
-                    Some(ListGrab::Fonts { origin, row }) => {
+                    Some(ListGrab::Rows { kind, origin, row }) => {
                         let rows = ((pointer.1 - p.start.1) / row.max(1.)).round() as i32;
-                        Some((0., Some(*origin - rows)))
+                        Some(ListScroll::Rows(kind, origin - rows))
                     }
                     None => None,
                 }
@@ -212,12 +225,28 @@ impl Ui {
                 None
             }
         };
-        if let Some((voice, None)) = grabbed {
-            self.settings_design.drag_voices(voice);
-            return;
-        } else if let Some((_, Some(row))) = grabbed {
-            self.drag_font_dropdown(row);
-            return;
+        match grabbed {
+            Some(ListScroll::Voice(scroll)) => {
+                self.settings_design.drag_voices(scroll);
+                return;
+            }
+            Some(ListScroll::Rows(ListKind::Font, row)) => {
+                self.drag_font_dropdown(row);
+                return;
+            }
+            Some(ListScroll::Rows(ListKind::Music, row)) => {
+                self.set_music_offset(row);
+                return;
+            }
+            Some(ListScroll::Rows(ListKind::Gallery, row)) => {
+                self.set_gallery_offset(row);
+                return;
+            }
+            Some(ListScroll::Rows(ListKind::Achievement, row)) => {
+                self.set_achievement_top(row);
+                return;
+            }
+            None => {}
         }
         let Some(p) = self.history.touch.press.as_mut() else {
             return;
@@ -275,9 +304,32 @@ impl Ui {
             }
             return p.caught.then_some(None);
         }
-        // A drag inside a settings list scrolls it and must not also tap the row or dismiss.
-        if p.list.is_some() && p.dragged {
+        // A vertical drag in a list scrolls it. The page's dismiss swipe still wins:
+        // music and achievements close to the right, the gallery closes downward.
+        let vertical = dy.abs() >= dx.abs();
+        let dismisses = matches!(
+            (self.view, swipe),
+            (View::CgGallery, Some(Swipe::Down))
+                | (View::MusicRoom | View::Achievements, Some(Swipe::Right))
+        );
+        if p.list.is_some() && p.dragged && vertical && !dismisses {
             return Some(None);
+        }
+        if self.view == View::CgGallery
+            && !self.cg_gallery.holds_pointer()
+            && !self.cg_gallery_full()
+        {
+            match swipe {
+                Some(Swipe::Left) => {
+                    self.gallery_step(-1);
+                    return Some(None);
+                }
+                Some(Swipe::Right) => {
+                    self.gallery_step(1);
+                    return Some(None);
+                }
+                _ => {}
+            }
         }
         if let Some(action) = self.dismiss_swipe(swipe, p.start) {
             return Some(Some(action));
@@ -288,8 +340,17 @@ impl Ui {
         match swipe {
             Some(Swipe::Down) => Some(Some(Action::Open(View::History))),
             Some(Swipe::Right) => Some(Some(Action::Open(View::Pause))),
-            // Left used to open pause. It must not fall through and advance the line.
-            Some(Swipe::Left | Swipe::Up) => Some(None),
+            // Up is free on the reading screen: rollback. Left no longer opens pause.
+            Some(Swipe::Up) => Some(Some(Action::Rollback)),
+            Some(Swipe::Left) => Some(None),
+            None
+                if !p.on_control
+                    && !cancelled
+                    && travelled <= SWIPE_SLOP * SWIPE_SLOP
+                    && p.at.elapsed().as_millis() >= LONG_PRESS_MS =>
+            {
+                Some(Some(Action::ToggleDialogue))
+            }
             // The button already will not fire. Swallow the lift so Play does not
             // treat it as the default left click (advance, or finish the typewriter).
             // A real swipe above still wins. Empty space keeps SWIPE_SLOP.
@@ -315,7 +376,8 @@ impl Ui {
             return None;
         }
         if self.font_dropdown.is_some() && self.font_list_contains(local) {
-            return Some(ListGrab::Fonts {
+            return Some(ListGrab::Rows {
+                kind: ListKind::Font,
                 origin: self.font_dropdown_offset as i32,
                 row: 31.,
             });
@@ -326,6 +388,32 @@ impl Ui {
             });
         }
         None
+    }
+
+    fn catalog_grab(&self, screen: (f32, f32)) -> Option<ListGrab> {
+        if !self.history.touch.enabled {
+            return None;
+        }
+        match self.view {
+            View::MusicRoom if self.music_list_contains(screen) => Some(ListGrab::Rows {
+                kind: ListKind::Music,
+                origin: self.music_scroll() as i32,
+                row: 46.,
+            }),
+            View::CgGallery if !self.cg_gallery_full() && self.gallery_list_contains(screen) => {
+                Some(ListGrab::Rows {
+                    kind: ListKind::Gallery,
+                    origin: self.gallery_scroll() as i32,
+                    row: 72.,
+                })
+            }
+            View::Achievements if self.achievement_list_contains(screen) => Some(ListGrab::Rows {
+                kind: ListKind::Achievement,
+                origin: self.achievement_scroll() as i32,
+                row: 64.,
+            }),
+            _ => None,
+        }
     }
 
     /// Swipe-to-dismiss for pages whose close used to be only a corner button.
@@ -349,7 +437,7 @@ impl Ui {
             (View::Achievements, Some(Swipe::Right)) => back,
             (View::Credits, Some(Swipe::Right)) => back,
             // Horizontal flicks stay free for stepping pictures.
-            (View::CgGallery, Some(Swipe::Down)) if !self.cg_gallery.gallery_holds_pointer() => {
+            (View::CgGallery, Some(Swipe::Down)) if !self.cg_gallery.holds_pointer() => {
                 back
             }
             _ => None,
@@ -375,6 +463,8 @@ const VOICE_LIST: Rect = [489., 281., 656., 146.];
 /// through to Advance. Empty space keeps this larger slop, so a short drift there still
 /// advances. The two distances are intentionally not the same.
 const SWIPE_SLOP: f32 = 32.;
+/// A still press this long on empty reading space hides or shows the dialogue.
+const LONG_PRESS_MS: u128 = 550;
 
 #[cfg(test)]
 mod tests {

@@ -501,12 +501,18 @@ impl Ui {
         } else {
             format!("{:.0}%", 100. * z)
         };
+        let (zoom_y, zoom_h, minus_x, minus_w, scale_x, scale_w, plus_x, plus_w) =
+            if cfg!(target_os = "horizon") {
+                (8., 48., 900., 52., 956., 64., 1024., 52.)
+            } else {
+                (68., 30., 944., 38., 982., 65., 1045., 38.)
+            };
         for (id, text, x, w, c, active, enabled) in [
             (
                 "minus",
                 if cfg!(target_os = "horizon") { "-" } else { "−" },
-                944.,
-                38.,
+                minus_x,
+                minus_w,
                 Control::Zoom(1. / 1.22),
                 false,
                 z > s.min_zoom() + f32::EPSILON,
@@ -514,18 +520,18 @@ impl Ui {
             (
                 "scale",
                 percent.as_str(),
-                982.,
-                65.,
+                scale_x,
+                scale_w,
                 Control::Reset,
                 false,
                 true,
             ),
-            ("plus", "+", 1045., 38., Control::Zoom(1.22), false, z < 2.),
+            ("plus", "+", plus_x, plus_w, Control::Zoom(1.22), false, z < 2.),
             (
                 "fit",
                 "全图",
-                1085.,
-                54.,
+                if cfg!(target_os = "horizon") { 1084. } else { 1085. },
+                if cfg!(target_os = "horizon") { 52. } else { 54. },
                 Control::Fit,
                 !s.library && !s.mini_visible(),
                 true,
@@ -533,19 +539,26 @@ impl Ui {
             (
                 "locate",
                 "定位当前路线",
-                1141.,
-                128.,
+                if cfg!(target_os = "horizon") { 1144. } else { 1141. },
+                if cfg!(target_os = "horizon") { 124. } else { 128. },
                 Control::Locate,
                 false,
                 true,
             ),
         ] {
+            let (y, h) = if cfg!(target_os = "horizon") {
+                (zoom_y, zoom_h)
+            } else if matches!(id, "minus" | "scale" | "plus") {
+                (zoom_y, zoom_h)
+            } else {
+                (68., 30.)
+            };
             control(
                 f,
                 &mut self.buttons,
                 id,
                 text,
-                [x, 68., w, 30.],
+                [x, y, w, h],
                 c,
                 active,
                 enabled && (!s.library || id == "fit" || id == "locate"),

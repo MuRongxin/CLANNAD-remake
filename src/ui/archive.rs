@@ -173,6 +173,8 @@ pub(super) struct Archive {
     /// Full-screen layout and zoom (on by default on the Switch).
     fullscreen: bool,
     zoom: Option<Zoom>,
+    /// Slot waiting for an overwrite confirmation. Empty slots never set this.
+    confirm: Option<usize>,
     /// Cards of pages already read during this visit, so turning back reads nothing.
     cards: HashMap<usize, Slot>,
     /// `saved_at` of each manual slot by (length, modified time): reopening Load no longer
@@ -686,10 +688,32 @@ impl Ui {
     }
 
     /// Save from the archive: on the full-screen page the slot first grows to the screen.
+    fn slot_occupied(&self, slot: usize) -> bool {
+        let visible = self.archive.visible_slots();
+        if visible.contains(&slot) {
+            return !matches!(self.archive.slots[slot - visible.start], Slot::Empty);
+        }
+        self.slot(slot).is_file()
+    }
+
+    pub(super) fn clear_archive_confirm(&mut self) -> bool {
+        self.archive.confirm.take().is_some()
+    }
     pub(super) fn archive_save(&mut self, slot: usize) {
         if self.archive.zoom.is_some() {
             return;
         }
+        // Overwriting a filled slot waits for a yes. Confirming calls this again
+        // with `confirm` already set to that slot. Empty slots save immediately.
+        if self.view == View::Save
+            && slot != 0
+            && self.archive.confirm != Some(slot)
+            && self.slot_occupied(slot)
+        {
+            self.archive.confirm = Some(slot);
+            return;
+        }
+        self.archive.confirm = None;
         if self.view != View::Save
             || slot == 0
             || !self.zoom_allowed(slot)
@@ -1174,6 +1198,36 @@ impl Ui {
             }
         }
         self.draw_archive_zoom(f);
+        if let Some(slot) = self.archive.confirm {
+            f.begin_overlay();
+            f.rect(SCREEN, [0.02, 0.05, 0.08, 0.55]);
+            let panel = [390., 250., 500., 220.];
+            f.rect(panel, [0.93, 0.96, 0.94, 1.]);
+            f.quads.last_mut().unwrap().rounding = [16., 0.];
+            f.styled_text(
+                "archive_overwrite",
+                format!("覆盖存档 {slot:02}？"),
+                [410., 280., 460., 48.],
+                28.,
+                [24, 48, 40, 255],
+                TextStyle {
+                    centered: true,
+                    weight: Weight::SEMIBOLD,
+                    ..Default::default()
+                },
+            );
+            f.text(
+                "archive_overwrite_note",
+                "这个槽里已经有故事。",
+                [410., 332., 460., 32.],
+                16.,
+                [70, 96, 86, 255],
+            );
+            f.text.last_mut().unwrap().style.centered = true;
+            self.buttons.clear();
+            self.button(f, "archive_overwrite_yes", "覆盖", [430., 390., 180., 52.], Action::Save(slot), true, true);
+            self.button(f, "archive_overwrite_no", "取消", [670., 390., 180., 52.], Action::Back, true, true);
+        }
     }
 
     fn draw_archive_zoom(&mut self, f: &mut Frame) {
@@ -1350,6 +1404,10 @@ mod tests {
         // Overwriting an earlier slot should move the next entry back to its page.
         ui.perform(Action::Open(View::Save));
         ui.perform(Action::Save(9));
+        assert_eq!(ui.archive.confirm, Some(9));
+        assert_eq!(ui.view, View::Save);
+        ui.perform(Action::Save(9));
+        assert_eq!(ui.archive.confirm, None);
         assert_eq!(ui.archive.page, 1);
         ui.perform(Action::Open(View::Load));
         assert_eq!(ui.archive.page, 1);

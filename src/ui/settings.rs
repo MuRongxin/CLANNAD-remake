@@ -355,24 +355,38 @@ impl Ui {
         }
     }
     fn draw_reading_settings(&mut self, f: &mut Frame) {
-        Self::settings_label(f, "text_speed_label", "文字速度", 236.);
+        // Switch rows are 64 px apart so a 52 px control plus its 5 px hit padding
+        // does not meet the next row. Desktop keeps the original 50 px rhythm.
+        let y = |row: u8| {
+            if cfg!(target_os = "horizon") {
+                228. + f32::from(row) * 64.
+            } else {
+                match row {
+                    0 => 236.,
+                    1 => 286.,
+                    2 => 336.,
+                    n => 386. + f32::from(n - 3) * 50.,
+                }
+            }
+        };
+        Self::settings_label(f, "text_speed_label", "文字速度", y(0));
         self.settings_slider(
             f,
             "text_speed",
-            [375., 236., 420., control_height()],
+            [375., y(0), 420., control_height()],
             SliderTarget::TextSpeed,
             !self.settings.instant_text,
         );
-        Self::settings_label(f, "instant_text_label", "立即显示整句", 286.);
+        Self::settings_label(f, "instant_text_label", "立即显示整句", y(1));
         self.settings_toggle(
             f,
             "instant_text",
             375.,
-            286.,
+            y(1),
             self.settings.instant_text,
             SettingChange::InstantText,
         );
-        Self::settings_label(f, "auto_speed_label", "自动阅读等待", 336.);
+        Self::settings_label(f, "auto_speed_label", "自动阅读等待", y(2));
         // Display short first while retaining the saved timing values (0 = long, 1 = short).
         let waits = [("较短", 1), ("较长", 0), ("不等待", 2)];
         let selected = waits
@@ -386,7 +400,7 @@ impl Ui {
         self.draw_segmented_choices(
             f,
             "auto_speed",
-            [375., 336., 240., control_height()],
+            [375., y(2), 240., control_height()],
             waits.map(|(label, speed)| (label, Action::Setting(SettingChange::AutoSpeed(speed)))),
             selected,
             motion,
@@ -422,7 +436,7 @@ impl Ui {
             if id == "wheel_advance" && cfg!(target_os = "horizon") {
                 continue;
             }
-            let y = 386. + f32::from(row) * 50.;
+            let y = y(3 + row);
             Self::settings_label(f, &format!("{id}_label"), label, y);
             self.settings_toggle(f, id, 375., y, value, change);
             row += 1;
@@ -442,7 +456,17 @@ impl Ui {
                     .join(" / ")
             )
         };
-        f.text("skip_help", skip_help, [510., 394., 280., 30.], 18., MUTED);
+        f.text(
+            "skip_help",
+            skip_help,
+            if cfg!(target_os = "horizon") {
+                [510., y(1) + 8., 300., 30.]
+            } else {
+                [510., 394., 280., 30.]
+            },
+            18.,
+            MUTED,
+        );
         if !cfg!(target_os = "horizon") {
             f.text(
                 "wheel_help",
@@ -564,7 +588,11 @@ impl Ui {
     }
     fn draw_audio_settings(&mut self, f: &mut Frame) {
         for (i, bus) in AudioBus::ALL.into_iter().enumerate() {
-            let y = if i == 0 {
+            // 64 px pitch: 52 px slider + 5 px of hit padding on each side, with a gap.
+            // The last bus ends near y=588, so the ducking row moves to the right column.
+            let y = if cfg!(target_os = "horizon") {
+                216. + i as f32 * 64.
+            } else if i == 0 {
                 236.
             } else {
                 290. + (i - 1) as f32 * 46.
@@ -592,36 +620,58 @@ impl Ui {
                 SettingChange::AudioEnabled(bus),
             );
         }
-        f.rect([120., 281., 688., 1.], [0.40, 0.48, 0.43, 0.3]);
-        f.text(
-            "ducking_label",
-            "配音时降低音乐",
-            [120., 542., 245., 34.],
-            22.,
-            INK,
-        );
-        self.settings_toggle(
-            f,
-            "bgm_ducking",
-            355.,
-            536.,
-            self.settings.audio.bgm_ducking,
-            SettingChange::BgmDucking,
-        );
-        self.settings_slider(
-            f,
-            "duck_volume",
-            [480., 536., 328., control_height()],
-            SliderTarget::Duck,
-            self.settings.audio.bgm_ducking,
-        );
-        f.text(
-            "duck_help",
-            "比例为降低后保留的音量；例如 75% 表示降低四分之一。",
-            [120., 581., 710., 28.],
-            18.,
-            MUTED,
-        );
+        if !cfg!(target_os = "horizon") {
+            f.rect([120., 281., 688., 1.], [0.40, 0.48, 0.43, 0.3]);
+            f.text(
+                "ducking_label",
+                "配音时降低音乐",
+                [120., 542., 245., 34.],
+                22.,
+                INK,
+            );
+            self.settings_toggle(
+                f,
+                "bgm_ducking",
+                355.,
+                536.,
+                self.settings.audio.bgm_ducking,
+                SettingChange::BgmDucking,
+            );
+            self.settings_slider(
+                f,
+                "duck_volume",
+                [480., 536., 328., control_height()],
+                SliderTarget::Duck,
+                self.settings.audio.bgm_ducking,
+            );
+            f.text(
+                "duck_help",
+                "比例为降低后保留的音量；例如 75% 表示降低四分之一。",
+                [120., 581., 710., 28.],
+                18.,
+                MUTED,
+            );
+        }
         self.draw_audio_preview_controls(f);
+        if cfg!(target_os = "horizon") {
+            // One row under the audition column: the six buses already fill the left side
+            // down to the footer rule at y=613.
+            f.text("ducking_label", "配音压低", [850., 564., 120., 36.], 18., INK);
+            self.settings_slider(
+                f,
+                "duck_volume",
+                [968., 560., 150., control_height()],
+                SliderTarget::Duck,
+                self.settings.audio.bgm_ducking,
+            );
+            self.settings_toggle(
+                f,
+                "bgm_ducking",
+                1130.,
+                560.,
+                self.settings.audio.bgm_ducking,
+                SettingChange::BgmDucking,
+            );
+        }
     }
 }
