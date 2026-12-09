@@ -35,6 +35,44 @@ pub(super) struct PanelState {
     pub dragging: Option<SliderHit>,
     pub reset: Option<ResetScope>,
     shift: bool,
+    /// Where the controller-focus highlight is drawn: eases toward `focus` so it glides
+    /// between items instead of jumping.
+    focus_shown: Option<Rect>,
+    /// Fade of the focus highlight, 0..1.
+    focus_amount: f32,
+}
+/// The controller / keyboard focus highlight: a soft translucent accent fill with a short
+/// accent bar, instead of a hard outline. `row` adds a faint band across the content width
+/// so the whole settings row reads as selected. Drawn below the UI text.
+pub(super) fn focus_highlight(f: &mut Frame, rect: Rect, amount: f32, row: bool) {
+    use super::settings_design::{color, rounded_all_corners};
+    if amount <= 0. {
+        return;
+    }
+    let accent = [11, 101, 83];
+    let [x, y, w, h] = rect;
+    let pad = [6., 4.];
+    let lit = [x - pad[0], y - pad[1], w + 2. * pad[0], h + 2. * pad[1]];
+    let radius = (lit[3] * 0.5).min(14.);
+    let content = super::settings::TAB_RAIL;
+    let in_content = y > content[1] + content[3] && y + h < 605. && w < content[2] * 0.7;
+    if row && in_content {
+        f.horizontal_gradient(
+            [content[0], lit[1], content[2], lit[3]],
+            color(accent, 0.07 * amount),
+            color(accent, 0.),
+        );
+    }
+    rounded_all_corners(f, lit, color([255, 255, 248], 0.18 * amount), radius, 0.);
+    rounded_all_corners(f, lit, color(accent, 0.13 * amount), radius, 0.);
+    let bar_h = (lit[3] - 2. * radius.min(10.)).max(10.);
+    rounded_all_corners(
+        f,
+        [lit[0] + 3., lit[1] + (lit[3] - bar_h) * 0.5, 3., bar_h],
+        color(accent, 0.75 * amount),
+        1.5,
+        0.,
+    );
 }
 fn same_rect(a: Rect, b: Rect) -> bool {
     a.iter().zip(b).all(|(a, b)| (a - b).abs() < 0.01)
@@ -263,6 +301,78 @@ impl Ui {
             .map(|(_, r)| r)
             .or(Some(rect));
     }
+    /// L / R on the controller: the previous / next settings tab, wrapping around.
+    /// Returns whether the tab changed hands (false outside the settings page or while a
+    /// dialog, picker or key capture owns the input).
+    #[cfg_attr(not(target_os = "horizon"), allow(dead_code))]
+    pub fn settings_tab_step(&mut self, step: isize) -> bool {
+        if self.view != View::Settings
+            || self.panel.reset.is_some()
+            || self.panel.dragging.is_some()
+            || self.font_color_picker.is_some()
+            || self.inputs.edit.is_some()
+        {
+            return false;
+        }
+        let tabs = super::settings::SETTINGS_TABS;
+        let count = tabs.len() as isize;
+        let position = tabs
+            .iter()
+            .position(|&(id, _)| id == self.settings_tab)
+            .unwrap_or(0) as isize;
+        let next = tabs[(position + step).rem_euclid(count) as usize].0;
+        self.perform(Action::SettingsTab(next));
+        true
+    }
+    /// The live focus target, when it is one of this frame's controls.
+    fn settings_focus_target(&self) -> Option<Rect> {
+        if !matches!(self.view, View::Settings | View::Fonts) || self.panel.reset.is_some() {
+            return None;
+        }
+        self.panel
+            .focus
+            .filter(|&rect| self.buttons.iter().any(|b| same_rect(b.rect, rect)))
+    }
+    /// Eases the focus highlight toward its target (position and fade).
+    pub(super) fn tick_settings_focus(&mut self, delta: u64) {
+        let animated = !self.settings.no_window_animation;
+        let blend = if animated {
+            1. - (-(delta as f32) / 50.).exp()
+        } else {
+            1.
+        };
+        let fade = if animated {
+            1. - (-(delta as f32) / 70.).exp()
+        } else {
+            1.
+        };
+        match self.settings_focus_target() {
+            Some(target) => {
+                let shown = self.panel.focus_shown.get_or_insert(target);
+                // A fresh highlight appears in place; a moving one glides.
+                if self.panel.focus_amount <= 0.01 {
+                    *shown = target;
+                }
+                for (value, goal) in shown.iter_mut().zip(target) {
+                    *value += (goal - *value) * blend;
+                    if (goal - *value).abs() < 0.2 {
+                        *value = goal;
+                    }
+                }
+                self.panel.focus_amount += (1. - self.panel.focus_amount) * fade;
+                if self.panel.focus_amount > 0.995 {
+                    self.panel.focus_amount = 1.;
+                }
+            }
+            None => {
+                self.panel.focus_amount -= self.panel.focus_amount * fade;
+                if self.panel.focus_amount < 0.01 {
+                    self.panel.focus_amount = 0.;
+                    self.panel.focus_shown = None;
+                }
+            }
+        }
+    }
     pub(super) fn draw_settings_overlay(&mut self, f: &mut Frame) {
         if !matches!(self.view, View::Settings | View::Fonts) {
             return;
@@ -271,19 +381,14 @@ impl Ui {
             self.draw_reset_confirmation(f, scope);
             return;
         }
-        if let Some(rect) = self.panel.focus
-            && self.buttons.iter().any(|b| same_rect(b.rect, rect))
-        {
-            let [x, y, w, h] = rect;
-            for r in [
-                [x - 2., y - 2., w + 4., 2.],
-                [x - 2., y + h, w + 4., 2.],
-                [x - 2., y, 2., h],
-                [x + w, y, 2., h],
-            ] {
-                f.rect(r, [0.25, 0.40, 0.48, 1.]);
-            }
-        }
+        let target = self.settings_focus_target();
+        // Without ticks (tests, the first frame) the highlight sits on its target.
+        let (rect, amount) = match (self.panel.focus_shown, target) {
+            (Some(shown), _) if self.panel.focus_amount > 0. => (shown, self.panel.focus_amount),
+            (_, Some(target)) => (target, 1.),
+            _ => return,
+        };
+        focus_highlight(f, rect, amount, self.view == View::Settings);
     }
     pub(super) fn confirm_settings_reset(&mut self) -> Signal {
         let Some(scope) = self.panel.reset.take() else {
@@ -508,6 +613,56 @@ mod tests {
             assert!(!ui.settings.instant_text);
             assert!(ui.complete());
         }
+        std::fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn shoulder_buttons_cycle_settings_tabs_in_rail_order_and_wrap() {
+        let (mut ui, path) = temporary_ui("settings-shoulders");
+        assert!(!ui.settings_tab_step(1)); // Not on the settings page.
+        ui.perform(Action::Open(View::Settings));
+        let order: Vec<usize> = super::super::settings::SETTINGS_TABS
+            .iter()
+            .map(|&(id, _)| id)
+            .collect();
+        assert_eq!(ui.settings_tab, order[0]);
+        for &expected in order.iter().skip(1).chain(order.iter().take(1)) {
+            assert!(ui.settings_tab_step(1));
+            assert_eq!(ui.settings_tab, expected);
+        }
+        assert!(ui.settings_tab_step(-1));
+        assert_eq!(ui.settings_tab, *order.last().unwrap());
+        ui.perform(Action::RequestReset(ResetScope::All));
+        assert!(!ui.settings_tab_step(1)); // A dialog owns the input.
+        std::fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn focus_highlight_glides_and_fades() {
+        let (mut ui, path) = temporary_ui("settings-focus-glide");
+        ui.perform(Action::Open(View::Settings));
+        ui.menu.tick(440, true);
+        ui.settings_design.tick(400, true);
+        ui.frame();
+        let first = Ui::settings_tab_hit_rect(0);
+        let second = Ui::settings_tab_hit_rect(5);
+        ui.panel.focus = Some(first);
+        ui.tick_settings_focus(16);
+        assert_eq!(ui.panel.focus_shown, Some(first));
+        ui.panel.focus = Some(second);
+        ui.tick_settings_focus(16);
+        let shown = ui.panel.focus_shown.unwrap();
+        assert!(shown[0] > first[0] && shown[0] < second[0]);
+        for _ in 0..60 {
+            ui.tick_settings_focus(16);
+        }
+        assert_eq!(ui.panel.focus_shown, Some(second));
+        ui.panel.focus = None;
+        for _ in 0..60 {
+            ui.tick_settings_focus(16);
+        }
+        assert_eq!(ui.panel.focus_amount, 0.);
+        assert_eq!(ui.panel.focus_shown, None);
         std::fs::remove_dir_all(path).unwrap();
     }
 

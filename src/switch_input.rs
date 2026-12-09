@@ -2,7 +2,7 @@
 //! overlay, HD Rumble on choices, applet events (HOME, sleep, docking) and save commits.
 use crate::{App, render::Frame};
 use clannad_remake::gamepad::{
-    Action as PadAction, Config, Event, Mapper, Overlay, OverlayResult, Preset,
+    Action as PadAction, Button, Config, Event, Mapper, Overlay, OverlayResult, Preset,
 };
 use clannad_remake::switch::{self, Pad};
 use std::path::PathBuf;
@@ -133,6 +133,29 @@ impl App {
                         let signal = self.ui.gamepad(event);
                         self.signal(signal, events);
                     }
+                }
+            }
+            // The physical L / R shoulder buttons page through the settings tabs, whatever
+            // they are bound to: their reading actions (backlog, fast-forward) do nothing there.
+            // A shoulder remapped to a menu action (confirm, back, directions) keeps only that.
+            if self.switch.overlay.is_none() && !self.switch.paused {
+                let menu = [
+                    PadAction::Confirm,
+                    PadAction::Back,
+                    PadAction::Menu,
+                    PadAction::Up,
+                    PadAction::Down,
+                    PadAction::Left,
+                    PadAction::Right,
+                ]
+                .into_iter()
+                .fold(0, |bits, action| bits | mapper.cfg.binding(action));
+                let shoulders = mapper.pressed & !menu;
+                if shoulders & Button::L.bit() != 0 {
+                    self.ui.settings_tab_step(-1);
+                }
+                if shoulders & Button::R.bit() != 0 {
+                    self.ui.settings_tab_step(1);
                 }
             }
         }
