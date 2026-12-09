@@ -553,6 +553,7 @@ impl Ui {
                 self.panel.focus = None;
             }
         }
+        self.touch_moved(pointer);
         self.cursor = pointer;
         self.drag_slider();
     }
