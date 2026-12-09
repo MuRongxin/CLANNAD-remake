@@ -501,18 +501,18 @@ impl Ui {
         } else {
             format!("{:.0}%", 100. * z)
         };
-        let (zoom_y, zoom_h, minus_x, minus_w, scale_x, scale_w, plus_x, plus_w) =
-            if cfg!(target_os = "horizon") {
-                (8., 48., 900., 52., 956., 64., 1024., 52.)
-            } else {
-                (68., 30., 944., 38., 982., 65., 1045., 38.)
-            };
-        for (id, text, x, w, c, active, enabled) in [
+        // Switch: the back button owns [1131, 12, 138, 40]. Zoom stays in the
+        // header to its left, at finger size. 定位 sits on the toolbar directly
+        // under that button, so the two columns do not share a pixel.
+        let switch = cfg!(target_os = "horizon");
+        for (id, text, x, y, w, h, c, active, enabled) in [
             (
                 "minus",
-                if cfg!(target_os = "horizon") { "-" } else { "−" },
-                minus_x,
-                minus_w,
+                if switch { "-" } else { "−" },
+                if switch { 885. } else { 944. },
+                if switch { 8. } else { 68. },
+                if switch { 52. } else { 38. },
+                if switch { 48. } else { 30. },
                 Control::Zoom(1. / 1.22),
                 false,
                 z > s.min_zoom() + f32::EPSILON,
@@ -520,18 +520,32 @@ impl Ui {
             (
                 "scale",
                 percent.as_str(),
-                scale_x,
-                scale_w,
+                if switch { 943. } else { 982. },
+                if switch { 8. } else { 68. },
+                if switch { 64. } else { 65. },
+                if switch { 48. } else { 30. },
                 Control::Reset,
                 false,
                 true,
             ),
-            ("plus", "+", plus_x, plus_w, Control::Zoom(1.22), false, z < 2.),
+            (
+                "plus",
+                "+",
+                if switch { 1013. } else { 1045. },
+                if switch { 8. } else { 68. },
+                if switch { 52. } else { 38. },
+                if switch { 48. } else { 30. },
+                Control::Zoom(1.22),
+                false,
+                z < 2.,
+            ),
             (
                 "fit",
                 "全图",
-                if cfg!(target_os = "horizon") { 1084. } else { 1085. },
-                if cfg!(target_os = "horizon") { 52. } else { 54. },
+                if switch { 1071. } else { 1085. },
+                if switch { 8. } else { 68. },
+                if switch { 52. } else { 54. },
+                if switch { 48. } else { 30. },
                 Control::Fit,
                 !s.library && !s.mini_visible(),
                 true,
@@ -539,20 +553,15 @@ impl Ui {
             (
                 "locate",
                 "定位当前路线",
-                if cfg!(target_os = "horizon") { 1144. } else { 1141. },
-                if cfg!(target_os = "horizon") { 124. } else { 128. },
+                if switch { 1131. } else { 1141. },
+                if switch { 64. } else { 68. },
+                if switch { 138. } else { 128. },
+                if switch { 40. } else { 30. },
                 Control::Locate,
                 false,
                 true,
             ),
         ] {
-            let (y, h) = if cfg!(target_os = "horizon") {
-                (zoom_y, zoom_h)
-            } else if matches!(id, "minus" | "scale" | "plus") {
-                (zoom_y, zoom_h)
-            } else {
-                (68., 30.)
-            };
             control(
                 f,
                 &mut self.buttons,

@@ -406,6 +406,7 @@ impl Ui {
             motion,
         );
         let mut row = 0u8;
+        let mut skip_row = 386.;
         for (id, label, value, change) in [
             (
                 "skip_unread",
@@ -439,6 +440,9 @@ impl Ui {
             let y = y(3 + row);
             Self::settings_label(f, &format!("{id}_label"), label, y);
             self.settings_toggle(f, id, 375., y, value, change);
+            if id == "skip_unread" {
+                skip_row = y;
+            }
             row += 1;
         }
         let skip = self.settings.bindings.get(crate::bindings::Shortcut::Skip);
@@ -460,7 +464,8 @@ impl Ui {
             "skip_help",
             skip_help,
             if cfg!(target_os = "horizon") {
-                [510., y(1) + 8., 300., 30.]
+                // Same row as 允许快进未读文字. y(1) is 立即显示整句.
+                [510., skip_row + 8., 280., 30.]
             } else {
                 [510., 394., 280., 30.]
             },
@@ -588,10 +593,11 @@ impl Ui {
     }
     fn draw_audio_settings(&mut self, f: &mut Frame) {
         for (i, bus) in AudioBus::ALL.into_iter().enumerate() {
-            // 64 px pitch: 52 px slider + 5 px of hit padding on each side, with a gap.
-            // The last bus ends near y=588, so the ducking row moves to the right column.
+            // 64 px pitch: 52 px control + 5 px of hit padding on each side, with a gap.
+            // The tab rail ends at y=218 and its hit reaches y=221, so the first bus
+            // starts at 232. The last bus ends near y=604, above the footer at 613.
             let y = if cfg!(target_os = "horizon") {
-                216. + i as f32 * 64.
+                232. + i as f32 * 64.
             } else if i == 0 {
                 236.
             } else {
