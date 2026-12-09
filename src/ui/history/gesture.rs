@@ -114,7 +114,7 @@ impl History {
 
 impl Ui {
     /// Left press (a finger landing on the Switch).
-    pub(in crate::ui) fn touch_pressed(&mut self) {
+    pub(in crate::ui) fn gesture_pressed(&mut self) {
         if !self.history.touch.enabled {
             return;
         }
@@ -139,7 +139,7 @@ impl Ui {
     }
 
     /// Cursor move (the finger sliding). Scrolls the backlog once the press became a drag.
-    pub(in crate::ui) fn touch_moved(&mut self, pointer: (f32, f32)) {
+    pub(in crate::ui) fn gesture_moved(&mut self, pointer: (f32, f32)) {
         if pointer == (-1., -1.) {
             return;
         }
@@ -173,7 +173,7 @@ impl Ui {
     /// Left release. `Some(None)` swallows the release (a drag, a caught glide or a slow stroke
     /// in Play); `Some(Some(action))` replaces it with the swipe's action; `None` lets the usual
     /// tap/click handling run.
-    pub(in crate::ui) fn touch_released(&mut self) -> Option<Option<Action>> {
+    pub(in crate::ui) fn gesture_released(&mut self) -> Option<Option<Action>> {
         let p = self.history.touch.press.take()?;
         if p.scroll.is_some() && self.view == View::History {
             if p.dragged {

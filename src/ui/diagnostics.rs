@@ -142,7 +142,7 @@ impl Ui {
         // A release can be lost when the window loses focus.
         self.inputs.skip_clicks.remove(&button);
         if button == MouseButton::Left {
-            self.touch_pressed();
+            self.gesture_pressed();
         }
         if button == MouseButton::Left && self.view == View::Timeline {
             self.timeline.press(self.cursor);
@@ -229,7 +229,7 @@ impl Ui {
         };
         let skip_click = self.inputs.skip_clicks.remove(&button);
         // Touch swipes and drags (Switch) replace or swallow the tap.
-        let touch = if button == MouseButton::Left { self.touch_released() } else { None };
+        let touch = if button == MouseButton::Left { self.gesture_released() } else { None };
         if !skip_click
             && button == MouseButton::Left
             && self.view == View::Timeline
