@@ -1,7 +1,7 @@
 //! `dat/mode.cgm`: the CG catalogue that indexes `cg_table`.
 
 use super::lzss;
-use anyhow::{Context, Result, ensure};
+use anyhow::{ensure, Context, Result};
 use std::path::Path;
 
 /// Masked payload offset inside `mode.cgm`.
@@ -19,8 +19,7 @@ pub struct Entry {
 }
 
 pub fn read(path: &Path, mask: &[u8; 256]) -> Result<Vec<Entry>> {
-    let raw = std::fs::read(path).with_context(|| format!("无法读取 {}", path.display()))?;
-    let decoded = lzss::container(&raw, PAYLOAD_OFFSET, mask, "mode.cgm")?;
+    let decoded = lzss::read(path, PAYLOAD_OFFSET, mask, "mode.cgm")?;
     parse(&decoded)
 }
 
