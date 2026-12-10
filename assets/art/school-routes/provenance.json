@@ -583,25 +583,30 @@
       "output": "assets/art/school-routes/CGKY20B.png",
       "reference": "reference/original/images/cgky20b/cgky20b.png",
       "alpha": true,
-      "prompt": "Use case: illustration-story. Asset CGKY20B. Image1 is the original identity, pose, costume and framing reference. Kyou Fujibayashi as Image1, long purple hair and white lace ribbon, VIOLET eyes both open, slightly amused curved speaking mouth, light blush, RIGHT hand lightly under chin with correct separate fingers. Cream sailor school uniform, white collar with burgundy edge and navy high neck. Preserve pose and expression rather than generic smile. No short hairstyle. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Output one isolated character on genuine transparent alpha, landscape1280x960-equivalent original framing, complete top of hair/accessories with margin and lower torso crop. No floating specks, colored fringe, haze or shadow outside the silhouette.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky20b/cgky20b.png",
-          "sha256": "078aed487fb5ec3ff5fca14822b047b0f0a0ac5025d42dbba165e2fcb368bad8",
-          "role": "original-game identity, variant and composition reference"
+          "path": "assets/art/school-routes/CGKY20B.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "441e7ed18376441985745ef54ecebbc3deb8a25569801e5e14d3390d708e6830"
+        },
+        {
+          "path": "output/imagegen/cgky10b-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "9b94ee40560942f70b51cc4b4400837207ff33f368c5ebc594dc3c1ca1cb1219"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6cb0b6f1-1e72-4dd3-ad46-8803f1206b4f.png",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY20B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "441e7ed18376441985745ef54ecebbc3deb8a25569801e5e14d3390d708e6830",
+      "sha256": "3e6837e055b91db3e77678a41ee4a62752dc5a1e8228e306738ad2a39457cb45",
       "opaque_bounds": [
-        269,
-        70,
-        1258,
+        267,
+        67,
+        1262,
         1086
       ],
       "source_opaque_bounds": [
@@ -609,7 +614,15 @@
         71,
         1100,
         960
-      ]
+      ],
+      "references": [
+        "assets/art/school-routes/CGKY20B.png",
+        "output/imagegen/cgky10b-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "441e7ed18376441985745ef54ecebbc3deb8a25569801e5e14d3390d708e6830",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
     },
     {
       "resource": "CGMS12",
