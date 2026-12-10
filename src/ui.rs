@@ -81,6 +81,7 @@ pub enum Action {
     Open(View),
     Back,
     Save(usize),
+    ConfirmArchiveSave,
     Load(usize),
     ArchivePage(usize),
     PickArchive(usize),
@@ -1022,6 +1023,14 @@ impl Ui {
         if self.menu.reveal_active() && !matches!(action, Action::Quit | Action::Fullscreen) {
             return Signal::None;
         }
+        if self.archive_confirmation_open()
+            && !matches!(
+                action,
+                Action::ConfirmArchiveSave | Action::Back | Action::Quit | Action::Fullscreen
+            )
+        {
+            return Signal::None;
+        }
         // The collection page is already fading out. Swallow stray taps; the queued
         // close still runs because it sets skip_defer first.
         if self.page_is_leaving() && !self.page.skip_defer {
@@ -1343,6 +1352,7 @@ impl Ui {
             Action::ArchivePage(page) => self.set_archive_page(page),
             Action::PickArchive(slot) => self.pick_archive(slot),
             Action::Save(slot) => self.archive_save(slot),
+            Action::ConfirmArchiveSave => self.confirm_archive_save(),
             Action::Load(slot) => self.load(slot),
             Action::Auto => {
                 self.automatic = !self.automatic;

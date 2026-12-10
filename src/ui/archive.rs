@@ -175,6 +175,7 @@ pub(super) struct Archive {
     zoom: Option<Zoom>,
     /// Slot waiting for an overwrite confirmation. Empty slots never set this.
     confirm: Option<usize>,
+    confirm_accept: bool,
     /// Cards of pages already read during this visit, so turning back reads nothing.
     cards: HashMap<usize, Slot>,
     /// `saved_at` of each manual slot by (length, modified time): reopening Load no longer
@@ -571,6 +572,7 @@ impl Ui {
     }
 
     pub(super) fn open_archive(&mut self) {
+        self.clear_archive_confirm();
         self.archive.zoom = None;
         self.archive.cards.clear();
         let latest = if self.view == View::Load {
@@ -615,6 +617,7 @@ impl Ui {
             && page < PAGES
             && page != self.archive.page
             && self.archive.zoom.is_none()
+            && self.archive.confirm.is_none()
         {
             if self.settings.no_window_animation {
                 self.archive.marker.snap(page as f32);
@@ -696,24 +699,45 @@ impl Ui {
         self.slot(slot).is_file()
     }
 
+    pub(super) fn archive_confirmation_open(&self) -> bool {
+        self.archive.confirm.is_some()
+    }
+
     pub(super) fn clear_archive_confirm(&mut self) -> bool {
-        self.archive.confirm.take().is_some()
+        let cleared = self.archive.confirm.take().is_some();
+        self.archive.confirm_accept = false;
+        if cleared {
+            self.buttons.clear();
+        }
+        cleared
     }
     pub(super) fn archive_save(&mut self, slot: usize) {
-        if self.archive.zoom.is_some() {
+        if self.archive.zoom.is_some() || self.archive.confirm.is_some() {
             return;
         }
-        // Overwriting a filled slot waits for a yes. Confirming calls this again
-        // with `confirm` already set to that slot. Empty slots save immediately.
         if self.view == View::Save
             && slot != 0
-            && self.archive.confirm != Some(slot)
             && self.slot_occupied(slot)
         {
             self.archive.confirm = Some(slot);
+            self.archive.confirm_accept = false;
+            self.archive.selection = Some(slot);
+            self.buttons.clear();
             return;
         }
-        self.archive.confirm = None;
+        self.save_archive_slot(slot);
+    }
+
+    pub(super) fn confirm_archive_save(&mut self) {
+        if self.view == View::Save
+            && let Some(slot) = self.archive.confirm
+        {
+            self.clear_archive_confirm();
+            self.save_archive_slot(slot);
+        }
+    }
+
+    fn save_archive_slot(&mut self, slot: usize) {
         if self.view != View::Save
             || slot == 0
             || !self.zoom_allowed(slot)
@@ -784,6 +808,32 @@ impl Ui {
     }
 
     pub(super) fn archive_key(&mut self, key: &Key) -> Option<Signal> {
+        if self.archive.confirm.is_some() {
+            let action = match key {
+                Key::Named(NamedKey::Escape) => Action::Back,
+                Key::Named(NamedKey::Enter | NamedKey::Space) if self.menu.pointer_ready() => {
+                    if self.archive.confirm_accept {
+                        Action::ConfirmArchiveSave
+                    } else {
+                        Action::Back
+                    }
+                }
+                Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowUp) => {
+                    self.archive.confirm_accept = true;
+                    return Some(Signal::None);
+                }
+                Key::Named(NamedKey::ArrowRight | NamedKey::ArrowDown) => {
+                    self.archive.confirm_accept = false;
+                    return Some(Signal::None);
+                }
+                Key::Named(NamedKey::Tab) => {
+                    self.archive.confirm_accept = !self.archive.confirm_accept;
+                    return Some(Signal::None);
+                }
+                _ => return Some(Signal::None),
+            };
+            return Some(self.perform(action));
+        }
         if self.archive.zoom.is_some() {
             // The selected slot is already on its way to the screen.
             return matches!(
@@ -1225,8 +1275,32 @@ impl Ui {
             );
             f.text.last_mut().unwrap().style.centered = true;
             self.buttons.clear();
-            self.button(f, "archive_overwrite_yes", "覆盖", [430., 390., 180., 52.], Action::Save(slot), true, true);
-            self.button(f, "archive_overwrite_no", "取消", [670., 390., 180., 52.], Action::Back, true, true);
+            for (id, label, rect, action, selected) in [
+                (
+                    "archive_overwrite_yes",
+                    "覆盖",
+                    [430., 390., 180., 52.],
+                    Action::ConfirmArchiveSave,
+                    self.archive.confirm_accept,
+                ),
+                (
+                    "archive_overwrite_no",
+                    "取消",
+                    [670., 390., 180., 52.],
+                    Action::Back,
+                    !self.archive.confirm_accept,
+                ),
+            ] {
+                if selected {
+                    f.rect(rect, [0.05, 0.35, 0.27, 1.]);
+                }
+                self.button(f, id, label, rect, action, true, true);
+                f.text.last_mut().unwrap().color = if selected {
+                    [255, 252, 240, 255]
+                } else {
+                    [24, 48, 40, 255]
+                };
+            }
         }
     }
 
@@ -1406,7 +1480,7 @@ mod tests {
         ui.perform(Action::Save(9));
         assert_eq!(ui.archive.confirm, Some(9));
         assert_eq!(ui.view, View::Save);
-        ui.perform(Action::Save(9));
+        ui.perform(Action::ConfirmArchiveSave);
         assert_eq!(ui.archive.confirm, None);
         assert_eq!(ui.archive.page, 1);
         ui.perform(Action::Open(View::Load));
@@ -1423,6 +1497,82 @@ mod tests {
         ui.perform(Action::Open(View::Save));
         assert_eq!(ui.archive.page, 0);
         fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn overwrite_confirmation_owns_keyboard_and_cancels_without_writing() {
+        let (mut ui, path) = super::super::tests::temporary_ui("archive-confirm-cancel");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Jump("hill.question".into()));
+        persistence::write_snapshot(&ui.slot(3), &ui.engine.snapshot()).unwrap();
+        let original = std::fs::read(ui.slot(3)).unwrap();
+        ui.perform(Action::Jump("chapter1.01100".into()));
+        ui.perform(Action::Open(View::Save));
+        ui.perform(Action::Save(3));
+        assert_eq!(ui.archive.confirm, Some(3));
+        assert!(!ui.archive.confirm_accept);
+        let page = ui.archive.page;
+        ui.key_pressed(&Key::Named(NamedKey::PageDown));
+        ui.set_archive_page(page + 1);
+        assert_eq!(ui.archive.page, page);
+        ui.key_pressed(&Key::Named(NamedKey::ArrowLeft));
+        assert!(ui.archive.confirm_accept);
+        assert_eq!(ui.archive.selection, Some(3));
+        ui.key_pressed(&Key::Named(NamedKey::ArrowRight));
+        ui.key_pressed(&Key::Named(NamedKey::Enter));
+        assert_eq!(ui.archive.confirm, None);
+        assert_eq!(ui.view, View::Save);
+        assert_eq!(std::fs::read(ui.slot(3)).unwrap(), original);
+
+        ui.perform(Action::Save(3));
+        ui.key_pressed(&Key::Named(NamedKey::Escape));
+        assert_eq!(ui.archive.confirm, None);
+        assert_eq!(ui.view, View::Save);
+        assert_eq!(std::fs::read(ui.slot(3)).unwrap(), original);
+        std::fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn overwrite_confirmation_saves_the_prompted_slot_from_keyboard_or_touch() {
+        use winit::event::MouseButton;
+        let (mut ui, path) = super::super::tests::temporary_ui("archive-confirm-accept");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Jump("hill.question".into()));
+        let old = ui.engine.snapshot();
+        for slot in [3, 4] {
+            persistence::write_snapshot(&ui.slot(slot), &old).unwrap();
+        }
+        ui.perform(Action::Jump("chapter1.01100".into()));
+        ui.perform(Action::Open(View::Save));
+        ui.archive.selection = Some(4);
+        ui.perform(Action::Save(3));
+        ui.perform(Action::Save(4));
+        assert_eq!(ui.archive.confirm, Some(3));
+        ui.key_pressed(&Key::Named(NamedKey::Tab));
+        ui.key_pressed(&Key::Named(NamedKey::Enter));
+        assert_eq!(
+            persistence::read_snapshot(&ui.slot(3)).unwrap().node_id,
+            "chapter1.01100"
+        );
+        assert_eq!(
+            persistence::read_snapshot(&ui.slot(4)).unwrap().node_id,
+            old.node_id
+        );
+        assert_eq!(ui.archive.confirm, None);
+
+        ui.perform(Action::Save(4));
+        let frame = ui.frame();
+        assert_eq!(ui.buttons.len(), 2);
+        assert!(frame.text.iter().any(|t| t.id == "archive_overwrite_yes"));
+        ui.pointer_moved((520., 416.));
+        ui.mouse_pressed(MouseButton::Left);
+        ui.mouse_released(MouseButton::Left, &[]);
+        assert_eq!(
+            persistence::read_snapshot(&ui.slot(4)).unwrap().node_id,
+            "chapter1.01100"
+        );
+        assert_eq!(ui.archive.confirm, None);
+        std::fs::remove_dir_all(path).unwrap();
     }
 
     #[test]
