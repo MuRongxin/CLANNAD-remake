@@ -9,12 +9,10 @@ use std::collections::{BTreeMap, BTreeSet};
 /// What to do when a target slot is already occupied.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Conflict {
-    /// Replace, after backing the old file up.
-    #[default]
-    Overwrite,
     /// Keep the existing save and place the import in the next free slot.
     Append,
     /// Keep the existing save and drop this import.
+    #[default]
     Skip,
 }
 
@@ -74,6 +72,10 @@ pub struct PlanSlot {
 }
 
 impl PlanSlot {
+    pub fn preferred_slot(&self) -> Option<usize> {
+        (self.source_index < MAX_MANUAL_SLOT as u32).then(|| self.source_index as usize + 1)
+    }
+
     pub fn importable(&self) -> bool {
         self.blocked.is_none()
     }
@@ -112,7 +114,7 @@ impl ImportPlan {
 }
 
 /// Highest remake manual slot number available for imports.
-pub const MAX_MANUAL_SLOT: usize = 120;
+pub const MAX_MANUAL_SLOT: usize = 80;
 
 /// Build a plan from a decoded snapshot.
 ///
@@ -165,25 +167,50 @@ pub fn build(
         }
     }
 
-    let mut taken: BTreeSet<usize> = occupied.clone();
-    for (index, decoded) in &snapshot.slots {
-        if !selection.includes(*index) {
+    plan.slots = snapshot
+        .slots
+        .iter()
+        .filter(|(index, _)| selection.includes(*index))
+        .map(|(index, decoded)| plan_slot(*index, decoded))
+        .collect();
+    plan.slots.sort_by_key(|slot| slot.source_index);
+
+    // Reserve unchanged destinations before assigning any displaced bookmarks.
+    let mut taken = occupied.clone();
+    for slot in plan.slots.iter_mut().filter(|slot| slot.importable()) {
+        if let Some(preferred) = slot.preferred_slot().filter(|preferred| taken.insert(*preferred)) {
+            slot.target_slot = preferred;
+        }
+    }
+    for slot in plan
+        .slots
+        .iter_mut()
+        .filter(|slot| slot.importable() && slot.target_slot == 0)
+    {
+        let free = if conflict == Conflict::Append {
+            (1..=MAX_MANUAL_SLOT).find(|candidate| !taken.contains(candidate))
+        } else {
+            None
+        };
+        if let Some(free) = free {
+            taken.insert(free);
+            slot.target_slot = free;
             continue;
         }
-        let slot = plan_slot(*index, decoded, conflict, &mut taken, &mut plan.rejected);
-        plan.slots.push(slot);
+        let reason = match (conflict, slot.preferred_slot()) {
+            (Conflict::Append, _) => "重制版存档位已满".to_owned(),
+            (Conflict::Skip, Some(preferred)) => format!("重制版档位 {preferred:02} 已有存档"),
+            (Conflict::Skip, None) => format!("原版档位超出重制版的 {MAX_MANUAL_SLOT} 个档位"),
+        };
+        if slot.preferred_slot().is_none() {
+            plan.rejected.push((slot.source_index, reason.clone()));
+        }
+        slot.blocked = Some(reason);
     }
-    plan.slots.sort_by_key(|slot| slot.source_index);
     Ok(plan)
 }
 
-fn plan_slot(
-    index: u32,
-    decoded: &Slot,
-    conflict: Conflict,
-    taken: &mut BTreeSet<usize>,
-    rejected: &mut Vec<(u32, String)>,
-) -> PlanSlot {
+fn plan_slot(index: u32, decoded: &Slot) -> PlanSlot {
     let mut slot = PlanSlot {
         source_index: index,
         scene: decoded.scene.clone(),
@@ -212,53 +239,5 @@ fn plan_slot(
         },
     }
 
-    // The original stops one line before the speaking node; the remake resumes
-    // on the node itself, so the adjusted case is a normal import.
-    let preferred = index as usize + 1;
-    if preferred <= MAX_MANUAL_SLOT {
-        slot.target_slot = preferred;
-    }
-    if slot.target_slot != 0 && taken.contains(&slot.target_slot) {
-        match conflict {
-            Conflict::Overwrite => {}
-            Conflict::Skip => {
-                slot.blocked = Some(format!(
-                    "重制版存档位 {} 已有存档，按“跳过”处理",
-                    slot.target_slot
-                ));
-                return slot;
-            }
-            Conflict::Append => {
-                let free = (1..=MAX_MANUAL_SLOT).find(|candidate| !taken.contains(candidate));
-                match free {
-                    Some(candidate) => slot.target_slot = candidate,
-                    None => {
-                        slot.blocked = Some("重制版 120 个存档位已满".to_string());
-                        return slot;
-                    }
-                }
-            }
-        }
-    }
-    if slot.target_slot == 0 {
-        let free = (1..=MAX_MANUAL_SLOT).find(|candidate| !taken.contains(candidate));
-        match free {
-            Some(candidate) => slot.target_slot = candidate,
-            None => {
-                slot.blocked = Some("重制版 120 个存档位已满".to_string());
-                return slot;
-            }
-        }
-    }
-    if slot.target_slot > MAX_MANUAL_SLOT {
-        let reason = format!(
-            "重制版只有 {MAX_MANUAL_SLOT} 个存档位，{:04} 无法落位",
-            index
-        );
-        rejected.push((index, reason.clone()));
-        slot.blocked = Some(reason);
-        return slot;
-    }
-    taken.insert(slot.target_slot);
     slot
 }

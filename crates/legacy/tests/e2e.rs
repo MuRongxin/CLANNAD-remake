@@ -41,7 +41,7 @@ fn legacy38_real_install_yields_a_complete_plan() {
     let plan = plan::build(
         &snapshot,
         &Selection::All,
-        Conflict::Overwrite,
+        Conflict::Skip,
         &std::collections::BTreeSet::new(),
     )
     .expect("plan");
@@ -84,20 +84,20 @@ fn legacy39_real_install_applies_idempotently_and_writes_a_manifest() {
     let plan = plan::build(
         &snapshot,
         &Selection::All,
-        Conflict::Overwrite,
+        Conflict::Skip,
         &apply::occupied_slots(&dir),
     )
     .expect("plan");
 
-    apply::apply_progress(&plan, &dir).expect("first apply");
+    let applied = apply::apply_progress(&plan, &dir).expect("first apply");
     let first: std::collections::BTreeMap<String, Vec<u8>> = files(&dir);
     apply::apply_progress(&plan, &dir).expect("second apply");
     let second = files(&dir);
     assert_eq!(first, second, "re-import must be byte identical");
 
-    apply::write_manifest(&plan, &dir, "savedata_zh", None, "epoch:0").expect("manifest");
+    apply::write_manifest(&plan, &applied, &dir, "savedata_zh", None, "epoch:0").expect("manifest");
     let manifest = Manifest::load(&dir).expect("manifest readable");
-    assert_eq!(manifest.slots.len(), plan.importable_slots().count());
+    assert!(manifest.slots.is_empty());
     assert!(manifest.progress.flags >= 20);
     assert!(manifest.progress.achievements >= 1);
 
@@ -145,7 +145,7 @@ fn legacy42_plan_report_text_mentions_every_slot() {
     let plan: ImportPlan = plan::build(
         &snapshot,
         &Selection::All,
-        Conflict::Overwrite,
+        Conflict::Skip,
         &std::collections::BTreeSet::new(),
     )
     .unwrap();

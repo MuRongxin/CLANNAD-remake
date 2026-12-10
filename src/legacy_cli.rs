@@ -1,13 +1,12 @@
 //! `--import-legacy` command line.
 //!
 //! Two-step by design: `--dry-run` prints what would happen and writes nothing;
-//! `--apply` writes into the remake save directory after backing up anything it
-//! replaces. The original installation is only ever read.
+//! `--apply` writes into empty manual slots and merges account progress.
+//! The original installation is only ever read.
 
-use clannad_legacy::apply::{self, Mode};
-use clannad_legacy::manifest::{Manifest, ProgressRecord, SkipRecord, SlotRecord, SourceInfo};
-use clannad_legacy::plan::{self, Conflict, ImportPlan, Selection};
 use clannad_legacy::Snapshot;
+use clannad_legacy::apply::{self, Mode};
+use clannad_legacy::plan::{self, Conflict, ImportPlan, Selection};
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -22,7 +21,7 @@ const USAGE: &str = "\
   --steam-stats <文件>    Steam 成就统计 (UserGameStats_<id>_324160.bin)，用于原始时间戳
   --saves <目录>          重制版存档目录（默认自动定位）
   --select <规格>         导入范围: 空=全部, \"7\"=单个, \"3-17\"=区间
-  --conflict <策略>       overwrite | append | skip（默认 overwrite）
+  --conflict <策略>       append | skip（默认 skip）
   --dry-run               只报告，不写入（默认）
   --apply                 实际写入
   --report <文件>         同时把报告写成 JSON
@@ -41,7 +40,9 @@ pub fn run(args: impl Iterator<Item = OsString>) -> anyhow::Result<Option<i32>> 
     let mut index = position + 1;
     while index < args.len() {
         let arg = args[index].to_string_lossy().into_owned();
-        let value = args.get(index + 1).map(|v| v.to_string_lossy().into_owned());
+        let value = args
+            .get(index + 1)
+            .map(|v| v.to_string_lossy().into_owned());
         match arg.as_str() {
             "--original-dir" | "--root" => {
                 options.root = value.map(PathBuf::from);
@@ -60,10 +61,9 @@ pub fn run(args: impl Iterator<Item = OsString>) -> anyhow::Result<Option<i32>> 
                 index += 2;
             }
             "--conflict" => {
-                options.conflict = match value.as_deref().unwrap_or("overwrite") {
+                options.conflict = match value.as_deref().unwrap_or("skip") {
                     "append" => Conflict::Append,
                     "skip" => Conflict::Skip,
-                    "overwrite" => Conflict::Overwrite,
                     other => anyhow::bail!("未知的冲突策略：{other}"),
                 };
                 index += 2;
@@ -118,7 +118,7 @@ impl Default for Options {
             steam_stats: None,
             saves: None,
             select: String::new(),
-            conflict: Conflict::Overwrite,
+            conflict: Conflict::Skip,
             mode: Mode::DryRun,
             report: None,
         }
@@ -132,6 +132,10 @@ fn execute(root: &Path, options: &Options) -> anyhow::Result<i32> {
         Some(path) => path.clone(),
         None => default_save_dir(&snapshot)?,
     };
+    protect_source(&snapshot.source, &save_dir)?;
+    if let Some(path) = &options.report {
+        protect_source(&snapshot.source, path)?;
+    }
     let occupied: BTreeSet<usize> = apply::occupied_slots(&save_dir);
     let selection = Selection::parse(&options.select)?;
     let plan = plan::build(&snapshot, &selection, options.conflict, &occupied)?;
@@ -143,15 +147,48 @@ fn execute(root: &Path, options: &Options) -> anyhow::Result<i32> {
         println!("注意：{note}");
     }
     if let Some(path) = &options.report {
-        std::fs::write(path, serde_json::to_vec_pretty(&report.json)?)?;
+        use std::io::Write;
+        let bytes = serde_json::to_vec_pretty(&report.json)?;
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path)?
+            .write_all(&bytes)?;
         println!("报告已写入 {}", path.display());
     }
     if options.mode == Mode::DryRun {
-        println!("（dry-run，未写入任何文件；加 --apply 执行）");
+        println!("（未写入存档；加 --apply 执行）");
         return Ok(0);
     }
 
-    let applied = apply::apply_progress(&plan, &save_dir)?;
+    let mut playback = if plan.importable_slots().next().is_some() {
+        Some((
+            crate::story::Engine::embedded()?,
+            crate::direction::Director::embedded()?,
+        ))
+    } else {
+        None
+    };
+    let mut applied = apply::apply_progress(&plan, &save_dir)?;
+    if let Some((engine, director)) = &mut playback {
+        for slot in plan.importable_slots() {
+            let result = (|| {
+                let node_id = slot
+                    .node_id
+                    .as_deref()
+                    .ok_or_else(|| anyhow::anyhow!("找不到剧情节点"))?;
+                let bookmark = crate::legacy::slots::slot_snapshot(engine, director, node_id)?;
+                crate::legacy::slots::write_slot(&save_dir, slot.target_slot, &bookmark)
+            })();
+            match result {
+                Ok(true) => applied.slots.push(slot.target_slot),
+                Ok(false) => applied
+                    .skipped
+                    .push((slot.source_index, "目标档位已被占用".to_owned())),
+                Err(error) => applied.skipped.push((slot.source_index, error.to_string())),
+            }
+        }
+    }
     let stamp = now_stamp();
     let save_root = snapshot
         .source
@@ -159,60 +196,51 @@ fn execute(root: &Path, options: &Options) -> anyhow::Result<i32> {
         .file_name()
         .and_then(|name| name.to_str())
         .unwrap_or("savedata_zh");
-    write_manifest(&plan, &save_dir, save_root, options.steam_stats.as_deref().and_then(|p| p.to_str()), &stamp)?;
+    apply::write_manifest(
+        &plan,
+        &applied,
+        &save_dir,
+        save_root,
+        options.steam_stats.as_deref().and_then(Path::to_str),
+        &stamp,
+    )?;
     println!(
-        "已写入：旗标 {}、成就 {}、CG {}、音乐 {}、已读 {}",
-        applied.flags, applied.achievements, applied.cg, applied.music, applied.read_nodes
+        "已写入：存档位 {}、旗标 {}、成就 {}、CG {}、音乐 {}、已读 {}",
+        applied.slots.len(),
+        applied.flags,
+        applied.achievements,
+        applied.cg,
+        applied.music,
+        applied.read_nodes
     );
-    if !plan.slots.is_empty() {
-        println!("存档位写入需要图形界面完成；本次只迁移账户级进度。");
+    for (index, reason) in &applied.skipped {
+        eprintln!("原版档位 {index:04} 导入失败：{reason}");
     }
-    Ok(0)
+    Ok(i32::from(!applied.skipped.is_empty()))
 }
 
-fn write_manifest(
-    plan: &ImportPlan,
-    save_dir: &Path,
-    save_root: &str,
-    steam_stats: Option<&str>,
-    stamp: &str,
-) -> anyhow::Result<()> {
-    let manifest = Manifest {
-        version: 1,
-        imported_at: stamp.to_string(),
-        source: SourceInfo {
-            layout: "siglus".to_string(),
-            save_dir: save_root.to_string(),
-            steam_stats: steam_stats.map(str::to_owned),
-        },
-        slots: plan
-            .importable_slots()
-            .map(|slot| SlotRecord {
-                slot: slot.target_slot,
-                source_index: slot.source_index,
-                node_id: slot.node_id.clone().unwrap_or_default(),
-                day: slot.day,
-            })
-            .collect(),
-        progress: ProgressRecord {
-            flags: plan.progress.flags.len(),
-            achievements: plan.progress.achievements.len(),
-            cg: plan.progress.cg.len(),
-            music: plan.progress.music.len(),
-            read_nodes: plan.progress.read_nodes.len(),
-        },
-        skipped: plan
-            .slots
-            .iter()
-            .filter(|slot| !slot.importable())
-            .map(|slot| SkipRecord {
-                source_index: slot.source_index,
-                reason: slot.blocked.clone().unwrap_or_default(),
-            })
-            .collect(),
-    };
-    manifest.save(save_dir)?;
-    Ok(())
+/// Reject destinations inside the original installation, including symlinked roots.
+pub fn protect_source(source: &clannad_legacy::Source, path: &Path) -> anyhow::Result<()> {
+    let root = source.root.canonicalize()?;
+    let saves = source.save_dir.canonicalize()?;
+    let absolute = std::path::absolute(path)?;
+    let mut ancestor = absolute.as_path();
+    loop {
+        match ancestor.canonicalize() {
+            Ok(resolved) => {
+                anyhow::ensure!(
+                    !resolved.starts_with(&root) && !resolved.starts_with(&saves),
+                    "请将导入结果写入重制版存档目录：{}",
+                    path.display()
+                );
+                return Ok(());
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                ancestor = ancestor.parent().ok_or(error)?;
+            }
+            Err(error) => return Err(error.into()),
+        }
+    }
 }
 
 /// Same location the game itself uses for saves.
@@ -246,7 +274,11 @@ impl Report {
         text.push_str(&format!("重制版存档：{}\n", save_dir.display()));
         text.push_str(&format!(
             "模式：{}\n",
-            if mode == Mode::Apply { "写入" } else { "演练" }
+            if mode == Mode::Apply {
+                "写入"
+            } else {
+                "演练"
+            }
         ));
         text.push_str(&apply::describe(plan));
         text.push_str(&format!(
