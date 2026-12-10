@@ -36,7 +36,7 @@
 
 `title` 与 `fantasy` 在重制版音乐室里有曲目，但原版 `#BGM` 表不列它们——它们由
 标题画面与序章直接播放。任何存档都必然经过这两处，因此导入时一并记为已听。
-`crates/legacy/src/tables.rs` 的 `IMPLIED_THEMES` 记录这一判断。
+`src/legacy/tables.rs` 的 `IMPLIED_THEMES` 记录这一判断。
 
 ## 三、时间线说明
 

@@ -68,6 +68,8 @@ pub struct PlanSlot {
     /// True when the bookmark stops one line short of the speaking node.
     pub line_adjusted: bool,
     pub day: Option<i32>,
+    /// Verified source-local values, including zeros that override replay defaults.
+    pub local_flags: BTreeMap<String, i32>,
     /// Slot the remake will receive, once conflicts are resolved.
     pub target_slot: usize,
     /// Set when the slot cannot be imported.
@@ -84,7 +86,22 @@ impl PlanSlot {
     }
 
     pub fn importable(&self) -> bool {
-        self.blocked.is_none()
+        self.selectable() && self.blocked.is_none() && self.target_slot > 0
+    }
+
+    /// Capacity errors can be resolved by deselecting another bookmark.
+    pub fn selectable(&self) -> bool {
+        self.node_id.is_some()
+    }
+
+    pub fn restore_local_flags(&self, flags: &mut std::collections::HashMap<String, i32>) {
+        for (name, value) in &self.local_flags {
+            if *value == 0 {
+                flags.remove(name);
+            } else {
+                flags.insert(name.clone(), *value);
+            }
+        }
     }
 }
 
@@ -117,6 +134,57 @@ pub struct ImportPlan {
 impl ImportPlan {
     pub fn importable_slots(&self) -> impl Iterator<Item = &PlanSlot> {
         self.slots.iter().filter(|slot| slot.importable())
+    }
+
+    /// Only checked rows reserve space. Keep mapped rows selectable when full.
+    pub fn allocate(
+        &mut self,
+        selected: &BTreeSet<usize>,
+        conflict: Conflict,
+        occupied: &BTreeSet<usize>,
+    ) {
+        self.rejected.clear();
+        for slot in &mut self.slots {
+            slot.target_slot = 0;
+            if slot.selectable() {
+                slot.blocked = None;
+            }
+        }
+        let mut taken = occupied.clone();
+        for (_, slot) in self
+            .slots
+            .iter_mut()
+            .enumerate()
+            .filter(|(index, slot)| selected.contains(index) && slot.selectable())
+        {
+            if let Some(preferred) = slot
+                .preferred_slot()
+                .filter(|preferred| taken.insert(*preferred))
+            {
+                slot.target_slot = preferred;
+            }
+        }
+        for (_, slot) in self.slots.iter_mut().enumerate().filter(|(index, slot)| {
+            selected.contains(index) && slot.selectable() && slot.target_slot == 0
+        }) {
+            if let Some(free) = (conflict == Conflict::Append)
+                .then(|| (1..=MAX_MANUAL_SLOT).find(|candidate| !taken.contains(candidate)))
+                .flatten()
+            {
+                taken.insert(free);
+                slot.target_slot = free;
+                continue;
+            }
+            let reason = match (conflict, slot.preferred_slot()) {
+                (Conflict::Append, _) => "重制版存档位已满".to_owned(),
+                (Conflict::Skip, Some(preferred)) => format!("重制版档位 {preferred:02} 已有存档"),
+                (Conflict::Skip, None) => format!("原版档位超出重制版的 {MAX_MANUAL_SLOT} 个档位"),
+            };
+            if slot.preferred_slot().is_none() {
+                self.rejected.push((slot.source_index, reason.clone()));
+            }
+            slot.blocked = Some(reason);
+        }
     }
 }
 
@@ -181,7 +249,9 @@ pub fn build(
         .map(|(index, decoded)| plan_slot(*index, decoded))
         .collect();
     plan.slots.extend(
-        snapshot.unreadable_slots.iter()
+        snapshot
+            .unreadable_slots
+            .iter()
             .filter(|(index, _)| selection.includes(*index))
             .map(|(index, reason)| PlanSlot {
                 source_index: *index,
@@ -191,38 +261,8 @@ pub fn build(
     );
     plan.slots.sort_by_key(|slot| slot.source_index);
 
-    // Reserve unchanged destinations before assigning any displaced bookmarks.
-    let mut taken = occupied.clone();
-    for slot in plan.slots.iter_mut().filter(|slot| slot.importable()) {
-        if let Some(preferred) = slot.preferred_slot().filter(|preferred| taken.insert(*preferred)) {
-            slot.target_slot = preferred;
-        }
-    }
-    for slot in plan
-        .slots
-        .iter_mut()
-        .filter(|slot| slot.importable() && slot.target_slot == 0)
-    {
-        let free = if conflict == Conflict::Append {
-            (1..=MAX_MANUAL_SLOT).find(|candidate| !taken.contains(candidate))
-        } else {
-            None
-        };
-        if let Some(free) = free {
-            taken.insert(free);
-            slot.target_slot = free;
-            continue;
-        }
-        let reason = match (conflict, slot.preferred_slot()) {
-            (Conflict::Append, _) => "重制版存档位已满".to_owned(),
-            (Conflict::Skip, Some(preferred)) => format!("重制版档位 {preferred:02} 已有存档"),
-            (Conflict::Skip, None) => format!("原版档位超出重制版的 {MAX_MANUAL_SLOT} 个档位"),
-        };
-        if slot.preferred_slot().is_none() {
-            plan.rejected.push((slot.source_index, reason.clone()));
-        }
-        slot.blocked = Some(reason);
-    }
+    let selected = (0..plan.slots.len()).collect();
+    plan.allocate(&selected, conflict, occupied);
     Ok(plan)
 }
 
@@ -234,9 +274,18 @@ fn plan_slot(index: u32, decoded: &Slot) -> PlanSlot {
         node_id: None,
         line_adjusted: false,
         day: decoded.day(),
+        local_flags: BTreeMap::new(),
         target_slot: 0,
         blocked: None,
     };
+
+    match crate::tables::local_flags(&decoded.local) {
+        Ok(flags) => slot.local_flags = flags,
+        Err(error) => {
+            slot.blocked = Some(error.to_string());
+            return slot;
+        }
+    }
 
     match crate::tables::node_id(&decoded.scene, decoded.line) {
         Some(node) => slot.node_id = Some(node.to_string()),
