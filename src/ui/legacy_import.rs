@@ -970,7 +970,7 @@ mod tests {
     }
 
     #[test]
-    fn preview_keeps_header_and_confirmation_visible_when_scrolled() {
+    fn scrolling_preview_imports_selected_conflict_into_the_original_archive() {
         let (mut ui, path) = super::super::tests::temporary_ui("legacy-scroll");
         ui.perform(Action::Open(View::LegacyImport));
         ui.legacy_import.stage = Stage::Preview(Box::new(Preview {
@@ -1032,6 +1032,25 @@ mod tests {
                 .iter()
                 .any(|button| matches!(button.action, Action::LegacyImport(Control::Toggle(0))))
         );
+        // Keep just the explicitly selected conflict, then open it through the usual loader.
+        let Stage::Preview(preview) = &mut ui.legacy_import.stage else {
+            panic!("preview");
+        };
+        preview.selected = BTreeSet::from([0]);
+        let existing = ui.save_dir.join("slot-1.json");
+        clannad_remake::persistence::write_snapshot(&existing, &ui.engine.snapshot()).unwrap();
+        let original = std::fs::read(&existing).unwrap();
+
+        ui.perform(Action::LegacyImport(Control::Apply));
+        while ui.legacy_import.running() {
+            ui.legacy_import_tick();
+        }
+        assert_eq!(std::fs::read(existing).unwrap(), original);
+        assert!(!ui.save_dir.join("slot-2.json").exists());
+        ui.perform(Action::Back);
+        ui.perform(Action::Load(11));
+        assert_eq!(ui.engine.node().id, "chapter2.ryou.02002430");
+        assert_eq!(ui.view, View::Play);
         std::fs::remove_dir_all(path).unwrap();
     }
 }
