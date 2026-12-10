@@ -73,13 +73,15 @@ impl PageMotion {
             return self.pending.take();
         }
         let duration = if self.target >= self.from {
-            PAGE_OPEN_MS
+            super::motion::paced(PAGE_OPEN_MS, 400.)
         } else {
-            PAGE_CLOSE_MS
+            super::motion::paced(PAGE_CLOSE_MS, 360.)
         };
         self.elapsed += delta;
         let t = (self.elapsed / duration).min(1.);
-        let ease = if self.target >= self.from {
+        let ease = if super::motion::console_motion() {
+            super::motion::ease_in_out(t)
+        } else if self.target >= self.from {
             1. - (1. - t).powi(3)
         } else {
             t * t * (3. - 2. * t)
@@ -341,7 +343,12 @@ impl Ui {
         let start = if amount < 0.999 {
             self.draw_page_underlay(f);
             self.buttons.clear();
-            (f.quads.len(), f.text.len())
+            let split = (f.quads.len(), f.text.len());
+            // Quads are drawn before text inside one compositor layer. Without
+            // this split the underlay's text (the EXTRAS panel) is painted
+            // after the incoming page's quads and sits on top of it.
+            f.menu_underlay_end = Some(split);
+            split
         } else {
             (f.quads.len(), f.text.len())
         };
@@ -349,6 +356,9 @@ impl Ui {
         if amount < 0.999 {
             // Alpha only. Shifting the page would move hit targets and measured card titles.
             fade_contents(f, start, amount, 0.);
+            // underlay_clip scissors layer 0. That layer is now the extras page,
+            // and the incoming page used the clip for itself when it was layer 0.
+            f.underlay_clip = None;
         }
     }
     pub(super) fn collection_view_changed(&mut self, before: View) {
@@ -394,7 +404,8 @@ impl Ui {
         let step = if self.settings.no_window_animation {
             1.
         } else {
-            elapsed as f32 / if opening { 600. } else { 350. }
+            elapsed as f32
+                / super::motion::paced(if opening { 600. } else { 350. }, if opening { 720. } else { 480. })
         };
         self.extras.progress =
             (self.extras.progress + if opening { step } else { -step }).clamp(0., 1.);
@@ -403,7 +414,7 @@ impl Ui {
             let delta = if self.settings.no_window_animation {
                 1.
             } else {
-                elapsed as f32 / 550.
+                super::motion::paced(elapsed as f32 / 550., elapsed as f32 / 800.)
             };
             *alpha += (target - *alpha).clamp(-delta, delta);
         }
@@ -636,6 +647,43 @@ impl Ui {
                 rect: [1112., 25., 149., 55.],
                 action: Action::Back,
             });
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extras_text_stays_under_the_timeline_and_the_gallery() {
+        for view in [View::Timeline, View::CgGallery] {
+            let (mut ui, path) =
+                super::super::tests::temporary_ui(&format!("extras-under-{view:?}"));
+            ui.perform(Action::Jump("hill.question".into()));
+            ui.settings.no_window_animation = true;
+            ui.perform(Action::Open(View::Extras));
+            ui.settings.no_window_animation = false;
+            ui.perform(Action::Open(view));
+            ui.tick_page(40);
+            let frame = ui.frame();
+            let end = frame
+                .menu_underlay_end
+                .unwrap_or_else(|| panic!("{view:?} keeps the extras page in its own layer"));
+            assert!(
+                frame.text[..end.1]
+                    .iter()
+                    .any(|text| text.id == "extras.heading"),
+                "{view:?}"
+            );
+            assert!(
+                frame.text[end.1..]
+                    .iter()
+                    .all(|text| !text.id.starts_with("extras.")),
+                "{view:?}"
+            );
+            assert!(end.0 < frame.quads.len(), "{view:?}");
+            std::fs::remove_dir_all(path).ok();
         }
     }
 }

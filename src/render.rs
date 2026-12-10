@@ -223,6 +223,10 @@ pub struct Frame {
     pub frost: Option<(usize, usize, f32)>,
     /// Logical viewport for an inset stage, including rotated and oversized layers.
     pub underlay_clip: Option<Rect>,
+    /// Scissor for the main layer (a finger-followed panel over the sharp scene).
+    pub content_clip: Option<Rect>,
+    /// Scissor for the overlay layer.
+    pub overlay_clip: Option<Rect>,
 }
 impl Frame {
     pub fn with_fonts(fonts: FontPreferences) -> Self {
@@ -1138,13 +1142,26 @@ impl Renderer {
                 if layer == 2 && frame.overlay_start.is_none() {
                     break;
                 }
-                if let Some(clip) = frame.underlay_clip {
-                    let [x, y, w, h] = if layer == 0 { clip } else { [0., 0., W, H] };
+                let clip = match layer {
+                    0 => frame.underlay_clip,
+                    1 => frame.content_clip.or(frame.underlay_clip.map(|_| [0., 0., W, H])),
+                    _ => frame.overlay_clip.or(frame.underlay_clip.map(|_| [0., 0., W, H])),
+                };
+                if let Some([x, y, w, h]) = clip {
                     let left = (ox + x * scale).ceil() as u32;
                     let top = (oy + y * scale).ceil() as u32;
-                    let right = ((ox + (x + w) * scale).floor() as u32).min(self.config.width);
-                    let bottom = ((oy + (y + h) * scale).floor() as u32).min(self.config.height);
-                    pass.set_scissor_rect(left, top, right.saturating_sub(left), bottom.saturating_sub(top));
+                    let right = ((ox + (x + w) * scale).floor() as u32)
+                        .min(self.config.width)
+                        .max(left);
+                    let bottom = ((oy + (y + h) * scale).floor() as u32)
+                        .min(self.config.height)
+                        .max(top);
+                    pass.set_scissor_rect(
+                        left,
+                        top,
+                        right.saturating_sub(left).max(1),
+                        bottom.saturating_sub(top).max(1),
+                    );
                 }
                 // Glyphon also binds vertex slot 0. Restore our compositor
                 // vertices before drawing the quads of the next layer.

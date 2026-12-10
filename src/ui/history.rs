@@ -63,6 +63,7 @@ pub(super) struct History {
     scroll_y: f32,
     height: f32,
     touch: Touch,
+    follow: Option<gesture::Follow>,
 }
 
 fn date_caption(label: &str) -> String {

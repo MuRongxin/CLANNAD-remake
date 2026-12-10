@@ -177,14 +177,22 @@ impl SurfaceMotion {
             return delta;
         }
         let entering = self.target > 0.;
-        let duration = if entering {
-            if pause { 340. } else { 300. }
-        } else {
-            320.
-        };
+        let duration = super::motion::surface_ms(entering, pause);
         let used = delta.min((duration - self.elapsed).max(0.));
         self.elapsed += used;
-        if entering {
+        if super::motion::console_motion() {
+            // Ease-in-out across the whole clock. The old exit spent its
+            // first 110 ms on a front-loaded shrink, which read as a snap.
+            let t = (self.elapsed / duration).min(1.);
+            let ease = super::motion::ease_in_out(t);
+            if entering {
+                self.amount = self.from + (self.target - self.from) * ease;
+                self.scale = self.from_scale + (1. - self.from_scale) * ease;
+            } else {
+                self.scale = self.from_scale + (0.96 - self.from_scale) * ease;
+                self.amount = self.from * (1. - ease);
+            }
+        } else if entering {
             let t = (self.elapsed / duration).min(1.);
             let ease = 1. - (1. - t).powi(3);
             self.amount = self.from + (self.target - self.from) * ease;
@@ -228,7 +236,9 @@ struct Reveal {
     layer: Layer,
     elapsed: f32,
 }
-const REVEAL_MS: f32 = 280.;
+fn reveal_ms() -> f32 {
+    super::motion::paced(280., 360.)
+}
 impl Default for MenuState {
     fn default() -> Self {
         Self {
@@ -297,7 +307,7 @@ impl MenuState {
             self.from = self.amount;
             self.target = target;
             self.elapsed = 0.;
-            self.duration = if target > 0. { 440. } else { 320. };
+            self.duration = super::motion::menu_fade_ms(target > 0.);
         }
         if !animate {
             self.amount = target;
@@ -335,7 +345,7 @@ impl MenuState {
     /// How opaque the prepared game should be (0 = the save page still covers it).
     pub fn reveal_alpha(&self) -> Option<f32> {
         let reveal = self.reveal.as_ref()?;
-        let t = (reveal.elapsed / REVEAL_MS).clamp(0., 1.);
+        let t = (reveal.elapsed / reveal_ms()).clamp(0., 1.);
         Some(t * t * (3. - 2. * t))
     }
     /// Advance the reveal by real milliseconds. True on the frame it finishes.
@@ -344,7 +354,7 @@ impl MenuState {
             return false;
         };
         reveal.elapsed += delta;
-        if reveal.elapsed >= REVEAL_MS {
+        if reveal.elapsed >= reveal_ms() {
             self.reveal = None;
             true
         } else {
@@ -409,7 +419,9 @@ impl MenuState {
         } else if self.amount != self.target {
             self.elapsed += delta as f32;
             let t = (self.elapsed / self.duration.max(1.)).min(1.);
-            let ease = if self.target > self.from {
+            let ease = if super::motion::console_motion() {
+                super::motion::ease_in_out(t)
+            } else if self.target > self.from {
                 1. - (1. - t).powi(3)
             } else {
                 t * t * (3. - 2. * t)
@@ -533,6 +545,9 @@ fn line(f: &mut Frame, a: [f32; 2], b: [f32; 2], color: [f32; 4]) {
     q.pivot = a;
 }
 fn icon(f: &mut Frame, index: usize, x: f32, y: f32, color: [f32; 4]) {
+    icon_scaled(f, index, x, y, 1., color);
+}
+fn icon_scaled(f: &mut Frame, index: usize, x: f32, y: f32, scale: f32, color: [f32; 4]) {
     let paths: &[&[[f32; 2]]] = match index {
         0 => &[&[[3., 1.], [13., 8.], [3., 15.], [3., 1.]]],
         1 => &[
@@ -588,8 +603,8 @@ fn icon(f: &mut Frame, index: usize, x: f32, y: f32, color: [f32; 4]) {
         for pair in path.windows(2) {
             line(
                 f,
-                [x + pair[0][0], y + pair[0][1]],
-                [x + pair[1][0], y + pair[1][1]],
+                [x + pair[0][0] * scale, y + pair[0][1] * scale],
+                [x + pair[1][0] * scale, y + pair[1][1] * scale],
                 color,
             );
         }
@@ -711,6 +726,10 @@ impl Ui {
         );
     }
     pub(super) fn pause_menu(&mut self, f: &mut Frame) {
+        if cfg!(target_os = "horizon") {
+            self.switch_pause_grid(f);
+            return;
+        }
         // The backdrop stays fixed while the drawer moves. Its controls take hit priority.
         self.buttons.push(Button {
             rect: self
@@ -827,6 +846,118 @@ impl Ui {
             0.9,
         );
     }
+    /// Large icon grid over the scene, in the spirit of the console pause sheet.
+    /// The dialogue band stays visible. Desktop keeps the text drawer.
+    fn switch_pause_grid(&mut self, f: &mut Frame) {
+        f.rect([0., 0., 1280., 560.], [0.03, 0.06, 0.1, 0.22]);
+        let items: [(&str, Action, usize); 8] = [
+            ("继续阅读", Action::Back, 0),
+            ("保存", Action::Open(View::Save), 1),
+            ("读取", Action::Open(View::Load), 2),
+            ("历史记录", Action::Open(View::History), 3),
+            ("环境设置", Action::Open(View::Settings), 4),
+            ("快速保存", Action::Save(0), 1),
+            ("快速读取", Action::Load(0), 2),
+            ("标题画面", Action::Open(View::TitleConfirm), 5),
+        ];
+        let selected = self.menu.selection.min(8);
+        for (i, (label, action, glyph)) in items.into_iter().enumerate() {
+            let top = i < 5;
+            let col = if top { i } else { i - 5 };
+            let cx = if top {
+                140. + col as f32 * 250.
+            } else {
+                280. + col as f32 * 280.
+            };
+            let cy = if top { 168. } else { 390. };
+            let hit = [cx - 100., cy - 70., 200., 168.];
+            if selected == i {
+                f.rect([hit[0], hit[1], hit[2], hit[3]], [1., 1., 1., 0.14]);
+                f.quads.last_mut().unwrap().rounding = [28., 0.];
+            }
+            f.rect([cx - 36., cy - 58., 72., 72.], [1., 1., 1., 0.96]);
+            f.quads.last_mut().unwrap().shape = 1.;
+            icon_scaled(f, glyph, cx - 20., cy - 42., 2.4, [0.1, 0.14, 0.18, 1.]);
+            let pill = [cx - 78., cy + 24., 156., 40.];
+            f.rect(pill, [1., 1., 1., 0.96]);
+            f.quads.last_mut().unwrap().rounding = [20., 0.];
+            f.styled_text(
+                format!("pause_grid{i}"),
+                label,
+                [pill[0], pill[1] + 6., pill[2], 30.],
+                18.,
+                [28, 40, 48, 255],
+                TextStyle {
+                    centered: true,
+                    weight: Weight::SEMIBOLD,
+                    ..Default::default()
+                },
+            );
+            self.buttons.push(Button { rect: hit, action });
+        }
+        let close = [1088., 628., 150., 56.];
+        let close_on = selected == 8;
+        f.rect(close, [1., 1., 1., if close_on { 1. } else { 0.9 }]);
+        f.quads.last_mut().unwrap().rounding = [16., 0.];
+        f.styled_text(
+            "pause_close",
+            "关闭",
+            [close[0], close[1] + 12., close[2], 34.],
+            20.,
+            [28, 40, 48, 255],
+            TextStyle {
+                centered: true,
+                weight: Weight::SEMIBOLD,
+                ..Default::default()
+            },
+        );
+        self.buttons.push(Button {
+            rect: close,
+            action: Action::Back,
+        });
+        if !self.hidden && self.director.state.window.opacity(self.director.now_ms) > 0. {
+            self.paint_pause_dialogue(f);
+        }
+    }
+
+    fn paint_pause_dialogue(&mut self, f: &mut Frame) {
+        let blocks = self.dialogue_blocks();
+        if blocks.is_empty() {
+            return;
+        }
+        let opacity = self.director.state.window.opacity(self.director.now_ms);
+        let body_top = blocks[0].rect[1];
+        let band_top = body_top - 16.;
+        f.vertical_gradient(
+            [0., band_top - 36., 1280., 36.],
+            [0.025, 0.065, 0.14, 0.],
+            [0.025, 0.065, 0.14, self.settings.window_opacity * opacity],
+        );
+        f.rect(
+            [0., band_top, 1280., 720. - band_top],
+            [0.025, 0.065, 0.14, self.settings.window_opacity * opacity],
+        );
+        let node = self.engine.node();
+        let speaker = self.dialogue_speaker(node);
+        if !speaker.is_empty() {
+            f.text(
+                "pause_speaker",
+                speaker,
+                [92., band_top - 42., 280., 36.],
+                22.,
+                [223, 235, 255, (255. * opacity) as u8],
+            );
+        }
+        let visible = if self.director.state.effects.message_clear {
+            Some(0)
+        } else if self.complete() {
+            None
+        } else {
+            Some((self.message_seconds() * self.speed) as usize)
+        };
+        text::draw_blocks(f, "pause_dialogue", &blocks, visible, [242, 246, 254, (255. * opacity) as u8]);
+    }
+
     pub(super) fn pause_pointer_moved(&mut self, pointer: (f32, f32)) {
         if self.view != View::Pause || !self.menu.pointer_ready() {
             return;
@@ -848,20 +979,26 @@ impl Ui {
         match key {
             Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown | NamedKey::Tab) => {
                 self.menu.keyboard = true;
+                let count = if cfg!(target_os = "horizon") { 9 } else { 6 };
                 let index = (self.menu.selection
                     + if matches!(key, Key::Named(NamedKey::ArrowUp)) {
-                        5
+                        count - 1
                     } else {
                         1
                     })
-                    % 6;
+                    % count;
                 if self.menu.select(index) {
                     self.audio.play_menu_hover();
                 }
                 Some(Signal::None)
             }
             Key::Named(NamedKey::Enter | NamedKey::Space) => {
-                Some(self.perform(pause_action(self.menu.selection)))
+                let action = if cfg!(target_os = "horizon") {
+                    switch_pause_action(self.menu.selection)
+                } else {
+                    pause_action(self.menu.selection)
+                };
+                Some(self.perform(action))
             }
             _ => None,
         }
@@ -944,6 +1081,10 @@ impl Ui {
         // The destination waits for the outgoing surface to finish. Keep the
         // same stacking while either clock is being reversed.
         let mut painted = false;
+        if self.panel_is_closing() {
+            // The page that follows the finger sits above the sharp scene.
+            f.menu_underlay_end = Some((f.quads.len(), f.text.len()));
+        }
         for (layer, motion, current) in [
             (
                 &self.menu.drawer_layer,
@@ -964,6 +1105,7 @@ impl Ui {
                 painted = true;
             }
         }
+        self.shift_closing_follow(f);
         let transform = self.menu.transform(self.view == View::Pause);
         for b in &mut self.buttons {
             b.rect = transform.rect(b.rect);
@@ -1052,6 +1194,19 @@ impl Layer {
     }
 }
 
+fn switch_pause_action(index: usize) -> Action {
+    match index {
+        0 => Action::Back,
+        1 => Action::Open(View::Save),
+        2 => Action::Open(View::Load),
+        3 => Action::Open(View::History),
+        4 => Action::Open(View::Settings),
+        5 => Action::Save(0),
+        6 => Action::Load(0),
+        7 => Action::Open(View::TitleConfirm),
+        _ => Action::Back,
+    }
+}
 fn pause_action(index: usize) -> Action {
     match index {
         0 => Action::Back,
