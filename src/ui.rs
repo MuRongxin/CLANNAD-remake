@@ -32,6 +32,7 @@ mod gamepad;
 mod history;
 mod menu;
 mod original_art;
+mod legacy_import;
 mod preferences;
 mod settings;
 mod settings_design;
@@ -69,9 +70,11 @@ pub enum View {
     Timeline,
     QuitConfirm,
     Continue,
+    LegacyImport,
 }
 #[derive(Clone, Debug)]
 pub enum Action {
+    LegacyImport(legacy_import::Control),
     Start(bool),
     StartAfterStory,
     Jump(String),
@@ -185,6 +188,7 @@ pub struct Ui {
     music_room: music_room::State,
     cg_gallery: cg_gallery::State,
     achievements: achievements::State,
+    legacy_import: legacy_import::State,
     menu: menu::MenuState,
     choices: choices::ChoiceState,
     confirmation: confirm::State,
@@ -407,6 +411,7 @@ impl Ui {
         let mut ui = Self {
             cg_gallery,
             achievements,
+            legacy_import: Default::default(),
             extras: Default::default(),
             music_room,
             timeline,
@@ -1095,6 +1100,12 @@ impl Ui {
                 }
             }
             Action::Back => {
+                if self.view == View::LegacyImport && self.legacy_import.running() {
+                    return Signal::None;
+                }
+                if self.view == View::LegacyImport {
+                    self.reset_legacy_import();
+                }
                 if self.view == View::Timeline && self.timeline.dismiss_details() {
                     return Signal::None;
                 }
@@ -1371,6 +1382,7 @@ impl Ui {
             Action::Fullscreen => return Signal::Fullscreen,
             Action::Gallery(control) => self.gallery_control(control),
             Action::Achievement(control) => self.achievement_control(control),
+            Action::LegacyImport(control) => return self.legacy_import_control(control),
             Action::Music(control) => self.music_control(control),
             Action::SkipTitle => self.title.finish(),
             Action::TitleSelect(index) => self.select_title(index),
@@ -1399,6 +1411,7 @@ impl Ui {
     }
     pub fn update(&mut self) {
         self.poll_artwork();
+        self.legacy_import_tick();
         let now = Instant::now();
         let micros = now
             .duration_since(self.last_tick)
@@ -1887,6 +1900,10 @@ impl Ui {
         f.text_mode = self.settings.text_mode;
         self.buttons.clear();
         self.panel.sliders.clear();
+        if self.view == View::LegacyImport {
+            self.draw_legacy_import(&mut f);
+            return f;
+        }
         if self.view == View::Extras || (self.view == View::Title && self.extras.progress > 0.) {
             self.draw_extras(&mut f);
             return f;

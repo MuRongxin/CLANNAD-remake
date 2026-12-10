@@ -106,6 +106,7 @@ struct App {
     consumed_window_press: bool,
     audio_setup: Option<ui::audio_setup::State>,
     background_import: audio::setup::BackgroundImport,
+    offer_legacy_import: bool,
     awaiting_startup_title: bool,
     audio_config: std::path::PathBuf,
     force_original: bool,
@@ -517,7 +518,8 @@ impl ApplicationHandler for App {
                 self.ui.mouse_pressed(button);
             }
             WindowEvent::ModifiersChanged(modifiers) => {
-                self.ui.set_settings_shift(modifiers.state().shift_key())
+                self.ui.set_settings_shift(modifiers.state().shift_key());
+                self.ui.set_settings_ctrl(modifiers.state().control_key())
             }
             WindowEvent::MouseInput {
                 state: ElementState::Released,
@@ -621,6 +623,12 @@ impl ApplicationHandler for App {
                         self.setup_smoke = None;
                     }
                     let warning = setup.warning.take();
+                    let offer_legacy_import = std::mem::take(&mut self.offer_legacy_import);
+                    let original_root = verified.root.as_deref().or_else(|| setup.selected_directory());
+                    let has_original_root = original_root.is_some();
+                    if let Some(root) = original_root {
+                        self.ui.legacy_import_source(root);
+                    }
                     self.ui.artwork_directory(
                         verified
                             .root
@@ -635,6 +643,9 @@ impl ApplicationHandler for App {
                         self.ui.perform(action);
                     }
                     self.ui.start_audio();
+                    if offer_legacy_import && has_original_root && self.ui.view == View::Title {
+                        self.ui.offer_legacy_import();
+                    }
                     if let Some(warning) = warning {
                         self.ui.notify(warning);
                     }
@@ -778,6 +789,9 @@ impl App {
     }
 }
 fn main() -> Result<()> {
+    if let Some(code) = clannad_remake::legacy_cli::run(std::env::args_os().skip(1))? {
+        std::process::exit(code);
+    }
     if std::env::args().any(|arg| arg == "--audio-policy") {
         println!(
             "{{\"schema\":1,\"policy\":\"CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1\",\"original_audio_embedded\":false,\"local_audio_directory\":\"assets/audio\"}}"
@@ -867,6 +881,16 @@ fn main() -> Result<()> {
         .ok()
         .flatten()
         .map(|s| s.original_directory);
+    if let Some(root) = original_directory.as_deref().or(remembered_art_root.as_deref()) {
+        ui.legacy_import_source(root);
+        #[cfg(target_os = "horizon")]
+        if root.join(clannad_legacy::ENGINE_EXE).is_file()
+            && std::fs::OpenOptions::new().write(true).create_new(true)
+                .open(save_dir.join(".legacy-import-offered")).is_ok()
+        {
+            ui.offer_legacy_import();
+        }
+    }
     ui.artwork_directory(
         original_directory
             .as_deref()
@@ -950,6 +974,7 @@ fn main() -> Result<()> {
         consumed_window_press: false,
         audio_setup,
         background_import: Default::default(),
+        offer_legacy_import: !smoke && remembered_art_root.is_none(),
         awaiting_startup_title: !cfg!(target_os = "horizon"),
         audio_config,
         force_original: force_original || show_audio_setup,

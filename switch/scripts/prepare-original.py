@@ -56,6 +56,24 @@ def prepare(game, dest, required):
             target = staging / "art" / path.relative_to(game)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, target)
+        exe = game / "SiglusEngine_Steam.exe"
+        save_dirs = [game / name for name in ("savedata_zh", "SAVEDATA")]
+        if exe.is_file() and any((folder / "global.sav").is_file() for folder in save_dirs):
+            shutil.copyfile(exe, staging / exe.name)
+            for folder in save_dirs:
+                if not (folder / "global.sav").is_file():
+                    continue
+                output = staging / folder.name
+                output.mkdir(exist_ok=True)
+                for save in folder.iterdir():
+                    if save.is_file() and (save.name in ("global.sav", "read.sav")
+                            or (save.suffix == ".sav" and len(save.stem) == 4
+                                and save.stem.isascii() and save.stem.isdecimal())):
+                        shutil.copyfile(save, output / save.name)
+            cg = game / "dat" / "mode.cgm"
+            if cg.is_file():
+                (staging / "dat").mkdir(exist_ok=True)
+                shutil.copyfile(cg, staging / "dat" / cg.name)
         staging.rename(dest)
     print(f"原版资源已准备好：{dest}（{len(found)} 个音频源文件，{len(art)} 张原版美术）")
 
