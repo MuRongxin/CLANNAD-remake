@@ -12,14 +12,15 @@ pub(super) const ROMAN: &str = "EB Garamond";
 pub(super) const GREEN: [u8; 3] = [38, 72, 62];
 pub(super) const MUTED_GREEN: [u8; 3] = [85, 108, 93];
 const EDGE: f32 = 716.8;
-const ROW_HEIGHT: f32 = 68.;
-const ROW_TOP: f32 = 324.;
-const ENTRIES: [(View, &str, &str, &str); 5] = [
+const ROW_HEIGHT: f32 = 60.;
+const ROW_TOP: f32 = 312.;
+const ENTRIES: [(View, &str, &str, &str); 6] = [
     (View::MusicRoom, "音乐鉴赏", "Music Room", "BG303"),
     (View::CgGallery, "CG 鉴赏", "CG Gallery", "FGKT01A"),
     (View::Timeline, "剧情时间线", "Timeline", "nagisa-a"),
     (View::Credits, "制作人员", "Staff", "uphill"),
     (View::Achievements, "本地成就", "Achievements", "grove"),
+    (View::LegacyImport, "导入原版存档", "Import Saves", "uphill"),
 ];
 
 fn row(index: usize) -> Rect {
@@ -93,6 +94,7 @@ impl Ui {
                     self.extras.focus = ENTRIES.iter().position(|entry| entry.0 == before);
                 }
             }
+            View::LegacyImport if before == View::Extras => self.extras.progress = 1.,
             View::MusicRoom => self.enter_music_room(),
             View::CgGallery => self.cg_gallery.enter(!self.settings.no_window_animation),
             View::Title if before == View::Extras => {
@@ -272,13 +274,13 @@ impl Ui {
             f,
             "extras.cn",
             "特别收录",
-            [785. + dx, 280., 170., 48.],
+            [785. + dx, 268., 170., 40.],
             24.,
             SERIF,
             GREEN,
             ink,
         );
-        f.rect([902. + dx, 302., 45., 1.], color([155, 129, 76], ink));
+        f.rect([902. + dx, 287., 45., 1.], color([155, 129, 76], ink));
         for (i, (view, cn, en, _)) in ENTRIES.into_iter().enumerate() {
             let r = row(i);
             let y = r[1] - 4.;
@@ -317,6 +319,12 @@ impl Ui {
                 }
             } else if view == View::Achievements {
                 achievements::icon(f, "light", [785. + dx, y + 22., 34., 34.], tint);
+            } else if view == View::LegacyImport {
+                let x = 802. + dx;
+                line(f, [x, y + 23.], [x, y + 43.], tint);
+                line(f, [x - 6., y + 37.], [x, y + 43.], tint);
+                line(f, [x + 6., y + 37.], [x, y + 43.], tint);
+                line(f, [x - 14., y + 49.], [x + 14., y + 49.], tint);
             } else {
                 for side in [0., 1.] {
                     let left = 786. + dx + side * 15.;
@@ -345,7 +353,7 @@ impl Ui {
                 f,
                 &format!("extras.en{i}"),
                 en,
-                [tx, y + 45., 300., 27.],
+                [tx, y + 40., 300., 23.],
                 18.,
                 ROMAN,
                 MUTED_GREEN,

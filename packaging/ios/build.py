@@ -27,7 +27,7 @@ MINIMUM_OS = "15.0"
 
 # Frameworks that the host sources use directly. None at the moment: the pack
 # and the installation are both read from Documents, so no picker is linked.
-HOST_FRAMEWORKS = ()
+HOST_FRAMEWORKS = ("UniformTypeIdentifiers",)
 
 
 def run(*args, **kwargs):

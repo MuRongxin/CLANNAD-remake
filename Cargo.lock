@@ -335,6 +335,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "clannad-legacy"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "clannad-remake"
 version = "2.1.0"
 dependencies = [
@@ -343,6 +352,7 @@ dependencies = [
  "arboard",
  "bytemuck",
  "chrono",
+ "clannad-legacy",
  "directories",
  "glyphon",
  "image",

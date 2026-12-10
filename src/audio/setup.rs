@@ -715,7 +715,7 @@ fn read_vdf(path: &Path) -> Result<Value, String> {
     }
     vdf(std::str::from_utf8(&bytes).map_err(|e| e.to_string())?)
 }
-fn steam_installs(cancel: &AtomicBool) -> Result<Vec<PathBuf>, String> {
+pub(crate) fn steam_installs(cancel: &AtomicBool) -> Result<Vec<PathBuf>, String> {
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .ok_or("无法定位 Steam 的用户目录。")?;

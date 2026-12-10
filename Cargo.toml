@@ -1,3 +1,8 @@
+[workspace]
+members = ["crates/legacy"]
+default-members = ["."]
+resolver = "2"
+
 [package]
 name = "clannad-remake"
 version = "2.1.0"
@@ -17,6 +22,7 @@ pollster = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
+clannad-legacy = { path = "crates/legacy" }
 unicode-segmentation = "1"
 wgpu = "30"
 winit = "0.30.13"
