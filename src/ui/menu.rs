@@ -474,7 +474,9 @@ impl MenuState {
         } else {
             1.
         };
-        let y = ROWS[self.selection];
+        // The desktop drawer has one row per entry. The Switch grid has more
+        // cells than that table; indexing it directly aborts the process.
+        let y = ROWS.get(self.selection).copied().unwrap_or(ROWS[0]);
         self.selection_y += (y - self.selection_y) * blend;
         if (y - self.selection_y).abs() < 0.05 {
             self.selection_y = y;
@@ -1049,21 +1051,80 @@ impl Ui {
             }
         }
     }
+}
+
+/// One step on the Switch pause grid. Tiles are stored left to right, then
+/// the next row, so a vertical step adds `columns` rather than 1.
+#[derive(Clone, Copy)]
+enum GridDir {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+fn pause_grid_step(selection: usize, count: usize, columns: usize, dir: GridDir) -> usize {
+    if count == 0 || columns == 0 {
+        return 0;
+    }
+    let columns = columns.min(count);
+    let selection = selection % count;
+    let row = selection / columns;
+    let col = selection % columns;
+    let rows = count.div_ceil(columns);
+    let (row, col) = match dir {
+        GridDir::Left => (row, (col + columns - 1) % columns),
+        GridDir::Right => (row, (col + 1) % columns),
+        GridDir::Up => ((row + rows - 1) % rows, col),
+        GridDir::Down => ((row + 1) % rows, col),
+    };
+    let index = row * columns + col;
+    if index < count { index } else { col.min(count - 1) }
+}
+
+impl Ui {
     pub(super) fn pause_key(&mut self, key: &Key) -> Option<Signal> {
         if self.view != View::Pause {
             return None;
         }
         match key {
-            Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown | NamedKey::Tab) => {
+            Key::Named(
+                NamedKey::ArrowUp
+                | NamedKey::ArrowDown
+                | NamedKey::ArrowLeft
+                | NamedKey::ArrowRight
+                | NamedKey::Tab,
+            ) => {
                 self.menu.keyboard = true;
-                let count = if cfg!(target_os = "horizon") { 8 } else { 6 };
-                let index = (self.menu.selection
-                    + if matches!(key, Key::Named(NamedKey::ArrowUp)) {
-                        count - 1
+                let index = if cfg!(target_os = "horizon") {
+                    // Four tiles per row. Down used to mean "next tile", which
+                    // walked right along the row. Tab still visits every tile.
+                    if matches!(key, Key::Named(NamedKey::Tab)) {
+                        (self.menu.selection + 1) % 8
                     } else {
-                        1
-                    })
-                    % count;
+                        let dir = match key {
+                            Key::Named(NamedKey::ArrowUp) => GridDir::Up,
+                            Key::Named(NamedKey::ArrowLeft) => GridDir::Left,
+                            Key::Named(NamedKey::ArrowRight) => GridDir::Right,
+                            _ => GridDir::Down,
+                        };
+                        pause_grid_step(self.menu.selection, 8, 4, dir)
+                    }
+                } else if matches!(
+                    key,
+                    Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowRight)
+                ) {
+                    return None;
+                } else {
+                    let count = 6;
+                    (self.menu.selection
+                        + if matches!(key, Key::Named(NamedKey::ArrowUp)) {
+                            count - 1
+                        } else {
+                            1
+                        })
+                        % count
+                };
                 if self.menu.select(index) {
                     self.audio.play_menu_hover();
                 }
@@ -1357,6 +1418,36 @@ mod tests {
         ui.menu_key(&Key::Named(NamedKey::Enter));
         assert_eq!(ui.view, View::Save);
         ui.perform(Action::Back);
+        assert_eq!(ui.view, View::Pause);
+        std::fs::remove_dir_all(path).ok();
+    }
+    #[test]
+    fn dpad_down_walks_the_pause_grid_by_rows_past_four_presses() {
+        // 0 1 2 3
+        // 4 5 6 7
+        let mut selection = 0;
+        let mut steps = Vec::new();
+        for _ in 0..6 {
+            selection = pause_grid_step(selection, 8, 4, GridDir::Down);
+            steps.push(selection);
+            assert!(selection < 8);
+        }
+        assert_eq!(steps, vec![4, 0, 4, 0, 4, 0]);
+        assert_ne!(steps[0], 1, "the first down must leave the row");
+        assert_eq!(pause_grid_step(0, 8, 4, GridDir::Right), 1);
+        assert_eq!(pause_grid_step(3, 8, 4, GridDir::Right), 0);
+        assert_eq!(pause_grid_step(0, 8, 4, GridDir::Left), 3);
+        assert_eq!(pause_grid_step(4, 8, 4, GridDir::Up), 0);
+        assert_eq!(pause_grid_step(7, 8, 4, GridDir::Down), 3);
+
+        let (mut ui, path) = super::super::tests::temporary_ui("pause-dpad-down");
+        ui.perform(Action::Jump("hill.question".into()));
+        ui.perform(Action::Open(View::Pause));
+        for selection in [0, 1, 2, 3, 4, 5, 6, 7] {
+            ui.menu.selection = selection;
+            ui.menu.tick(16, true);
+            ui.frame();
+        }
         assert_eq!(ui.view, View::Pause);
         std::fs::remove_dir_all(path).ok();
     }
