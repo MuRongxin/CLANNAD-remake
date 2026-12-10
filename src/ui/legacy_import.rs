@@ -37,6 +37,7 @@ enum Stage {
 struct Preview {
     plan: ImportPlan,
     selected: BTreeSet<usize>,
+    occupied: BTreeSet<usize>,
     scroll: usize,
     focused: Option<usize>,
     save_root: String,
@@ -50,11 +51,19 @@ impl Preview {
             .plan
             .slots
             .get(index)
-            .is_some_and(|slot| slot.importable())
+            .is_some_and(|slot| slot.selectable())
             && !self.selected.remove(&index)
         {
             self.selected.insert(index);
         }
+        self.plan
+            .allocate(&self.selected, Conflict::Append, &self.occupied);
+    }
+
+    fn has_capacity(&self) -> bool {
+        self.selected
+            .iter()
+            .all(|index| self.plan.slots[*index].importable())
     }
 
     fn scroll(&mut self, delta: isize) {
@@ -213,6 +222,11 @@ impl Ui {
             Control::Toggle(index) => {
                 if let Stage::Preview(preview) = &mut state.stage {
                     preview.toggle(index);
+                    state.note = if preview.has_capacity() {
+                        String::new()
+                    } else {
+                        "空档位不足，请先取消勾选其他存档。".into()
+                    };
                 }
             }
             Control::Edit => {
@@ -280,6 +294,11 @@ impl Ui {
                 Key::Named(Space) => {
                     if let Some(index) = preview.focused {
                         preview.toggle(index);
+                        state.note = if preview.has_capacity() {
+                            String::new()
+                        } else {
+                            "空档位不足，请先取消勾选其他存档。".into()
+                        };
                     }
                 }
                 _ => {}
@@ -307,12 +326,8 @@ impl Ui {
                 snapshot.steam = legacy::steam::Stats::read(&path).ok();
                 snapshot.steam.as_ref().map(|_| path)
             });
-            let mut plan = plan::build(
-                &snapshot,
-                &selection,
-                Conflict::Append,
-                &apply::occupied_slots(&self.save_dir),
-            )?;
+            let occupied = apply::occupied_slots(&self.save_dir);
+            let mut plan = plan::build(&snapshot, &selection, Conflict::Append, &occupied)?;
             if retry {
                 plan.progress = Default::default();
             }
@@ -325,9 +340,11 @@ impl Ui {
                 })
                 .map(|(index, _)| index)
                 .collect();
+            plan.allocate(&selected, Conflict::Append, &occupied);
             Ok::<_, anyhow::Error>(Preview {
                 plan,
                 selected,
+                occupied,
                 scroll: 0,
                 focused: None,
                 save_root: snapshot
@@ -355,6 +372,10 @@ impl Ui {
         let Stage::Preview(preview) = &state.stage else {
             return;
         };
+        if !preview.has_capacity() {
+            state.note = "空档位不足，请先取消勾选其他存档。".into();
+            return;
+        }
         let applied = if preview.retry {
             if preview.selected.is_empty() {
                 return;
@@ -364,7 +385,7 @@ impl Ui {
             match apply::apply_progress(&preview.plan, &self.save_dir) {
                 Ok(applied) => applied,
                 Err(error) => {
-                    state.note = format!("导入进度失败：{error}");
+                    state.note = format!("导入进度失败：{error:#}");
                     return;
                 }
             }
@@ -703,14 +724,15 @@ impl Ui {
                         },
                         Action::Back,
                     )),
-                    (!preview.retry || !preview.selected.is_empty()).then_some((
-                        if preview.selected.is_empty() {
-                            "仅导入进度"
-                        } else {
-                            "确认导入"
-                        },
-                        Action::LegacyImport(Control::Apply),
-                    )),
+                    (preview.has_capacity() && (!preview.retry || !preview.selected.is_empty()))
+                        .then_some((
+                            if preview.selected.is_empty() {
+                                "仅导入进度"
+                            } else {
+                                "确认导入"
+                            },
+                            Action::LegacyImport(Control::Apply),
+                        )),
                 )
             }
             Stage::Running(run) => (
@@ -877,7 +899,7 @@ fn draw_preview(
         let row_y = y + (index - preview.scroll) as f32 * ROW_HEIGHT;
         let rect = [x, row_y, width - 11., ROW_HEIGHT];
         let selected = preview.selected.contains(&index);
-        let available = slot.importable();
+        let available = slot.selectable();
         f.rect([x, row_y, width - 11., 1.], [0.86, 0.90, 0.85, 1.]);
         if available {
             if contains(rect, cursor) || preview.focused == Some(index) {
@@ -915,12 +937,15 @@ fn draw_preview(
             },
         );
         let moved = slot.preferred_slot() != Some(slot.target_slot);
-        let target = if selected {
+        let conflict = slot
+            .preferred_slot()
+            .is_some_and(|slot| preview.occupied.contains(&slot));
+        let target = if selected && slot.importable() {
             format!("{:02}", slot.target_slot)
         } else {
             "—".to_owned()
         };
-        let status = if !available {
+        let status = if !available || (selected && !slot.importable()) {
             if slot.scene.is_empty() {
                 "无法读取存档"
             } else if slot.node_id.is_some() {
@@ -930,9 +955,9 @@ fn draw_preview(
             }
         } else if moved && selected {
             "导入到空位"
-        } else if moved && slot.preferred_slot().is_some() {
+        } else if conflict {
             "同档位已有存档"
-        } else if moved {
+        } else if slot.preferred_slot().is_none() {
             "原档位超出范围"
         } else if selected {
             "导入"
@@ -1122,6 +1147,54 @@ mod tests {
     }
 
     #[test]
+    fn checked_rows_release_space_for_previously_blocked_bookmarks() {
+        let (mut ui, path) = super::super::tests::temporary_ui("legacy-capacity");
+        std::fs::create_dir_all(&path).unwrap();
+        ui.perform(Action::Open(View::LegacyImport));
+        let occupied = BTreeSet::from([1]);
+        let selected = (1..80).collect();
+        let mut plan = ImportPlan {
+            slots: (0..80)
+                .map(|source_index| PlanSlot {
+                    source_index,
+                    node_id: Some("chapter2.ryou.02002430".into()),
+                    ..Default::default()
+                })
+                .collect(),
+            ..Default::default()
+        };
+        plan.allocate(&selected, Conflict::Append, &occupied);
+        ui.legacy_import.stage = Stage::Preview(Box::new(Preview {
+            plan,
+            selected,
+            occupied,
+            scroll: 0,
+            focused: None,
+            save_root: "savedata_zh".into(),
+            stats: None,
+            retry: false,
+        }));
+        ui.perform(Action::LegacyImport(Control::Toggle(0)));
+        ui.perform(Action::LegacyImport(Control::Apply));
+        let Stage::Preview(preview) = &ui.legacy_import.stage else {
+            panic!("preview")
+        };
+        assert!(!preview.has_capacity());
+        assert!(preview.selected.contains(&0));
+        assert!(!ui.save_dir.join("story-progress.json").exists());
+
+        ui.perform(Action::LegacyImport(Control::Toggle(79)));
+        let Stage::Preview(preview) = &ui.legacy_import.stage else {
+            panic!("preview")
+        };
+        assert!(preview.has_capacity());
+        assert_eq!(preview.plan.slots[0].target_slot, 80);
+        assert_eq!(preview.plan.slots[79].target_slot, 0);
+        assert!(ui.legacy_import.note.is_empty());
+        std::fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
     fn scrolling_preview_imports_selected_conflict_into_the_original_archive() {
         let (mut ui, path) = super::super::tests::temporary_ui("legacy-scroll");
         ui.perform(Action::Open(View::LegacyImport));
@@ -1135,6 +1208,7 @@ mod tests {
                         node_id: Some("chapter5.yukine.08000010".into()),
                         line_adjusted: false,
                         day: Some(419),
+                        local_flags: Default::default(),
                         target_slot: if source_index == 0 {
                             11
                         } else {
@@ -1146,6 +1220,7 @@ mod tests {
                 ..Default::default()
             },
             selected: (1..10).collect(),
+            occupied: BTreeSet::from([1]),
             scroll: 0,
             focused: None,
             save_root: "savedata_zh".into(),

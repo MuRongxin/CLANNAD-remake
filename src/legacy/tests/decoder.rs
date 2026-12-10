@@ -46,6 +46,26 @@ fn table() -> [u8; 256] {
     table
 }
 
+fn slot_fixture(arrays: usize, month: i32, day: i32) -> Vec<u8> {
+    let mut decoded = 8u32.to_le_bytes().to_vec();
+    for unit in "seen3415".encode_utf16() {
+        decoded.extend_from_slice(&unit.to_le_bytes());
+    }
+    decoded.extend_from_slice(&130u32.to_le_bytes());
+    decoded.resize(24 + arrays * 8008, 0);
+    for index in 0..arrays {
+        let cursor = 24 + index * 8008;
+        decoded[cursor..cursor + 4].copy_from_slice(&2000u32.to_le_bytes());
+        if index == 5 {
+            let base = cursor + 4;
+            for (at, value) in [(1109, month), (1110, day), (1111, 2)] {
+                decoded[base + at * 4..base + (at + 1) * 4].copy_from_slice(&value.to_le_bytes());
+            }
+        }
+    }
+    decoded
+}
+
 #[test]
 fn legacy07_lzss_round_trips_literals_and_back_references() {
     let text = b"CLANNAD CLANNAD CLANNAD".to_vec();
@@ -146,30 +166,7 @@ fn legacy12_achievement_bits_read_the_documented_slot_range() {
 #[test]
 fn legacy13_slot_reads_bookmark_and_local_flags_for_both_layouts() {
     for arrays in [8usize, 16] {
-        // bookmark block, then `arrays` blocks of (count:u32, values[2000])
-        let mut decoded = vec![0u8; 64];
-        decoded[0] = 0x08;
-        let name = "seen3415";
-        for (i, unit) in name.encode_utf16().enumerate() {
-            let at = 4 + i * 2;
-            decoded[at..at + 2].copy_from_slice(&unit.to_le_bytes());
-        }
-        decoded[20..24].copy_from_slice(&130u32.to_le_bytes());
-        decoded.resize(24 + arrays * 8008, 0);
-        let mut cursor = 24;
-        for index in 0..arrays {
-            decoded[cursor..cursor + 4].copy_from_slice(&2000u32.to_le_bytes());
-            if index == 5 {
-                let base = cursor + 4;
-                decoded[base + 1109 * 4..base + 1110 * 4]
-                    .copy_from_slice(&4i32.to_le_bytes());
-                decoded[base + 1110 * 4..base + 1111 * 4]
-                    .copy_from_slice(&15i32.to_le_bytes());
-                decoded[base + 1111 * 4..base + 1112 * 4]
-                    .copy_from_slice(&2i32.to_le_bytes());
-            }
-            cursor += 8008;
-        }
+        let decoded = slot_fixture(arrays, 4, 15);
         let parsed = slot::Slot::parse(&decoded).unwrap();
         assert_eq!(parsed.scene, "seen3415");
         assert_eq!(parsed.line, 130);
@@ -177,6 +174,152 @@ fn legacy13_slot_reads_bookmark_and_local_flags_for_both_layouts() {
         assert_eq!(parsed.review_day(), Some(15));
         assert_eq!(parsed.weekday(), Some(2));
     }
+}
+
+#[test]
+fn unsupported_and_truncated_array_layouts_are_rejected() {
+    for arrays in [0, 1, 2, 6, 7, 9, 15, 17] {
+        assert!(
+            slot::Slot::parse(&slot_fixture(arrays, 4, 15)).is_err(),
+            "accepted unsupported array count {arrays}"
+        );
+    }
+    let decoded = slot_fixture(8, 4, 15);
+    for end in [24, 24 + 6 * 8008, 24 + 7 * 8008 + 3, decoded.len() - 5] {
+        assert!(slot::Slot::parse(&decoded[..end]).is_err());
+    }
+}
+
+#[test]
+fn mixed_array_layouts_are_rejected_instead_of_selecting_a_longer_copy() {
+    let mut decoded = slot_fixture(8, 4, 15);
+    decoded.extend([0; 64]);
+    decoded.extend_from_slice(&slot_fixture(16, 5, 5)[24..]);
+    let error = slot::Slot::parse(&decoded).unwrap_err();
+    assert!(error.to_string().contains("混用"));
+}
+
+#[test]
+fn later_history_and_variable_copies_do_not_replace_the_current_state() {
+    let mut decoded = slot_fixture(8, 4, 15);
+    let mut historical = slot_fixture(8, 5, 5);
+    historical[20..24].copy_from_slice(&999u32.to_le_bytes());
+    decoded.extend([0; 64]);
+    decoded.extend_from_slice(&historical);
+    let parsed = slot::Slot::parse(&decoded).unwrap();
+    assert_eq!(parsed.line, 130);
+    assert_eq!(parsed.day(), Some(415));
+}
+
+#[test]
+fn ambiguous_current_bookmarks_are_rejected() {
+    let mut decoded = slot_fixture(8, 4, 15);
+    let mut other = slot_fixture(8, 4, 15);
+    other[20..24].copy_from_slice(&846u32.to_le_bytes());
+    decoded.splice(24..24, other[..24].iter().copied());
+    assert!(slot::Slot::parse(&decoded)
+        .unwrap_err()
+        .to_string()
+        .contains("多个不同书签"));
+}
+
+#[test]
+fn historical_bookmarks_cannot_repair_a_damaged_current_bookmark() {
+    let mut decoded = slot_fixture(8, 4, 15);
+    decoded[..24].fill(0);
+    decoded.extend_from_slice(&slot_fixture(8, 4, 15)[..24]);
+    assert!(slot::Slot::parse(&decoded).is_err());
+
+    let mut decoded = slot_fixture(8, 4, 15);
+    decoded[1] = 1; // 0x08 is only one byte of an invalid length word.
+    assert!(slot::Slot::parse(&decoded).is_err());
+}
+
+#[test]
+fn values_equal_to_array_counts_are_not_mistaken_for_group_headers() {
+    let mut decoded = slot_fixture(16, 4, 15);
+    decoded[20..24].copy_from_slice(&2000u32.to_le_bytes());
+    for index in 0..16 {
+        let at = 24 + index * 8008 + 4 + 10 * 4;
+        decoded[at..at + 4].copy_from_slice(&2000i32.to_le_bytes());
+    }
+    let parsed = slot::Slot::parse(&decoded).unwrap();
+    assert_eq!(parsed.line, 2000);
+    assert_eq!(parsed.local[10], 2000);
+    assert_eq!(parsed.day(), Some(415));
+}
+
+#[test]
+fn compressed_lengths_must_match_the_complete_payload() {
+    let table = table();
+    let good = container(b"abc", &table, b"prefix");
+    for declared in [0u32, 8, 12, 1012] {
+        let mut payload = lzss::unmask(&good[6..], &table);
+        payload[..4].copy_from_slice(&declared.to_le_bytes());
+        let mut broken = b"prefix".to_vec();
+        broken.extend(mask(&payload, &table));
+        assert!(lzss::container(&broken, 6, &table, "test.sav").is_err());
+    }
+    let mut trailing = good.clone();
+    trailing.push(0);
+    assert!(lzss::container(&trailing, 6, &table, "test.sav").is_err());
+}
+
+#[test]
+fn decompression_bounds_and_early_end_are_enforced() {
+    assert!(lzss::decompress(&[], lzss::MAX_DECODED_BYTES + 1).is_err());
+    assert!(lzss::decompress(&[0, 0, 0], 1).is_err());
+    assert!(lzss::decompress(&[1, b'a'], 2).is_err());
+    // One literal followed by a three-byte reference exceeds the declared size.
+    assert!(lzss::decompress(&[1, b'a', 0x11, 0], 2).is_err());
+    let mut oversized = container(b"abc", &[0; 256], &[]);
+    oversized[4..8].copy_from_slice(&((lzss::MAX_DECODED_BYTES + 1) as u32).to_le_bytes());
+    assert!(lzss::container(&oversized, 0, &[0; 256], "oversized").is_err());
+}
+
+#[test]
+fn mask_validation_requires_a_real_global_layout() {
+    assert!(!locate::validates(
+        &table(),
+        &container(b"not a global save", &table(), &[0; 12])
+    ));
+}
+
+#[test]
+fn mask_discovery_includes_the_last_aligned_candidate() {
+    let directory = tempdir();
+    let saves = directory.join("savedata_zh");
+    std::fs::create_dir_all(&saves).unwrap();
+    let global = container(&vec![0; 31_480], &table(), &[0; 12]);
+    std::fs::write(saves.join("global.sav"), global).unwrap();
+    let mut engine = vec![0; 768];
+    engine[512..].copy_from_slice(&table());
+    let exe = directory.join("SiglusEngine_Steam.exe");
+    std::fs::write(&exe, engine).unwrap();
+    assert_eq!(locate::mask(&exe).unwrap(), table());
+    std::fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn mask_validation_uses_the_explicitly_selected_save_folder() {
+    let directory = tempdir();
+    let first = directory.join("savedata_zh");
+    let selected = directory.join("SAVEDATA");
+    std::fs::create_dir_all(&first).unwrap();
+    std::fs::create_dir_all(&selected).unwrap();
+    std::fs::write(first.join("global.sav"), b"damaged other profile").unwrap();
+    std::fs::write(
+        selected.join("global.sav"),
+        container(&vec![0; 31_480], &table(), &[0; 12]),
+    )
+    .unwrap();
+    let mut engine = vec![0; 768];
+    engine[512..].copy_from_slice(&table());
+    std::fs::write(directory.join("SiglusEngine_Steam.exe"), engine).unwrap();
+    let source = clannad_legacy::Source::open(&selected).unwrap();
+    assert_eq!(source.save_dir, selected);
+    assert_eq!(source.mask, table());
+    std::fs::remove_dir_all(directory).unwrap();
 }
 
 #[test]
@@ -216,7 +359,7 @@ fn legacy16_read_sav_flags_map_to_scene_lines() {
     }
     decoded.extend_from_slice(&1u32.to_le_bytes());
     decoded.push(0b0000_0010); // only line 130 minus 128 is set below
-    // A second scene with a wider bitmap, line 9 set.
+                               // A second scene with a wider bitmap, line 9 set.
     let other = "seen0414";
     decoded.extend_from_slice(&(other.len() as u32).to_le_bytes());
     for unit in other.encode_utf16() {
@@ -303,13 +446,21 @@ fn legacy19_read_only_install_smoke_test() {
         );
         next_line += 1;
     }
-    assert_eq!(exact + next_line, 41, "only {} slots decoded", exact + next_line);
+    assert_eq!(
+        exact + next_line,
+        41,
+        "only {} slots decoded",
+        exact + next_line
+    );
     assert_eq!((exact, next_line), (32, 9), "exact/line+1 split drifted");
     assert!(!snapshot.global.g.is_empty());
     assert!(snapshot.story_flags().unwrap().len() >= 20);
     assert!(!snapshot.unlocked_cg().is_empty());
     assert!(!snapshot.heard_themes().is_empty());
-    assert!(snapshot.read_flags.as_ref().is_some_and(|r| r.read_bit_count() > 0));
+    assert!(snapshot
+        .read_flags
+        .as_ref()
+        .is_some_and(|r| r.read_bit_count() > 0));
 }
 
 fn tempdir() -> std::path::PathBuf {

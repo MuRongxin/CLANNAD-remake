@@ -25,6 +25,13 @@ pub fn slot_snapshot(
     director
         .seek_with_preferred_day(node_id, slot.review_day())
         .with_context(|| format!("无法回到 {node_id}"))?;
+    // Account-wide progress is merged by apply_progress and installed by the
+    // normal loader. Do not keep permanent flags earned by the review replay.
+    for name in director.persistent_flags().to_vec() {
+        director.state.flags.remove(&name);
+    }
+    slot.restore_local_flags(&mut director.state.flags);
+    director.validate_snapshot(&director.snapshot(), node_id)?;
     let mut snapshot = engine.bookmark_snapshot(node_id)?;
     snapshot.direction = Some(director.snapshot());
     Ok(snapshot)
@@ -125,6 +132,32 @@ mod tests {
                 ),
                 "unexpected address flag {name}"
             );
+        }
+    }
+
+    #[test]
+    fn imported_bookmarks_continue_using_the_original_branch_flag() {
+        let engine = crate::story::Engine::embedded().unwrap();
+        let original = Director::embedded().unwrap();
+        for (value, next) in [
+            (0, "chapter22.ryou.02072250"),
+            (1, "chapter22.ryou.02072220"),
+        ] {
+            let mut director = original.clone();
+            let slot = PlanSlot {
+                node_id: Some("chapter22.ryou.02072200".into()),
+                local_flags: [("@杏とキスの練習をした".into(), value)]
+                    .into_iter()
+                    .collect(),
+                ..Default::default()
+            };
+            let snapshot = slot_snapshot(&engine, &mut director, &slot).unwrap();
+            let mut loaded = original.clone();
+            loaded
+                .restore(snapshot.direction.unwrap(), &snapshot.node_id)
+                .unwrap();
+            loaded.advance();
+            assert_eq!(loaded.state.message.as_deref(), Some(next));
         }
     }
 }
