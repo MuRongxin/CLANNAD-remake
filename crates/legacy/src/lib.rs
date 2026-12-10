@@ -43,23 +43,38 @@ pub struct Source {
 }
 
 impl Source {
-    /// Open an installation for reading. `root` holds `SiglusEngine_Steam.exe`.
-    pub fn open(root: impl AsRef<Path>) -> Result<Self> {
-        let root = root.as_ref().to_path_buf();
+    /// Open an original installation or one of its save folders for reading.
+    pub fn open(location: impl AsRef<Path>) -> Result<Self> {
+        let location = std::path::absolute(location.as_ref())?;
+        let is_save_dir = location.file_name().and_then(|name| name.to_str()).is_some_and(|name| {
+            SAVE_DIRS.iter().any(|folder| name.eq_ignore_ascii_case(folder))
+        });
+        let root = if is_save_dir {
+            location.parent().context("找不到原版游戏安装目录")?.to_path_buf()
+        } else {
+            location.clone()
+        };
         let exe = root.join(ENGINE_EXE);
         if !exe.is_file() {
-            bail!("找不到 {}，请选择《CLANNAD》原版安装目录", exe.display());
+            bail!("找不到 {}，请选择《CLANNAD》原版安装目录或其中的存档文件夹", exe.display());
         }
-        let save_dir = SAVE_DIRS
-            .iter()
-            .map(|name| root.join(name))
-            .find(|dir| dir.join("global.sav").is_file())
-            .with_context(|| {
-                format!(
-                    "{} 下没有找到 global.sav（savedata_zh / SAVEDATA）",
-                    root.display()
-                )
-            })?;
+        let save_dir = if is_save_dir {
+            if !location.join("global.sav").is_file() {
+                bail!("{} 中没有找到 global.sav", location.display());
+            }
+            location
+        } else {
+            SAVE_DIRS
+                .iter()
+                .map(|name| root.join(name))
+                .find(|dir| dir.join("global.sav").is_file())
+                .with_context(|| {
+                    format!(
+                        "{} 下没有找到 global.sav（savedata_zh / SAVEDATA）",
+                        root.display()
+                    )
+                })?
+        };
         let mask = locate::mask(&exe)?;
         Ok(Self {
             root,
@@ -81,25 +96,26 @@ impl Source {
     }
 
     /// Original `NNNN.sav` slot files, ascending by number.
-    pub fn slot_files(&self) -> Vec<(u32, PathBuf)> {
-        let Ok(entries) = std::fs::read_dir(&self.save_dir) else {
-            return Vec::new();
-        };
-        let mut slots: Vec<(u32, PathBuf)> = entries
-            .flatten()
-            .filter_map(|entry| {
-                let path = entry.path();
-                let name = path.file_name()?.to_str()?;
-                let stem = name.strip_suffix(".sav")?;
-                if stem.len() != 4 || !stem.chars().all(|c| c.is_ascii_digit()) {
-                    return None;
-                }
-                Some((stem.parse().ok()?, path))
-            })
-            .collect();
+    pub fn slot_files(&self) -> Result<Vec<(u32, PathBuf)>> {
+        let entries = std::fs::read_dir(&self.save_dir)
+            .with_context(|| format!("无法读取 {}", self.save_dir.display()))?;
+        let mut slots = Vec::new();
+        for entry in entries {
+            let path = entry?.path();
+            let Some(stem) = path.file_name()
+                .and_then(|name| name.to_str())
+                .and_then(|name| name.strip_suffix(".sav"))
+            else {
+                continue;
+            };
+            if stem.len() == 4 && stem.bytes().all(|byte| byte.is_ascii_digit()) {
+                slots.push((stem.parse()?, path));
+            }
+        }
         slots.sort();
-        slots
+        Ok(slots)
     }
+
 }
 
 /// Load every decoded piece of one installation.
@@ -108,6 +124,7 @@ pub struct Snapshot {
     pub source: Source,
     pub global: global::Global,
     pub slots: Vec<(u32, slot::Slot)>,
+    pub unreadable_slots: Vec<(u32, String)>,
     pub read_flags: Option<read_flags::ReadFlags>,
     pub cg_entries: Vec<cg::Entry>,
     pub steam: Option<steam::Stats>,
@@ -115,20 +132,17 @@ pub struct Snapshot {
 
 impl Snapshot {
     /// Decode an installation. `steam_stats` is the optional binary VDF path.
-    pub fn read(root: impl AsRef<Path>, steam_stats: Option<PathBuf>) -> Result<Self> {
-        let source = Source::open(root)?;
+    pub fn read(location: impl AsRef<Path>, steam_stats: Option<PathBuf>) -> Result<Self> {
+        let source = Source::open(location)?;
         let global = global::Global::read(&source.global_sav(), &source.mask)?;
-        let slots = source
-            .slot_files()
-            .into_iter()
-            .filter_map(|(index, path)| match slot::Slot::read(&path, &source.mask) {
-                Ok(slot) => Some((index, slot)),
-                Err(error) => {
-                    eprintln!("跳过 {}：{error}", path.display());
-                    None
-                }
-            })
-            .collect();
+        let mut slots = Vec::new();
+        let mut unreadable_slots = Vec::new();
+        for (index, path) in source.slot_files()? {
+            match slot::Slot::read(&path, &source.mask) {
+                Ok(slot) => slots.push((index, slot)),
+                Err(error) => unreadable_slots.push((index, format!("{error:#}"))),
+            }
+        }
         let read_flags = source
             .read_sav()
             .exists()
@@ -147,6 +161,7 @@ impl Snapshot {
             source,
             global,
             slots,
+            unreadable_slots,
             read_flags,
             cg_entries,
             steam,

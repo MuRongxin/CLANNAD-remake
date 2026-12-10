@@ -60,12 +60,7 @@ impl Slot {
 
     /// Remake review day ordinal: April stays 1..=30, May continues past 30.
     pub fn review_day(&self) -> Option<i32> {
-        let raw = self.day()?;
-        match raw / 100 {
-            4 => Some(raw % 100),
-            5 => Some(30 + raw % 100),
-            _ => None,
-        }
+        review_day(self.day()?)
     }
 
     pub fn weekday(&self) -> Option<i32> {
@@ -74,6 +69,15 @@ impl Slot {
 
     pub fn patch(&self) -> Option<i32> {
         self.local.get(PATCH_SLOT).copied()
+    }
+}
+
+pub(crate) fn review_day(date: i32) -> Option<i32> {
+    let day = date % 100;
+    match (date / 100, day) {
+        (4, 1..=30) => Some(day),
+        (5, 1..=31) => Some(30 + day),
+        _ => None,
     }
 }
 

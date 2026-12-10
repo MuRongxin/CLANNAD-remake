@@ -3,6 +3,7 @@
 //! The decoder crate knows `(scene, line)`; only this binary can turn that into
 //! a `story::Snapshot`, because it owns the `Director` and the embedded score.
 
+use super::plan::PlanSlot;
 use crate::direction::Director;
 use crate::story::Snapshot;
 use anyhow::{Context, Result, ensure};
@@ -18,10 +19,11 @@ use std::path::Path;
 pub fn slot_snapshot(
     engine: &crate::story::Engine,
     director: &mut Director,
-    node_id: &str,
+    slot: &PlanSlot,
 ) -> Result<Snapshot> {
+    let node_id = slot.node_id.as_deref().context("找不到剧情位置")?;
     director
-        .seek(node_id)
+        .seek_with_preferred_day(node_id, slot.review_day())
         .with_context(|| format!("无法回到 {node_id}"))?;
     let mut snapshot = engine.bookmark_snapshot(node_id)?;
     snapshot.direction = Some(director.snapshot());
@@ -70,7 +72,11 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let mut director = Director::embedded().unwrap();
         let engine = crate::story::Engine::embedded().unwrap();
-        let snapshot = slot_snapshot(&engine, &mut director, "chapter2.ryou.02002430").unwrap();
+        let slot = PlanSlot {
+            node_id: Some("chapter2.ryou.02002430".into()),
+            ..Default::default()
+        };
+        let snapshot = slot_snapshot(&engine, &mut director, &slot).unwrap();
         assert_eq!(snapshot.node_id, "chapter2.ryou.02002430");
         assert!(snapshot.direction.is_some());
 
@@ -94,7 +100,11 @@ mod tests {
         // absent is acceptable; what must never happen is a synthesised guess.
         let mut director = Director::embedded().unwrap();
         let engine = crate::story::Engine::embedded().unwrap();
-        let snapshot = slot_snapshot(&engine, &mut director, "chapter12.nagisa.18050040").unwrap();
+        let slot = PlanSlot {
+            node_id: Some("chapter12.nagisa.18050040".into()),
+            ..Default::default()
+        };
+        let snapshot = slot_snapshot(&engine, &mut director, &slot).unwrap();
         let flags = &snapshot.direction.as_ref().unwrap().state.flags;
         let known: Vec<&str> = flags
             .keys()

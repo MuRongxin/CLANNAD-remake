@@ -273,20 +273,7 @@ pub fn node_id(scene: &str, line: u32) -> Option<&'static str> {
         .map(String::as_str)
 }
 
-/// Nearest node id at or after the given line in the same scene.
-///
-/// Original saves stop one line before the speaking node in nine of forty-one
-/// observed slots; callers use this to recover those.
-pub fn node_id_at_or_after(scene: &str, line: u32) -> Option<&'static str> {
-    let lines = NODE_INDEX.scenes.get(&scene.to_lowercase())?;
-    let mut best: Option<u32> = None;
-    for key in lines.keys() {
-        let Ok(candidate) = key.parse::<u32>() else {
-            continue;
-        };
-        if candidate >= line && best.is_none_or(|current| candidate < current) {
-            best = Some(candidate);
-        }
-    }
-    best.and_then(|value| lines.get(&value.to_string()).map(String::as_str))
+/// Original saves can point one line before the speaking node.
+pub fn node_id_on_next_line(scene: &str, line: u32) -> Option<&'static str> {
+    node_id(scene, line.checked_add(1)?)
 }

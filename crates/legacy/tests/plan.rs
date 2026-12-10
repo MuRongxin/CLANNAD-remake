@@ -34,6 +34,7 @@ fn snapshot(slots: Vec<(u32, Slot)>) -> Snapshot {
             names: Vec::new(),
         },
         slots,
+        unreadable_slots: Vec::new(),
         read_flags: None,
         cg_entries: Vec::new(),
         steam: None,
@@ -138,11 +139,24 @@ fn legacy24_append_reports_exhaustion_instead_of_overwriting() {
 
 #[test]
 fn legacy25_unknown_bookmark_is_blocked_with_a_reason() {
-    let snap = snapshot(vec![(0, slot("seen0000", 5))]);
-    let plan = plan::build(&snap, &Selection::All, Conflict::Skip, &BTreeSet::new()).unwrap();
-    assert!(!plan.slots[0].importable());
-    assert!(plan.slots[0].blocked.is_some());
-    assert!(plan.slots[0].node_id.is_none());
+    let mut snap = snapshot(vec![
+        (0, slot("seen0000", 5)),
+        (1, slot("seen3415", 319)),
+        (3, slot("seen3415", 320)),
+    ]);
+    snap.unreadable_slots.push((2, "存档文件不完整".into()));
+    let plan = plan::build(&snap, &Selection::All, Conflict::Append, &BTreeSet::new()).unwrap();
+    for slot in &plan.slots[..3] {
+        assert!(!slot.importable());
+        assert!(slot.blocked.is_some());
+        assert!(slot.node_id.is_none());
+    }
+    assert_eq!(plan.slots[2].blocked.as_deref(), Some("存档文件不完整"));
+    assert_eq!(plan.slots[3].target_slot, 4);
+
+    let only = Selection::Slots(BTreeSet::from([2, 3]));
+    let plan = plan::build(&snap, &only, Conflict::Append, &BTreeSet::new()).unwrap();
+    assert_eq!(plan.slots.iter().map(|slot| slot.source_index).collect::<Vec<_>>(), [2, 3]);
 }
 
 #[test]
