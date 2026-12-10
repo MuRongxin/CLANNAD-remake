@@ -2416,31 +2416,37 @@
       "output": "assets/art/may04-06/CGKY14D.png",
       "reference": "reference/original/images/cgky14d/cgky14d.png",
       "references": [
-        "reference/original/images/cgky14d/cgky14d.png"
+        "assets/art/may04-06/CGKY14D.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky14d/cgky14d.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "a82be39b097d7050f2ae53b58eb43a04272502bc88d86b3e87e51b6e52e325ed"
+          "path": "assets/art/may04-06/CGKY14D.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "6a70c237d55e781584f570303c68e086dc014ead0eff06c47c8349d816693d2f"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, long purple hair, violet eyes, white ribbon on side, recognizable moderate anime face proportions. Red hoodie under white/light jacket, black inner neckline. Preserve exact head/body angle, open or closed eyes, mouth expression and arms/hand gesture shown in this original, including finger-at-chin only when present. Do not add school collar or change hairstyle.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY14D. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Kyou Fujibayashi, long purple hair, violet eyes, white ribbon on side, recognizable moderate anime face proportions. Red hoodie under white/light jacket, black inner neckline. Preserve exact head/body angle, open or closed eyes, mouth expression and arms/hand gesture shown in this original, including finger-at-chin only when present. Do not add school collar or change hairstyle. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "6a70c237d55e781584f570303c68e086dc014ead0eff06c47c8349d816693d2f",
+      "sha256": "72e6902e865e3e3863f709ca5f2a49ac7d011165e4a5aa570ded8de2d9ca573a",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-b029718b-6e73-4071-94b0-49b6bff16b3f.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY14D.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
-        278,
-        71,
-        1256,
+        276,
+        69,
+        1257,
         1086
       ],
       "source_opaque_bounds": [
@@ -2448,38 +2454,47 @@
         71,
         1100,
         960
-      ]
+      ],
+      "previous_sha256": "6a70c237d55e781584f570303c68e086dc014ead0eff06c47c8349d816693d2f",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
       "resource": "CGKY23C",
       "output": "assets/art/may04-06/CGKY23C.png",
       "reference": "reference/original/images/cgky23c/cgky23c.png",
       "references": [
-        "reference/original/images/cgky23c/cgky23c.png"
+        "assets/art/may04-06/CGKY23C.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky23c/cgky23c.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "472bb45067d6fa8e73bf6d765eb71539b950fe80c338a592386f485a4354e4ce"
+          "path": "assets/art/may04-06/CGKY23C.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "021ea14d4dfcd02b49b5a1750476444b61ad8a7ed750db6418a3958bc3e61f4f"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, long purple hair, violet eyes, white ribbon on side, recognizable moderate anime face proportions. Red hoodie under white/light jacket, black inner neckline. Preserve exact head/body angle, open or closed eyes, mouth expression and arms/hand gesture shown in this original, including finger-at-chin only when present. Do not add school collar or change hairstyle.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY23C. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Kyou Fujibayashi, long purple hair, violet eyes, white ribbon on side, recognizable moderate anime face proportions. Red hoodie under white/light jacket, black inner neckline. Preserve exact head/body angle, open or closed eyes, mouth expression and arms/hand gesture shown in this original, including finger-at-chin only when present. Do not add school collar or change hairstyle. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "021ea14d4dfcd02b49b5a1750476444b61ad8a7ed750db6418a3958bc3e61f4f",
+      "sha256": "d628e78be81031b37ecc7378bdc6881bbe15941ff0e5bfac54473aa96ccf776f",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-722ea3a8-57f9-49f9-80be-efae66383fda.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY23C.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
-        276,
-        71,
-        1246,
+        270,
+        64,
+        1250,
         1086
       ],
       "source_opaque_bounds": [
@@ -2487,38 +2502,47 @@
         71,
         1100,
         960
-      ]
+      ],
+      "previous_sha256": "021ea14d4dfcd02b49b5a1750476444b61ad8a7ed750db6418a3958bc3e61f4f",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
       "resource": "CGKY24D",
       "output": "assets/art/may04-06/CGKY24D.png",
       "reference": "reference/original/images/cgky24d/cgky24d.png",
       "references": [
-        "reference/original/images/cgky24d/cgky24d.png"
+        "assets/art/may04-06/CGKY24D.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky24d/cgky24d.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "1bc288338b031b746511ac24cff2dd9975ec96c71adc9d36b0757b9b63646544"
+          "path": "assets/art/may04-06/CGKY24D.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "41a2a72d6659fe303c13fd5e53befab76737aaf1be532fedf34644a77097b8eb"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, long purple hair, violet eyes, white ribbon on side, recognizable moderate anime face proportions. Red hoodie under white/light jacket, black inner neckline. Preserve exact head/body angle, open or closed eyes, mouth expression and arms/hand gesture shown in this original, including finger-at-chin only when present. Do not add school collar or change hairstyle.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY24D. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Kyou Fujibayashi, long purple hair, violet eyes, white ribbon on side, recognizable moderate anime face proportions. Red hoodie under white/light jacket, black inner neckline. Preserve exact head/body angle, open or closed eyes, mouth expression and arms/hand gesture shown in this original, including finger-at-chin only when present. Do not add school collar or change hairstyle. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "41a2a72d6659fe303c13fd5e53befab76737aaf1be532fedf34644a77097b8eb",
+      "sha256": "a1b0b2d9294f6e5aa651c23bd8bfbbf1cb7da4b5c6523da32bc434dd004d8437",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f955d782-40fa-48e4-9506-fd1ab175cebe.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY24D.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
-        269,
-        73,
-        1253,
+        266,
+        70,
+        1254,
         1086
       ],
       "source_opaque_bounds": [
@@ -2526,38 +2550,47 @@
         71,
         1100,
         960
-      ]
+      ],
+      "previous_sha256": "41a2a72d6659fe303c13fd5e53befab76737aaf1be532fedf34644a77097b8eb",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
       "resource": "CGKY30C",
       "output": "assets/art/may04-06/CGKY30C.png",
       "reference": "reference/original/images/cgky30c/cgky30c.png",
       "references": [
-        "reference/original/images/cgky30c/cgky30c.png"
+        "assets/art/may04-06/CGKY30C.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky30c/cgky30c.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "0d062b336cd995cc2ce048a0941bff3e709bcf69adfe2b439b925bae53d28749"
+          "path": "assets/art/may04-06/CGKY30C.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "c7a487891236529f8a04532a6a4615d6d457a571c50fd7487b4e28de545433f2"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, long purple hair, violet eyes, white ribbon on side, recognizable moderate anime face proportions. Red hoodie under white/light jacket, black inner neckline. Preserve exact head/body angle, open or closed eyes, mouth expression and arms/hand gesture shown in this original, including finger-at-chin only when present. Do not add school collar or change hairstyle.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY30C. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Kyou Fujibayashi, long purple hair, violet eyes, white ribbon on side, recognizable moderate anime face proportions. Red hoodie under white/light jacket, black inner neckline. Preserve exact head/body angle, open or closed eyes, mouth expression and arms/hand gesture shown in this original, including finger-at-chin only when present. Do not add school collar or change hairstyle. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "c7a487891236529f8a04532a6a4615d6d457a571c50fd7487b4e28de545433f2",
+      "sha256": "5c1d7128b7e718949ab49ba8f7820b7193f2e52ee98b38c8af9f55f206350a2c",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-56d067fe-ab58-4cb7-9427-0ccbdfcfa1c2.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY30C.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
-        285,
-        94,
-        1270,
+        279,
+        89,
+        1272,
         1086
       ],
       "source_opaque_bounds": [
@@ -2565,38 +2598,47 @@
         85,
         1115,
         960
-      ]
+      ],
+      "previous_sha256": "c7a487891236529f8a04532a6a4615d6d457a571c50fd7487b4e28de545433f2",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
       "resource": "CGKY33D",
       "output": "assets/art/may04-06/CGKY33D.png",
       "reference": "reference/original/images/cgky33d/cgky33d.png",
       "references": [
-        "reference/original/images/cgky33d/cgky33d.png"
+        "assets/art/may04-06/CGKY33D.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky33d/cgky33d.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "cb01009d7c0c78aa7b85f308b66fde4766f82852399d2562f470f3f7330e371e"
+          "path": "assets/art/may04-06/CGKY33D.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "02fe44c419033ed34857474742ef9f6a48f8f62f0b0934280e71c32a157df917"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, long purple hair, violet eyes, white ribbon on side, recognizable moderate anime face proportions. Red hoodie under white/light jacket, black inner neckline. Preserve exact head/body angle, open or closed eyes, mouth expression and arms/hand gesture shown in this original, including finger-at-chin only when present. Do not add school collar or change hairstyle.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY33D. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Kyou Fujibayashi, long purple hair, violet eyes, white ribbon on side, recognizable moderate anime face proportions. Red hoodie under white/light jacket, black inner neckline. Preserve exact head/body angle, open or closed eyes, mouth expression and arms/hand gesture shown in this original, including finger-at-chin only when present. Do not add school collar or change hairstyle. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "02fe44c419033ed34857474742ef9f6a48f8f62f0b0934280e71c32a157df917",
+      "sha256": "97e153ecdd1565d5b892a655857c6f186de20e5e7d3e6b7709852d957756cca0",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e304dfcf-c814-41c0-aba1-97202a8183c7.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY33D.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
-        247,
-        87,
-        1290,
+        246,
+        83,
+        1294,
         1086
       ],
       "source_opaque_bounds": [
@@ -2604,38 +2646,47 @@
         85,
         1115,
         960
-      ]
+      ],
+      "previous_sha256": "02fe44c419033ed34857474742ef9f6a48f8f62f0b0934280e71c32a157df917",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
       "resource": "CGKY33E",
       "output": "assets/art/may04-06/CGKY33E.png",
       "reference": "reference/original/images/cgky33e/cgky33e.png",
       "references": [
-        "reference/original/images/cgky33e/cgky33e.png"
+        "assets/art/may04-06/CGKY33E.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky33e/cgky33e.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "3589aad24940126ac7806a12a1aa6a12c1b818d3d387e8be4f7faa308a6e911c"
+          "path": "assets/art/may04-06/CGKY33E.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "78dfbcf7a1e9ad70fc7de6e90a9e699e2e7f24bdf1421981ff5a4ef4d2e1dd89"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, long purple hair, violet eyes, white ribbon on side, recognizable moderate anime face proportions. Red hoodie under white/light jacket, black inner neckline. Preserve exact head/body angle, open or closed eyes, mouth expression and arms/hand gesture shown in this original, including finger-at-chin only when present. Do not add school collar or change hairstyle.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY33E. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Kyou Fujibayashi, long purple hair, violet eyes, white ribbon on side, recognizable moderate anime face proportions. Red hoodie under white/light jacket, black inner neckline. Preserve exact head/body angle, open or closed eyes, mouth expression and arms/hand gesture shown in this original, including finger-at-chin only when present. Do not add school collar or change hairstyle. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "78dfbcf7a1e9ad70fc7de6e90a9e699e2e7f24bdf1421981ff5a4ef4d2e1dd89",
+      "sha256": "50ece22f9801644ae4fdb6642ec0ad3858a504a411bafbe8717ee6b1b1550780",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-1533dd09-bc5e-4c6a-8cfc-1d5068a6dead.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY33E.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
-        298,
-        87,
-        1260,
+        282,
+        83,
+        1263,
         1086
       ],
       "source_opaque_bounds": [
@@ -2643,7 +2694,10 @@
         85,
         1115,
         960
-      ]
+      ],
+      "previous_sha256": "78dfbcf7a1e9ad70fc7de6e90a9e699e2e7f24bdf1421981ff5a4ef4d2e1dd89",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
       "resource": "CGNG25AZ",
