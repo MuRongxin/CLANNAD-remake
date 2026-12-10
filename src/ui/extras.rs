@@ -301,6 +301,20 @@ impl Ui {
     pub(super) fn page_is_leaving(&self) -> bool {
         self.page.pending.is_some()
     }
+    /// The collection page sits where the finger left it. `tick_page` will not
+    /// move it until `release_page` aims it at an edge.
+    pub(super) fn hold_page(&mut self, shown: f32) {
+        let shown = shown.clamp(0., 1.);
+        self.page.amount = shown;
+        self.page.from = shown;
+        self.page.target = shown;
+        self.page.elapsed = 0.;
+    }
+    pub(super) fn release_page(&mut self, goal: f32) {
+        self.page.from = self.page.amount;
+        self.page.target = goal.clamp(0., 1.);
+        self.page.elapsed = 0.;
+    }
     pub(super) fn tick_page(&mut self, delta: u64) {
         self.sync_page_motion();
         if let Some(action) = self.page.tick(delta as f32) {
@@ -354,10 +368,34 @@ impl Ui {
         };
         draw(self, f);
         if amount < 0.999 {
-            // Alpha only. Shifting the page would move hit targets and measured card titles.
-            fade_contents(f, start, amount, 0.);
-            // underlay_clip scissors layer 0. That layer is now the extras page,
-            // and the incoming page used the clip for itself when it was layer 0.
+            // Horizontal push: the new page comes in from the right and the extras
+            // page leaves to the left with it. No fade — the underlay stays in its
+            // own layer, underneath, because of the split above.
+            let travel = (1. - amount) * 1280.;
+            for quad in &mut f.quads[..start.0] {
+                quad.rect[0] -= amount * 1280.;
+                quad.pivot[0] -= amount * 1280.;
+            }
+            for text in &mut f.text[..start.1] {
+                text.rect[0] -= amount * 1280.;
+                if let Some(clip) = text.clip.as_mut() {
+                    clip[0] -= amount * 1280.;
+                }
+            }
+            for quad in &mut f.quads[start.0..] {
+                quad.rect[0] += travel;
+                quad.pivot[0] += travel;
+            }
+            for text in &mut f.text[start.1..] {
+                text.rect[0] += travel;
+                if let Some(clip) = text.clip.as_mut() {
+                    clip[0] += travel;
+                }
+            }
+            let n = self.buttons.len();
+            for button in &mut self.buttons[..n] {
+                button.rect[0] += travel;
+            }
             f.underlay_clip = None;
         }
     }

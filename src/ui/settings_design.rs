@@ -666,6 +666,12 @@ impl Ui {
                 0.,
             );
         }
+        if full {
+            // The daylight shader and the white glows photographed as a pale mint
+            // page. A flat paper keeps the type and the selected tab readable.
+            rounded(f, rect, [0.90, 0.94, 0.91, 1.], 0., 0.);
+            return;
+        }
         rounded(f, rect, [1.; 4], radius, 0.);
         // The shader draws the accepted daylight/teal gradient in local panel
         // coordinates, so the surface is independent of the current scene.
@@ -731,7 +737,46 @@ impl Ui {
         });
         f.rect([110., 165., 1050., 1.], color([32, 105, 81], 0.18));
     }
+    /// One filled tab. The glass lens and the underline used to light two tabs at once.
+    fn draw_switch_tabs(&mut self, f: &mut Frame) {
+        let rail = TAB_RAIL;
+        rounded_all_corners(f, rail, color([20, 48, 38], 0.10), rail[3] * 0.5, 0.);
+        for (index, title) in SETTINGS_TABS {
+            let [x, y, width, height] = Self::settings_tab_rect(index);
+            let rect = [x + 4., y, width - 8., height];
+            let selected = self.settings_tab == index;
+            if selected {
+                rounded_all_corners(f, rect, color([12, 92, 72], 1.), rect[3] * 0.5, 0.);
+            }
+            let ink = if selected {
+                [255, 252, 244, 255]
+            } else {
+                [24, 52, 42, 255]
+            };
+            f.styled_text(
+                format!("settings_tab{index}"),
+                title,
+                rect,
+                22.,
+                ink,
+                TextStyle {
+                    centered: true,
+                    weight: if selected { Weight::BOLD } else { Weight::SEMIBOLD },
+                    ..Default::default()
+                },
+            );
+            self.buttons.push(Button {
+                rect: Self::settings_tab_hit_rect(index),
+                action: Action::SettingsTab(index),
+            });
+        }
+    }
+
     pub(super) fn draw_settings_tabs(&mut self, f: &mut Frame) {
+        if cfg!(target_os = "horizon") {
+            self.draw_switch_tabs(f);
+            return;
+        }
         if self.settings.no_window_animation {
             self.settings_design.tabs.tick(0, false);
         }
@@ -1282,9 +1327,9 @@ impl Ui {
             f,
             "settings_saved_note",
             "更改自动保存",
-            [146., 633., 180., 28.],
-            16.,
-            false,
+            [146., 628., 200., 36.],
+            if cfg!(target_os = "horizon") { 20. } else { 16. },
+            true,
         );
         f.rect([317., 635., 1., 19.], color([47, 121, 91], 0.22));
         let pointer = self.menu.local_point(false, self.cursor);
@@ -1364,9 +1409,13 @@ impl Ui {
         f.styled_text(
             "settings_return",
             title,
-            [label_x, mid - 13.5, 78., 27.],
-            18.,
-            [27, 78, 64, 255],
+            [label_x, mid - 13.5, 110., 27.],
+            if cfg!(target_os = "horizon") { 22. } else { 18. },
+            if cfg!(target_os = "horizon") {
+                [12, 42, 32, 255]
+            } else {
+                [27, 78, 64, 255]
+            },
             TextStyle {
                 weight: Weight::BOLD,
                 ..Default::default()
@@ -2349,6 +2398,31 @@ mod tests {
     use super::super::tests::temporary_ui;
     use super::*;
     use winit::keyboard::{Key, NamedKey};
+
+    #[test]
+    fn switch_tabs_share_navigation_geometry_and_clear_the_first_row() {
+        let (mut ui, path) = temporary_ui("switch-tab-geometry");
+        ui.buttons.clear();
+        let mut frame = Frame::default();
+        ui.draw_switch_tabs(&mut frame);
+        assert_eq!(frame.quads[0].rect, TAB_RAIL);
+        for (index, _) in SETTINGS_TABS {
+            let hit = Ui::settings_tab_hit_rect(index);
+            let button = ui.buttons.iter()
+                .find(|button| matches!(button.action, Action::SettingsTab(tab) if tab == index))
+                .unwrap();
+            assert_eq!(button.rect, hit);
+            assert!(hit[1] + hit[3] < 223., "tab overlaps the reading-speed slider hit");
+            let label = frame.text.iter()
+                .find(|text| text.id == format!("settings_tab{index}"))
+                .unwrap();
+            assert!(label.rect[0] >= hit[0]);
+            assert!(label.rect[1] >= hit[1]);
+            assert!(label.rect[0] + label.rect[2] <= hit[0] + hit[2]);
+            assert!(label.rect[1] + label.rect[3] <= hit[1] + hit[3]);
+        }
+        std::fs::remove_dir_all(path).ok();
+    }
 
     #[test]
     fn mouse_guide_links_to_keyboard_actions_without_operating_the_story() {
