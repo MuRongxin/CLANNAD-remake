@@ -1,7 +1,7 @@
 //! `global.sav`: account-wide progress shared by every slot.
 
 use super::lzss;
-use anyhow::{Context, Result, ensure};
+use anyhow::{ensure, Context, Result};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -34,13 +34,12 @@ pub struct Global {
 
 impl Global {
     pub fn read(path: &Path, mask: &[u8; 256]) -> Result<Self> {
-        let raw =
-            std::fs::read(path).with_context(|| format!("无法读取 {}", path.display()))?;
-        let decoded = lzss::container(&raw, PAYLOAD_OFFSET, mask, "global.sav")?;
+        let decoded = lzss::read(path, PAYLOAD_OFFSET, mask, "global.sav")?;
         Self::parse(&decoded)
     }
 
     pub fn parse(decoded: &[u8]) -> Result<Self> {
+        validate(decoded)?;
         let g = read_ints(decoded, GLOBAL_ARRAY, GLOBAL_SLOT_CAPACITY, "g")?;
         let cg = read_ints(decoded, CG_TABLE, CG_COUNT, "cg_table")?;
         let bgm = read_ints(decoded, BGM_TABLE, BGM_COUNT, "bgm_table")?;
@@ -87,13 +86,16 @@ fn read_strings(bytes: &[u8], at: usize, count: usize) -> Result<Vec<String>> {
         ensure!(cursor + 4 <= bytes.len(), "字符串表被截断");
         let length = u32::from_le_bytes(bytes[cursor..cursor + 4].try_into().unwrap()) as usize;
         cursor += 4;
-        let end = cursor + length * 2;
+        let end = length
+            .checked_mul(2)
+            .and_then(|len| cursor.checked_add(len))
+            .context("字符串长度溢出")?;
         ensure!(end <= bytes.len(), "字符串表越界");
         let units: Vec<u16> = bytes[cursor..end]
             .chunks_exact(2)
             .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
             .collect();
-        out.push(String::from_utf16_lossy(&units));
+        out.push(String::from_utf16(&units).context("字符串表含无效 UTF-16")?);
         cursor = end;
     }
     Ok(out)
@@ -101,10 +103,7 @@ fn read_strings(bytes: &[u8], at: usize, count: usize) -> Result<Vec<String>> {
 
 /// Achievement ids carried by `g[100..=121]`, plus the counter stored at `g[122]`.
 pub fn achievement_bits(global: &Global) -> Result<(Vec<u8>, usize)> {
-    let slice = global
-        .g
-        .get(100..123)
-        .context("g[] 长度不足以容纳成就位")?;
+    let slice = global.g.get(100..123).context("g[] 长度不足以容纳成就位")?;
     // `g[100]` is not an achievement slot: achievement `N` lives in `g[100 + N]`,
     // so the id equals the offset from `g[100]`. Reading one slot late dropped
     // the prologue achievement and invented a 23rd one.

@@ -2391,7 +2391,8 @@ impl Director {
             );
         }
         ensure!(
-            saved.state.flags.len() <= 256
+            // Imported saves can carry 250 local flags plus permanent and name flags.
+            saved.state.flags.len() <= 512
                 && saved
                     .state
                     .flags

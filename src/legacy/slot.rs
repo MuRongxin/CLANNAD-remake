@@ -6,7 +6,7 @@
 //! first eight arrays, so both shapes are accepted.
 
 use super::lzss;
-use anyhow::{Context, Result, ensure};
+use anyhow::{ensure, Context, Result};
 use std::path::Path;
 
 /// Masked payload offset in this release.
@@ -36,15 +36,16 @@ pub struct Slot {
 
 impl Slot {
     pub fn read(path: &Path, mask: &[u8; 256]) -> Result<Self> {
-        let raw =
-            std::fs::read(path).with_context(|| format!("无法读取 {}", path.display()))?;
-        let decoded = lzss::container(&raw, PAYLOAD_OFFSET, mask, &file_label(path))?;
+        let decoded = lzss::read(path, PAYLOAD_OFFSET, mask, &file_label(path))?;
         Self::parse(&decoded)
     }
 
     pub fn parse(decoded: &[u8]) -> Result<Self> {
-        let (scene, line) = locate_bookmark(decoded)?;
-        let local = read_array(decoded, LOCAL_ARRAY)?;
+        let arrays = array_positions(decoded)?;
+        // The current bookmark precedes the live variable group. Later regions
+        // contain scene tables, history and additional snapshot copies.
+        let (scene, line) = locate_bookmark(&decoded[..arrays[0] - 4])?;
+        let local = read_array(decoded, &arrays, LOCAL_ARRAY)?;
         Ok(Self { scene, line, local })
     }
 
@@ -90,45 +91,39 @@ fn file_label(path: &Path) -> String {
 
 /// Find the `(scene, line)` bookmark stored in the first non-array region.
 pub(super) fn locate_bookmark(bytes: &[u8]) -> Result<(String, u32)> {
-    for start in 0..bytes.len().saturating_sub(20) {
-        if bytes[start] != 0x08 {
+    let mut bookmark = None;
+    for record in bytes.windows(24) {
+        if record[..4] != 8u32.to_le_bytes() {
             continue;
         }
-        let mut units = Vec::with_capacity(8);
-        let mut cursor = start + 4;
-        let mut ok = true;
-        for _ in 0..8 {
-            if cursor + 2 > bytes.len() {
-                ok = false;
-                break;
-            }
-            units.push(u16::from_le_bytes([bytes[cursor], bytes[cursor + 1]]));
-            cursor += 2;
-        }
-        if !ok {
-            continue;
-        }
-        let name: String = units
-            .iter()
-            .map(|&unit| char::from_u32(u32::from(unit)).unwrap_or('\u{fffd}'))
+        let units: Vec<_> = record[4..20]
+            .chunks_exact(2)
+            .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
             .collect();
+        let Ok(name) = String::from_utf16(&units) else {
+            continue;
+        };
         if name.len() == 8
             && name.starts_with("seen")
             && name[4..].chars().all(|c| c.is_ascii_digit())
-            && cursor + 4 <= bytes.len()
         {
-            let line = u32::from_le_bytes(bytes[cursor..cursor + 4].try_into().unwrap());
-            if line < 100_000 {
-                return Ok((name, line));
-            }
+            let line = u32::from_le_bytes(record[20..24].try_into().unwrap());
+            ensure!(line < 100_000, "槽位存档的剧情行号超出范围");
+            let candidate = (name, line);
+            ensure!(
+                bookmark
+                    .as_ref()
+                    .is_none_or(|previous| previous == &candidate),
+                "槽位存档的当前区域包含多个不同书签，无法确认剧情位置"
+            );
+            bookmark = Some(candidate);
         }
     }
-    anyhow::bail!("槽位存档中没有找到 seenNNNN 书签")
+    bookmark.context("槽位存档的当前区域没有找到 seenNNNN 书签")
 }
 
 /// Read one `2000 × i32` array by its ordinal inside the payload.
-fn read_array(bytes: &[u8], ordinal: usize) -> Result<Vec<i32>> {
-    let arrays = array_positions(bytes);
+fn read_array(bytes: &[u8], arrays: &[usize], ordinal: usize) -> Result<Vec<i32>> {
     ensure!(
         ordinal < arrays.len(),
         "槽位存档只包含 {} 个数组，缺少第 {ordinal} 个",
@@ -148,27 +143,48 @@ fn read_array(bytes: &[u8], ordinal: usize) -> Result<Vec<i32>> {
 ///
 /// Each block is `count: u32 = 2000` followed by 2000 `i32` values, and blocks
 /// follow each other exactly [`BLOCK_STRIDE`] bytes apart. A file can hold two
-/// copies of the group; the earliest complete chain is the live snapshot.
-fn array_positions(bytes: &[u8]) -> Vec<usize> {
+/// copies of the group; the first group is live. Never choose a later copy by
+/// its length or accept a truncated group merely because F[] is present.
+fn array_positions(bytes: &[u8]) -> Result<Vec<usize>> {
     let marker = (ARRAY_LEN as u32).to_le_bytes();
-    let mut heads = Vec::new();
+    let mut live: Option<Vec<usize>> = None;
     let mut at = 0usize;
     while at + 4 + ARRAY_BYTES <= bytes.len() {
-        if bytes[at..at + 4] == marker {
-            heads.push(at);
+        if bytes[at..at + 4] != marker {
+            at += 1;
+            continue;
         }
-        at += 1;
+        let mut chain = Vec::new();
+        let mut next = at;
+        while next + 4 <= bytes.len() && bytes[next..next + 4] == marker {
+            ensure!(chain.len() < 16, "槽位存档的变量数组超过已支持的 16 组");
+            ensure!(
+                next + 4 + ARRAY_BYTES <= bytes.len(),
+                "槽位存档的变量数组被截断"
+            );
+            chain.push(next + 4);
+            next += BLOCK_STRIDE;
+        }
+        // A lone integer 2000 in other metadata is not a variable-group header.
+        if chain.len() < 2 {
+            at += 1;
+            continue;
+        }
+        ensure!(
+            matches!(chain.len(), 8 | 16),
+            "槽位存档含 {} 组变量数组，仅支持完整的 8／16 组布局",
+            chain.len()
+        );
+        if let Some(first) = &live {
+            ensure!(
+                first.len() == chain.len(),
+                "槽位存档混用了不同的变量布局，无法确认数据副本"
+            );
+        } else {
+            live = Some(chain);
+        }
+        // Skip values inside the group so a value of 2000 cannot become a header.
+        at = next - 4;
     }
-    let set: std::collections::HashSet<usize> = heads.iter().copied().collect();
-    let mut best: Vec<usize> = Vec::new();
-    for &head in &heads {
-        let mut chain = vec![head];
-        while set.contains(&(chain[chain.len() - 1] + BLOCK_STRIDE)) {
-            chain.push(chain[chain.len() - 1] + BLOCK_STRIDE);
-        }
-        if chain.len() > best.len() {
-            best = chain;
-        }
-    }
-    best.into_iter().map(|head| head + 4).collect()
+    live.context("槽位存档没有完整的 8／16 组变量数组")
 }
