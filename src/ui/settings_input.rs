@@ -35,6 +35,7 @@ pub(super) struct PanelState {
     pub dragging: Option<SliderHit>,
     pub reset: Option<ResetScope>,
     shift: bool,
+    ctrl: bool,
 }
 fn same_rect(a: Rect, b: Rect) -> bool {
     a.iter().zip(b).all(|(a, b)| (a - b).abs() < 0.01)
@@ -43,6 +44,12 @@ fn same_rect(a: Rect, b: Rect) -> bool {
 impl Ui {
     pub fn set_settings_shift(&mut self, value: bool) {
         self.panel.shift = value;
+    }
+    pub fn set_settings_ctrl(&mut self, value: bool) {
+        self.panel.ctrl = value;
+    }
+    pub(super) fn settings_ctrl(&self) -> bool {
+        self.panel.ctrl
     }
     pub(super) fn slider_value(&self, target: SliderTarget) -> f32 {
         match target {
