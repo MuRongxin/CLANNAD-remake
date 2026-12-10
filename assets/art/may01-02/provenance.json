@@ -425,48 +425,35 @@
       "output": "assets/art/may01-02/CGKY13B.png",
       "reference": "reference/original/images/cgky13b/cgky13b.png",
       "references": [
-        "assets/art/style-trials/may01-02-inputs/CGKY13B-first-pass.png",
-        "reference/original/images/cgky13b/cgky13b.png"
+        "assets/art/may01-02/CGKY13B.png",
+        "output/imagegen/cgky10b-neck-shoulder-trial.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/may01-02-inputs/CGKY13B-first-pass.png",
-          "role": "first-pass edit target; preserve all unmodified details",
-          "sha256": "1ae732a29249ba742faf2abfc98f9978f7e70fc889eb078bb08ec2386850177b"
+          "path": "assets/art/may01-02/CGKY13B.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "215fa56934f41a778fe07b6cd7cfa13c1c1a184b0c2d507356f548b17af273ac"
         },
         {
-          "path": "reference/original/images/cgky13b/cgky13b.png",
-          "role": "exact original facial acting and pose only",
-          "sha256": "6fa6088b1157246df9b63fcc9488925e18d45d4e0e1302fb52f55d50d2552e0c"
+          "path": "output/imagegen/cgky10b-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "9b94ee40560942f70b51cc4b4400837207ff33f368c5ebc594dc3c1ca1cb1219"
         }
       ],
       "alpha": true,
       "variant": "Kyou half-lidded purple eyes, tiny CLOSED downturned pensive mouth, right hand near lips and left hand supporting the other elbow; original school uniform and blush.",
-      "prompt": "Edit IMAGE 1, the newly drawn transparent Kyou Fujibayashi CGKY13B sprite. IMAGE 2 is the exact ORIGINAL used only for facial acting. Correct only Kyou's tiny mouth and subtle brows: replace the invented smiling curved mouth with the original small CLOSED slightly downturned neutral/pensive mouth. Preserve the original half-lidded purple eyes, quiet concerned thoughtful mood and blush. No smiling. Keep the new face construction, all hair locks/highlights, bow, hand near lips, left hand supporting the other elbow, five fingers, head tilt, cream sailor uniform, burgundy trim, soft navy turtleneck, complete body crop and exact 1448x1086 canvas. Do not redraw the rest or add new hands/props. One genuinely transparent PNG with original alpha preserved; no background, shadow, lettering or collage.\n",
-      "generation_steps": [
-        {
-          "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGKY13B. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Kyou Fujibayashi, long violet hair and purple eyes, white side bow; half-lidded thoughtful eyes and slight knowing CLOSED smile, RIGHT index finger by lips, other arm lowered. Cream sailor school uniform with burgundy stripes and navy high neck. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
-          "reference_inputs": [
-            {
-              "path": "reference/original/images/cgky13b/cgky13b.png",
-              "role": "exact original: identity, expression, pose, props and composition",
-              "sha256": "6fa6088b1157246df9b63fcc9488925e18d45d4e0e1302fb52f55d50d2552e0c"
-            }
-          ],
-          "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-81e7f60a-6514-449d-9ae3-d70f6c1e6291.png"
-        }
-      ],
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-76c0aa66-579e-4599-8559-0925527b3b85.png",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY13B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "215fa56934f41a778fe07b6cd7cfa13c1c1a184b0c2d507356f548b17af273ac",
+      "sha256": "7d3d2a4f8d0c0a1c09dd5ea709a1d43ecb23f09df0f2e445c4aad5ceddcd6092",
       "opaque_bounds": [
-        263,
-        69,
-        1253,
+        262,
+        64,
+        1256,
         1086
       ],
       "source_opaque_bounds": [
@@ -474,7 +461,11 @@
         71,
         1100,
         960
-      ]
+      ],
+      "previous_sha256": "215fa56934f41a778fe07b6cd7cfa13c1c1a184b0c2d507356f548b17af273ac",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
     },
     {
       "resource": "CGME21H",
