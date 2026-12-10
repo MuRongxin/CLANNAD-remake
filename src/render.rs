@@ -7,8 +7,8 @@ use bytemuck::{Pod, Zeroable};
 use clannad_remake::story::Scene;
 use glyphon::cosmic_text::{Align, Wrap};
 use glyphon::{
-    Attrs, Buffer, Cache, Color, Family, FontSystem, Metrics, Resolution, Shaping, SwashCache,
-    TextArea, TextAtlas, TextBounds, TextRenderer, Viewport, Weight,
+    Attrs, Buffer, Cache, Color, ColorMode, Family, FontSystem, Metrics, Resolution, Shaping,
+    SwashCache, TextArea, TextAtlas, TextBounds, TextRenderer, Viewport, Weight,
 };
 use std::{collections::HashMap, sync::Arc};
 use winit::{event_loop::ActiveEventLoop, window::Window};
@@ -455,6 +455,68 @@ pub struct Renderer {
     pub window: Arc<Window>,
 }
 
+/// GLES lists `Rgba8Unorm` before any sRGB format, and `get_default_config`
+/// takes the first. Prefer the sRGB form of that same format when the surface
+/// actually offers it, so the hardware encodes after blending. Do not switch
+/// to a different channel order.
+fn prefer_srgb_swapchain(
+    default: wgpu::TextureFormat,
+    available: &[wgpu::TextureFormat],
+) -> wgpu::TextureFormat {
+    if default.is_srgb() {
+        return default;
+    }
+    let srgb = default.add_srgb_suffix();
+    if srgb.is_srgb() && available.contains(&srgb) {
+        srgb
+    } else {
+        default
+    }
+}
+
+/// True when the swapchain will store shader output without an sRGB encode.
+/// The scene shader then applies the encode itself. It stays false for an
+/// sRGB target so desktop does not encode a second time.
+fn manual_srgb_encode(format: wgpu::TextureFormat) -> bool {
+    !format.is_srgb()
+}
+
+/// IEC 61966-2-1 transfer. Matches `linear_to_srgb` in `srgb_output.wgsl`.
+fn linear_channel_to_srgb(c: f32) -> f32 {
+    if c <= 0.0031308 {
+        c * 12.92
+    } else {
+        1.055 * c.powf(1.0 / 2.4) - 0.055
+    }
+}
+
+fn display_clear(format: wgpu::TextureFormat) -> wgpu::Color {
+    let [r, g, b] = [0.015_f32, 0.025, 0.03];
+    let [r, g, b] = if manual_srgb_encode(format) {
+        [
+            linear_channel_to_srgb(r),
+            linear_channel_to_srgb(g),
+            linear_channel_to_srgb(b),
+        ]
+    } else {
+        [r, g, b]
+    };
+    wgpu::Color {
+        r: r.into(),
+        g: g.into(),
+        b: b.into(),
+        a: 1.,
+    }
+}
+
+fn color_shader(format: wgpu::TextureFormat, body: &str) -> String {
+    format!(
+        "const ENCODE_SRGB: bool = {};\n{}\n{body}",
+        manual_srgb_encode(format),
+        include_str!("srgb_output.wgsl"),
+    )
+}
+
 impl Renderer {
     pub async fn new(window: Arc<Window>, events: &ActiveEventLoop) -> Result<Self> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_with_display_handle(
@@ -473,18 +535,33 @@ impl Renderer {
             .request_device(&wgpu::DeviceDescriptor::default())
             .await?;
         let size = window.inner_size();
-        let config = surface
+        let mut config = surface
             .get_default_config(&adapter, size.width.max(1), size.height.max(1))
             .context("显示器不支持此图形配置")?;
+        if !config.format.is_srgb() {
+            let caps = surface.get_capabilities(&adapter);
+            config.format = prefer_srgb_swapchain(config.format, &caps.formats);
+        }
         surface.configure(&device, &config);
-        clannad_remake::startup_mark("图形设备与表面就绪");
+        clannad_remake::startup_mark(&format!(
+            "图形设备与表面就绪 {:?}{}",
+            config.format,
+            if manual_srgb_encode(config.format) {
+                " 着色器编码"
+            } else {
+                ""
+            }
+        ));
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("new 2D scene shader"),
             source: wgpu::ShaderSource::Wgsl(
-                concat!(
-                    include_str!("tone_curves.wgsl"),
-                    "\n",
-                    include_str!("scene.wgsl")
+                color_shader(
+                    config.format,
+                    &format!(
+                        "{}\n{}",
+                        include_str!("tone_curves.wgsl"),
+                        include_str!("scene.wgsl")
+                    ),
                 )
                 .into(),
             ),
@@ -638,7 +715,15 @@ impl Renderer {
         clannad_remake::startup_mark("字体系统已建立");
         let cache = Cache::new(&device);
         let viewport = Viewport::new(&device, &cache);
-        let mut atlas = TextAtlas::new(&device, &queue, &cache, config.format);
+        // Accurate linearizes glyph colors for an sRGB target. Web writes the
+        // authored sRGB bytes into a target that will not encode them again.
+        let text_color = if manual_srgb_encode(config.format) {
+            ColorMode::Web
+        } else {
+            ColorMode::Accurate
+        };
+        let mut atlas =
+            TextAtlas::with_color_mode(&device, &queue, &cache, config.format, text_color);
         let text_renderer =
             TextRenderer::new(&mut atlas, &device, wgpu::MultisampleState::default(), None);
         let overlay_text_renderer =
@@ -1108,12 +1193,7 @@ impl Renderer {
                     depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color {
-                            r: 0.015,
-                            g: 0.025,
-                            b: 0.03,
-                            a: 1.,
-                        }),
+                        load: wgpu::LoadOp::Clear(display_clear(self.config.format)),
                         store: wgpu::StoreOp::Store,
                     },
                 })],
@@ -1311,5 +1391,67 @@ mod tests {
         assert_eq!(effective.centered, style.centered);
         assert_eq!(effective.tracking, style.tracking);
         assert_eq!(effective.scale, style.scale);
+    }
+
+    #[test]
+    fn swapchain_encode_is_either_the_format_or_the_shader_not_both() {
+        use wgpu::TextureFormat::{
+            Bgra8Unorm, Bgra8UnormSrgb, Rgba16Float, Rgba8Unorm, Rgba8UnormSrgb,
+        };
+        let decide = |default, available: &[wgpu::TextureFormat]| {
+            let format = prefer_srgb_swapchain(default, available);
+            (format, manual_srgb_encode(format))
+        };
+        // wgpu 30 GLES: non-sRGB first. Switch-mesa is EGL 1.4 without
+        // EGL_KHR_gl_colorspace, so the sRGB formats are not even listed.
+        assert_eq!(
+            decide(Rgba8Unorm, &[Rgba8Unorm, Bgra8Unorm]),
+            (Rgba8Unorm, true)
+        );
+        let gles = [Rgba8Unorm, Bgra8Unorm, Rgba8UnormSrgb, Bgra8UnormSrgb];
+        assert_eq!(decide(Rgba8Unorm, &gles), (Rgba8UnormSrgb, false));
+        assert_eq!(decide(Bgra8Unorm, &gles), (Bgra8UnormSrgb, false));
+        // Keep the channel order. A lone RGBA sRGB format must not replace BGRA.
+        assert_eq!(
+            decide(Bgra8Unorm, &[Bgra8Unorm, Rgba8UnormSrgb]),
+            (Bgra8Unorm, true)
+        );
+        // Vulkan, Metal, and DX12 already prefer an sRGB format.
+        assert_eq!(
+            decide(Bgra8UnormSrgb, &[Bgra8UnormSrgb, Bgra8Unorm]),
+            (Bgra8UnormSrgb, false)
+        );
+        assert_eq!(
+            decide(Rgba8UnormSrgb, &[Rgba8UnormSrgb, Rgba8Unorm]),
+            (Rgba8UnormSrgb, false)
+        );
+        assert_eq!(decide(Rgba16Float, &gles), (Rgba16Float, true));
+    }
+
+    #[test]
+    fn manual_encode_round_trips_the_srgb_transfer_the_display_expects() {
+        let decode = |c: f32| {
+            if c <= 0.04045 {
+                c / 12.92
+            } else {
+                ((c + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        for encoded in [0., 0.04045, 0.2, 0.5, 0.8, 1.] {
+            let linear = decode(encoded);
+            let back = linear_channel_to_srgb(linear);
+            assert!(
+                (back - encoded).abs() < 1e-5,
+                "{encoded} -> {linear} -> {back}"
+            );
+        }
+        // A non-sRGB clear stores the encoded value directly. An sRGB clear
+        // stays linear so the target can encode it.
+        let manual = display_clear(wgpu::TextureFormat::Rgba8Unorm);
+        let hardware = display_clear(wgpu::TextureFormat::Bgra8UnormSrgb);
+        assert!((manual.r - linear_channel_to_srgb(0.015) as f64).abs() < 1e-6);
+        assert!((hardware.r - 0.015).abs() < 1e-9);
+        assert!((hardware.g - 0.025).abs() < 1e-9);
+        assert!((hardware.b - 0.03).abs() < 1e-9);
     }
 }

@@ -61,7 +61,9 @@ impl Frost {
         });
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("menu frost shader"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("frost.wgsl").into()),
+            source: wgpu::ShaderSource::Wgsl(
+                super::color_shader(format, include_str!("frost.wgsl")).into(),
+            ),
         });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: None,
