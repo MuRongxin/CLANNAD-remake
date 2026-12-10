@@ -945,3 +945,45 @@ void clannad_ios_resource_status(int state, const char *text) {
       [active applyStatus:message state:state];
     });
 }
+
+// Keep the selected folder available while the Rust preview and its retries are open.
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+extern void clannad_ios_save_folder_picked(const char *path, const char *error);
+
+@interface ClannadSaveFolderPicker : NSObject <UIDocumentPickerDelegate>
+@property(nonatomic, strong) NSURL *folder;
+@property(nonatomic) BOOL scoped;
+@end
+
+@implementation ClannadSaveFolderPicker
+- (void)documentPicker:(UIDocumentPickerViewController *)picker didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
+    NSURL *folder = urls.firstObject;
+    if (folder == nil || folder.fileSystemRepresentation == NULL) {
+        clannad_ios_save_folder_picked(NULL, "所选文件夹没有可读的本地路径");
+        return;
+    }
+    if (self.scoped) [self.folder stopAccessingSecurityScopedResource];
+    self.folder = folder;
+    self.scoped = [folder startAccessingSecurityScopedResource];
+    clannad_ios_save_folder_picked(folder.fileSystemRepresentation, NULL);
+}
+- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)picker {
+    clannad_ios_save_folder_picked(NULL, NULL);
+}
+@end
+
+void clannad_ios_pick_save_folder(void) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIViewController *host = Host();
+        if (host == nil) {
+            clannad_ios_save_folder_picked(NULL, "无法打开「文件」选择器");
+            return;
+        }
+        static ClannadSaveFolderPicker *handler;
+        if (handler == nil) handler = [ClannadSaveFolderPicker new];
+        UIDocumentPickerViewController *picker =
+            [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[UTTypeFolder]];
+        picker.delegate = handler;
+        [host presentViewController:picker animated:YES completion:nil];
+    });
+}

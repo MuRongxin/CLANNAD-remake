@@ -96,6 +96,7 @@ struct App {
     consumed_window_press: bool,
     audio_setup: Option<ui::audio_setup::State>,
     background_import: audio::setup::BackgroundImport,
+    offer_legacy_import: bool,
     awaiting_startup_title: bool,
     audio_config: std::path::PathBuf,
     force_original: bool,
@@ -457,7 +458,8 @@ impl ApplicationHandler for App {
                 self.ui.mouse_pressed(button);
             }
             WindowEvent::ModifiersChanged(modifiers) => {
-                self.ui.set_settings_shift(modifiers.state().shift_key())
+                self.ui.set_settings_shift(modifiers.state().shift_key());
+                self.ui.set_settings_ctrl(modifiers.state().control_key());
             }
             WindowEvent::MouseInput {
                 state: ElementState::Released,
@@ -553,6 +555,12 @@ impl ApplicationHandler for App {
                         self.setup_smoke = None;
                     }
                     let warning = setup.warning.take();
+                    if let Some(root) = verified.root.as_deref() {
+                        self.ui.legacy_import_source(root);
+                        if std::mem::take(&mut self.offer_legacy_import) && self.ui.view == View::Title {
+                            self.ui.offer_legacy_import();
+                        }
+                    }
                     self.background_import = audio::setup::install(verified);
                     self.audio_setup = None;
                     self.awaiting_startup_title = false;
@@ -683,6 +691,9 @@ impl App {
     }
 }
 fn main() -> Result<()> {
+    if let Some(code) = clannad_remake::legacy_cli::run(std::env::args_os().skip(1))? {
+        std::process::exit(code);
+    }
     if std::env::args().any(|arg| arg == "--audio-policy") {
         println!(
             "{{\"schema\":1,\"policy\":\"CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1\",\"original_audio_embedded\":false,\"local_audio_directory\":\"assets/audio\"}}"
@@ -725,6 +736,10 @@ fn main() -> Result<()> {
     };
     let mut ui = Ui::new(save_dir.clone())?;
     let audio_config = save_dir.join("audio-sources.json");
+    let remembered = audio::setup::remembered(&audio_config).ok().flatten();
+    if let Some(root) = original_directory.as_deref().or(remembered.as_ref().map(|saved| saved.original_directory.as_path())) {
+        ui.legacy_import_source(root);
+    }
     let show_audio_setup = arguments.iter().any(|a| a == "--setup-original-audio");
     let setup_smoke = if smoke && show_audio_setup {
         original_directory.clone()
@@ -803,6 +818,7 @@ fn main() -> Result<()> {
         consumed_window_press: false,
         audio_setup,
         background_import: Default::default(),
+        offer_legacy_import: !smoke && remembered.is_none(),
         awaiting_startup_title: true,
         audio_config,
         force_original: force_original || show_audio_setup,

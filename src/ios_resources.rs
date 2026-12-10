@@ -3,15 +3,55 @@ use crate::audio::setup::{self, Event};
 use std::{
     ffi::{CStr, CString, c_char},
     path::PathBuf,
-    sync::atomic::{AtomicBool, Ordering},
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 static READY: AtomicBool = AtomicBool::new(false);
 static CHECKED: AtomicBool = AtomicBool::new(false);
+static LEGACY_SOURCE: Mutex<Option<PathBuf>> = Mutex::new(None);
+type PickerResult = Result<Option<PathBuf>, String>;
+static LEGACY_PICK: Mutex<Option<PickerResult>> = Mutex::new(None);
 
 unsafe extern "C" {
     fn clannad_ios_resource_check() -> bool;
+    fn clannad_ios_pick_save_folder();
     fn clannad_ios_resource_status(state: i32, message: *const c_char);
+}
+
+pub fn take_legacy_source() -> Option<PathBuf> {
+    LEGACY_SOURCE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .take()
+}
+
+pub fn choose_legacy_directory() {
+    LEGACY_PICK.lock().unwrap_or_else(|e| e.into_inner()).take();
+    unsafe { clannad_ios_pick_save_folder() };
+}
+
+pub fn take_legacy_pick() -> Option<PickerResult> {
+    LEGACY_PICK.lock().unwrap_or_else(|e| e.into_inner()).take()
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn clannad_ios_save_folder_picked(path: *const c_char, error: *const c_char) {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+    let result = if !error.is_null() {
+        Err(unsafe { CStr::from_ptr(error) }
+            .to_string_lossy()
+            .into_owned())
+    } else if !path.is_null() {
+        Ok(Some(PathBuf::from(OsStr::from_bytes(
+            unsafe { CStr::from_ptr(path) }.to_bytes(),
+        ))))
+    } else {
+        Ok(None)
+    };
+    *LEGACY_PICK.lock().unwrap_or_else(|e| e.into_inner()) = Some(result);
 }
 
 pub fn ready() -> bool {
@@ -42,7 +82,12 @@ fn status(state: i32, text: &str) {
 const GROUPS: [&str; 4] = ["音乐", "语音", "音效", "片头"];
 /// Directories whose absence explains an empty group, in the order the runtime
 /// looks for them: BGM*.nwa, ZNNNN.ovk, effect *.nwa, and the opening movie.
-const GROUP_HINTS: [&str; 4] = ["bgm（应有 51 个 BGM*.nwa）", "koe（应有 ZNNNN.ovk）", "wav（应有音效 .nwa）", "mov（应有 OP00_HIGH.wmv）"];
+const GROUP_HINTS: [&str; 4] = [
+    "bgm（应有 51 个 BGM*.nwa）",
+    "koe（应有 ZNNNN.ovk）",
+    "wav（应有音效 .nwa）",
+    "mov（应有 OP00_HIGH.wmv）",
+];
 
 /// The wizard only has room for the first few lines, and "Missing original
 /// audio: BGM01" alone cannot tell an empty `bgm` folder from a single absent
@@ -55,7 +100,10 @@ fn failure_text(progress: &setup::Progress, limit: usize) -> String {
     let mut text = format!("{}\n{}", progress.message, counts.join(" · "));
     for group in 0..4 {
         if progress.total[group] > 0 && progress.done[group] == 0 {
-            text.push_str(&format!("\n没有读到{}：确认所选目录里有 {}", GROUPS[group], GROUP_HINTS[group]));
+            text.push_str(&format!(
+                "\n没有读到{}：确认所选目录里有 {}",
+                GROUPS[group], GROUP_HINTS[group]
+            ));
         }
     }
     for error in progress.errors.iter().take(limit) {
@@ -63,7 +111,10 @@ fn failure_text(progress: &setup::Progress, limit: usize) -> String {
         text.push_str(error);
     }
     if progress.omitted_errors > 0 {
-        text.push_str(&format!("\n另有 {} 条诊断超出记录上限。", progress.omitted_errors));
+        text.push_str(&format!(
+            "\n另有 {} 条诊断超出记录上限。",
+            progress.omitted_errors
+        ));
     }
     text
 }
@@ -88,7 +139,7 @@ pub unsafe extern "C" fn clannad_ios_check_directory(path: *const c_char) {
         let config = crate::asset_data::documents()
             .ok()
             .map(|p| p.join("saves/settings.json"));
-        let job = setup::check(Some(root), true, false, config.as_deref());
+        let job = setup::check(Some(root.clone()), true, false, config.as_deref());
         let mut last = String::new();
         for event in &job.receiver {
             match event {
@@ -97,6 +148,8 @@ pub unsafe extern "C" fn clannad_ios_check_directory(path: *const c_char) {
                     last = p.message;
                 }
                 Event::Finished(Ok(verified)) => {
+                    let original = verified.root.clone().unwrap_or_else(|| root.clone());
+                    *LEGACY_SOURCE.lock().unwrap_or_else(|e| e.into_inner()) = Some(original);
                     setup::install(verified);
                     READY.store(true, Ordering::Release);
                     status(1, "");

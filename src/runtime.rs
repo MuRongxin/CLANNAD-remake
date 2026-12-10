@@ -497,7 +497,8 @@ impl ApplicationHandler for App {
                 self.ui.mouse_pressed(button);
             }
             WindowEvent::ModifiersChanged(modifiers) => {
-                self.ui.set_settings_shift(modifiers.state().shift_key())
+                self.ui.set_settings_shift(modifiers.state().shift_key());
+                self.ui.set_settings_ctrl(modifiers.state().control_key());
             }
             WindowEvent::MouseInput {
                 state: ElementState::Released,
@@ -647,6 +648,17 @@ impl ApplicationHandler for App {
         }
         #[cfg(target_os = "ios")]
         if self.active && crate::ios_resources::ready() && !self.audio_started {
+            if let Some(root) = crate::ios_resources::take_legacy_source() {
+                self.ui.legacy_import_source(&root);
+                if self.ui.view == View::Title
+                    && root.join(clannad_legacy::ENGINE_EXE).is_file()
+                    && let Ok(documents) = clannad_remake::asset_data::documents()
+                    && std::fs::OpenOptions::new().write(true).create_new(true)
+                        .open(documents.join(".legacy-import-offered")).is_ok()
+                {
+                    self.ui.offer_legacy_import();
+                }
+            }
             self.ui.start_audio_resuming(self.audio_resume.take());
             self.audio_started = true;
         }
