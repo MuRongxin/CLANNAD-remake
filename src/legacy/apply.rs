@@ -77,7 +77,6 @@ pub fn apply_progress(plan: &ImportPlan, save_dir: &Path) -> Result<Applied> {
             *entry = *value;
         }
     }
-    write_json(&progress_path, &progress)?;
 
     // Achievements: direct write, never through the unlock queue, so the stored
     // time is the original one (or `None`) instead of the import moment.
@@ -90,26 +89,37 @@ pub fn apply_progress(plan: &ImportPlan, save_dir: &Path) -> Result<Applied> {
             *slot = *time;
         }
     }
-    write_json(&achievements_path, &achievements)?;
-
-    // CG markers.
-    let cg_dir = save_dir.join("seen-cg");
-    std::fs::create_dir_all(&cg_dir)?;
-    for name in &plan.progress.cg {
-        let marker = cg_dir.join(name);
-        if !marker.exists() {
-            std::fs::File::create(&marker)
-                .with_context(|| format!("无法写入 {}", marker.display()))?;
-        }
-    }
 
     // Music.
     heard.extend(plan.progress.music.iter().cloned());
-    write_json(&music_path, &heard)?;
 
     // Read progress.
     read.nodes.extend(plan.progress.read_nodes.iter().cloned());
-    write_json(&read_path, &read)?;
+    // Prepare every write before publishing anything. The batch keeps old files
+    // on the same filesystem, so rollback uses rename and needs no extra space.
+    let mut batch = crate::transaction::Batch::new(save_dir)?;
+    batch.stage(progress_path, &serde_json::to_vec_pretty(&progress)?)?;
+    batch.stage(
+        achievements_path,
+        &serde_json::to_vec_pretty(&achievements)?,
+    )?;
+    batch.stage(music_path, &serde_json::to_vec_pretty(&heard)?)?;
+    batch.stage(read_path, &serde_json::to_vec_pretty(&read)?)?;
+    let cg_dir = save_dir.join("seen-cg");
+    if !plan.progress.cg.is_empty() {
+        std::fs::create_dir_all(&cg_dir)?;
+    }
+    for name in &plan.progress.cg {
+        ensure!(
+            !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'),
+            "无效的 CG 资源名：{name}"
+        );
+        let marker = cg_dir.join(name);
+        if !marker.exists() {
+            batch.stage(marker, &[])?;
+        }
+    }
+    batch.commit()?;
 
     Ok(Applied {
         flags: progress.flags.len(),
@@ -124,7 +134,9 @@ pub fn apply_progress(plan: &ImportPlan, save_dir: &Path) -> Result<Applied> {
 /// Occupied remake manual slots.
 pub fn occupied_slots(save_dir: &Path) -> BTreeSet<usize> {
     (1..=MAX_MANUAL_SLOT)
-        .filter(|slot| std::fs::symlink_metadata(save_dir.join(format!("slot-{slot}.json"))).is_ok())
+        .filter(|slot| {
+            std::fs::symlink_metadata(save_dir.join(format!("slot-{slot}.json"))).is_ok()
+        })
         .collect()
 }
 
@@ -136,15 +148,6 @@ fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<Option<T>> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error).with_context(|| format!("无法读取 {}", path.display())),
     }
-}
-
-fn write_json(path: &Path, value: &impl Serialize) -> Result<()> {
-    let temporary = path.with_extension("tmp");
-    std::fs::write(&temporary, serde_json::to_vec_pretty(value)?)
-        .with_context(|| format!("无法写入 {}", temporary.display()))?;
-    std::fs::rename(&temporary, path)
-        .with_context(|| format!("无法替换 {}", path.display()))?;
-    Ok(())
 }
 
 /// Write the manifest describing what was imported.
@@ -189,10 +192,15 @@ pub fn write_manifest(
                 source_index: slot.source_index,
                 reason: slot.blocked.clone().unwrap_or_default(),
             })
-            .chain(applied.skipped.iter().map(|(source_index, reason)| SkipRecord {
-                source_index: *source_index,
-                reason: reason.clone(),
-            }))
+            .chain(
+                applied
+                    .skipped
+                    .iter()
+                    .map(|(source_index, reason)| SkipRecord {
+                        source_index: *source_index,
+                        reason: reason.clone(),
+                    }),
+            )
             .collect(),
     };
     manifest.save(save_dir)

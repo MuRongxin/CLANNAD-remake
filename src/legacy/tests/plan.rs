@@ -4,7 +4,7 @@
 
 use clannad_legacy::plan::{self, Conflict, Selection};
 use clannad_legacy::slot::Slot;
-use clannad_legacy::{Source, Snapshot};
+use clannad_legacy::{Snapshot, Source};
 use std::collections::BTreeSet;
 
 fn slot(scene: &str, line: u32) -> Slot {
@@ -86,13 +86,7 @@ fn legacy22_selection_limits_which_slots_are_planned() {
         (1, slot("seen3415", 320)),
         (2, slot("seen3415", 130)),
     ]);
-    let only = plan::build(
-        &snap,
-        &Selection::One(1),
-        Conflict::Skip,
-        &BTreeSet::new(),
-    )
-    .unwrap();
+    let only = plan::build(&snap, &Selection::One(1), Conflict::Skip, &BTreeSet::new()).unwrap();
     assert_eq!(only.slots.len(), 1);
     assert_eq!(only.slots[0].source_index, 1);
 
@@ -124,7 +118,10 @@ fn legacy23_conflict_policies_skip_and_append() {
     assert_eq!(skip.slots[1].target_slot, 2);
 
     let append = plan::build(&snap, &Selection::All, Conflict::Append, &occupied).unwrap();
-    assert_eq!(append.slots[0].target_slot, 3, "preserve other bookmarks’ original positions");
+    assert_eq!(
+        append.slots[0].target_slot, 3,
+        "preserve other bookmarks’ original positions"
+    );
     assert_eq!(append.slots[1].target_slot, 2);
 }
 
@@ -156,7 +153,13 @@ fn legacy25_unknown_bookmark_is_blocked_with_a_reason() {
 
     let only = Selection::Slots(BTreeSet::from([2, 3]));
     let plan = plan::build(&snap, &only, Conflict::Append, &BTreeSet::new()).unwrap();
-    assert_eq!(plan.slots.iter().map(|slot| slot.source_index).collect::<Vec<_>>(), [2, 3]);
+    assert_eq!(
+        plan.slots
+            .iter()
+            .map(|slot| slot.source_index)
+            .collect::<Vec<_>>(),
+        [2, 3]
+    );
 }
 
 #[test]
@@ -177,14 +180,102 @@ fn legacy26_achievements_keep_original_time_or_stay_none() {
 fn legacy27_plan_is_pure_and_reports_unresolved_variables() {
     let snap = snapshot(vec![(0, slot("seen3415", 130))]);
     let plan = plan::build(&snap, &Selection::All, Conflict::Skip, &BTreeSet::new()).unwrap();
-    assert!(plan
-        .unresolved_variables
-        .iter()
-        .any(|name| name == "@智代コンボ高さ限界"));
+    assert!(
+        plan.unresolved_variables
+            .iter()
+            .any(|name| name == "@智代コンボ高さ限界")
+    );
     // Building twice yields the same answer: no hidden state.
     let again = plan::build(&snap, &Selection::All, Conflict::Skip, &BTreeSet::new()).unwrap();
     assert_eq!(
-        plan.slots.iter().map(|slot| slot.target_slot).collect::<Vec<_>>(),
-        again.slots.iter().map(|slot| slot.target_slot).collect::<Vec<_>>()
+        plan.slots
+            .iter()
+            .map(|slot| slot.target_slot)
+            .collect::<Vec<_>>(),
+        again
+            .slots
+            .iter()
+            .map(|slot| slot.target_slot)
+            .collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn local_branch_flags_survive_planning_including_zero_overrides() {
+    for value in [0, 1] {
+        let mut source = slot("seen3505", 846);
+        source.local[309] = value; // @杏とキスの練習をした
+        let plan = plan::build(
+            &snapshot(vec![(0, source)]),
+            &Selection::All,
+            Conflict::Append,
+            &BTreeSet::new(),
+        )
+        .unwrap();
+        let bookmark = &plan.slots[0];
+        assert_eq!(bookmark.local_flags["@杏とキスの練習をした"], value);
+        let mut replay_flags = std::collections::HashMap::from([
+            ("@杏とキスの練習をした".to_string(), 1 - value),
+            ("@光".to_string(), 8),
+            ("@名前＿渚＿渚".to_string(), 1),
+        ]);
+        bookmark.restore_local_flags(&mut replay_flags);
+        assert_eq!(
+            replay_flags
+                .get("@杏とキスの練習をした")
+                .copied()
+                .unwrap_or(0),
+            value
+        );
+        assert_eq!(replay_flags["@光"], 8);
+        assert_eq!(replay_flags["@名前＿渚＿渚"], 1);
+    }
+}
+
+#[test]
+fn deselecting_bookmarks_releases_capacity_for_a_conflicting_source() {
+    let source = snapshot(
+        (0..80)
+            .map(|index| (index, slot("seen3415", 130)))
+            .collect(),
+    );
+    let occupied = BTreeSet::from([1]);
+    let mut plan = plan::build(&source, &Selection::All, Conflict::Append, &occupied).unwrap();
+    assert!(!plan.slots[0].importable());
+    assert!(plan.slots[0].selectable());
+
+    let mut selected = BTreeSet::from([0]);
+    plan.allocate(&selected, Conflict::Append, &occupied);
+    assert_eq!(plan.slots[0].target_slot, 2);
+    assert!(plan.slots[0].importable());
+    assert!(plan.slots[1..].iter().all(|slot| slot.target_slot == 0));
+
+    selected.insert(1);
+    plan.allocate(&selected, Conflict::Append, &occupied);
+    assert_eq!(plan.slots[1].target_slot, 2);
+    assert_eq!(plan.slots[0].target_slot, 3);
+    selected.remove(&1);
+    plan.allocate(&selected, Conflict::Append, &occupied);
+    assert_eq!(plan.slots[0].target_slot, 2);
+}
+
+#[test]
+fn malformed_local_arrays_cannot_be_selected() {
+    let mut source = slot("seen3415", 130);
+    source.local.clear();
+    let plan = plan::build(
+        &snapshot(vec![(0, source)]),
+        &Selection::All,
+        Conflict::Append,
+        &BTreeSet::new(),
+    )
+    .unwrap();
+    assert!(!plan.slots[0].selectable());
+    assert!(
+        plan.slots[0]
+            .blocked
+            .as_deref()
+            .unwrap()
+            .contains("缺少局部变量")
     );
 }

@@ -24,6 +24,7 @@ pub mod read_flags;
 pub mod slot;
 pub mod steam;
 pub mod tables;
+mod transaction;
 
 use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
@@ -78,7 +79,7 @@ impl Source {
                     )
                 })?
         };
-        let mask = locate::mask(&exe)?;
+        let mask = locate::mask_for_save(&exe, &save_dir.join("global.sav"))?;
         Ok(Self {
             root,
             save_dir,
