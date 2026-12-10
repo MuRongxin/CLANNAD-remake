@@ -1,5 +1,7 @@
 pub mod asset_data;
 pub mod resource_image;
+pub mod legacy;
+pub mod legacy_cli;
 pub mod profile;
 pub mod captions;
 pub mod movies;
