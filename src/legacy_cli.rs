@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 pub const STORY_ID: &str = "clannad-april14-and-april15-two-scenes-v5";
 
 const USAGE: &str = "\
-用法: clannad-remake --import-legacy <原版目录> [选项]
+用法: clannad-remake --import-legacy <原版安装目录或存档文件夹> [选项]
 
 选项:
   --steam-stats <文件>    Steam 成就统计 (UserGameStats_<id>_324160.bin)，用于原始时间戳
@@ -173,11 +173,7 @@ fn execute(root: &Path, options: &Options) -> anyhow::Result<i32> {
     if let Some((engine, director)) = &mut playback {
         for slot in plan.importable_slots() {
             let result = (|| {
-                let node_id = slot
-                    .node_id
-                    .as_deref()
-                    .ok_or_else(|| anyhow::anyhow!("找不到剧情节点"))?;
-                let bookmark = crate::legacy::slots::slot_snapshot(engine, director, node_id)?;
+                let bookmark = crate::legacy::slots::slot_snapshot(engine, director, slot)?;
                 crate::legacy::slots::write_slot(&save_dir, slot.target_slot, &bookmark)
             })();
             match result {

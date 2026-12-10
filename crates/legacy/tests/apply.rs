@@ -22,6 +22,7 @@ fn snapshot(slots: Vec<(u32, Slot)>) -> Snapshot {
             names: Vec::new(),
         },
         slots,
+        unreadable_slots: Vec::new(),
         read_flags: None,
         cg_entries: Vec::new(),
         steam: None,

@@ -185,7 +185,7 @@ fn legacy14_slot_bookmark_maps_to_a_remake_node() {
     assert_eq!(node, "chapter2.ryou.02002430");
     // Nine of the observed slots stop one line before the speaking node.
     assert!(tables::node_id("seen3415", 320).is_none());
-    assert!(tables::node_id_at_or_after("seen3415", 320).is_some());
+    assert!(tables::node_id_on_next_line("seen3415", 320).is_some());
 }
 
 #[test]
@@ -296,7 +296,7 @@ fn legacy19_read_only_install_smoke_test() {
         }
         // The original stops one line before the speaking node in some slots.
         assert!(
-            tables::node_id_at_or_after(&decoded.scene, decoded.line).is_some(),
+            tables::node_id_on_next_line(&decoded.scene, decoded.line).is_some(),
             "slot {index:04} ({:?}:{}) did not map to a remake node",
             decoded.scene,
             decoded.line

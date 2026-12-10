@@ -26,6 +26,8 @@ pub enum Selection {
     One(u32),
     /// An inclusive range of original slot numbers.
     Range(u32, u32),
+    /// A list of specific original slot numbers.
+    Slots(BTreeSet<u32>),
 }
 
 impl Selection {
@@ -34,6 +36,7 @@ impl Selection {
             Self::All => true,
             Self::One(only) => *only == index,
             Self::Range(start, end) => (*start..=*end).contains(&index),
+            Self::Slots(slots) => slots.contains(&index),
         }
     }
 
@@ -54,7 +57,7 @@ impl Selection {
 }
 
 /// One original slot considered for import.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct PlanSlot {
     /// Original file number (`0000.sav` → 0).
     pub source_index: u32,
@@ -72,6 +75,10 @@ pub struct PlanSlot {
 }
 
 impl PlanSlot {
+    pub fn review_day(&self) -> Option<i32> {
+        crate::slot::review_day(self.day?)
+    }
+
     pub fn preferred_slot(&self) -> Option<usize> {
         (self.source_index < MAX_MANUAL_SLOT as u32).then(|| self.source_index as usize + 1)
     }
@@ -173,6 +180,15 @@ pub fn build(
         .filter(|(index, _)| selection.includes(*index))
         .map(|(index, decoded)| plan_slot(*index, decoded))
         .collect();
+    plan.slots.extend(
+        snapshot.unreadable_slots.iter()
+            .filter(|(index, _)| selection.includes(*index))
+            .map(|(index, reason)| PlanSlot {
+                source_index: *index,
+                blocked: Some(reason.clone()),
+                ..Default::default()
+            }),
+    );
     plan.slots.sort_by_key(|slot| slot.source_index);
 
     // Reserve unchanged destinations before assigning any displaced bookmarks.
@@ -224,7 +240,7 @@ fn plan_slot(index: u32, decoded: &Slot) -> PlanSlot {
 
     match crate::tables::node_id(&decoded.scene, decoded.line) {
         Some(node) => slot.node_id = Some(node.to_string()),
-        None => match crate::tables::node_id_at_or_after(&decoded.scene, decoded.line) {
+        None => match crate::tables::node_id_on_next_line(&decoded.scene, decoded.line) {
             Some(node) => {
                 slot.node_id = Some(node.to_string());
                 slot.line_adjusted = true;

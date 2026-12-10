@@ -231,7 +231,7 @@ pub fn describe(plan: &ImportPlan) -> String {
     ));
     for slot in &plan.slots {
         let state = match (&slot.node_id, &slot.blocked) {
-            (_, Some(reason)) => format!("跳过：{reason}"),
+            (_, Some(reason)) => format!("{:04} 跳过：{reason}", slot.source_index),
             (Some(node), None) => format!(
                 "{:04} -> 存档位 {:3}  {}  {}",
                 slot.source_index,
