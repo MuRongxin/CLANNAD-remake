@@ -725,17 +725,6 @@ impl Ui {
             15.,
             muted,
         );
-        if !saving {
-            self.button(
-                f,
-                "legacy_import",
-                "从旧存档导入",
-                [560., 601., 180., 41.],
-                Action::LegacyImport(super::legacy_import::Control::Open),
-                true,
-                false,
-            );
-        }
         if !saving && self.archive.quick {
             self.button(
                 f,
