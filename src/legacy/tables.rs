@@ -75,18 +75,19 @@ struct NameSlots {
 }
 
 static VARIABLES: LazyLock<Variables> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../assets/legacy/variables.json"))
+    serde_json::from_str(include_str!("../../assets/legacy/variables.json"))
         .expect("legacy variable table")
 });
 static ACHIEVEMENTS: LazyLock<Achievements> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../assets/legacy/achievements.json"))
+    serde_json::from_str(include_str!("../../assets/legacy/achievements.json"))
         .expect("legacy achievement table")
 });
 static MUSIC: LazyLock<Music> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../assets/legacy/music.json")).expect("legacy music table")
+    serde_json::from_str(include_str!("../../assets/legacy/music.json"))
+        .expect("legacy music table")
 });
 static NAME_SLOTS: LazyLock<NameSlots> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../assets/legacy/name-slots.json"))
+    serde_json::from_str(include_str!("../../assets/legacy/name-slots.json"))
         .expect("legacy name-slot table")
 });
 
@@ -106,9 +107,7 @@ pub fn global_slots() -> Result<BTreeMap<String, i32>> {
         if row.confidence != "verified" || row.array.as_deref() != Some("g") {
             continue;
         }
-        let index = row
-            .index
-            .with_context(|| format!("{name} 缺少索引"))?;
+        let index = row.index.with_context(|| format!("{name} 缺少索引"))?;
         out.insert(name.clone(), index);
     }
     Ok(out)
@@ -121,6 +120,30 @@ pub fn local_slot(variable: &str) -> Option<i32> {
         .iter()
         .find(|row| row.variable == variable && row.confidence == "verified")
         .and_then(|row| row.array.as_deref().filter(|a| *a == "f").and(row.index))
+}
+
+/// Include zero values: they must clear values introduced by the review replay.
+pub fn local_flags(values: &[i32]) -> Result<BTreeMap<String, i32>> {
+    VARIABLES
+        .rows
+        .iter()
+        .filter(|row| row.confidence == "verified" && row.array.as_deref() == Some("f"))
+        .map(|row| {
+            let index = row
+                .index
+                .and_then(|index| usize::try_from(index).ok())
+                .with_context(|| format!("{} 的局部变量索引无效", row.variable))?;
+            let value = *values
+                .get(index)
+                .with_context(|| format!("存档缺少局部变量 {}", row.variable))?;
+            anyhow::ensure!(
+                value.unsigned_abs() <= 1_000_000,
+                "局部变量 {} 的值超出范围",
+                row.variable
+            );
+            Ok((row.variable.clone(), value))
+        })
+        .collect()
 }
 
 /// Every remake variable that is known but not yet matched to one array slot.
@@ -180,7 +203,11 @@ mod tests {
         assert_eq!(slots.get("@スタッフロール見た"), Some(&41));
         assert_eq!(slots.get("@野球エンド見た"), Some(&42));
         assert_eq!(slots.get("@トゥルーエンドを見た"), Some(&45));
-        assert_eq!(slots.len(), 46, "every permanent flag must map to one g[] slot");
+        assert_eq!(
+            slots.len(),
+            46,
+            "every permanent flag must map to one g[] slot"
+        );
         assert_eq!(local_slot("@日付表示"), Some(1112));
         assert_eq!(local_slot("@日付月"), Some(1109));
         assert_eq!(local_slot("@日付日"), Some(1110));
@@ -254,7 +281,7 @@ mod tests {
 
 /// One `(scene, line)` to node id entry, indexed by scene.
 static NODE_INDEX: LazyLock<NodeIndex> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../assets/legacy/node-index.json"))
+    serde_json::from_str(include_str!("../../assets/legacy/node-index.json"))
         .expect("legacy node index")
 });
 

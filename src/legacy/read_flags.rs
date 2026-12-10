@@ -4,7 +4,7 @@
 //! `(len:u32, name:UTF-16LE, byte_count:u32, bits[byte_count])`.
 
 use super::lzss;
-use anyhow::{Context, Result, ensure};
+use anyhow::{ensure, Result};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -19,9 +19,7 @@ pub struct ReadFlags {
 
 impl ReadFlags {
     pub fn read(path: &Path, mask: &[u8; 256]) -> Result<Self> {
-        let raw =
-            std::fs::read(path).with_context(|| format!("无法读取 {}", path.display()))?;
-        let decoded = lzss::container(&raw, PAYLOAD_OFFSET, mask, "read.sav")?;
+        let decoded = lzss::read(path, PAYLOAD_OFFSET, mask, "read.sav")?;
         Self::parse(&decoded)
     }
 
@@ -47,7 +45,10 @@ impl ReadFlags {
             let byte_count =
                 u32::from_le_bytes(decoded[cursor..cursor + 4].try_into().unwrap()) as usize;
             cursor += 4;
-            ensure!(cursor + byte_count <= decoded.len(), "read.sav 已读位图越界");
+            ensure!(
+                cursor + byte_count <= decoded.len(),
+                "read.sav 已读位图越界"
+            );
             scenes.insert(scene, decoded[cursor..cursor + byte_count].to_vec());
             cursor += byte_count;
         }

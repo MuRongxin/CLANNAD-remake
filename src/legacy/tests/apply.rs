@@ -5,7 +5,7 @@
 use clannad_legacy::apply::{self, AchievementFile, ProgressFile, ReadProgressFile};
 use clannad_legacy::plan::{self, Conflict, ImportPlan, Selection};
 use clannad_legacy::slot::Slot;
-use clannad_legacy::{Source, Snapshot};
+use clannad_legacy::{Snapshot, Source};
 use std::collections::BTreeSet;
 
 fn snapshot(slots: Vec<(u32, Slot)>) -> Snapshot {
@@ -60,6 +60,7 @@ fn planned(progress: clannad_legacy::plan::PlanProgress) -> ImportPlan {
             node_id: Some("chapter2.ryou.02002430".into()),
             line_adjusted: false,
             day: Some(415),
+            local_flags: Default::default(),
             target_slot: 1,
             blocked: None,
         }],
@@ -104,7 +105,10 @@ fn legacy29_achievements_keep_original_timestamps_and_never_use_now() {
     let stored: AchievementFile =
         serde_json::from_slice(&std::fs::read(dir.join("achievements.json")).unwrap()).unwrap();
     assert_eq!(stored.unlocked[&1], Some(1_688_456_154_000));
-    assert_eq!(stored.unlocked[&3], None, "no Steam data means no timestamp");
+    assert_eq!(
+        stored.unlocked[&3], None,
+        "no Steam data means no timestamp"
+    );
     std::fs::remove_dir_all(dir).unwrap();
 }
 
@@ -178,16 +182,26 @@ fn legacy32_reapplying_the_same_plan_changes_nothing() {
 
     let plan = planned(progress);
     apply::apply_progress(&plan, &dir).unwrap();
-    let first: Vec<Vec<u8>> = ["story-progress.json", "achievements.json", "heard-music.json", "read-progress.json"]
-        .iter()
-        .map(|name| std::fs::read(dir.join(name)).unwrap())
-        .collect();
+    let first: Vec<Vec<u8>> = [
+        "story-progress.json",
+        "achievements.json",
+        "heard-music.json",
+        "read-progress.json",
+    ]
+    .iter()
+    .map(|name| std::fs::read(dir.join(name)).unwrap())
+    .collect();
 
     apply::apply_progress(&plan, &dir).unwrap();
-    let second: Vec<Vec<u8>> = ["story-progress.json", "achievements.json", "heard-music.json", "read-progress.json"]
-        .iter()
-        .map(|name| std::fs::read(dir.join(name)).unwrap())
-        .collect();
+    let second: Vec<Vec<u8>> = [
+        "story-progress.json",
+        "achievements.json",
+        "heard-music.json",
+        "read-progress.json",
+    ]
+    .iter()
+    .map(|name| std::fs::read(dir.join(name)).unwrap())
+    .collect();
     assert_eq!(first, second, "second import must be byte-identical");
     std::fs::remove_dir_all(dir).unwrap();
 }
@@ -203,13 +217,24 @@ fn legacy33_manifest_lists_slots_progress_and_skips() {
         node_id: None,
         line_adjusted: false,
         day: None,
+        local_flags: Default::default(),
         target_slot: 0,
         blocked: Some("找不到对应节点".into()),
     });
 
-    let applied = apply::Applied { slots: vec![1], ..Default::default() };
-    apply::write_manifest(&plan, &applied, &dir, "savedata_zh", Some("stats.bin"), "2026-12-07T17:00:00+08:00")
-        .unwrap();
+    let applied = apply::Applied {
+        slots: vec![1],
+        ..Default::default()
+    };
+    apply::write_manifest(
+        &plan,
+        &applied,
+        &dir,
+        "savedata_zh",
+        Some("stats.bin"),
+        "2026-12-07T17:00:00+08:00",
+    )
+    .unwrap();
     let manifest = clannad_legacy::manifest::Manifest::load(&dir).expect("manifest");
     assert_eq!(manifest.slots.len(), 1);
     assert_eq!(manifest.slots[0].slot, 1);
@@ -242,6 +267,7 @@ fn legacy35_capacity_guard_rejects_more_slots_than_exist() {
             node_id: Some("chapter2.ryou.02002430".into()),
             line_adjusted: false,
             day: None,
+            local_flags: Default::default(),
             target_slot: index as usize + 1,
             blocked: None,
         })
@@ -272,5 +298,47 @@ fn legacy37_plan_conflict_against_real_directory() {
     assert!(!plan.slots[0].importable());
     let plan = plan::build(&snap, &Selection::All, Conflict::Append, &occupied).unwrap();
     assert_eq!(plan.slots[0].target_slot, 2);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn failed_cg_write_preserves_all_existing_progress_and_retry_succeeds() {
+    let dir = tempdir("failed-cg");
+    let originals = [
+        ("story-progress.json", r#"{"flags":{"@光":1}}"#),
+        ("achievements.json", r#"{"unlocked":{"3":null}}"#),
+        ("heard-music.json", r#"["town"]"#),
+        ("read-progress.json", r#"{"nodes":["hill.question"]}"#),
+    ];
+    for (name, bytes) in originals {
+        std::fs::write(dir.join(name), bytes).unwrap();
+    }
+    // A file in place of the CG directory used to fail after progress was written.
+    std::fs::write(dir.join("seen-cg"), b"blocked").unwrap();
+    let mut progress = clannad_legacy::plan::PlanProgress::default();
+    progress.flags.insert("@光".into(), 9);
+    progress.achievements.insert(1, None);
+    progress.cg.push("FGNG01A".into());
+    progress.music.push("nagisa".into());
+    progress.read_nodes.insert("chapter1.01100".into());
+    let plan = planned(progress);
+    assert!(apply::apply_progress(&plan, &dir).is_err());
+    for (name, bytes) in originals {
+        assert_eq!(std::fs::read(dir.join(name)).unwrap(), bytes.as_bytes());
+    }
+    assert!(std::fs::read_dir(&dir).unwrap().all(|entry| {
+        !entry
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with(".legacy-import-")
+    }));
+
+    std::fs::remove_file(dir.join("seen-cg")).unwrap();
+    apply::apply_progress(&plan, &dir).unwrap();
+    let stored: ProgressFile =
+        serde_json::from_slice(&std::fs::read(dir.join("story-progress.json")).unwrap()).unwrap();
+    assert_eq!(stored.flags["@光"], 9);
+    assert!(dir.join("seen-cg/FGNG01A").is_file());
     std::fs::remove_dir_all(dir).unwrap();
 }
