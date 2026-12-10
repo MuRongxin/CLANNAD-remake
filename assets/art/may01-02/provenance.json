@@ -281,29 +281,35 @@
       "output": "assets/art/may01-02/CGKT30B.png",
       "reference": "reference/original/images/cgkt30b/cgkt30b.png",
       "references": [
-        "reference/original/images/cgkt30b/cgkt30b.png"
+        "assets/art/may01-02/CGKT30B.png",
+        "output/imagegen/cgkt15b-single-pass-v9.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgkt30b/cgkt30b.png",
-          "role": "exact original: identity, expression, pose, props and composition",
-          "sha256": "d50cfe243518ec174e621ef5c3c5ae0f88ccb185a5bc18143e3b8ed5d208e681"
+          "path": "assets/art/may01-02/CGKT30B.png",
+          "role": "该编号替换前的最新重绘底图",
+          "sha256": "db915daff81b61f1988b7b9e3a070e742d4137547a342b7b1314209079db625f"
+        },
+        {
+          "path": "output/imagegen/cgkt15b-single-pass-v9.png",
+          "role": "本轮校服肩颈与发色参考",
+          "sha256": "dca4b92ed7f10273b65b599a78a1b9494f45ce7e3c01c2c0271edbc5e105b204"
         }
       ],
       "alpha": true,
       "variant": "Kotomi Ichinose with long purple twin tails tied with pink spheres, naturally parted fringe and exposed forehead; open purple eyes, small closed neutral mouth, shy blush, hands softly clasped in front of chest. Cream sailor uniform with burgundy trim and soft navy turtleneck.",
-      "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGKT30B. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Kotomi Ichinose with long purple twin tails tied with pink spheres, naturally parted fringe and exposed forehead; open purple eyes, small closed neutral mouth, shy blush, hands softly clasped in front of chest. Cream sailor uniform with burgundy trim and soft navy turtleneck. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
+      "prompt": "调整要求摘要：按校服组确认的肩颈角度与动作重做，参照 CGKT15B 收敛刘海和侧发的银白高光，保留各差分的表情、衣着及道具。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e4fb69c1-0294-4002-b8ea-f2f9c9a9e0f8.png",
+      "generated_source": "output/imagegen/kotomi-school-shoulders-v2/CGKT30B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "db915daff81b61f1988b7b9e3a070e742d4137547a342b7b1314209079db625f",
+      "sha256": "45807cc475e18106b64059fa9aedf8859645963d0457da30a2c5190a51f378b8",
       "opaque_bounds": [
-        262,
-        109,
-        1045,
+        251,
+        94,
+        1051,
         1086
       ],
       "source_opaque_bounds": [
@@ -311,37 +317,47 @@
         101,
         924,
         960
-      ]
+      ],
+      "mode": "RGBA",
+      "previous_sha256": "db915daff81b61f1988b7b9e3a070e742d4137547a342b7b1314209079db625f",
+      "revision": "kotomi-school-shoulders-v2",
+      "status": "adopted",
+      "generation_reference": "assets/art/may01-02/CGKT30B.png"
     },
     {
       "resource": "CGKT33A",
       "output": "assets/art/may01-02/CGKT33A.png",
       "reference": "reference/original/images/cgkt33a/cgkt33a.png",
       "references": [
-        "reference/original/images/cgkt33a/cgkt33a.png"
+        "assets/art/may01-02/CGKT33A.png",
+        "output/imagegen/cgkt15b-single-pass-v9.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgkt33a/cgkt33a.png",
-          "role": "exact original: identity, expression, pose, props and composition",
-          "sha256": "9db58cf767944f97bff5ad3c9f38309b09bf2dde83554031e137c05b093e09b1"
+          "path": "assets/art/may01-02/CGKT33A.png",
+          "role": "该编号替换前的最新重绘底图",
+          "sha256": "45ec7713b35c703b800f2f67496ab96df3284cde088c60f7692f387b67bbcbb4"
+        },
+        {
+          "path": "output/imagegen/cgkt15b-single-pass-v9.png",
+          "role": "本轮校服肩颈与发色参考",
+          "sha256": "dca4b92ed7f10273b65b599a78a1b9494f45ce7e3c01c2c0271edbc5e105b204"
         }
       ],
       "alpha": true,
       "variant": "Kotomi Ichinose with long purple twin tails tied with pink spheres, naturally parted fringe and exposed forehead; lowered half-lidded purple eyes, tiny closed serious mouth, blush, arms lowered out of view. Cream sailor uniform with burgundy trim and soft navy turtleneck.",
-      "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGKT33A. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Kotomi Ichinose with long purple twin tails tied with pink spheres, naturally parted fringe and exposed forehead; lowered half-lidded purple eyes, tiny closed serious mouth, blush, arms lowered out of view. Cream sailor uniform with burgundy trim and soft navy turtleneck. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
+      "prompt": "调整要求摘要：按校服组确认的肩颈角度与动作重做，参照 CGKT15B 收敛刘海和侧发的银白高光，保留各差分的表情、衣着及道具。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-1803363a-6f61-4bc9-bb71-2bd2fa3fea1c.png",
+      "generated_source": "output/imagegen/kotomi-school-shoulders-v2/CGKT33A.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "45ec7713b35c703b800f2f67496ab96df3284cde088c60f7692f387b67bbcbb4",
-      "review_notes": "Original enlarged-face comparison: half-lidded eyes and tiny slightly parted neutral mouth retained; the generated mouth follows the original despite the initial prompt describing it as closed.",
+      "sha256": "d8226554aa1222c94bf80f8f7aa19b40ee6cf0818eaa911d664fb96b5be74ca8",
       "opaque_bounds": [
-        261,
-        110,
-        1046,
+        235,
+        93,
+        1070,
         1086
       ],
       "source_opaque_bounds": [
@@ -349,37 +365,47 @@
         101,
         924,
         960
-      ]
+      ],
+      "mode": "RGBA",
+      "previous_sha256": "45ec7713b35c703b800f2f67496ab96df3284cde088c60f7692f387b67bbcbb4",
+      "revision": "kotomi-school-shoulders-v2",
+      "status": "adopted",
+      "generation_reference": "assets/art/may01-02/CGKT33A.png"
     },
     {
       "resource": "CGKT33B",
       "output": "assets/art/may01-02/CGKT33B.png",
       "reference": "reference/original/images/cgkt33b/cgkt33b.png",
       "references": [
-        "reference/original/images/cgkt33b/cgkt33b.png"
+        "assets/art/may01-02/CGKT33B.png",
+        "output/imagegen/cgkt15b-single-pass-v9.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgkt33b/cgkt33b.png",
-          "role": "exact original: identity, expression, pose, props and composition",
-          "sha256": "671d7190b15e06272e0f5d1994b6e67aac94327808d2973f66968a153e351cc7"
+          "path": "assets/art/may01-02/CGKT33B.png",
+          "role": "该编号替换前的最新重绘底图",
+          "sha256": "13714758cad9f8cd72b051331a51544f6478b0ec89bfc55c5972d4557a6e74fe"
+        },
+        {
+          "path": "output/imagegen/cgkt15b-single-pass-v9.png",
+          "role": "本轮校服肩颈与发色参考",
+          "sha256": "dca4b92ed7f10273b65b599a78a1b9494f45ce7e3c01c2c0271edbc5e105b204"
         }
       ],
       "alpha": true,
       "variant": "Kotomi Ichinose with long purple twin tails tied with pink spheres, naturally parted fringe and exposed forehead; lowered half-lidded purple eyes, tiny closed serious mouth, blush, hands softly clasped at chest. Cream sailor uniform with burgundy trim and soft navy turtleneck.",
-      "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGKT33B. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Kotomi Ichinose with long purple twin tails tied with pink spheres, naturally parted fringe and exposed forehead; lowered half-lidded purple eyes, tiny closed serious mouth, blush, hands softly clasped at chest. Cream sailor uniform with burgundy trim and soft navy turtleneck. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
+      "prompt": "调整要求摘要：按校服组确认的肩颈角度与动作重做，参照 CGKT15B 收敛刘海和侧发的银白高光，保留各差分的表情、衣着及道具。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-5ff1f1c6-a72b-41e5-8232-3ef4aaf9d5c8.png",
+      "generated_source": "output/imagegen/kotomi-school-shoulders-v2/CGKT33B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "13714758cad9f8cd72b051331a51544f6478b0ec89bfc55c5972d4557a6e74fe",
-      "review_notes": "Original enlarged-face comparison: half-lidded eyes and tiny slightly parted neutral mouth retained; the generated mouth follows the original despite the initial prompt describing it as closed.",
+      "sha256": "afacac703309d25332b5c11e381978c44990405208ee58a656e480304066cf55",
       "opaque_bounds": [
-        261,
-        104,
-        1041,
+        244,
+        90,
+        1058,
         1086
       ],
       "source_opaque_bounds": [
@@ -387,7 +413,12 @@
         101,
         924,
         960
-      ]
+      ],
+      "mode": "RGBA",
+      "previous_sha256": "13714758cad9f8cd72b051331a51544f6478b0ec89bfc55c5972d4557a6e74fe",
+      "revision": "kotomi-school-shoulders-v2",
+      "status": "adopted",
+      "generation_reference": "assets/art/may01-02/CGKT33B.png"
     },
     {
       "resource": "CGKY13B",
@@ -598,29 +629,29 @@
       "output": "assets/art/may01-02/CGRY22B.png",
       "reference": "reference/original/images/cgry22b/cgry22b.png",
       "references": [
-        "reference/original/images/cgry22b/cgry22b.png"
+        "output/imagegen/ryou-cgry22-face-hair-v2/CGRY22B.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgry22b/cgry22b.png",
-          "role": "exact original: identity, expression, pose, props and composition",
-          "sha256": "66ec84a6112bac966e2019ef34a8aa0d2f9e80bd8e702716de5a6fee1d169c84"
+          "path": "output/imagegen/ryou-cgry22-face-hair-v2/CGRY22B.png",
+          "sha256": "1a0762c2711e8571a1e934268e3518a761f4f3953ec0a531a933022909f1b4ef",
+          "role": "重上色前的参考立绘"
         }
       ],
       "alpha": true,
       "variant": "Ryou holds a fan of blue-backed cards in both hands at upper chest; open blue eyes, tiny closed neutral mouth, blush and small sweat bead. The source clearly contains cards.",
-      "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGRY22B. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Ryou Fujibayashi, short violet bob with white side bows and BLUE eyes wide OPEN, tiny CLOSED neutral mouth exactly as original, blush and visible small sweat bead; both hands laid across each other horizontally at upper chest, fingers together exactly as original, NOT a prayer clasp. Cream sailor uniform, burgundy stripes and navy high neck. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-c16a470a-f5cc-4b63-91cb-0cc827033ff7.png",
+      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY22B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "4f5c2890838b9a5f5bb5eda7f2f8560d98c6c4a7d5623d348d06f1951d2c0303",
+      "sha256": "5eac4e2d1a0fad8b9cff00ea434ab7f875b17e0262aefed7c68e5e3530aa4a28",
       "review_notes": "Full-size original and selected output both inspected: blue-backed fan of cards is correctly retained. The initial written hand-only interpretation in the prompt was mistaken; the generated image correctly followed the original. Do not remove the cards.",
       "opaque_bounds": [
-        396,
-        101,
+        395,
+        97,
         1025,
         1086
       ],
@@ -629,36 +660,37 @@
         97,
         903,
         960
-      ]
+      ],
+      "status": "adopted"
     },
     {
       "resource": "CGRY25A",
       "output": "assets/art/may01-02/CGRY25A.png",
       "reference": "reference/original/images/cgry25a/cgry25a.png",
       "references": [
-        "reference/original/images/cgry25a/cgry25a.png"
+        "output/imagegen/cgry25a-match-25-v1.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgry25a/cgry25a.png",
-          "role": "exact original: identity, expression, pose, props and composition",
-          "sha256": "3ea701dc46294dae8e4037d5628165dd661873b2292a2f75d2693d2593013a06"
+          "path": "output/imagegen/cgry25a-match-25-v1.png",
+          "sha256": "d8f83af575056c26a12d3befe7e806e7c6a7eac5bac3834ceb4d44573d72056a",
+          "role": "重上色前的参考立绘"
         }
       ],
       "alpha": true,
       "variant": "Ryou Fujibayashi, short violet bob with white side bows, BLUE eyes lowered/half-lidded, a tiny CLOSED thoughtful mouth, blush, RIGHT hand curled near lips as exact original. Cream sailor uniform, burgundy stripes and navy high neck.",
-      "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGRY25A. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Ryou Fujibayashi, short violet bob with white side bows, BLUE eyes lowered/half-lidded, a tiny CLOSED thoughtful mouth, blush, RIGHT hand curled near lips as exact original. Cream sailor uniform, burgundy stripes and navy high neck. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-1da53fc5-f718-4a2a-860c-e5dcf13ae7e9.png",
+      "prompt": "调整要求摘要：MiniMax 发束简化与侧发上色。保留对应立绘的人物形象、服装、表情和动作。",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/ryou-minimax-hair-batch-v1/CGRY25A.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "190ce9c03bbad2c1529835d32da81577d999ba100fce51c247839e7d048273de",
+      "sha256": "75f006415439c24b1b967e2345abc63288dea9a0d703c2b2d0c55ed5af7fd6b2",
       "opaque_bounds": [
-        397,
-        103,
-        1044,
+        364,
+        9,
+        1055,
         1086
       ],
       "source_opaque_bounds": [
@@ -666,7 +698,8 @@
         97,
         914,
         960
-      ]
+      ],
+      "status": "adopted"
     },
     {
       "resource": "CGSN15HE",

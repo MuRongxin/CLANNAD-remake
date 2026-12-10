@@ -2,6 +2,7 @@
 
 use super::audio_setup::{outline, paper_card, text as label};
 use super::*;
+use crate::audio::setup;
 use clannad_legacy::apply::{self, Applied};
 use clannad_legacy::plan::{self, Conflict, ImportPlan, Selection};
 use clannad_remake::{legacy, legacy_cli};
@@ -87,6 +88,7 @@ pub struct State {
     note: String,
     first_run: bool,
     input_focused: bool,
+    picker: Option<setup::Job>,
 }
 
 impl Default for State {
@@ -98,6 +100,7 @@ impl Default for State {
             note: String::new(),
             first_run: false,
             input_focused: false,
+            picker: None,
         }
     }
 }
@@ -114,7 +117,7 @@ const ACCENT: [u8; 4] = [49, 93, 69, 255];
 const BORDER: [u8; 4] = [202, 215, 200, 255];
 const ROW_HEIGHT: f32 = 38.;
 const VISIBLE_ROWS: usize = 5;
-const PLAN_ROWS: Rect = [267., 274., 746., ROW_HEIGHT * VISIBLE_ROWS as f32];
+const PLAN_ROWS: Rect = [267., 291., 746., ROW_HEIGHT * VISIBLE_ROWS as f32];
 
 impl Ui {
     pub(crate) fn legacy_import_source(&mut self, root: &Path) {
@@ -140,6 +143,7 @@ impl Ui {
         state.note.clear();
         state.first_run = false;
         state.input_focused = false;
+        state.picker = None;
     }
 
     pub(super) fn legacy_import_control(&mut self, control: Control) -> Signal {
@@ -150,9 +154,9 @@ impl Ui {
         match control {
             Control::Focus => state.input_focused = true,
             Control::Browse => {
-                if let Some(path) = pick_directory() {
-                    state.root = strip_verbatim(&path);
-                    state.note.clear();
+                if state.picker.is_none() {
+                    let initial = setup::normalize_path(&state.root).ok();
+                    state.picker = Some(setup::choose_directory(initial, None));
                 }
             }
             Control::Detect => {
@@ -338,6 +342,23 @@ impl Ui {
 
     pub(super) fn legacy_import_tick(&mut self) {
         let state = &mut self.legacy_import;
+        if let Some(event) = state
+            .picker
+            .as_ref()
+            .and_then(|picker| picker.receiver.try_recv().ok())
+        {
+            state.picker = None;
+            if matches!(state.stage, Stage::Editing) {
+                match event {
+                    setup::Event::Picked(Ok(Some(path))) => {
+                        state.root = display_path(&path);
+                        state.note.clear();
+                    }
+                    setup::Event::Picked(Err(error)) => state.note = error,
+                    _ => {}
+                }
+            }
+        }
         let Stage::Running(run) = &mut state.stage else {
             return;
         };
@@ -442,22 +463,7 @@ fn display_path(path: &std::path::Path) -> String {
     strip_verbatim(&path.display().to_string())
 }
 
-/// Native folder picker. Windows and Linux both ship `rfd`; other targets fall
-/// back to typing a path.
-#[cfg(any(target_os = "linux", windows))]
-fn pick_directory() -> Option<String> {
-    rfd::FileDialog::new()
-        .set_title("选择原版游戏目录")
-        .pick_folder()
-        .map(|path| path.display().to_string())
-}
-
-#[cfg(not(any(target_os = "linux", windows)))]
-fn pick_directory() -> Option<String> {
-    None
-}
-
-#[cfg(any(target_os = "linux", windows))]
+#[cfg(target_os = "linux")]
 fn clipboard_text() -> Result<String, String> {
     arboard::Clipboard::new()
         .map_err(|error| error.to_string())?
@@ -465,7 +471,7 @@ fn clipboard_text() -> Result<String, String> {
         .map_err(|error| error.to_string())
 }
 
-#[cfg(not(any(target_os = "linux", windows)))]
+#[cfg(not(target_os = "linux"))]
 fn clipboard_text() -> Result<String, String> {
     Err("当前平台尚未接入剪贴板。".into())
 }
@@ -484,7 +490,7 @@ impl Ui {
         let cursor = self.cursor;
         let footer_y = match state.stage {
             Stage::Editing => 372.,
-            Stage::Preview(_) => 521.,
+            Stage::Preview(_) => 558.,
             _ => 284.,
         };
         paper_card(f, 64., footer_y - 64. + 80.);
@@ -500,7 +506,11 @@ impl Ui {
         label(
             f,
             "import.intro",
-            "从原版游戏安装目录导入存档、成就和图鉴记录。",
+            if state.first_run && !state.root.is_empty() {
+                "已沿用刚才选择的原版游戏目录，可以继续导入存档。"
+            } else {
+                "从原版游戏安装目录导入存档、成就和图鉴记录。"
+            },
             [298., 150., 714., 30.],
             16.,
             MUTED,
@@ -572,12 +582,16 @@ impl Ui {
                     false,
                 );
                 (
-                    "原版存档仅用于读取。".to_owned(),
+                    if state.first_run {
+                        "也可稍后从 Extras 导入。".to_owned()
+                    } else {
+                        "原版存档仅用于读取。".to_owned()
+                    },
                     Some((
                         if state.first_run {
                             "暂时跳过"
                         } else {
-                            "关闭"
+                            "取消"
                         },
                         Action::Back,
                     )),
@@ -585,16 +599,35 @@ impl Ui {
                 )
             }
             Stage::Preview(preview) => {
-                draw_preview(f, buttons, cursor, preview);
+                draw_preview(f, buttons, cursor, preview, state.note.is_empty());
+                import_button(
+                    f,
+                    buttons,
+                    cursor,
+                    "import.return",
+                    "‹  返回修改",
+                    [267., footer_y + 15., 107., 46.],
+                    Action::LegacyImport(Control::Edit),
+                    false,
+                );
                 (
-                    format!(
-                        "已选 {} 个存档 · 成就 {} · CG {}",
-                        preview.selected.len(),
-                        preview.plan.progress.achievements.len(),
-                        preview.plan.progress.cg.len()
-                    ),
-                    Some(("‹  返回修改", Action::LegacyImport(Control::Edit))),
-                    Some(("确认导入", Action::LegacyImport(Control::Apply))),
+                    String::new(),
+                    Some((
+                        if state.first_run {
+                            "暂时跳过"
+                        } else {
+                            "取消"
+                        },
+                        Action::Back,
+                    )),
+                    Some((
+                        if preview.selected.is_empty() {
+                            "仅导入进度"
+                        } else {
+                            "确认导入"
+                        },
+                        Action::LegacyImport(Control::Apply),
+                    )),
                 )
             }
             Stage::Running(run) => (
@@ -656,7 +689,13 @@ impl Ui {
     }
 }
 
-fn draw_preview(f: &mut Frame, buttons: &mut Vec<Button>, cursor: (f32, f32), preview: &Preview) {
+fn draw_preview(
+    f: &mut Frame,
+    buttons: &mut Vec<Button>,
+    cursor: (f32, f32),
+    preview: &Preview,
+    show_hint: bool,
+) {
     label(
         f,
         "import.review",
@@ -666,10 +705,31 @@ fn draw_preview(f: &mut Frame, buttons: &mut Vec<Button>, cursor: (f32, f32), pr
         INK,
         true,
     );
+    for (index, (name, count)) in [
+        ("存档位", preview.selected.len()),
+        ("成就", preview.plan.progress.achievements.len()),
+        ("已解锁 CG", preview.plan.progress.cg.len()),
+        ("音乐", preview.plan.progress.music.len()),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let x = 267. + 187. * index as f32;
+        f.rect([x, 226., 178., 27.], [0.96, 0.98, 0.95, 1.]);
+        label(
+            f,
+            &format!("import.total.{index}"),
+            &format!("{name}  {count}"),
+            [x + 10., 229., 159., 24.],
+            14.,
+            INK,
+            false,
+        );
+    }
     for (id, value, rect, right) in [
-        ("source", "原版存档", [270., 242., 232., 27.], false),
-        ("destination", "重制版档位", [566., 242., 168., 27.], false),
-        ("action", "处理", [825., 242., 174., 27.], true),
+        ("source", "原版存档", [270., 260., 232., 27.], false),
+        ("destination", "重制版档位", [566., 260., 168., 27.], false),
+        ("action", "处理", [825., 260., 174., 27.], true),
     ] {
         label(
             f,
@@ -737,7 +797,7 @@ fn draw_preview(f: &mut Frame, buttons: &mut Vec<Button>, cursor: (f32, f32), pr
             },
         );
         let moved = slot.preferred_slot() != Some(slot.target_slot);
-        let target = if available && (!moved || selected) {
+        let target = if selected {
             format!("{:02}", slot.target_slot)
         } else {
             "—".to_owned()
@@ -794,15 +854,26 @@ fn draw_preview(f: &mut Frame, buttons: &mut Vec<Button>, cursor: (f32, f32), pr
         f.rect([1009., y, 4., height], [0.92, 0.95, 0.91, 1.]);
         f.rect([1009., y + offset, 4., thumb], [0.46, 0.58, 0.49, 1.]);
     }
-    label(
-        f,
-        "import.conflict_hint",
-        "已有存档会保留。勾选冲突项后，原版存档会导入到空位。",
-        [267., 477., 746., 31.],
-        14.,
-        MUTED,
-        false,
-    );
+    if show_hint {
+        label(
+            f,
+            "import.conflict_hint",
+            "已有存档会保留。勾选冲突项后，原版存档会导入到空位。",
+            [267., 496., 746., 28.],
+            14.,
+            MUTED,
+            false,
+        );
+        label(
+            f,
+            "import.history_hint",
+            "可从导入的位置继续游玩，之前的分支历史无法恢复。",
+            [267., 523., 746., 26.],
+            14.,
+            MUTED,
+            false,
+        );
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -887,7 +958,7 @@ mod tests {
         assert_eq!(ui.legacy_import.root, display_path(&original));
         let frame = ui.frame();
         assert!(frame.text.iter().any(|text| text.value == "特别收录"));
-        assert!(frame.text.iter().any(|text| text.value == "关闭"));
+        assert!(frame.text.iter().any(|text| text.value == "取消"));
         assert!(
             !ui.buttons
                 .iter()
