@@ -121,7 +121,7 @@ fn glass_tabs(in: VertexOut, lens: bool) -> vec4<f32> {
     return vec4<f32>(rgb, in.tint.a * coverage);
 }
 
-@fragment fn fragment_main(in:VertexOut) -> @location(0) vec4<f32> {
+fn fragment_linear(in:VertexOut) -> vec4<f32> {
     if (in.shape == 18.0) {
         // The spindle label turns under a fixed light. Grooves stay concentric.
         let p = in.local * 2.0 - 1.0;
@@ -234,4 +234,11 @@ fn glass_tabs(in: VertexOut, lens: bool) -> vec4<f32> {
     if(in.shape>1.5){let ring=(r-0.68)/0.12;color.a*=exp(-ring*ring)*(1.0-smoothstep(0.75,1.0,r));}
     else if(in.shape>0.5){color.a*=exp(-r*r*5.0)*(1.0-smoothstep(0.65,1.0,r));}
     return color;
+}
+
+@fragment fn fragment_main(in:VertexOut) -> @location(0) vec4<f32> {
+    // Encode after tint, tone, and overlay math. Alpha stays coverage.
+    // Blending still runs on this output, so a non-sRGB target blends in
+    // display space; an sRGB target leaves the value linear and encodes on write.
+    return display_from_linear(fragment_linear(in));
 }
