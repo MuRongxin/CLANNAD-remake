@@ -1350,7 +1350,7 @@ impl Ui {
             },
             if !enabled {
                 [137, 146, 143, 220]
-            } else if matches!(self.view, View::Save | View::Load | View::LegacyImport) {
+            } else if matches!(self.view, View::Save | View::Load) {
                 self.menu.palette.ink
             } else if hover {
                 ROSE
@@ -1663,6 +1663,10 @@ impl Ui {
         f.text_mode = self.settings.text_mode;
         self.buttons.clear();
         self.panel.sliders.clear();
+        if self.view == View::LegacyImport {
+            self.draw_legacy_import(&mut f);
+            return f;
+        }
         if self.view == View::Extras || (self.view == View::Title && self.extras.progress > 0.) {
             self.draw_extras(&mut f);
             return f;
@@ -1844,8 +1848,6 @@ impl Ui {
                 self.pause_menu(&mut f);
             } else if matches!(self.view, View::Save | View::Load) {
                 self.draw_archive(&mut f);
-            } else if self.view == View::LegacyImport {
-                self.draw_legacy_import(&mut f);
             } else if matches!(self.view, View::QuitConfirm | View::TitleConfirm) {
                 self.draw_navigation_confirmation(&mut f);
             } else if self.view == View::History {

@@ -206,7 +206,8 @@ fn legacy33_manifest_lists_slots_progress_and_skips() {
         blocked: Some("找不到对应节点".into()),
     });
 
-    apply::write_manifest(&plan, &dir, "savedata_zh", Some("stats.bin"), "2026-12-07T17:00:00+08:00")
+    let applied = apply::Applied { slots: vec![1], ..Default::default() };
+    apply::write_manifest(&plan, &applied, &dir, "savedata_zh", Some("stats.bin"), "2026-12-07T17:00:00+08:00")
         .unwrap();
     let manifest = clannad_legacy::manifest::Manifest::load(&dir).expect("manifest");
     assert_eq!(manifest.slots.len(), 1);
@@ -253,9 +254,10 @@ fn legacy35_capacity_guard_rejects_more_slots_than_exist() {
 fn legacy36_occupied_slots_reflect_the_directory() {
     let dir = tempdir("occupied");
     std::fs::write(dir.join("slot-1.json"), b"{}").unwrap();
-    std::fs::write(dir.join("slot-120.json"), b"{}").unwrap();
+    std::fs::write(dir.join("slot-80.json"), b"{}").unwrap();
+    std::fs::write(dir.join("slot-81.json"), b"{}").unwrap();
     let occupied = apply::occupied_slots(&dir);
-    assert_eq!(occupied, [1usize, 120].into_iter().collect::<BTreeSet<_>>());
+    assert_eq!(occupied, [1usize, 80].into_iter().collect::<BTreeSet<_>>());
     std::fs::remove_dir_all(dir).unwrap();
 }
 

@@ -557,9 +557,12 @@ impl ApplicationHandler for App {
                         self.setup_smoke = None;
                     }
                     let warning = setup.warning.take();
-                    let legacy_source = std::mem::take(&mut self.offer_legacy_import)
-                        .then(|| verified.root.clone())
-                        .flatten();
+                    let offer_legacy_import = std::mem::take(&mut self.offer_legacy_import);
+                    let original_root = verified.root.as_deref().or_else(|| setup.selected_directory());
+                    let has_original_root = original_root.is_some();
+                    if let Some(root) = original_root {
+                        self.ui.legacy_import_source(root);
+                    }
                     self.ui.artwork_directory(
                         verified
                             .root
@@ -574,10 +577,8 @@ impl ApplicationHandler for App {
                         self.ui.perform(action);
                     }
                     self.ui.start_audio();
-                    if let Some(root) = legacy_source
-                        && self.ui.view == View::Title
-                    {
-                        self.ui.offer_legacy_import(&root);
+                    if offer_legacy_import && has_original_root && self.ui.view == View::Title {
+                        self.ui.offer_legacy_import();
                     }
                     if let Some(warning) = warning {
                         self.ui.notify(warning);
@@ -753,6 +754,9 @@ fn main() -> Result<()> {
         .ok()
         .flatten()
         .map(|s| s.original_directory);
+    if let Some(root) = original_directory.as_deref().or(remembered_art_root.as_deref()) {
+        ui.legacy_import_source(root);
+    }
     ui.artwork_directory(
         original_directory
             .as_deref()

@@ -94,6 +94,7 @@ impl Ui {
                     self.extras.focus = ENTRIES.iter().position(|entry| entry.0 == before);
                 }
             }
+            View::LegacyImport if before == View::Extras => self.extras.progress = 1.,
             View::MusicRoom => self.enter_music_room(),
             View::CgGallery => self.cg_gallery.enter(!self.settings.no_window_animation),
             View::Title if before == View::Extras => {

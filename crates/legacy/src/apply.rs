@@ -61,9 +61,16 @@ pub fn apply_progress(plan: &ImportPlan, save_dir: &Path) -> Result<Applied> {
     std::fs::create_dir_all(save_dir)
         .with_context(|| format!("无法创建 {}", save_dir.display()))?;
 
-    // Story flags.
+    // Validate existing records before changing any of them.
     let progress_path = save_dir.join("story-progress.json");
+    let achievements_path = save_dir.join("achievements.json");
+    let music_path = save_dir.join("heard-music.json");
+    let read_path = save_dir.join("read-progress.json");
     let mut progress: ProgressFile = read_json(&progress_path)?.unwrap_or_default();
+    let mut achievements: AchievementFile = read_json(&achievements_path)?.unwrap_or_default();
+    let mut heard: BTreeSet<String> = read_json(&music_path)?.unwrap_or_default();
+    let mut read: ReadProgressFile = read_json(&read_path)?.unwrap_or_default();
+
     for (name, value) in &plan.progress.flags {
         let entry = progress.flags.entry(name.clone()).or_insert(0);
         if *value > *entry {
@@ -74,8 +81,6 @@ pub fn apply_progress(plan: &ImportPlan, save_dir: &Path) -> Result<Applied> {
 
     // Achievements: direct write, never through the unlock queue, so the stored
     // time is the original one (or `None`) instead of the import moment.
-    let achievements_path = save_dir.join("achievements.json");
-    let mut achievements: AchievementFile = read_json(&achievements_path)?.unwrap_or_default();
     for (id, time) in &plan.progress.achievements {
         let slot = achievements.unlocked.entry(*id).or_insert(*time);
         // An earlier import without Steam statistics stored `None`. A later one
@@ -89,7 +94,7 @@ pub fn apply_progress(plan: &ImportPlan, save_dir: &Path) -> Result<Applied> {
 
     // CG markers.
     let cg_dir = save_dir.join("seen-cg");
-    std::fs::create_dir_all(&cg_dir).ok();
+    std::fs::create_dir_all(&cg_dir)?;
     for name in &plan.progress.cg {
         let marker = cg_dir.join(name);
         if !marker.exists() {
@@ -99,14 +104,10 @@ pub fn apply_progress(plan: &ImportPlan, save_dir: &Path) -> Result<Applied> {
     }
 
     // Music.
-    let music_path = save_dir.join("heard-music.json");
-    let mut heard: BTreeSet<String> = read_json(&music_path)?.unwrap_or_default();
     heard.extend(plan.progress.music.iter().cloned());
     write_json(&music_path, &heard)?;
 
     // Read progress.
-    let read_path = save_dir.join("read-progress.json");
-    let mut read: ReadProgressFile = read_json(&read_path)?.unwrap_or_default();
     read.nodes.extend(plan.progress.read_nodes.iter().cloned());
     write_json(&read_path, &read)?;
 
@@ -123,13 +124,15 @@ pub fn apply_progress(plan: &ImportPlan, save_dir: &Path) -> Result<Applied> {
 /// Occupied remake manual slots.
 pub fn occupied_slots(save_dir: &Path) -> BTreeSet<usize> {
     (1..=MAX_MANUAL_SLOT)
-        .filter(|slot| save_dir.join(format!("slot-{slot}.json")).is_file())
+        .filter(|slot| std::fs::symlink_metadata(save_dir.join(format!("slot-{slot}.json"))).is_ok())
         .collect()
 }
 
 fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<Option<T>> {
     match std::fs::read(path) {
-        Ok(bytes) => Ok(serde_json::from_slice(&bytes).ok()),
+        Ok(bytes) => serde_json::from_slice(&bytes)
+            .map(Some)
+            .with_context(|| format!("无法解析 {}", path.display())),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error).with_context(|| format!("无法读取 {}", path.display())),
     }
@@ -147,6 +150,7 @@ fn write_json(path: &Path, value: &impl Serialize) -> Result<()> {
 /// Write the manifest describing what was imported.
 pub fn write_manifest(
     plan: &ImportPlan,
+    applied: &Applied,
     save_dir: &Path,
     save_root: &str,
     steam_stats: Option<&str>,
@@ -162,6 +166,7 @@ pub fn write_manifest(
         },
         slots: plan
             .importable_slots()
+            .filter(|slot| applied.slots.contains(&slot.target_slot))
             .map(|slot| SlotRecord {
                 slot: slot.target_slot,
                 source_index: slot.source_index,
@@ -184,6 +189,10 @@ pub fn write_manifest(
                 source_index: slot.source_index,
                 reason: slot.blocked.clone().unwrap_or_default(),
             })
+            .chain(applied.skipped.iter().map(|(source_index, reason)| SkipRecord {
+                source_index: *source_index,
+                reason: reason.clone(),
+            }))
             .collect(),
     };
     manifest.save(save_dir)

@@ -63,7 +63,7 @@ fn legacy20_selection_parses_all_single_and_range() {
 #[test]
 fn legacy21_plan_maps_slots_and_marks_line_adjusted_bookmarks() {
     let snap = snapshot(vec![(0, slot("seen3415", 130)), (1, slot("seen3415", 320))]);
-    let plan = plan::build(&snap, &Selection::All, Conflict::Overwrite, &BTreeSet::new()).unwrap();
+    let plan = plan::build(&snap, &Selection::All, Conflict::Skip, &BTreeSet::new()).unwrap();
     assert_eq!(plan.slots.len(), 2);
 
     let exact = &plan.slots[0];
@@ -88,7 +88,7 @@ fn legacy22_selection_limits_which_slots_are_planned() {
     let only = plan::build(
         &snap,
         &Selection::One(1),
-        Conflict::Overwrite,
+        Conflict::Skip,
         &BTreeSet::new(),
     )
     .unwrap();
@@ -98,7 +98,7 @@ fn legacy22_selection_limits_which_slots_are_planned() {
     let range = plan::build(
         &snap,
         &Selection::Range(0, 1),
-        Conflict::Overwrite,
+        Conflict::Skip,
         &BTreeSet::new(),
     )
     .unwrap();
@@ -113,13 +113,9 @@ fn legacy22_selection_limits_which_slots_are_planned() {
 }
 
 #[test]
-fn legacy23_conflict_policies_overwrite_skip_and_append() {
+fn legacy23_conflict_policies_skip_and_append() {
     let snap = snapshot(vec![(0, slot("seen3415", 130)), (1, slot("seen3415", 320))]);
     let occupied: BTreeSet<usize> = [1usize].into_iter().collect();
-
-    let overwrite = plan::build(&snap, &Selection::All, Conflict::Overwrite, &occupied).unwrap();
-    assert_eq!(overwrite.slots[0].target_slot, 1);
-    assert!(overwrite.slots[0].importable());
 
     let skip = plan::build(&snap, &Selection::All, Conflict::Skip, &occupied).unwrap();
     assert!(!skip.slots[0].importable());
@@ -127,8 +123,8 @@ fn legacy23_conflict_policies_overwrite_skip_and_append() {
     assert_eq!(skip.slots[1].target_slot, 2);
 
     let append = plan::build(&snap, &Selection::All, Conflict::Append, &occupied).unwrap();
-    assert_eq!(append.slots[0].target_slot, 2, "appended after the taken slot");
-    assert_eq!(append.slots[1].target_slot, 3);
+    assert_eq!(append.slots[0].target_slot, 3, "preserve other bookmarks’ original positions");
+    assert_eq!(append.slots[1].target_slot, 2);
 }
 
 #[test]
@@ -143,7 +139,7 @@ fn legacy24_append_reports_exhaustion_instead_of_overwriting() {
 #[test]
 fn legacy25_unknown_bookmark_is_blocked_with_a_reason() {
     let snap = snapshot(vec![(0, slot("seen0000", 5))]);
-    let plan = plan::build(&snap, &Selection::All, Conflict::Overwrite, &BTreeSet::new()).unwrap();
+    let plan = plan::build(&snap, &Selection::All, Conflict::Skip, &BTreeSet::new()).unwrap();
     assert!(!plan.slots[0].importable());
     assert!(plan.slots[0].blocked.is_some());
     assert!(plan.slots[0].node_id.is_none());
@@ -156,7 +152,7 @@ fn legacy26_achievements_keep_original_time_or_stay_none() {
     snap.global.g[101] = 1; // id 1
     snap.global.g[103] = 1; // id 3
 
-    let plan = plan::build(&snap, &Selection::All, Conflict::Overwrite, &BTreeSet::new()).unwrap();
+    let plan = plan::build(&snap, &Selection::All, Conflict::Skip, &BTreeSet::new()).unwrap();
     assert!(plan.achievements_without_time);
     assert_eq!(plan.progress.achievements.get(&1), Some(&None));
     assert_eq!(plan.progress.achievements.get(&3), Some(&None));
@@ -166,13 +162,13 @@ fn legacy26_achievements_keep_original_time_or_stay_none() {
 #[test]
 fn legacy27_plan_is_pure_and_reports_unresolved_variables() {
     let snap = snapshot(vec![(0, slot("seen3415", 130))]);
-    let plan = plan::build(&snap, &Selection::All, Conflict::Overwrite, &BTreeSet::new()).unwrap();
+    let plan = plan::build(&snap, &Selection::All, Conflict::Skip, &BTreeSet::new()).unwrap();
     assert!(plan
         .unresolved_variables
         .iter()
         .any(|name| name == "@智代コンボ高さ限界"));
     // Building twice yields the same answer: no hidden state.
-    let again = plan::build(&snap, &Selection::All, Conflict::Overwrite, &BTreeSet::new()).unwrap();
+    let again = plan::build(&snap, &Selection::All, Conflict::Skip, &BTreeSet::new()).unwrap();
     assert_eq!(
         plan.slots.iter().map(|slot| slot.target_slot).collect::<Vec<_>>(),
         again.slots.iter().map(|slot| slot.target_slot).collect::<Vec<_>>()
