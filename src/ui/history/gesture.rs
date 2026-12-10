@@ -41,7 +41,7 @@ pub(in crate::ui) enum Swipe {
 
 /// Which edge the panel grows from while a finger is down.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum FollowEdge {
+pub(in crate::ui) enum FollowEdge {
     /// History, sliding down from the top. Shown amount is a fraction of the screen height.
     Top,
     /// Pause, rising from the bottom. Shown amount is a fraction of the screen height.
@@ -56,6 +56,37 @@ pub(super) fn follow_delta(edge: FollowEdge, shown: f32) -> (f32, f32) {
         FollowEdge::Top => (0., (shown - 1.) * 720.),
         FollowEdge::Bottom => (0., (1. - shown) * 720.),
         FollowEdge::Right => ((1. - shown) * 1280., 0.),
+    }
+}
+
+/// How far the page underneath moves so the incoming sheet pushes it off.
+/// History comes from the top and drives the reading screen downward; the menu
+/// comes from the bottom and drives it upward. Horizontal pages keep their own push.
+pub(in crate::ui) fn scene_push_dy(edge: FollowEdge, shown: f32) -> f32 {
+    match edge {
+        FollowEdge::Top => shown * 720.,
+        FollowEdge::Bottom => -shown * 720.,
+        FollowEdge::Right => 0.,
+    }
+}
+
+fn shift_prefix(f: &mut Frame, end: (usize, usize), dx: f32, dy: f32) {
+    if dx == 0. && dy == 0. {
+        return;
+    }
+    for quad in &mut f.quads[..end.0] {
+        quad.rect[0] += dx;
+        quad.rect[1] += dy;
+        quad.pivot[0] += dx;
+        quad.pivot[1] += dy;
+    }
+    for text in &mut f.text[..end.1] {
+        text.rect[0] += dx;
+        text.rect[1] += dy;
+        if let Some(clip) = text.clip.as_mut() {
+            clip[0] += dx;
+            clip[1] += dy;
+        }
     }
 }
 
@@ -622,6 +653,11 @@ impl Ui {
         }
         self.buttons.truncate(kept);
         let (dx, dy) = follow_delta(follow.edge, follow.shown);
+        // The reading screen leaves as the sheet comes in, including while the finger
+        // is still down. Settings and the archive keep the horizontal push instead.
+        if cfg!(target_os = "horizon") {
+            shift_prefix(f, start, 0., scene_push_dy(follow.edge, follow.shown));
+        }
         translate_range(f, start, dx, dy);
         // The window clips whatever sits past the edge. A second scissor through the
         // panel is what split the history cover from its text.
@@ -756,6 +792,22 @@ const LONG_PRESS_MS: u128 = 550;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn vertical_push_moves_the_old_page_the_other_way() {
+        // Fully open: the new page rests at 0 and the old page is one screen away.
+        assert_eq!(follow_delta(FollowEdge::Top, 1.), (0., 0.));
+        assert_eq!(scene_push_dy(FollowEdge::Top, 1.), 720.);
+        assert_eq!(follow_delta(FollowEdge::Bottom, 1.), (0., 0.));
+        assert_eq!(scene_push_dy(FollowEdge::Bottom, 1.), -720.);
+        // Halfway, the two edges meet, so one page is handing off to the other.
+        let history = follow_delta(FollowEdge::Top, 0.5).1;
+        assert!((history + 720. - scene_push_dy(FollowEdge::Top, 0.5)).abs() < 0.1);
+        let menu = follow_delta(FollowEdge::Bottom, 0.5).1;
+        assert!((menu + scene_push_dy(FollowEdge::Bottom, 0.5)).abs() < 0.1);
+        // The horizontal pages do not pick up a vertical shove.
+        assert_eq!(scene_push_dy(FollowEdge::Right, 0.5), 0.);
+    }
 
     #[test]
     fn swipes_need_distance_one_axis_and_speed() {

@@ -83,6 +83,9 @@ pub struct Audio {
     menu_music_gain: f32,
     settings_blend: f32,
     music_preview_blend: f32,
+    /// Scene audio was decoded and started for a save that is still transitioning in.
+    /// The later `sync_audio` must not restart it.
+    scene_primed: bool,
 }
 
 pub(crate) struct TrackDiagnostics<'a> {
@@ -124,6 +127,7 @@ impl Audio {
             menu_music_gain: 1.,
             settings_blend: 0.,
             music_preview_blend: 0.,
+            scene_primed: false,
         }
     }
     pub fn new() -> Self {
@@ -791,6 +795,13 @@ impl Audio {
         for player in [&self.voice, &self.nature].into_iter().flatten() {
             player.pause();
         }
+    }
+    pub fn mark_scene_primed(&mut self) {
+        self.scene_primed = true;
+    }
+    /// True once, when a load transition already started this scene's audio.
+    pub fn take_scene_prime(&mut self) -> bool {
+        std::mem::take(&mut self.scene_primed)
     }
     pub fn resume_scene_audio(&mut self) {
         if matches!(self.theme, "OP00" | TV_ENDING)

@@ -601,6 +601,16 @@ impl Ui {
                 self.perform_inner(Action::Open(View::QuitConfirm));
                 return;
             }
+            // Load used to wait out the whole title sting, and then the story parse, before
+            // the save page existed at all. Open it now; the sting still plays over the slide.
+            if cfg!(target_os = "horizon")
+                && matches!(MENU_ITEMS[index].1, Action::Open(View::Load))
+            {
+                self.title.has_focus = true;
+                self.audio.play_title_select();
+                self.perform_inner(Action::Open(View::Load));
+                return;
+            }
             self.audio.play_title_select();
             if matches!(MENU_ITEMS[index].1, Action::Open(View::Extras)) {
                 self.title.has_focus = true;
