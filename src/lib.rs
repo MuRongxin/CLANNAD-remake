@@ -1,3 +1,5 @@
+pub mod legacy;
+pub mod legacy_cli;
 pub mod profile;
 pub mod captions;
 pub mod movies;

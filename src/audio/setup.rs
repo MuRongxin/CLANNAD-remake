@@ -717,7 +717,7 @@ fn read_vdf(path: &Path) -> Result<Value, String> {
     }
     vdf(std::str::from_utf8(&bytes).map_err(|e| e.to_string())?)
 }
-fn steam_installs(cancel: &AtomicBool) -> Result<Vec<PathBuf>, String> {
+pub(crate) fn steam_installs(cancel: &AtomicBool) -> Result<Vec<PathBuf>, String> {
     #[cfg(windows)]
     let roots = windows::steam_roots();
     #[cfg(not(windows))]
