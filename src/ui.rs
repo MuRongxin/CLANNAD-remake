@@ -1811,7 +1811,7 @@ impl Ui {
             f.rect(rect, [0.56, 0.71, 0.92, 0.16]);
         }
         let [x, y, width, height] = rect;
-        let size = 16.;
+        let size = if height >= 48. { 20. } else { 16. };
         let line_height = size * 1.5;
         f.styled_text(
             id,
@@ -1828,10 +1828,14 @@ impl Ui {
                 ..Default::default()
             },
         );
-        // The bar is 31 px. The dialogue body ends near y=669 and the bar starts at 689,
-        // so the Switch hit grows 16 px upward (47 px total) and stays below the text.
+        // A short desktop label grows upward into a 47 px hit. The Switch bar is
+        // already a 52 px target, so it does not grow into the dialogue.
         #[cfg(target_os = "horizon")]
-        let rect = [x, y - 16., width, height + 16.];
+        let rect = if height >= 48. {
+            rect
+        } else {
+            [x, y - 16., width, height + 16.]
+        };
         self.buttons.push(Button { rect, action });
     }
 
@@ -2136,17 +2140,29 @@ impl Ui {
             self.draw_history_rewind(&mut f);
             return f;
         }
-        let sharp_pause = cfg!(target_os = "horizon") && self.view == View::Pause;
+        // These sheets slide over a sharp scene. Frosting would allocate a full-screen
+        // target (about 3.5 MiB plus the quarter-size passes) and was the washed,
+        // UI-less frame between pause and settings.
+        let sharp_sheet = cfg!(target_os = "horizon")
+            && matches!(
+                self.view,
+                View::Pause | View::History | View::Settings | View::Fonts | View::Save | View::Load
+            );
         if (menu::is_menu(self.view) || self.menu.closing())
             && !covered
             && !self.panel_is_closing()
-            && !sharp_pause
+            && !sharp_sheet
         {
             f.frost = Some((f.quads.len(), f.text.len(), self.menu.amount));
             f.rect(
                 [0., 0., 1280., 720.],
                 [0.04, 0.08, 0.13, 0.18 * self.menu.amount],
             );
+        }
+        if self.wants_pause_push_underlay() {
+            let kept = self.buttons.len();
+            self.pause_menu(&mut f);
+            self.buttons.truncate(kept);
         }
         let menu_start = (f.quads.len(), f.text.len());
         if self.view == View::Title {
@@ -2248,17 +2264,27 @@ impl Ui {
                     ("preferences", "设置", Action::Open(View::Settings)),
                     ("menu", "菜单", Action::Open(View::Pause)),
                 ];
-                f.rect([80., 688., 1120., 1.], [0.68, 0.79, 0.96, 0.15]);
-                let button_width = 83.;
-                let gap = 1.;
+                let (bar_y, bar_h, button_width, gap) = if cfg!(target_os = "horizon") {
+                    (664., 52., 100., 4.)
+                } else {
+                    (688., 1., 83., 1.)
+                };
+                // Desktop draws a hairline at y=688 and 31 px labels just under it.
+                // Switch uses the whole bottom band as the touch target.
+                let button_y = if cfg!(target_os = "horizon") { bar_y } else { 689. };
+                let button_h = if cfg!(target_os = "horizon") { bar_h } else { 31. };
+                f.rect(
+                    [80., if cfg!(target_os = "horizon") { bar_y - 1. } else { bar_y }, 1120., 1.],
+                    [0.68, 0.79, 0.96, 0.28],
+                );
                 let step = button_width + gap;
-                let left = 1200. - (step * labels.len() as f32 - gap);
+                let left = 1248. - (step * labels.len() as f32 - gap);
                 for (i, (id, label, action)) in labels.into_iter().enumerate() {
                     self.reading_button(
                         &mut f,
                         id,
                         label,
-                        [left + i as f32 * step, 689., button_width, 31.],
+                        [left + i as f32 * step, button_y, button_width, button_h],
                         action,
                     );
                 }
@@ -2452,6 +2478,7 @@ impl Ui {
             extras::fade_contents(&mut f, start, page, -10. * (1. - page));
             self.buttons.clear();
         }
+        self.paint_load_destination(&mut f);
         self.draw_archive_zoom(&mut f);
         self.paint_panel_follow(&mut f);
         if let Some((message, started)) = &self.toast {

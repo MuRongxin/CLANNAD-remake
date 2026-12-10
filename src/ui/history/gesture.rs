@@ -1,12 +1,15 @@
 //! Touch gestures (Switch). The patched winit reports the touch screen as the mouse, so a finger
 //! is a left press, cursor moves and a left release. In Play a quick downward swipe opens the
-//! backlog and a quick rightward swipe opens the pause menu; neither advances the text. A
-//! leftward swipe no longer opens pause, and it does not advance the line either. A press that
-//! started on a control and drifted past the touch-cancel distance is not a tap, so the lift
-//! does not advance the line. A short tap on empty space still does. In the backlog a drag
-//! scrolls the list with the finger and keeps gliding after release; a drag is never also a
-//! tap. An upward flick that starts below the list (the bottom band) closes the backlog and
-//! does not scroll it. Desktop mice keep the old behaviour (`Touch::enabled` is off there).
+//! backlog and a quick upward swipe opens the pause menu from the bottom; neither advances the
+//! text. A sideways swipe does not open pause, and it does not advance the line either. While
+//! the finger is down the panel follows it; on release it finishes if the drag passed the commit
+//! threshold or was a flick, otherwise it springs back. A press that started on a control and
+//! drifted past the touch-cancel distance is not a tap, so the lift does not advance the line.
+//! A short tap on empty space still does. In the backlog a drag scrolls the list with the finger
+//! and keeps gliding after release; a drag is never also a tap. An upward flick that starts
+//! below the list (the bottom band) closes the backlog and does not scroll it. Settings, the
+//! archive and the collection pages close by a rightward drag that pushes the page with the
+//! finger. Desktop mice keep the old behaviour (`Touch::enabled` is off there).
 use super::super::touch::CANCEL_DISTANCE;
 use super::*;
 use std::time::Instant;
@@ -41,8 +44,39 @@ pub(in crate::ui) enum Swipe {
 pub(super) enum FollowEdge {
     /// History, sliding down from the top. Shown amount is a fraction of the screen height.
     Top,
-    /// Pause, sliding in from the left. Shown amount is a fraction of the screen width.
-    Left,
+    /// Pause, rising from the bottom. Shown amount is a fraction of the screen height.
+    Bottom,
+    /// Settings, archive and collection pages. Shown 1 is on screen; 0 is off to the right.
+    Right,
+}
+
+/// Translation that puts a full-screen panel at `shown` (0 hidden, 1 resting).
+pub(super) fn follow_delta(edge: FollowEdge, shown: f32) -> (f32, f32) {
+    match edge {
+        FollowEdge::Top => (0., (shown - 1.) * 720.),
+        FollowEdge::Bottom => (0., (1. - shown) * 720.),
+        FollowEdge::Right => ((1. - shown) * 1280., 0.),
+    }
+}
+
+fn translate_range(f: &mut Frame, start: (usize, usize), dx: f32, dy: f32) {
+    if dx == 0. && dy == 0. {
+        return;
+    }
+    for quad in &mut f.quads[start.0..] {
+        quad.rect[0] += dx;
+        quad.rect[1] += dy;
+        quad.pivot[0] += dx;
+        quad.pivot[1] += dy;
+    }
+    for text in &mut f.text[start.1..] {
+        text.rect[0] += dx;
+        text.rect[1] += dy;
+        if let Some(clip) = text.clip.as_mut() {
+            clip[0] += dx;
+            clip[1] += dy;
+        }
+    }
 }
 
 /// The panel position tracks the finger. `settle` eases it home after release.
@@ -253,6 +287,7 @@ impl Ui {
         };
         if let Some((dx, dy, from_bottom)) = tracking {
             self.track_panel(dx, dy, from_bottom);
+            self.sync_follow_motion();
         }
         match grabbed {
             Some(ListScroll::Voice(scroll)) => {
@@ -371,10 +406,10 @@ impl Ui {
         }
         match swipe {
             Some(Swipe::Down) => Some(Some(Action::Open(View::History))),
-            Some(Swipe::Right) => Some(Some(Action::Open(View::Pause))),
-            // Up is free on the reading screen: rollback. Left no longer opens pause.
-            Some(Swipe::Up) => Some(Some(Action::Rollback)),
-            Some(Swipe::Left) => Some(None),
+            // Up opens the pause sheet from the bottom. Rollback stays on its button
+            // and on the controller; the reading-screen up-swipe is the menu now.
+            Some(Swipe::Up) => Some(Some(Action::Open(View::Pause))),
+            Some(Swipe::Right) | Some(Swipe::Left) => Some(None),
             None
                 if !p.on_control
                     && !cancelled
@@ -397,7 +432,6 @@ impl Ui {
         if !self.history.touch.enabled || self.inputs.edit.is_some() {
             return;
         }
-        // Up on the reading screen stays rollback. A list drag is not a panel.
         let follow = if self.view == View::Play && self.menu.pointer_ready() {
             if dy > 18. && dy >= dx.abs() * 1.2 {
                 Some(Follow {
@@ -406,10 +440,10 @@ impl Ui {
                     opening: true,
                     settle: None,
                 })
-            } else if dx > 18. && dx >= dy.abs() * 1.2 {
+            } else if -dy > 18. && -dy >= dx.abs() * 1.2 {
                 Some(Follow {
-                    edge: FollowEdge::Left,
-                    shown: (dx / 960.).clamp(0., 1.),
+                    edge: FollowEdge::Bottom,
+                    shown: (-dy / 720.).clamp(0., 1.),
                     opening: true,
                     settle: None,
                 })
@@ -429,21 +463,69 @@ impl Ui {
                 None
             }
         } else if self.view == View::Pause && self.menu.pointer_ready() {
-            let left = -dx;
-            if left > 18. && left >= dy.abs() * 1.2 {
+            if dy > 18. && dy >= dx.abs() * 1.2 {
                 Some(Follow {
-                    edge: FollowEdge::Left,
-                    shown: (1. - left / 960.).clamp(0., 1.),
+                    edge: FollowEdge::Bottom,
+                    shown: (1. - dy / 720.).clamp(0., 1.),
                     opening: false,
                     settle: None,
                 })
             } else {
                 None
             }
+        } else if self.right_push_page(from_bottom) && dx > 18. && dx >= dy.abs() * 1.2 {
+            Some(Follow {
+                edge: FollowEdge::Right,
+                shown: (1. - dx / 1280.).clamp(0., 1.),
+                opening: false,
+                settle: None,
+            })
         } else {
             None
         };
         self.history.follow = follow;
+    }
+
+    /// Pages whose close gesture is a rightward push. The gallery keeps horizontal
+    /// flicks for changing pictures, so it is not here.
+    fn right_push_page(&self, _from_bottom: bool) -> bool {
+        if !self.menu.pointer_ready() || self.inputs.edit.is_some() || self.page_is_leaving() {
+            return false;
+        }
+        if self.archive_zooming() {
+            return false;
+        }
+        if self.view == View::MusicRoom && self.music_gesture_claimed(self.cursor) {
+            return false;
+        }
+        matches!(
+            self.view,
+            View::Settings
+                | View::Fonts
+                | View::Save
+                | View::Load
+                | View::Extras
+                | View::MusicRoom
+                | View::Achievements
+                | View::Credits
+        )
+    }
+
+    /// While a close-drag is down, the page's own motion clock holds the finger position
+    /// so the painted surface and the later settle start from the same place.
+    fn sync_follow_motion(&mut self) {
+        let Some(follow) = self.history.follow else {
+            return;
+        };
+        if follow.opening || follow.settle.is_some() {
+            return;
+        }
+        let shown = follow.shown;
+        let pause = follow.edge == FollowEdge::Bottom;
+        self.menu.hold_surface(pause, shown);
+        if follow.edge == FollowEdge::Right {
+            self.hold_page(shown);
+        }
     }
 
     /// Commit the panel if the finger went far enough (or it was a flick). Otherwise spring back.
@@ -455,9 +537,11 @@ impl Ui {
         }
         let flick = match (follow.edge, follow.opening) {
             (FollowEdge::Top, true) => matches!(swipe, Some(Swipe::Down)),
-            (FollowEdge::Left, true) => matches!(swipe, Some(Swipe::Right)),
+            (FollowEdge::Bottom, true) => matches!(swipe, Some(Swipe::Up)),
             (FollowEdge::Top, false) => matches!(swipe, Some(Swipe::Up)),
-            (FollowEdge::Left, false) => matches!(swipe, Some(Swipe::Left)),
+            (FollowEdge::Bottom, false) => matches!(swipe, Some(Swipe::Down)),
+            (FollowEdge::Right, false) => matches!(swipe, Some(Swipe::Right)),
+            (FollowEdge::Right, true) => false,
         };
         let commit = if follow.opening {
             flick || follow.shown >= FOLLOW_COMMIT
@@ -465,18 +549,39 @@ impl Ui {
             flick || follow.shown <= 1. - FOLLOW_COMMIT
         };
         if commit {
+            if follow.opening {
+                // The open animation continues from the finger instead of restarting at the edge.
+                self.menu.seed_amount = Some(follow.shown);
+            } else {
+                let pause = follow.edge == FollowEdge::Bottom;
+                self.menu.release_surface(pause, 0.);
+                if follow.edge == FollowEdge::Right {
+                    self.hold_page(follow.shown);
+                }
+            }
             self.history.follow = None;
             let action = match (follow.edge, follow.opening) {
                 (FollowEdge::Top, true) => Action::Open(View::History),
-                (FollowEdge::Left, true) => Action::Open(View::Pause),
+                (FollowEdge::Bottom, true) => Action::Open(View::Pause),
                 _ => Action::Back,
             };
             Some(Some(action))
         } else {
-            self.history.follow = Some(Follow {
-                settle: Some(if follow.opening { 0. } else { 1. }),
-                ..follow
-            });
+            let pause = follow.edge == FollowEdge::Bottom;
+            let goal = if follow.opening { 0. } else { 1. };
+            if follow.opening {
+                // The preview is the follow itself; springing clears it.
+                self.history.follow = Some(Follow {
+                    settle: Some(goal),
+                    ..follow
+                });
+            } else {
+                self.menu.release_surface(pause, goal);
+                if follow.edge == FollowEdge::Right {
+                    self.release_page(goal);
+                }
+                self.history.follow = None;
+            }
             // The lift is not a tap. The panel eases back to where it started.
             Some(None)
         }
@@ -512,68 +617,25 @@ impl Ui {
         let kept = self.buttons.len();
         match follow.edge {
             FollowEdge::Top => self.draw_history(f),
-            FollowEdge::Left => self.pause_menu(f),
+            FollowEdge::Bottom => self.pause_menu(f),
+            FollowEdge::Right => {}
         }
         self.buttons.truncate(kept);
-        let (dx, dy, clip) = match follow.edge {
-            FollowEdge::Top => {
-                let reveal = follow.shown * 720.;
-                (0., reveal - 720., [0., 0., 1280., reveal.max(1.)])
-            }
-            FollowEdge::Left => {
-                let reveal = follow.shown * 1280.;
-                (reveal - 1280., 0., [0., 0., reveal.max(1.), 720.])
-            }
-        };
-        for quad in &mut f.quads[start.0..] {
-            quad.rect[0] += dx;
-            quad.rect[1] += dy;
-            quad.pivot[0] += dx;
-            quad.pivot[1] += dy;
-        }
-        for text in &mut f.text[start.1..] {
-            text.rect[0] += dx;
-            text.rect[1] += dy;
-            text.clip = Some(clip);
-        }
-        f.overlay_clip = Some(clip);
+        let (dx, dy) = follow_delta(follow.edge, follow.shown);
+        translate_range(f, start, dx, dy);
+        // The window clips whatever sits past the edge. A second scissor through the
+        // panel is what split the history cover from its text.
+        f.overlay_clip = Some([0., 0., 1280., 720.]);
     }
 
     pub(in crate::ui) fn panel_is_closing(&self) -> bool {
         self.history.follow.is_some_and(|follow| !follow.opening)
     }
 
-    /// Slide the already painted page with the finger and clip it, so the game shows past the edge.
-    pub(in crate::ui) fn shift_closing_follow(&self, f: &mut Frame) {
-        let Some(follow) = self.history.follow.filter(|follow| !follow.opening) else {
-            return;
-        };
-        let Some((quads, text)) = f.menu_underlay_end else {
-            return;
-        };
-        let (dx, dy, clip) = match follow.edge {
-            FollowEdge::Top => {
-                let reveal = follow.shown * 720.;
-                (0., reveal - 720., [0., 0., 1280., reveal.max(1.)])
-            }
-            FollowEdge::Left => {
-                let reveal = follow.shown * 1280.;
-                (reveal - 1280., 0., [0., 0., reveal.max(1.), 720.])
-            }
-        };
-        for quad in &mut f.quads[quads..] {
-            quad.rect[0] += dx;
-            quad.rect[1] += dy;
-            quad.pivot[0] += dx;
-            quad.pivot[1] += dy;
-        }
-        for item in &mut f.text[text..] {
-            item.rect[0] += dx;
-            item.rect[1] += dy;
-            item.clip = Some(clip);
-        }
-        f.content_clip = Some(clip);
-    }
+    /// Close-drags write the finger into the surface clock (`sync_follow_motion`), and that
+    /// clock is what paints the panel. A second translation here used to clip the history
+    /// on a horizontal seam, so the cover and the text no longer moved as one piece.
+    pub(in crate::ui) fn shift_closing_follow(&self, _f: &mut Frame) {}
 
     fn prepare_history_for_follow(&mut self) {
         if !self.history.rows.is_empty() {
@@ -642,15 +704,15 @@ impl Ui {
     }
 
     /// Swipe-to-dismiss for pages whose close used to be only a corner button.
-    /// Play is not here: down opens history and right opens pause.
+    /// Play is not here: down opens history and up opens pause.
     fn dismiss_swipe(&self, swipe: Option<Swipe>, origin: (f32, f32)) -> Option<Action> {
         if !self.menu.pointer_ready() || self.inputs.edit.is_some() || self.page_is_leaving() {
             return None;
         }
         let back = Some(Action::Back);
         match (self.view, swipe) {
-            // Pause now opens with a right swipe, so the reverse closes it.
-            (View::Pause, Some(Swipe::Left)) => back,
+            // Pause rises from the bottom, so a downward flick closes it.
+            (View::Pause, Some(Swipe::Down)) => back,
             (View::Save | View::Load, Some(Swipe::Right)) if !self.archive_zooming() => back,
             (View::Settings | View::Fonts, Some(Swipe::Right))
                 if !self.settings_slider_at(origin) && self.settings_list_grab(self.menu.local_point(false, origin)).is_none() =>
@@ -756,8 +818,12 @@ mod tests {
         ui.history.touch.enabled = true;
         ui.perform(Action::CloseHistory);
         ui.menu.tick(2000, true);
-        // Pause opens with a rightward flick.
+        // A rightward flick no longer opens pause, and it must not advance either.
         stroke(&mut ui, (200., 400.), (450., 410.));
+        assert_eq!(ui.view, View::Play);
+        assert_eq!(ui.director.cursor(), cursor);
+        // Pause rises with an upward flick. Rollback is not this gesture.
+        stroke(&mut ui, (640., 560.), (640., 280.));
         assert_eq!(ui.view, View::Pause);
         assert_eq!(ui.engine.node().id, node);
         assert_eq!(ui.director.cursor(), cursor);

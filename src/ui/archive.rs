@@ -25,9 +25,9 @@ const ZOOM_OUT_MS: f32 = 300.;
 const ZOOM_BACK_MS: f32 = 260.;
 
 fn zoom_out_ms() -> f32 {
-    // The reference slot grows to the screen in about 300 ms. Ease-in-out keeps
-    // that length from front-loading into a snap.
-    super::motion::paced(ZOOM_OUT_MS, 320.)
+    // The reference slot grows to the screen in about 300 ms. On the Switch that
+    // read as a snap, so the same ease runs long enough to see the picture arrive.
+    super::motion::paced(ZOOM_OUT_MS, 560.)
 }
 fn zoom_back_ms() -> f32 {
     super::motion::paced(ZOOM_BACK_MS, 280.)
@@ -437,6 +437,7 @@ impl Ui {
         snapshot: Snapshot,
         slot: usize,
         modified: Option<std::time::SystemTime>,
+        with_full: bool,
     ) -> Option<Card> {
         // Copy the recorded clock before `snapshot.direction` is moved below.
         let saved_at = snapshot.saved_at;
@@ -470,12 +471,14 @@ impl Ui {
             0.5,
         );
         mark_thumbnails(&mut picture);
-        let mut full = if self.archive.fullscreen {
+        let mut full = if with_full && self.archive.fullscreen {
             scene_picture(node, state, direction.now_ms, SCREEN, 0.5)
         } else {
             Vec::new()
         };
-        mark_thumbnails(&mut full);
+        if with_full {
+            mark_thumbnails(&mut full);
+        }
         let metrics = card_metrics(self.archive.fullscreen);
         let line = text::source_text(node, primary);
         let line = text::resolve_names(line, primary == FontTarget::Japanese, &state.flags);
@@ -507,7 +510,60 @@ impl Ui {
         })
     }
 
-    fn read_archive_slot(&self, slot: usize) -> Slot {
+    /// One directory listing instead of a stat for every empty slot number.
+    fn present_save_slots(&self) -> std::collections::HashSet<usize> {
+        let mut found = std::collections::HashSet::new();
+        let path = self.slot(0);
+        let Some(dir) = path.parent() else {
+            return found;
+        };
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return found;
+        };
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            let Some(name) = name.to_str() else {
+                continue;
+            };
+            if let Some(slot) = name
+                .strip_prefix("slot-")
+                .and_then(|rest| rest.strip_suffix(".json"))
+                .and_then(|rest| rest.parse().ok())
+            {
+                found.insert(slot);
+            }
+        }
+        found
+    }
+
+    fn read_archive_slot(&mut self, slot: usize) -> Slot {
+        let path = self.slot(slot);
+        // The ranking clock lives in the file. Copying the previous stamp's clock
+        // left a freshly overwritten slot looking older than it is.
+        let recorded = std::fs::read(&path).ok().and_then(|raw| {
+            #[derive(Deserialize)]
+            struct Clock {
+                #[serde(default)]
+                saved_at: Option<u64>,
+            }
+            serde_json::from_slice::<Clock>(&raw)
+                .ok()
+                .and_then(|clock| clock.saved_at)
+        });
+        match std::fs::metadata(&path) {
+            Ok(meta) if meta.is_file() => {
+                self.archive
+                    .stamps
+                    .insert(slot, (meta.len(), meta.modified().ok(), recorded));
+            }
+            _ => {
+                self.archive.stamps.remove(&slot);
+            }
+        }
+        self.read_archive_slot_inner(slot)
+    }
+
+    fn read_archive_slot_inner(&self, slot: usize) -> Slot {
         let path = self.slot(slot);
         let meta = match std::fs::metadata(&path) {
             Ok(meta) if meta.is_file() => meta,
@@ -517,7 +573,7 @@ impl Ui {
         };
         persistence::read_snapshot(&path)
             .ok()
-            .and_then(|snap| self.archive_card(snap, slot, meta.modified().ok()))
+            .and_then(|snap| self.archive_card(snap, slot, meta.modified().ok(), false))
             .map_or(Slot::Unavailable, Slot::Saved)
     }
 
@@ -531,8 +587,13 @@ impl Ui {
             #[serde(default)]
             saved_at: Option<u64>,
         }
+        let present = self.present_save_slots();
         let mut candidates = Vec::new();
         for slot in MANUAL_SLOTS {
+            if !present.contains(&slot) {
+                self.archive.stamps.remove(&slot);
+                continue;
+            }
             let path = self.slot(slot);
             let Ok(meta) = std::fs::metadata(&path) else {
                 self.archive.stamps.remove(&slot);
@@ -567,16 +628,15 @@ impl Ui {
     pub(super) fn open_archive(&mut self) {
         self.clear_archive_confirm();
         self.archive.zoom = None;
-        self.archive.cards.clear();
+        self.remember_visible_cards();
         let latest = if self.view == View::Load {
             self.newest_archive_slot()
         } else {
             None
         };
+        let present = self.present_save_slots();
         let target = if self.view == View::Save {
-            MANUAL_SLOTS
-                .into_iter()
-                .find(|&slot| matches!(self.slot(slot).try_exists(), Ok(false)))
+            MANUAL_SLOTS.into_iter().find(|slot| !present.contains(slot))
         } else {
             latest.as_ref().map(|(slot, _)| *slot)
         };
@@ -586,6 +646,29 @@ impl Ui {
         self.refresh_archive(latest);
     }
 
+    fn remember_visible_cards(&mut self) {
+        let first = self.archive.visible_slots().start;
+        for (i, entry) in std::mem::take(&mut self.archive.slots).into_iter().enumerate() {
+            self.archive.cards.insert(first + i, entry);
+        }
+    }
+
+    /// A cached card is reusable when the file's length and mtime still match the
+    /// stamp recorded at the last read. Missing files stay Empty without a stat storm.
+    fn cached_slot(&mut self, slot: usize) -> Option<Slot> {
+        let cached = self.archive.cards.get(&slot)?;
+        let stamp = self.archive.stamps.get(&slot).copied();
+        let meta = std::fs::metadata(self.slot(slot)).ok();
+        let fresh = match (cached, meta, stamp) {
+            (Slot::Empty, None, None) => true,
+            (Slot::Saved(_) | Slot::Unavailable, Some(meta), Some((len, modified, _))) => {
+                meta.is_file() && meta.len() == len && meta.modified().ok() == modified
+            }
+            _ => false,
+        };
+        fresh.then(|| self.archive.cards.remove(&slot).unwrap_or_default())
+    }
+
     fn refresh_archive(&mut self, mut cached: Option<(usize, Slot)>) {
         let first = self.archive.visible_slots().start;
         let mut slots: [Slot; SLOTS_PER_PAGE] = Default::default();
@@ -593,10 +676,7 @@ impl Ui {
             let slot = first + i;
             *entry = match cached.take_if(|(id, _)| *id == slot) {
                 Some((_, entry)) => entry,
-                None => match self.archive.cards.remove(&slot) {
-                    Some(entry) => entry,
-                    None => self.read_archive_slot(slot),
-                },
+                None => self.cached_slot(slot).unwrap_or_else(|| self.read_archive_slot(slot)),
             };
         }
         self.archive.slots = slots;
@@ -762,11 +842,39 @@ impl Ui {
         });
     }
 
+    fn ensure_full_picture(&mut self, slot: usize) {
+        let visible = self.archive.visible_slots();
+        if !visible.contains(&slot) {
+            return;
+        }
+        let index = slot - visible.start;
+        let missing = matches!(&self.archive.slots[index], Slot::Saved(card) if card.full.is_empty());
+        if !missing {
+            return;
+        }
+        let path = self.slot(slot);
+        let Ok(meta) = std::fs::metadata(&path) else {
+            return;
+        };
+        let Ok(snap) = persistence::read_snapshot(&path) else {
+            return;
+        };
+        let Some(card) = self.archive_card(snap, slot, meta.modified().ok(), true) else {
+            return;
+        };
+        if let Slot::Saved(existing) = &mut self.archive.slots[index] {
+            existing.full = card.full;
+        }
+    }
+
     fn archive_load(&mut self, slot: usize) {
         if self.archive.zoom.is_some() {
             return;
         }
         let visible = self.archive.visible_slots();
+        if self.zoom_allowed(slot) {
+            self.ensure_full_picture(slot);
+        }
         let picture = if self.zoom_allowed(slot) {
             match &self.archive.slots[slot - visible.start] {
                 Slot::Saved(card) => Some(card.full.clone()),
@@ -990,15 +1098,10 @@ impl Ui {
             self.menu_surface(f, [70., 55., 1140., 610.]);
             return;
         }
-        let start = f.quads.len();
-        self.menu_surface(f, SCREEN);
-        // Keep only the tinted artwork: no drop shadow, rounded corners or frame lines.
-        if f.quads.len() > start + 1 {
-            let mut background = f.quads[start + 1].clone();
-            background.rounding = [0., 0.];
-            f.quads.truncate(start);
-            f.quads.push(background);
-        }
+        // A scene veiled in white photographed as a blank page: the slots, the
+        // plus marks and "存到这里" all sat on nearly the same colour. A solid
+        // paper keeps the borders readable without a second framebuffer.
+        f.rect(SCREEN, [0.86, 0.90, 0.88, 1.]);
     }
 
     pub(super) fn draw_archive(&mut self, f: &mut Frame) {
@@ -1146,7 +1249,9 @@ impl Ui {
                     paper[2],
                     if filled {
                         0.96
-                    } else if full && (selected || hover) {
+                    } else if full {
+                        1.
+                    } else if selected || hover {
                         0.55
                     } else {
                         0.27
@@ -1206,20 +1311,22 @@ impl Ui {
                     _ => "空位",
                 };
                 let (mark_y, name_y) = if full {
-                    (h * 0.5 - 32., h * 0.5)
+                    (h * 0.5 - 48., h * 0.5)
                 } else {
                     (75., 107.)
                 };
+                let mark_size = if full { 40. } else { 21. };
+                let name_size = if full { 22. } else { 16. };
                 for (key, value, dy, size) in [
-                    ("mark", if saving { "＋" } else { "—" }, mark_y, 21.),
-                    ("name", label, name_y, 16.),
+                    ("mark", if saving { "＋" } else { "—" }, mark_y, mark_size),
+                    ("name", label, name_y, name_size),
                 ] {
                     f.styled_text(
                         format!("slot_{slot}_{key}"),
                         value,
                         [x, y + dy, w, 35.],
                         size,
-                        muted,
+                        if full { [24, 48, 40, 255] } else { muted },
                         TextStyle {
                             centered: true,
                             ..Default::default()
@@ -1235,22 +1342,18 @@ impl Ui {
                 if filled { [46, 66, 80, 255] } else { muted },
             );
             if full {
-                f.rect(
-                    rect,
-                    self.menu_accent(if selected {
-                        0.80
-                    } else if hover {
-                        0.62
-                    } else {
-                        0.40
-                    }),
-                );
-                let border = f.quads.last_mut().unwrap();
-                if filled || hover || selected {
-                    border.rounding = [1., 1.];
+                // Four strips, so the stroke does not paint over the thumbnail.
+                let ink = if selected {
+                    [0.05, 0.38, 0.28, 1.]
+                } else if hover {
+                    [0.10, 0.32, 0.24, 1.]
                 } else {
-                    border.shape = 8.;
-                }
+                    [0.12, 0.24, 0.20, 1.]
+                };
+                f.rect([x, y, w, 3.], ink);
+                f.rect([x, y + h - 3., w, 3.], ink);
+                f.rect([x, y, 3., h], ink);
+                f.rect([x + w - 3., y, 3., h], ink);
                 if selected {
                     f.rect([x + 1., y + h - 5., w - 2., 4.], accent);
                 }
@@ -1382,6 +1485,55 @@ impl Ui {
                 };
             }
         }
+    }
+
+    /// The saved scene, its line and the bottom bar, painted over the archive grid and
+    /// under the growing thumbnail so the grid cannot stay beside the picture.
+    pub(super) fn paint_load_destination(&mut self, f: &mut Frame) {
+        let Some(zoom) = self.archive.zoom.as_ref() else {
+            return;
+        };
+        if zoom.saving {
+            return;
+        }
+        let picture = zoom.picture.clone();
+        let lines = zoom.lines.clone();
+        place_picture(f, &picture, SCREEN);
+        for mut line in lines {
+            line.id = format!("dest:{}", line.id);
+            f.text.push(line);
+        }
+        let labels = [
+            ("history", "历史", Action::Open(View::History)),
+            ("timeline", "时间线", Action::Open(View::Timeline)),
+            ("replay", "重听", Action::Replay),
+            ("auto", "自动", Action::Auto),
+            ("skip", "快进", Action::Skip),
+            ("save", "存档", Action::Open(View::Save)),
+            ("load", "读取", Action::Open(View::Load)),
+            ("preferences", "设置", Action::Open(View::Settings)),
+            ("menu", "菜单", Action::Open(View::Pause)),
+        ];
+        let (y, h, width, gap) = if cfg!(target_os = "horizon") {
+            (664., 52., 100., 4.)
+        } else {
+            (689., 31., 83., 1.)
+        };
+        f.rect([0., y, 1280., h], [0.025, 0.065, 0.14, 0.92]);
+        let step = width + gap;
+        let left = 1248. - (step * labels.len() as f32 - gap);
+        let kept = self.buttons.len();
+        for (i, (id, label, action)) in labels.into_iter().enumerate() {
+            self.reading_button(
+                f,
+                &format!("dest_{id}"),
+                label,
+                [left + i as f32 * step, y, width, h],
+                action,
+            );
+        }
+        // The zoom owns the screen until it finishes; these hits would load the slot twice.
+        self.buttons.truncate(kept);
     }
 
     /// Slot zoom, drawn after the menu layer so the page's text cannot cover the picture.

@@ -385,15 +385,19 @@ impl Ui {
             action: Action::HistoryLanguages,
         });
 
-        let [cx, cy, cw, ch] = CLOSE;
-        let (cx, cy) = (cx + cw * 0.5, cy + ch * 0.5);
-        let ink = if contains(CLOSE, pointer) {
-            [0.10, 0.37, 0.28, 1.]
-        } else {
-            [0.31, 0.40, 0.36, 1.]
-        };
-        for sign in [-1., 1.] {
-            settings_design::line(f, [cx - 7., cy - sign * 7.], [cx + 7., cy + sign * 7.], ink);
+        // Switch closes the backlog with an upward swipe from the bottom, so the
+        // desktop cross is not drawn there.
+        if !FULL {
+            let [cx, cy, cw, ch] = CLOSE;
+            let (cx, cy) = (cx + cw * 0.5, cy + ch * 0.5);
+            let ink = if contains(CLOSE, pointer) {
+                [0.10, 0.37, 0.28, 1.]
+            } else {
+                [0.31, 0.40, 0.36, 1.]
+            };
+            for sign in [-1., 1.] {
+                settings_design::line(f, [cx - 7., cy - sign * 7.], [cx + 7., cy + sign * 7.], ink);
+            }
         }
 
         f.rect([LIST[0], LIST[1] - 1., LIST[2], 1.], RULE);
@@ -609,10 +613,12 @@ impl Ui {
                 });
             }
         }
-        // Keep the close control reachable above the subtitle menu's outside-click area.
-        self.buttons.push(Button {
-            rect: CLOSE,
-            action: Action::CloseHistory,
-        });
+        if !FULL {
+            // Keep the close control reachable above the subtitle menu's outside-click area.
+            self.buttons.push(Button {
+                rect: CLOSE,
+                action: Action::CloseHistory,
+            });
+        }
     }
 }
