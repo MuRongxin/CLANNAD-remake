@@ -739,17 +739,11 @@ impl Ui {
     }
     /// One filled tab. The glass lens and the underline used to light two tabs at once.
     fn draw_switch_tabs(&mut self, f: &mut Frame) {
-        let rail = [48., 168., 1184., 72.];
-        rounded_all_corners(f, rail, color([20, 48, 38], 0.10), 36., 0.);
+        let rail = TAB_RAIL;
+        rounded_all_corners(f, rail, color([20, 48, 38], 0.10), rail[3] * 0.5, 0.);
         for (index, title) in SETTINGS_TABS {
-            let position = SETTINGS_TABS.iter().position(|&(id, _)| id == index).unwrap_or(0);
-            let cell = rail[2] / SETTINGS_TABS.len() as f32;
-            let rect = [
-                rail[0] + position as f32 * cell + 4.,
-                rail[1] + 6.,
-                cell - 8.,
-                rail[3] - 12.,
-            ];
+            let [x, y, width, height] = Self::settings_tab_rect(index);
+            let rect = [x + 4., y, width - 8., height];
             let selected = self.settings_tab == index;
             if selected {
                 rounded_all_corners(f, rect, color([12, 92, 72], 1.), rect[3] * 0.5, 0.);
@@ -772,7 +766,7 @@ impl Ui {
                 },
             );
             self.buttons.push(Button {
-                rect,
+                rect: Self::settings_tab_hit_rect(index),
                 action: Action::SettingsTab(index),
             });
         }
@@ -2404,6 +2398,31 @@ mod tests {
     use super::super::tests::temporary_ui;
     use super::*;
     use winit::keyboard::{Key, NamedKey};
+
+    #[test]
+    fn switch_tabs_share_navigation_geometry_and_clear_the_first_row() {
+        let (mut ui, path) = temporary_ui("switch-tab-geometry");
+        ui.buttons.clear();
+        let mut frame = Frame::default();
+        ui.draw_switch_tabs(&mut frame);
+        assert_eq!(frame.quads[0].rect, TAB_RAIL);
+        for (index, _) in SETTINGS_TABS {
+            let hit = Ui::settings_tab_hit_rect(index);
+            let button = ui.buttons.iter()
+                .find(|button| matches!(button.action, Action::SettingsTab(tab) if tab == index))
+                .unwrap();
+            assert_eq!(button.rect, hit);
+            assert!(hit[1] + hit[3] < 223., "tab overlaps the reading-speed slider hit");
+            let label = frame.text.iter()
+                .find(|text| text.id == format!("settings_tab{index}"))
+                .unwrap();
+            assert!(label.rect[0] >= hit[0]);
+            assert!(label.rect[1] >= hit[1]);
+            assert!(label.rect[0] + label.rect[2] <= hit[0] + hit[2]);
+            assert!(label.rect[1] + label.rect[3] <= hit[1] + hit[3]);
+        }
+        std::fs::remove_dir_all(path).ok();
+    }
 
     #[test]
     fn mouse_guide_links_to_keyboard_actions_without_operating_the_story() {

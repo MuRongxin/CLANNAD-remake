@@ -958,18 +958,19 @@ impl Ui {
             ("快速读取", Action::Load(0), 2),
             ("标题画面", Action::Open(View::TitleConfirm), 5),
         ];
-        let selected = self.menu.selection.min(8);
+        let selected = self.menu.selection.min(items.len() - 1);
         for (i, (label, action, glyph)) in items.into_iter().enumerate() {
             let col = i % 4;
             let row = i / 4;
             let tile = [56. + col as f32 * 300., 36. + row as f32 * 230., 276., 210.];
             let [x, y, w, _] = tile;
-            f.rect(tile, [1., 1., 1., if selected == i { 1. } else { 0.94 }]);
+            let fill = if selected == i {
+                [0.10, 0.42, 0.34, 1.]
+            } else {
+                [1., 1., 1., 0.94]
+            };
+            f.rect(tile, fill);
             f.quads.last_mut().unwrap().rounding = [28., 0.];
-            if selected == i {
-                f.rect(tile, [0.10, 0.42, 0.34, 1.]);
-                f.quads.last_mut().unwrap().rounding = [28., 4.];
-            }
             let ink = if selected == i {
                 [1., 1., 1., 1.]
             } else {
@@ -1397,6 +1398,34 @@ fn pause_action(index: usize) -> Action {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn switch_pause_selection_keeps_white_labels_on_a_filled_green_tile() {
+        let (mut ui, path) = super::super::tests::temporary_ui("pause-grid-contrast");
+        for selection in 0..8 {
+            ui.menu.selection = selection;
+            ui.buttons.clear();
+            let mut frame = Frame::default();
+            ui.switch_pause_grid(&mut frame);
+            assert_eq!(ui.buttons.len(), 8);
+            for (index, button) in ui.buttons.iter().enumerate() {
+                let tile = frame.quads.iter().find(|quad| quad.rect == button.rect).unwrap();
+                let label = frame.text.iter()
+                    .find(|text| text.id == format!("pause_grid{index}"))
+                    .unwrap();
+                assert_eq!(tile.rounding[1], 0., "tile must be filled, not outlined");
+                if index == selection {
+                    assert!(tile.tint[0] < 0.2 && tile.tint[1] < 0.5);
+                    assert_eq!(label.color, [255, 255, 255, 255]);
+                } else {
+                    assert_eq!(&tile.tint[..3], &[1., 1., 1.]);
+                    assert!(label.color[0] < 90);
+                }
+            }
+        }
+        std::fs::remove_dir_all(path).ok();
+    }
+
     #[test]
     fn pause_keyboard_and_closing_animation_preserve_story_state() {
         let (mut ui, path) = super::super::tests::temporary_ui("pause-menu");
