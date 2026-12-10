@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use winit::keyboard::{Key, NamedKey};
 
 pub(super) fn is_menu(view: View) -> bool {
-    !matches!(view, View::Play | View::Title | View::Extras | View::MusicRoom | View::CgGallery | View::Achievements | View::Timeline)
+    !matches!(view, View::Play | View::Title | View::Extras | View::LegacyImport | View::MusicRoom | View::CgGallery | View::Achievements | View::Timeline)
 }
 const PANEL: Rect = [26., 30., 330., 660.];
 const SHEET: Rect = [70., 55., 1140., 610.];

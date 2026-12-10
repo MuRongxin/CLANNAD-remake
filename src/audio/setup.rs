@@ -749,7 +749,7 @@ fn steam_roots(home: &Path, xdg_data: Option<PathBuf>, macos: bool) -> Vec<PathB
     }
     roots
 }
-fn steam_installs(cancel: &AtomicBool) -> Result<Vec<PathBuf>, String> {
+pub(crate) fn steam_installs(cancel: &AtomicBool) -> Result<Vec<PathBuf>, String> {
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .ok_or("无法定位 Steam 的用户目录。")?;
