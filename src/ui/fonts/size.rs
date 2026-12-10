@@ -143,7 +143,7 @@ impl Ui {
             FontTarget::Japanese => "日文字号",
             FontTarget::Ui => "UI 字号",
         };
-        let y = 578.;
+        let y = if cfg!(target_os = "horizon") { 560. } else { 578. };
         f.text("font_size_label", label, [684., y, 72., 22.], 14., INK);
         f.text(
             "font_size_default",

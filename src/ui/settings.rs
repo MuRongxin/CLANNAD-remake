@@ -36,24 +36,39 @@ pub enum SettingChange {
 }
 
 const SAMPLE: &str = "这条长长的坡道，\n我们一起攀登吧。";
-pub(super) const TAB_RAIL: Rect = [110., 174., 1060., 46.];
+pub(super) const TAB_RAIL: Rect = if cfg!(target_os = "horizon") {
+    // Taller than the desktop rail so each tab is a comfortable finger target.
+    [96., 158., 1088., 60.]
+} else {
+    [110., 174., 1060., 46.]
+};
+/// Drawn control height. Switch rows are 52 px (was 40) so toggles and segments
+/// clear the 48 px touch minimum before the extra hit padding.
+pub(super) fn control_height() -> f32 {
+    if cfg!(target_os = "horizon") { 52. } else { 40. }
+}
 pub(super) fn settings_hit_rect(rect: Rect, left: f32, right: f32) -> Rect {
     if cfg!(target_os = "horizon") {
         let [x, y, w, h] = rect;
-        [x - left, y - 14., w + left + right, h + 14.]
+        // 52 px controls only need a few pixels of padding to reach the row pitch.
+        [x - left, y - 5., w + left + right, h + 10.]
     } else {
         rect
     }
 }
 
 fn display_row_y(row: u8, switch: bool) -> f32 {
-    236. + 54. * f32::from(if switch { row.saturating_sub(1) } else { row })
+    if switch {
+        246. + 64. * f32::from(row.saturating_sub(1))
+    } else {
+        236. + 54. * f32::from(row)
+    }
 }
 
 #[test]
 fn switch_display_starts_without_a_reserved_window_row() {
-    assert_eq!(display_row_y(1, true), 236.);
-    assert_eq!(display_row_y(6, true), 506.);
+    assert_eq!(display_row_y(1, true), 246.);
+    assert_eq!(display_row_y(6, true), 566.);
     assert_eq!(display_row_y(1, false), 290.);
     assert_eq!(display_row_y(6, false), 560.);
 }
@@ -113,7 +128,7 @@ impl Ui {
         value: bool,
         change: SettingChange,
     ) {
-        self.settings_toggle_at_end(f, id, [x, y, 108., 40.], value, change);
+        self.settings_toggle_at_end(f, id, [x, y, 108., control_height()], value, change);
     }
     pub(super) fn settings_toggle_at_end(
         &mut self,
@@ -147,7 +162,10 @@ impl Ui {
         let x = rect[0] + rect[2] - 108.;
         let y = rect[1];
         let (ink, scale, lift) = self.settings_hover_style(rect);
-        let track_center = [x + 21., y + 20. - lift];
+        let track_center = [x + 28., y + rect[3] * 0.5 - lift];
+        // Switch toggles are about a third larger than the desktop 36×20 switch.
+        let grow = if cfg!(target_os = "horizon") { 1.35 } else { 1. };
+        let scale = scale * grow;
         f.rect(
             [
                 track_center[0] - 18. * scale,
@@ -157,11 +175,11 @@ impl Ui {
             ],
             color(
                 if value {
-                    [64, 140, 115]
+                    [12, 118, 90]
                 } else {
-                    [119, 160, 139]
+                    [150, 176, 162]
                 },
-                if value { 1. } else { 0.5 },
+                if value { 1. } else { 0.55 },
             ),
         );
         let q = f.quads.last_mut().unwrap();
@@ -181,12 +199,13 @@ impl Ui {
         q.rounding = [7. * scale, 0.];
         q.shape = 4.;
         let text_width = 58.;
+        let text_x = if cfg!(target_os = "horizon") { 62. } else { 50. };
         f.text(
             id,
             label,
             [
-                x + 50. + text_width * 0.5 * (scale - 1.),
-                y + 9. - lift,
+                x + text_x + text_width * 0.5 * (scale - 1.),
+                y + (rect[3] - 30.) * 0.5 - lift,
                 text_width,
                 30.,
             ],
@@ -233,7 +252,7 @@ impl Ui {
             self.draw_segmented_choices(
                 f,
                 "display_mode",
-                [375., row_y(0), 216., 40.],
+                [375., row_y(0), 216., control_height()],
                 [
                     ("窗口", Action::Setting(SettingChange::Fullscreen(false))),
                     ("全屏", Action::Setting(SettingChange::Fullscreen(true))),
@@ -255,7 +274,7 @@ impl Ui {
         self.draw_segmented_choices(
             f,
             "transition_speed",
-            [375., row_y(1), 320., 40.],
+            [375., row_y(1), 320., control_height()],
             [("正常", 0), ("加快", 1), ("无动画", 2)].map(|(label, speed)| {
                 (
                     label,
@@ -287,7 +306,7 @@ impl Ui {
         self.settings_slider(
             f,
             "window_opacity",
-            [375., row_y(4), 420., 40.],
+            [375., row_y(4), 420., control_height()],
             SliderTarget::Opacity,
             true,
         );
@@ -336,24 +355,38 @@ impl Ui {
         }
     }
     fn draw_reading_settings(&mut self, f: &mut Frame) {
-        Self::settings_label(f, "text_speed_label", "文字速度", 236.);
+        // Switch rows are 64 px apart so a 52 px control plus its 5 px hit padding
+        // does not meet the next row. Desktop keeps the original 50 px rhythm.
+        let y = |row: u8| {
+            if cfg!(target_os = "horizon") {
+                228. + f32::from(row) * 64.
+            } else {
+                match row {
+                    0 => 236.,
+                    1 => 286.,
+                    2 => 336.,
+                    n => 386. + f32::from(n - 3) * 50.,
+                }
+            }
+        };
+        Self::settings_label(f, "text_speed_label", "文字速度", y(0));
         self.settings_slider(
             f,
             "text_speed",
-            [375., 236., 420., 40.],
+            [375., y(0), 420., control_height()],
             SliderTarget::TextSpeed,
             !self.settings.instant_text,
         );
-        Self::settings_label(f, "instant_text_label", "立即显示整句", 286.);
+        Self::settings_label(f, "instant_text_label", "立即显示整句", y(1));
         self.settings_toggle(
             f,
             "instant_text",
             375.,
-            286.,
+            y(1),
             self.settings.instant_text,
             SettingChange::InstantText,
         );
-        Self::settings_label(f, "auto_speed_label", "自动阅读等待", 336.);
+        Self::settings_label(f, "auto_speed_label", "自动阅读等待", y(2));
         // Display short first while retaining the saved timing values (0 = long, 1 = short).
         let waits = [("较短", 1), ("较长", 0), ("不等待", 2)];
         let selected = waits
@@ -367,12 +400,13 @@ impl Ui {
         self.draw_segmented_choices(
             f,
             "auto_speed",
-            [375., 336., 240., 40.],
+            [375., y(2), 240., control_height()],
             waits.map(|(label, speed)| (label, Action::Setting(SettingChange::AutoSpeed(speed)))),
             selected,
             motion,
         );
         let mut row = 0u8;
+        let mut skip_row = 386.;
         for (id, label, value, change) in [
             (
                 "skip_unread",
@@ -403,9 +437,12 @@ impl Ui {
             if id == "wheel_advance" && cfg!(target_os = "horizon") {
                 continue;
             }
-            let y = 386. + f32::from(row) * 50.;
+            let y = y(3 + row);
             Self::settings_label(f, &format!("{id}_label"), label, y);
             self.settings_toggle(f, id, 375., y, value, change);
+            if id == "skip_unread" {
+                skip_row = y;
+            }
             row += 1;
         }
         let skip = self.settings.bindings.get(crate::bindings::Shortcut::Skip);
@@ -423,7 +460,18 @@ impl Ui {
                     .join(" / ")
             )
         };
-        f.text("skip_help", skip_help, [510., 394., 280., 30.], 18., MUTED);
+        f.text(
+            "skip_help",
+            skip_help,
+            if cfg!(target_os = "horizon") {
+                // Same row as 允许快进未读文字. y(1) is 立即显示整句.
+                [510., skip_row + 8., 280., 30.]
+            } else {
+                [510., 394., 280., 30.]
+            },
+            18.,
+            MUTED,
+        );
         if !cfg!(target_os = "horizon") {
             f.text(
                 "wheel_help",
@@ -545,7 +593,12 @@ impl Ui {
     }
     fn draw_audio_settings(&mut self, f: &mut Frame) {
         for (i, bus) in AudioBus::ALL.into_iter().enumerate() {
-            let y = if i == 0 {
+            // 64 px pitch: 52 px control + 5 px of hit padding on each side, with a gap.
+            // The tab rail ends at y=218 and its hit reaches y=221, so the first bus
+            // starts at 232. The last bus ends near y=604, above the footer at 613.
+            let y = if cfg!(target_os = "horizon") {
+                232. + i as f32 * 64.
+            } else if i == 0 {
                 236.
             } else {
                 290. + (i - 1) as f32 * 46.
@@ -560,7 +613,7 @@ impl Ui {
             self.settings_slider(
                 f,
                 &format!("audio_volume{i}"),
-                [310., y, 370., 40.],
+                [310., y, 370., control_height()],
                 SliderTarget::Audio(bus),
                 true,
             );
@@ -573,36 +626,58 @@ impl Ui {
                 SettingChange::AudioEnabled(bus),
             );
         }
-        f.rect([120., 281., 688., 1.], [0.40, 0.48, 0.43, 0.3]);
-        f.text(
-            "ducking_label",
-            "配音时降低音乐",
-            [120., 542., 245., 34.],
-            22.,
-            INK,
-        );
-        self.settings_toggle(
-            f,
-            "bgm_ducking",
-            355.,
-            536.,
-            self.settings.audio.bgm_ducking,
-            SettingChange::BgmDucking,
-        );
-        self.settings_slider(
-            f,
-            "duck_volume",
-            [480., 536., 328., 40.],
-            SliderTarget::Duck,
-            self.settings.audio.bgm_ducking,
-        );
-        f.text(
-            "duck_help",
-            "比例为降低后保留的音量；例如 75% 表示降低四分之一。",
-            [120., 581., 710., 28.],
-            18.,
-            MUTED,
-        );
+        if !cfg!(target_os = "horizon") {
+            f.rect([120., 281., 688., 1.], [0.40, 0.48, 0.43, 0.3]);
+            f.text(
+                "ducking_label",
+                "配音时降低音乐",
+                [120., 542., 245., 34.],
+                22.,
+                INK,
+            );
+            self.settings_toggle(
+                f,
+                "bgm_ducking",
+                355.,
+                536.,
+                self.settings.audio.bgm_ducking,
+                SettingChange::BgmDucking,
+            );
+            self.settings_slider(
+                f,
+                "duck_volume",
+                [480., 536., 328., control_height()],
+                SliderTarget::Duck,
+                self.settings.audio.bgm_ducking,
+            );
+            f.text(
+                "duck_help",
+                "比例为降低后保留的音量；例如 75% 表示降低四分之一。",
+                [120., 581., 710., 28.],
+                18.,
+                MUTED,
+            );
+        }
         self.draw_audio_preview_controls(f);
+        if cfg!(target_os = "horizon") {
+            // One row under the audition column: the six buses already fill the left side
+            // down to the footer rule at y=613.
+            f.text("ducking_label", "配音压低", [850., 564., 120., 36.], 18., INK);
+            self.settings_slider(
+                f,
+                "duck_volume",
+                [968., 560., 150., control_height()],
+                SliderTarget::Duck,
+                self.settings.audio.bgm_ducking,
+            );
+            self.settings_toggle(
+                f,
+                "bgm_ducking",
+                1130.,
+                560.,
+                self.settings.audio.bgm_ducking,
+                SettingChange::BgmDucking,
+            );
+        }
     }
 }

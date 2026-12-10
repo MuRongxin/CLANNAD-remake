@@ -81,6 +81,7 @@ pub enum Action {
     Open(View),
     Back,
     Save(usize),
+    ConfirmArchiveSave,
     Load(usize),
     ArchivePage(usize),
     PickArchive(usize),
@@ -185,6 +186,9 @@ pub struct Ui {
     cg_gallery: cg_gallery::State,
     achievements: achievements::State,
     menu: menu::MenuState,
+    page: extras::PageMotion,
+    /// The "returned to the save" note waits until the save page has finished fading.
+    load_note: bool,
     choices: choices::ChoiceState,
     confirmation: confirm::State,
     navigation: Vec<View>,
@@ -533,6 +537,8 @@ impl Ui {
             title: title::TitleState::default(),
             credits: credits::State::default(),
             menu: menu::MenuState::default(),
+            page: extras::PageMotion::default(),
+            load_note: false,
             choices: choices::ChoiceState::default(),
             confirmation: confirm::State::default(),
             navigation: Vec::new(),
@@ -850,6 +856,7 @@ impl Ui {
         }
     }
     pub fn load(&mut self, slot: usize) {
+        let from_archive = matches!(self.view, View::Save | View::Load);
         let restored = (|| -> anyhow::Result<_> {
             let mut saved = persistence::read_snapshot(&self.slot(slot))?;
             if let Some(node) = self.engine.node_by_id(&saved.node_id) {
@@ -941,14 +948,38 @@ impl Ui {
                     self.install_story_globals();
                 }
                 self.navigation.clear();
-                self.line_changed();
-                self.last_tick = Instant::now();
-                self.resume_story_view();
-                if self.view != View::Title {
+            self.line_changed();
+            self.last_tick = Instant::now();
+            self.resume_story_view();
+            if from_archive && self.view != View::Title {
+                self.settle_loaded_presentation();
+                if !self.settings.no_window_animation {
+                    self.menu.arm_archive_reveal();
+                    self.load_note = true;
+                } else {
                     self.notify("已回到存档位置");
                 }
+            } else if self.view != View::Title {
+                self.notify("已回到存档位置");
+            }
             }
             Err(error) => self.notify(format!("读取失败：{error}")),
+        }
+    }
+    /// The saved line and its window are at rest before the save page starts to leave,
+    /// so the dialogue is not still opening when the game appears.
+    fn settle_loaded_presentation(&mut self) {
+        let now = self.director.now_ms;
+        let window = &mut self.director.state.window;
+        let target = if window.shown { 1. } else { 0. };
+        if (window.opacity(now) - target).abs() > 0.001 {
+            window.from_opacity = target;
+            window.duration_ms = 0;
+            window.changed_ms = now;
+        }
+        if self.director.is_message() && !self.director.state.effects.message_clear {
+            self.reveal_all = true;
+            self.line_completed_ms = Some(now);
         }
     }
     fn resume_story_view(&mut self) {
@@ -989,6 +1020,22 @@ fn story_action_waits(action: &Action) -> bool {
 impl Ui {
     pub fn perform(&mut self, action: Action) -> Signal {
         // The story still parsing at start-up: nothing that plays or browses it yet.
+        if self.menu.reveal_active() && !matches!(action, Action::Quit | Action::Fullscreen) {
+            return Signal::None;
+        }
+        if self.archive_confirmation_open()
+            && !matches!(
+                action,
+                Action::ConfirmArchiveSave | Action::Back | Action::Quit | Action::Fullscreen
+            )
+        {
+            return Signal::None;
+        }
+        // The collection page is already fading out. Swallow stray taps; the queued
+        // close still runs because it sets skip_defer first.
+        if self.page_is_leaving() && !self.page.skip_defer {
+            return Signal::None;
+        }
         if self.story_job.is_some() && story_action_waits(&action) {
             // New Game / Load / After Story: keep the tap and run it when the score is in,
             // if the player is still on the title. Anything else that needs the story is
@@ -1034,6 +1081,10 @@ impl Ui {
             self.inputs.edit = None;
             self.buttons.clear();
             self.menu_view_changed();
+            // The work of opening a page (reading saves, laying out history) already
+            // happened. Start the transition clock now, so that stall is not the
+            // animation's first delta.
+            self.last_tick = Instant::now();
         }
         signal
     }
@@ -1195,6 +1246,9 @@ impl Ui {
                 }
             }
             Action::Open(view) => {
+                if self.defer_page_close(Action::Open(view.clone())) {
+                    return Signal::None;
+                }
                 let view = if view == View::Fonts {
                     self.show_selected_fonts();
                     if self.view == View::Settings {
@@ -1246,6 +1300,9 @@ impl Ui {
                 }
             }
             Action::Back => {
+                if self.clear_archive_confirm() {
+                    return Signal::None;
+                }
                 if self.view == View::Timeline && self.timeline.dismiss_details() {
                     return Signal::None;
                 }
@@ -1271,6 +1328,9 @@ impl Ui {
                 if self.font_dropdown.take().is_some() {
                     return Signal::None;
                 }
+                if self.defer_page_close(Action::Back) {
+                    return Signal::None;
+                }
                 self.audio.stop_preview();
                 self.last_tick = Instant::now();
                 self.view = self.navigation.pop().unwrap_or(self.previous);
@@ -1292,6 +1352,7 @@ impl Ui {
             Action::ArchivePage(page) => self.set_archive_page(page),
             Action::PickArchive(slot) => self.pick_archive(slot),
             Action::Save(slot) => self.archive_save(slot),
+            Action::ConfirmArchiveSave => self.confirm_archive_save(),
             Action::Load(slot) => self.load(slot),
             Action::Auto => {
                 self.automatic = !self.automatic;
@@ -1560,6 +1621,7 @@ impl Ui {
         if self.menu.needs_sync(self.view) {
             self.menu_view_changed();
         }
+        self.tick_page(delta);
         let closing = self.menu.closing();
         if self.menu.tick(delta, !self.settings.no_window_animation) && self.view == View::Play {
             self.audio.resume_scene_audio();
@@ -1569,6 +1631,10 @@ impl Ui {
         self.tick_settings_hover(delta);
         if matches!(self.view, View::Save | View::Load) {
             self.tick_archive(delta);
+        }
+        if self.menu.tick_reveal(delta as f32) {
+            self.load_note = false;
+            self.notify("已回到存档位置");
         }
         if self.view == View::Credits {
             self.credits.tick(
@@ -1601,7 +1667,7 @@ impl Ui {
         if self.title_background() && self.view != View::MusicRoom {
             self.tick_title_orbs(delta);
         }
-        if self.view == View::Play && !closing {
+        if self.view == View::Play && !closing && !self.menu.reveal_active() {
             let cues = self.director.tick(delta);
             self.apply_cues(cues);
         } else if self.view == View::Title {
@@ -1618,12 +1684,13 @@ impl Ui {
         if !self.skipping && !self.skip_held {
             self.record_read();
         }
-        if !closing {
+        if !closing && !self.menu.reveal_active() {
             self.update_skipping();
         }
         let count = self.displayed_character_count();
         if self.view == View::Play
             && !closing
+            && !self.menu.reveal_active()
             && self.automatic
             && self.director.is_message()
             && self.complete()
@@ -1753,10 +1820,10 @@ impl Ui {
                 ..Default::default()
             },
         );
-        // Touch: the bar is only 31 px tall, so on the Switch each button also takes the
-        // 40 px strip above it (between the dialogue and the bar's rule).
+        // The bar is 31 px. The dialogue body ends near y=669 and the bar starts at 689,
+        // so the Switch hit grows 16 px upward (47 px total) and stays below the text.
         #[cfg(target_os = "horizon")]
-        let rect = [x, y - 40., width, height + 40.];
+        let rect = [x, y - 16., width, height + 16.];
         self.buttons.push(Button { rect, action });
     }
 
@@ -2007,27 +2074,35 @@ impl Ui {
         f.text_mode = self.settings.text_mode;
         self.buttons.clear();
         self.panel.sliders.clear();
+        if self.menu.reveal_active() {
+            self.menu.paint_reveal_under(&mut f);
+            f.menu_underlay_end = Some((f.quads.len(), f.text.len()));
+        }
         if self.view == View::Extras || (self.view == View::Title && self.extras.progress > 0.) {
             self.draw_extras(&mut f);
+            if self.menu.closing() {
+                let end = (f.quads.len(), f.text.len());
+                self.menu_finish_frame(&mut f, end);
+            }
             return f;
         }
         if self.view == View::Timeline {
-            self.draw_timeline(&mut f);
+            self.draw_faded_page(&mut f, |ui, frame| ui.draw_timeline(frame));
             if let Some((message, started)) = &self.toast {
                 toast::draw(&mut f, message, started.elapsed());
             }
             return f;
         }
         if self.view == View::CgGallery {
-            self.draw_cg_gallery(&mut f);
+            self.draw_faded_page(&mut f, |ui, frame| ui.draw_cg_gallery(frame));
             return f;
         }
         if self.view == View::Achievements {
-            self.draw_achievements(&mut f);
+            self.draw_faded_page(&mut f, |ui, frame| ui.draw_achievements(frame));
             return f;
         }
         if self.view == View::MusicRoom {
-            self.draw_music_room(&mut f);
+            self.draw_faded_page(&mut f, |ui, frame| ui.draw_music_room(frame));
             if let Some((message, started)) = &self.toast {
                 toast::draw(&mut f, message, started.elapsed());
             }
@@ -2358,6 +2433,12 @@ impl Ui {
         }
         self.draw_settings_overlay(&mut f);
         self.menu_finish_frame(&mut f, menu_start);
+        if let Some(alpha) = self.menu.reveal_alpha()
+            && let Some(start) = f.menu_underlay_end
+        {
+            extras::fade_contents(&mut f, start, alpha, 12. * (1. - alpha));
+            self.buttons.clear();
+        }
         if let Some((message, started)) = &self.toast {
             // System feedback stays above all UI text and outside scene shake.
             toast::draw(&mut f, message, started.elapsed());

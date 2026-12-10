@@ -134,7 +134,7 @@ impl Ui {
     }
 
     pub fn mouse_pressed(&mut self, button: MouseButton) {
-        if button == MouseButton::Left && self.touch_swallows_press() {
+        if button == MouseButton::Left && (self.touch_swallows_press() || self.page_is_leaving()) {
             self.inputs.skip_clicks.insert(button);
             return;
         }

@@ -206,6 +206,21 @@ impl Ui {
             }
         }
     }
+    pub(super) fn music_scroll(&self) -> usize {
+        self.music_room.offset
+    }
+    pub(super) fn set_music_offset(&mut self, offset: i32) {
+        let max = self.music_room.visible_tracks().len().saturating_sub(VISIBLE) as i32;
+        self.music_room.offset = offset.clamp(0, max.max(0)) as usize;
+    }
+    /// The track list itself, not the thin scrollbar or the player sliders.
+    pub(super) fn music_list_contains(&self, screen: (f32, f32)) -> bool {
+        if self.view != View::MusicRoom || self.music_gesture_claimed(screen) {
+            return false;
+        }
+        let local = catalog().inverse(screen);
+        contains(LIST, local)
+    }
     pub(super) fn scroll_music(&mut self, delta: isize) {
         let s = &mut self.music_room;
         s.offset = s
@@ -273,6 +288,15 @@ impl Ui {
             }
             None => {}
         }
+    }
+    /// Seek, volume and the catalog scroller own the finger. A dismiss swipe must not start there.
+    pub(super) fn music_gesture_claimed(&self, point: (f32, f32)) -> bool {
+        if self.view != View::MusicRoom {
+            return false;
+        }
+        contains(SEEK, player().inverse(point))
+            || contains(VOLUME, player().inverse(point))
+            || contains(SCROLL, catalog().inverse(point))
     }
     pub(super) fn end_music_drag(&mut self) -> bool {
         let drag = self.music_room.drag.take();

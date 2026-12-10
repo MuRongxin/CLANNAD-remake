@@ -33,6 +33,91 @@ pub(super) struct State {
     scenery: [f32; ENTRIES.len()],
 }
 
+/// Pages that paint themselves with no menu sheet. They fade and rise on the way in,
+/// and fade out before the view actually changes.
+pub(super) fn fades_page(view: View) -> bool {
+    matches!(
+        view,
+        View::MusicRoom | View::CgGallery | View::Achievements | View::Timeline
+    )
+}
+const PAGE_OPEN_MS: f32 = 260.;
+const PAGE_CLOSE_MS: f32 = 220.;
+
+pub(super) struct PageMotion {
+    view: View,
+    pub amount: f32,
+    from: f32,
+    target: f32,
+    elapsed: f32,
+    pending: Option<Action>,
+    pub skip_defer: bool,
+}
+impl Default for PageMotion {
+    fn default() -> Self {
+        Self {
+            view: View::Title,
+            amount: 1.,
+            from: 1.,
+            target: 1.,
+            elapsed: 0.,
+            pending: None,
+            skip_defer: false,
+        }
+    }
+}
+impl PageMotion {
+    fn tick(&mut self, delta: f32) -> Option<Action> {
+        if (self.amount - self.target).abs() < 0.001 {
+            self.amount = self.target;
+            return self.pending.take();
+        }
+        let duration = if self.target >= self.from {
+            PAGE_OPEN_MS
+        } else {
+            PAGE_CLOSE_MS
+        };
+        self.elapsed += delta;
+        let t = (self.elapsed / duration).min(1.);
+        let ease = if self.target >= self.from {
+            1. - (1. - t).powi(3)
+        } else {
+            t * t * (3. - 2. * t)
+        };
+        self.amount = self.from + (self.target - self.from) * ease;
+        if t >= 1. {
+            self.amount = self.target;
+            self.pending.take()
+        } else {
+            None
+        }
+    }
+}
+
+pub(super) fn fade_contents(f: &mut Frame, start: (usize, usize), amount: f32, dy: f32) {
+    for quad in &mut f.quads[start.0..] {
+        quad.tint[3] *= amount;
+        quad.bottom_tint[3] *= amount;
+        quad.overlay_tint[3] *= amount;
+        quad.bottom_overlay_tint[3] *= amount;
+        quad.rect[1] += dy;
+        quad.pivot[1] += dy;
+    }
+    for text in &mut f.text[start.1..] {
+        text.color[3] = (text.color[3] as f32 * amount) as u8;
+        text.rect[1] += dy;
+        if let Some(clip) = text.clip.as_mut() {
+            clip[1] += dy;
+        }
+        if let Some((color, _)) = text.style.shadow.as_mut() {
+            color[3] = (color[3] as f32 * amount) as u8;
+        }
+        if let Some((color, _)) = text.style.outline.as_mut() {
+            color[3] = (color[3] as f32 * amount) as u8;
+        }
+    }
+}
+
 pub(super) fn label(
     f: &mut Frame,
     id: &str,
@@ -171,6 +256,101 @@ pub(super) fn smooth(t: f32) -> f32 {
 }
 
 impl Ui {
+    pub(super) fn sync_page_motion(&mut self) {
+        if self.page.pending.is_some() {
+            return;
+        }
+        if self.page.view == self.view {
+            return;
+        }
+        let enter = fades_page(self.view) && !self.settings.no_window_animation;
+        self.page.view = self.view;
+        if enter {
+            self.page.from = 0.;
+            self.page.amount = 0.;
+            self.page.target = 1.;
+            self.page.elapsed = 0.;
+        } else {
+            self.page.from = 1.;
+            self.page.amount = 1.;
+            self.page.target = 1.;
+            self.page.elapsed = 0.;
+        }
+    }
+    /// Hold this close until the page has faded. False when the action should run now.
+    pub(super) fn defer_page_close(&mut self, action: Action) -> bool {
+        if self.page.skip_defer {
+            self.page.skip_defer = false;
+            return false;
+        }
+        if self.page.pending.is_some() {
+            return true;
+        }
+        if self.settings.no_window_animation || !fades_page(self.view) {
+            return false;
+        }
+        self.page.from = self.page.amount;
+        self.page.target = 0.;
+        self.page.elapsed = 0.;
+        self.page.pending = Some(action);
+        self.last_tick = Instant::now();
+        true
+    }
+    pub(super) fn page_is_leaving(&self) -> bool {
+        self.page.pending.is_some()
+    }
+    pub(super) fn tick_page(&mut self, delta: u64) {
+        self.sync_page_motion();
+        if let Some(action) = self.page.tick(delta as f32) {
+            self.page.skip_defer = true;
+            let _ = self.perform(action);
+        }
+    }
+    fn draw_page_underlay(&mut self, f: &mut Frame) {
+        let back = self.navigation.last().copied().unwrap_or(self.previous);
+        match back {
+            View::Extras => {
+                let progress = self.extras.progress;
+                let view = self.view;
+                self.extras.progress = 1.;
+                self.view = View::Extras;
+                self.draw_extras(f);
+                self.view = view;
+                self.extras.progress = progress;
+                self.buttons.clear();
+            }
+            View::Play | View::Pause | View::End => {
+                self.draw_story_stage(
+                    f,
+                    &self.director.state,
+                    self.director.now_ms,
+                    false,
+                    false,
+                );
+            }
+            _ => self.draw_title_background(f),
+        }
+    }
+    pub(super) fn draw_faded_page(
+        &mut self,
+        f: &mut Frame,
+        draw: impl FnOnce(&mut Self, &mut Frame),
+    ) {
+        self.sync_page_motion();
+        let amount = self.page.amount;
+        let start = if amount < 0.999 {
+            self.draw_page_underlay(f);
+            self.buttons.clear();
+            (f.quads.len(), f.text.len())
+        } else {
+            (f.quads.len(), f.text.len())
+        };
+        draw(self, f);
+        if amount < 0.999 {
+            // Alpha only. Shifting the page would move hit targets and measured card titles.
+            fade_contents(f, start, amount, 0.);
+        }
+    }
     pub(super) fn collection_view_changed(&mut self, before: View) {
         if before == View::MusicRoom {
             self.leave_music_room();
