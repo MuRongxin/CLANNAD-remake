@@ -654,3 +654,23 @@ mod tests {
         fs::remove_dir_all(base).unwrap();
     }
 }
+
+pub fn normalize_path(text: &str) -> Result<PathBuf, String> {
+    let text = text.trim();
+    let text = if text.len() >= 2
+        && ((text.starts_with('"') && text.ends_with('"'))
+            || (text.starts_with('\'') && text.ends_with('\'')))
+    {
+        &text[1..text.len() - 1]
+    } else {
+        text
+    };
+    if text.is_empty() || text.contains(['\0', '\r', '\n']) {
+        return Err("请输入有效的安装目录路径。".into());
+    }
+    if let Some(rest) = text.strip_prefix("~/") {
+        let home = std::env::var_os("HOME").ok_or("无法定位用户目录，请输入完整路径。")?;
+        return Ok(PathBuf::from(home).join(rest));
+    }
+    Ok(PathBuf::from(text))
+}

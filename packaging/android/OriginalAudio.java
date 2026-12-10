@@ -37,6 +37,12 @@ final class OriginalAudio {
     }
 
     String list(String location, boolean artwork) throws Exception {
+        return list(location, artwork, false);
+    }
+    String listSaves(String location) throws Exception {
+        return list(location, false, true);
+    }
+    private String list(String location, boolean artwork, boolean saves) throws Exception {
         Uri uri = Uri.parse(location);
         String id = DocumentsContract.isDocumentUri(activity, uri)
             ? DocumentsContract.getDocumentId(uri)
@@ -58,7 +64,9 @@ final class OriginalAudio {
                     continue;
                 boolean folder = Document.MIME_TYPE_DIR.equals(cursor.getString(2));
                 String lower = name.toLowerCase(Locale.ROOT);
-                boolean matches = artwork ? lower.endsWith(".g00")
+                boolean matches = saves ? lower.endsWith(".sav")
+                        || lower.equals("siglusengine_steam.exe") || lower.equals("mode.cgm")
+                    : artwork ? lower.endsWith(".g00")
                     : lower.endsWith(".nwa") || lower.endsWith(".ovk")
                         || lower.endsWith(".wmv") || lower.endsWith(".omv");
                 if (!folder && !matches)

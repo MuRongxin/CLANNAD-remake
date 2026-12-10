@@ -37,7 +37,7 @@ pub fn init(app: &android_activity::AndroidApp) -> anyhow::Result<()> {
     HELPER.set(path.into()).ok();
     Ok(())
 }
-pub(super) fn private() -> io::Result<&'static Path> {
+pub(crate) fn private() -> io::Result<&'static Path> {
     PRIVATE
         .get()
         .map(PathBuf::as_path)
@@ -152,6 +152,7 @@ pub(crate) struct Gate {
     pub ready: bool,
     job: Option<setup::Job>,
     directory: Option<PathBuf>,
+    offer_save_import: bool,
     background: setup::BackgroundImport,
     last_message: String,
 }
@@ -171,6 +172,7 @@ impl Gate {
         if !self.presented && ui.title_menu_ready() {
             self.presented = true;
             let saved = setup::remembered(&Self::config()).ok().flatten();
+            self.offer_save_import = saved.is_none();
             let copy = saved.as_ref().is_some_and(|s| s.import_requested);
             self.start(
                 setup::startup_directory(saved.map(|s| s.original_directory)),
@@ -224,6 +226,12 @@ impl Gate {
                         && let Err(error) = setup::remember(&Self::config(), root, v.will_import())
                     {
                         ui.notify(error);
+                    }
+                    if let Some(root) = v.root.as_deref().or(self.directory.as_deref()) {
+                        ui.legacy_import_source(root);
+                        if std::mem::take(&mut self.offer_save_import) && ui.view == crate::ui::View::Title {
+                            ui.offer_legacy_import();
+                        }
                     }
                     ui.resume_artwork(self.directory.as_deref().filter(|p| is_uri(p)));
                     self.background = setup::install(v);
