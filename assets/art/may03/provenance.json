@@ -823,31 +823,37 @@
       "output": "assets/art/may03/CGKY11D.png",
       "reference": "reference/original/images/cgky11d/cgky11d.png",
       "references": [
-        "reference/original/images/cgky11d/cgky11d.png"
+        "assets/art/may03/CGKY11D.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky11d/cgky11d.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "de7faf0b09e4da47a1318d431eb93f4004dd61bed6326bfd10fa8de8eaf72673"
+          "path": "assets/art/may03/CGKY11D.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "489dc6d93a8a41c1b49418498479d60db3606b0c7b81dcca5a457a8d09537a58"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY11D. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "489dc6d93a8a41c1b49418498479d60db3606b0c7b81dcca5a457a8d09537a58",
+      "sha256": "c2af1cc48cdb9e569fdf2ce7be9be3cd3c9c97ca24264ce033ed1cda152449f8",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-15a680c6-4b5b-4675-ae33-f4b371a6fddc.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY11D.png",
       "storage": "One project source PNG; generator location is a symbolic link to it, no staged or page copy.",
       "opaque_bounds": [
-        281,
-        77,
-        1248,
+        278,
+        71,
+        1251,
         1086
       ],
       "source_opaque_bounds": [
@@ -855,154 +861,46 @@
         71,
         1100,
         960
-      ]
+      ],
+      "previous_sha256": "489dc6d93a8a41c1b49418498479d60db3606b0c7b81dcca5a457a8d09537a58",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
       "resource": "CGKY21D",
       "output": "assets/art/may03/CGKY21D.png",
       "reference": "reference/original/images/cgky21d/cgky21d.png",
       "references": [
-        "reference/original/images/cgky21d/cgky21d.png"
+        "assets/art/may03/CGKY21D.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky21d/cgky21d.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "d72e6e7cdf1137595202c157d7e77c834b273623e2448c9bb70e2d2336e26686"
+          "path": "assets/art/may03/CGKY21D.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "58d2f243c25fcd55cbec517a38c1478368a6311f20e2c279a6a9276aea996490"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY21D. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "58d2f243c25fcd55cbec517a38c1478368a6311f20e2c279a6a9276aea996490",
+      "sha256": "be3653b4fc5eb4ecb28a85c4f655f8b79b4c73c48cacbadf1b6781dce81978ad",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-fb021c38-cc18-4cc9-87d0-65eb92c44843.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY21D.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
         279,
-        76,
-        1246,
-        1086
-      ],
-      "source_opaque_bounds": [
-        251,
-        71,
-        1100,
-        960
-      ]
-    },
-    {
-      "resource": "CGKY20C",
-      "output": "assets/art/may03/CGKY20C.png",
-      "reference": "reference/original/images/cgky20c/cgky20c.png",
-      "references": [
-        "reference/original/images/cgky20c/cgky20c.png"
-      ],
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky20c/cgky20c.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "bfccb6710170cd5d04eb03715e5e178e64193d3a1c4e5d51b92a31a2513a3643"
-        }
-      ],
-      "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY20C. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
-      "size": [
-        1448,
-        1086
-      ],
-      "mode": "RGBA",
-      "sha256": "bd96c2cd55e6cc146384309f73eca78c707d0e1286a4455fb89c5df6bb3dbfcd",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-572b4d40-8876-4727-a1ed-039f606d2ce9.png",
-      "storage": "One project source PNG; generator location links to it.",
-      "opaque_bounds": [
-        271,
-        80,
-        1262,
-        1086
-      ],
-      "source_opaque_bounds": [
-        251,
-        71,
-        1100,
-        960
-      ]
-    },
-    {
-      "resource": "CGKY31C",
-      "output": "assets/art/may03/CGKY31C.png",
-      "reference": "reference/original/images/cgky31c/cgky31c.png",
-      "references": [
-        "reference/original/images/cgky31c/cgky31c.png"
-      ],
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky31c/cgky31c.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "a322cdb59cb180b4350db602e9b4d2eccb82b972cf90930a2dbff8a652aca880"
-        }
-      ],
-      "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY31C. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
-      "size": [
-        1448,
-        1086
-      ],
-      "mode": "RGBA",
-      "sha256": "268daef3c5d0b1a849b10a2d36e05d2e17c14162ffe4df9d8611725a041d97ac",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-da5c65c8-abcb-447e-946b-4a529e4543d4.png",
-      "storage": "One project source PNG; generator location links to it.",
-      "opaque_bounds": [
-        290,
-        94,
-        1264,
-        1086
-      ],
-      "source_opaque_bounds": [
-        277,
-        85,
-        1115,
-        960
-      ]
-    },
-    {
-      "resource": "CGKY25C",
-      "output": "assets/art/may03/CGKY25C.png",
-      "reference": "reference/original/images/cgky25c/cgky25c.png",
-      "references": [
-        "reference/original/images/cgky25c/cgky25c.png"
-      ],
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky25c/cgky25c.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "d1745c3f5f85509b939a54d5ce5a51a1298df16df452c5e4c4941d62b04b3f54"
-        }
-      ],
-      "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY25C. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
-      "size": [
-        1448,
-        1086
-      ],
-      "mode": "RGBA",
-      "sha256": "516a74dd1d07c32569265e3007aaa42ccfe3300201b622c8b1a45835c0938571",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-34697db9-d4c6-4cd3-b42d-74748d351700.png",
-      "storage": "One project source PNG; generator location links to it.",
-      "opaque_bounds": [
-        280,
-        76,
+        72,
         1249,
         1086
       ],
@@ -1011,37 +909,46 @@
         71,
         1100,
         960
-      ]
+      ],
+      "previous_sha256": "58d2f243c25fcd55cbec517a38c1478368a6311f20e2c279a6a9276aea996490",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
-      "resource": "CGKY25D",
-      "output": "assets/art/may03/CGKY25D.png",
-      "reference": "reference/original/images/cgky25d/cgky25d.png",
+      "resource": "CGKY20C",
+      "output": "assets/art/may03/CGKY20C.png",
+      "reference": "reference/original/images/cgky20c/cgky20c.png",
       "references": [
-        "reference/original/images/cgky25d/cgky25d.png"
+        "assets/art/may03/CGKY20C.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky25d/cgky25d.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "885b4a28418276b1dbeba41a994e4d7bae961d5e8ae3014b6596cf5127b94254"
+          "path": "assets/art/may03/CGKY20C.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "bd96c2cd55e6cc146384309f73eca78c707d0e1286a4455fb89c5df6bb3dbfcd"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY25D. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "03e6d877c99829e2b8d29b1f7afb89548c9e6ce604197465ee1ee848e9b0c1ff",
+      "sha256": "c9853cc7af0e725ee564dd7f4edddf23a3cdad7735298216d2fa2d3a4ccb5a32",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ac729971-d80f-4160-af4d-6ab9f5448c7d.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY20C.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        262,
-        74,
+        268,
+        76,
         1262,
         1086
       ],
@@ -1050,7 +957,154 @@
         71,
         1100,
         960
-      ]
+      ],
+      "previous_sha256": "bd96c2cd55e6cc146384309f73eca78c707d0e1286a4455fb89c5df6bb3dbfcd",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY31C",
+      "output": "assets/art/may03/CGKY31C.png",
+      "reference": "reference/original/images/cgky31c/cgky31c.png",
+      "references": [
+        "assets/art/may03/CGKY31C.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "assets/art/may03/CGKY31C.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "268daef3c5d0b1a849b10a2d36e05d2e17c14162ffe4df9d8611725a041d97ac"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+        }
+      ],
+      "alpha": true,
+      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "size": [
+        1448,
+        1086
+      ],
+      "mode": "RGBA",
+      "sha256": "f53d41c0326ea8926a8763dabd697dbf5e46d8c7ce48779791acf158d40bade2",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY31C.png",
+      "storage": "One project source PNG; generator location links to it.",
+      "opaque_bounds": [
+        286,
+        91,
+        1267,
+        1086
+      ],
+      "source_opaque_bounds": [
+        277,
+        85,
+        1115,
+        960
+      ],
+      "previous_sha256": "268daef3c5d0b1a849b10a2d36e05d2e17c14162ffe4df9d8611725a041d97ac",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY25C",
+      "output": "assets/art/may03/CGKY25C.png",
+      "reference": "reference/original/images/cgky25c/cgky25c.png",
+      "references": [
+        "assets/art/may03/CGKY25C.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "assets/art/may03/CGKY25C.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "516a74dd1d07c32569265e3007aaa42ccfe3300201b622c8b1a45835c0938571"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+        }
+      ],
+      "alpha": true,
+      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "size": [
+        1448,
+        1086
+      ],
+      "mode": "RGBA",
+      "sha256": "77c4d937dc0fe143560a8da99463c0ff0a387bf6f72850eb06c158121cbda750",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY25C.png",
+      "storage": "One project source PNG; generator location links to it.",
+      "opaque_bounds": [
+        275,
+        73,
+        1252,
+        1086
+      ],
+      "source_opaque_bounds": [
+        251,
+        71,
+        1100,
+        960
+      ],
+      "previous_sha256": "516a74dd1d07c32569265e3007aaa42ccfe3300201b622c8b1a45835c0938571",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY25D",
+      "output": "assets/art/may03/CGKY25D.png",
+      "reference": "reference/original/images/cgky25d/cgky25d.png",
+      "references": [
+        "assets/art/may03/CGKY25D.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "assets/art/may03/CGKY25D.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "03e6d877c99829e2b8d29b1f7afb89548c9e6ce604197465ee1ee848e9b0c1ff"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+        }
+      ],
+      "alpha": true,
+      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "size": [
+        1448,
+        1086
+      ],
+      "mode": "RGBA",
+      "sha256": "3c3dc6ac2052114e94750393a317cb2002f286478e5d790d4884319c1b2c48c9",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY25D.png",
+      "storage": "One project source PNG; generator location links to it.",
+      "opaque_bounds": [
+        260,
+        69,
+        1264,
+        1086
+      ],
+      "source_opaque_bounds": [
+        251,
+        71,
+        1100,
+        960
+      ],
+      "previous_sha256": "03e6d877c99829e2b8d29b1f7afb89548c9e6ce604197465ee1ee848e9b0c1ff",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
       "resource": "BG039",
@@ -1084,31 +1138,37 @@
       "output": "assets/art/may03/CGKY17D.png",
       "reference": "reference/original/images/cgky17d/cgky17d.png",
       "references": [
-        "reference/original/images/cgky17d/cgky17d.png"
+        "assets/art/may03/CGKY17D.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky17d/cgky17d.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "1eadec71cda7ae2f2f4c844ca700204eeec8cfcd4888e3ea4c725db29cfa3dcb"
+          "path": "assets/art/may03/CGKY17D.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "2b2d369dc3f58baa87440e2165b7dbb103d37b3a6f4a0d628a384580c7c825f4"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY17D. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "2b2d369dc3f58baa87440e2165b7dbb103d37b3a6f4a0d628a384580c7c825f4",
+      "sha256": "633d60cddc3338b3abf7d7c448d35db392d795bda56cdaaf3ed305fda5bbc31a",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-28b0bc31-13a7-4641-bf6d-0160ff3b1c16.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY17D.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        275,
-        75,
-        1250,
+        266,
+        72,
+        1257,
         1086
       ],
       "source_opaque_bounds": [
@@ -1116,38 +1176,47 @@
         71,
         1100,
         960
-      ]
+      ],
+      "previous_sha256": "2b2d369dc3f58baa87440e2165b7dbb103d37b3a6f4a0d628a384580c7c825f4",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
       "resource": "CGKY26D",
       "output": "assets/art/may03/CGKY26D.png",
       "reference": "reference/original/images/cgky26d/cgky26d.png",
       "references": [
-        "reference/original/images/cgky26d/cgky26d.png"
+        "assets/art/may03/CGKY26D.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky26d/cgky26d.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "49da3e7b7496fb8981ce728683015a7d744660d93cc5d9125e6c3d6e84a8a2f4"
+          "path": "assets/art/may03/CGKY26D.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "e4972d5fd9a77cd735f996ae9018e5d490a384cc343b2ef3e0417717124dec09"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY26D. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "e4972d5fd9a77cd735f996ae9018e5d490a384cc343b2ef3e0417717124dec09",
+      "sha256": "7241fb6a70b721eed375fa0402600e2e6122a10f6c2f24045a034fea82b3df31",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-618da980-2425-4660-87bd-128f3eea5f2d.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY26D.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        281,
-        78,
-        1248,
+        279,
+        74,
+        1251,
         1086
       ],
       "source_opaque_bounds": [
@@ -1155,37 +1224,46 @@
         71,
         1100,
         960
-      ]
+      ],
+      "previous_sha256": "e4972d5fd9a77cd735f996ae9018e5d490a384cc343b2ef3e0417717124dec09",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
       "resource": "CGKY22D",
       "output": "assets/art/may03/CGKY22D.png",
       "reference": "reference/original/images/cgky22d/cgky22d.png",
       "references": [
-        "reference/original/images/cgky22d/cgky22d.png"
+        "assets/art/may03/CGKY22D.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky22d/cgky22d.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "73bb1f5dff7ebb3912bb961e3cb84100e57ded1d6c5b37218b2f614f13f9b5ac"
+          "path": "assets/art/may03/CGKY22D.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "c3201215d9610ff2f7bd759bb8262991a7a412c0c3616eae5ccdb2a63b07c76c"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY22D. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "c3201215d9610ff2f7bd759bb8262991a7a412c0c3616eae5ccdb2a63b07c76c",
+      "sha256": "e85339b0b759428b4d91c42ac5a8c106ac517b9241d218c9efb8b2aabd8f70dc",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-a2fd0851-3729-4017-9f2e-1d49d0c5e473.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY22D.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        280,
-        75,
+        276,
+        71,
         1249,
         1086
       ],
@@ -1194,115 +1272,46 @@
         71,
         1100,
         960
-      ]
+      ],
+      "previous_sha256": "c3201215d9610ff2f7bd759bb8262991a7a412c0c3616eae5ccdb2a63b07c76c",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
       "resource": "CGKY23D",
       "output": "assets/art/may03/CGKY23D.png",
       "reference": "reference/original/images/cgky23d/cgky23d.png",
       "references": [
-        "reference/original/images/cgky23d/cgky23d.png"
+        "assets/art/may03/CGKY23D.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky23d/cgky23d.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "50c57cf1028d6b6aea1b0654d62929060ff1b8331a2b1420d7a8b80dc5ed0f41"
+          "path": "assets/art/may03/CGKY23D.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "b8cde48c3f344a43c772df6e23394fab885a8acbfe8667a63fe7cf8a02b63731"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY23D. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "b8cde48c3f344a43c772df6e23394fab885a8acbfe8667a63fe7cf8a02b63731",
+      "sha256": "ed64af32b0c7e76b3c6e7e7cb0fbba3f43f70db01045590e10ad2a422f6786c3",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-da8e2865-3f6d-4d13-988b-d5b678215ed2.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY23D.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        279,
-        77,
-        1249,
-        1086
-      ],
-      "source_opaque_bounds": [
-        251,
-        71,
-        1100,
-        960
-      ]
-    },
-    {
-      "resource": "CGKY10D",
-      "output": "assets/art/may03/CGKY10D.png",
-      "reference": "reference/original/images/cgky10d/cgky10d.png",
-      "references": [
-        "reference/original/images/cgky10d/cgky10d.png"
-      ],
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky10d/cgky10d.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "f990e3c0521900d4f530b23bd2088557a3d49ac4704193acfc0bc8c368b31f64"
-        }
-      ],
-      "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY10D. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
-      "size": [
-        1448,
-        1086
-      ],
-      "mode": "RGBA",
-      "sha256": "4f8ffef323cd2cc3cbe58ad7c2ee4a4474be9876c1e27ee872063ab2082aaf19",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2dc7a175-60fc-4ebb-a2d4-5fe59aaccb27.png",
-      "storage": "One project source PNG; generator location links to it.",
-      "opaque_bounds": [
-        278,
-        73,
-        1248,
-        1086
-      ],
-      "source_opaque_bounds": [
-        251,
-        71,
-        1100,
-        960
-      ]
-    },
-    {
-      "resource": "CGKY15D",
-      "output": "assets/art/may03/CGKY15D.png",
-      "reference": "reference/original/images/cgky15d/cgky15d.png",
-      "references": [
-        "reference/original/images/cgky15d/cgky15d.png"
-      ],
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky15d/cgky15d.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "e71d3de37723148f90610fb187391e24d80d0eaad60d3dfb32e1bc4a3b96257b"
-        }
-      ],
-      "alpha": true,
-      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY15D. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
-      "size": [
-        1448,
-        1086
-      ],
-      "mode": "RGBA",
-      "sha256": "6b0835ad2dd3c70dce1b3dc5908115bd503e834896d51e30bf622b3af7b9160e",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-88627473-4cdc-4ed4-8043-e3f34cd60148.png",
-      "storage": "One project source PNG; generator location links to it.",
-      "opaque_bounds": [
-        272,
-        75,
+        277,
+        72,
         1252,
         1086
       ],
@@ -1311,38 +1320,143 @@
         71,
         1100,
         960
-      ]
+      ],
+      "previous_sha256": "b8cde48c3f344a43c772df6e23394fab885a8acbfe8667a63fe7cf8a02b63731",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY10D",
+      "output": "assets/art/may03/CGKY10D.png",
+      "reference": "reference/original/images/cgky10d/cgky10d.png",
+      "references": [
+        "assets/art/may03/CGKY10D.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "assets/art/may03/CGKY10D.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "4f8ffef323cd2cc3cbe58ad7c2ee4a4474be9876c1e27ee872063ab2082aaf19"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+        }
+      ],
+      "alpha": true,
+      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "size": [
+        1448,
+        1086
+      ],
+      "mode": "RGBA",
+      "sha256": "57bf614f681404a9a12e09276c24b82f2de5c08844dd5a8113cb80e696f93443",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY10D.png",
+      "storage": "One project source PNG; generator location links to it.",
+      "opaque_bounds": [
+        277,
+        70,
+        1254,
+        1086
+      ],
+      "source_opaque_bounds": [
+        251,
+        71,
+        1100,
+        960
+      ],
+      "previous_sha256": "4f8ffef323cd2cc3cbe58ad7c2ee4a4474be9876c1e27ee872063ab2082aaf19",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY15D",
+      "output": "assets/art/may03/CGKY15D.png",
+      "reference": "reference/original/images/cgky15d/cgky15d.png",
+      "references": [
+        "assets/art/may03/CGKY15D.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "assets/art/may03/CGKY15D.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "6b0835ad2dd3c70dce1b3dc5908115bd503e834896d51e30bf622b3af7b9160e"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
+        }
+      ],
+      "alpha": true,
+      "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "size": [
+        1448,
+        1086
+      ],
+      "mode": "RGBA",
+      "sha256": "fc999b2ff0d4c748b0cfa2837e75f0a08c2317778ecbaa671a38dc3a3ca8182d",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY15D.png",
+      "storage": "One project source PNG; generator location links to it.",
+      "opaque_bounds": [
+        268,
+        71,
+        1253,
+        1086
+      ],
+      "source_opaque_bounds": [
+        251,
+        71,
+        1100,
+        960
+      ],
+      "previous_sha256": "6b0835ad2dd3c70dce1b3dc5908115bd503e834896d51e30bf622b3af7b9160e",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
       "resource": "CGKY19D",
       "output": "assets/art/may03/CGKY19D.png",
       "reference": "reference/original/images/cgky19d/cgky19d.png",
       "references": [
-        "reference/original/images/cgky19d/cgky19d.png"
+        "assets/art/may03/CGKY19D.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky19d/cgky19d.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "e745a2d78f421a1b56173e646090b108944f8f3ff0067f21a205d3935390520e"
+          "path": "assets/art/may03/CGKY19D.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "b727818aa0fe5d50d603240014b78738e86336f7c0499a7a3c0ade8d0b305397"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY19D. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "b727818aa0fe5d50d603240014b78738e86336f7c0499a7a3c0ade8d0b305397",
+      "sha256": "d76a144a41b9fefc7019410ff392c5f96e2c0c01b201b27753ed8c216f6c07c6",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-cbb47cc7-c933-40e7-84ed-f7cbaaaccac7.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY19D.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        283,
-        78,
-        1249,
+        276,
+        74,
+        1255,
         1086
       ],
       "source_opaque_bounds": [
@@ -1350,38 +1464,47 @@
         71,
         1100,
         960
-      ]
+      ],
+      "previous_sha256": "b727818aa0fe5d50d603240014b78738e86336f7c0499a7a3c0ade8d0b305397",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
       "resource": "CGKY18D",
       "output": "assets/art/may03/CGKY18D.png",
       "reference": "reference/original/images/cgky18d/cgky18d.png",
       "references": [
-        "reference/original/images/cgky18d/cgky18d.png"
+        "assets/art/may03/CGKY18D.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky18d/cgky18d.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "14e6a304890ac656ce418c87ac6b07bd749cebfdbfb1b89cf018747143ad6063"
+          "path": "assets/art/may03/CGKY18D.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "6723bf8b4864a989c472f4b4979fc58114b814db008067411e622f6f8287ca51"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY18D. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "6723bf8b4864a989c472f4b4979fc58114b814db008067411e622f6f8287ca51",
+      "sha256": "fac30f76cf5cc4061bfe0649c81798ce1199366f620622667d816d3df4d42c5f",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2ae5920d-f4fe-48fd-a836-04cf28f4910b.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY18D.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        284,
-        78,
-        1248,
+        278,
+        73,
+        1256,
         1086
       ],
       "source_opaque_bounds": [
@@ -1389,38 +1512,47 @@
         71,
         1100,
         960
-      ]
+      ],
+      "previous_sha256": "6723bf8b4864a989c472f4b4979fc58114b814db008067411e622f6f8287ca51",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
       "resource": "CGKY13D",
       "output": "assets/art/may03/CGKY13D.png",
       "reference": "reference/original/images/cgky13d/cgky13d.png",
       "references": [
-        "reference/original/images/cgky13d/cgky13d.png"
+        "assets/art/may03/CGKY13D.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky13d/cgky13d.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "0e2ba73b503fce1f889ed7042906bcb117cc0f980deb485f7067485bb01d856c"
+          "path": "assets/art/may03/CGKY13D.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "c946edb5fb6b28f554fb52d53facd0744e880b4d8caac3564a3888eade6b0493"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY13D. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "c946edb5fb6b28f554fb52d53facd0744e880b4d8caac3564a3888eade6b0493",
+      "sha256": "e185ed991b1cc2e8784095523a6e006e7f85214c3361bd11e2c5bbf93a5f2fa4",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-dc9b4a10-cf47-4980-ad2a-cbdf1f038968.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY13D.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        277,
-        78,
-        1249,
+        274,
+        73,
+        1252,
         1086
       ],
       "source_opaque_bounds": [
@@ -1428,38 +1560,47 @@
         71,
         1100,
         960
-      ]
+      ],
+      "previous_sha256": "c946edb5fb6b28f554fb52d53facd0744e880b4d8caac3564a3888eade6b0493",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
       "resource": "CGKY16D",
       "output": "assets/art/may03/CGKY16D.png",
       "reference": "reference/original/images/cgky16d/cgky16d.png",
       "references": [
-        "reference/original/images/cgky16d/cgky16d.png"
+        "assets/art/may03/CGKY16D.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky16d/cgky16d.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "b3fc3dcaf74fa4fc57419cfcffe395c8a58dd95c68f0e56aba47c00947912766"
+          "path": "assets/art/may03/CGKY16D.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "f07bdf5917c1827eff470057fc99196228b185875fae6c7d0035f47ad125368e"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY16D. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "f07bdf5917c1827eff470057fc99196228b185875fae6c7d0035f47ad125368e",
+      "sha256": "ee735396490c3145ecefcb06f497cc1845b70b06da85e819d8f4a793b64a261f",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-fb26a26f-f494-4a8b-8115-a12a398d8243.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY16D.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        280,
-        74,
-        1248,
+        278,
+        71,
+        1250,
         1086
       ],
       "source_opaque_bounds": [
@@ -1467,38 +1608,47 @@
         71,
         1100,
         960
-      ]
+      ],
+      "previous_sha256": "f07bdf5917c1827eff470057fc99196228b185875fae6c7d0035f47ad125368e",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
       "resource": "CGKY19E",
       "output": "assets/art/may03/CGKY19E.png",
       "reference": "reference/original/images/cgky19e/cgky19e.png",
       "references": [
-        "reference/original/images/cgky19e/cgky19e.png"
+        "assets/art/may03/CGKY19E.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky19e/cgky19e.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "b5604d4fc69c2167788f4831193ed917997c6bac0eee768a91d9ea9743ddf22b"
+          "path": "assets/art/may03/CGKY19E.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "4cc5381f5c6623897f1091f3fa75e935fdd1ca80f1c20db9532d7bbd7a5ab3d4"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY19E. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "4cc5381f5c6623897f1091f3fa75e935fdd1ca80f1c20db9532d7bbd7a5ab3d4",
+      "sha256": "da020af0c6ef9fdfdf8cf44c85419e0e6213f35650840d9023852c455668b2b0",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-8c495e1f-b450-467c-9e5c-dfa5a0f7c118.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY19E.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        279,
-        75,
-        1248,
+        276,
+        72,
+        1253,
         1086
       ],
       "source_opaque_bounds": [
@@ -1506,38 +1656,47 @@
         71,
         1100,
         960
-      ]
+      ],
+      "previous_sha256": "4cc5381f5c6623897f1091f3fa75e935fdd1ca80f1c20db9532d7bbd7a5ab3d4",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
       "resource": "CGKY16E",
       "output": "assets/art/may03/CGKY16E.png",
       "reference": "reference/original/images/cgky16e/cgky16e.png",
       "references": [
-        "reference/original/images/cgky16e/cgky16e.png"
+        "assets/art/may03/CGKY16E.png",
+        "output/imagegen/cgky10c-hair-and-shoulder-from-current.png"
       ],
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky16e/cgky16e.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "4434540940b8731709fc96a45278c02c9af3cc39155578261fabbea7bdf1ac32"
+          "path": "assets/art/may03/CGKY16E.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "3e05158c8acabd89cf14c762bbc07ac67ace0984dbaa4db3f5f7c41109f569a7"
+        },
+        {
+          "path": "output/imagegen/cgky10c-hair-and-shoulder-from-current.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": true,
       "variant": "Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGKY16E. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Kyou Fujibayashi, young woman with long violet hair, PURPLE eyes, white bow on her left side (viewer right), long side locks. RED zip-front hooded casual top with pale lavender-white sleeves, navy inner shirt and visible school crest when present in the reference. Match exact face, head tilt, eye openness, gaze, brows and precise mouth shape/opening, blush/sweat. Preserve exact arm/hand pose: image shows either hand at chest OR fingertip near lips OR lowered/outside crop; do not switch poses. Five correctly connected fingers, natural wrist. Naturally proportioned anime eyes, clear jaw and neck; do not make an oversized doll face. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "3e05158c8acabd89cf14c762bbc07ac67ace0984dbaa4db3f5f7c41109f569a7",
+      "sha256": "2bbcdc862a95f6a7f3f79c5a4750acbe160065b54eb9436e5f53ddc60b35d02e",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-4b28ac08-84da-41cd-92c9-2a4d98daeb4b.png",
+      "generated_source": "output/imagegen/kyou-hoodie-hair-and-shoulders/CGKY16E.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        283,
-        75,
-        1247,
+        282,
+        71,
+        1250,
         1086
       ],
       "source_opaque_bounds": [
@@ -1545,7 +1704,10 @@
         71,
         1100,
         960
-      ]
+      ],
+      "previous_sha256": "3e05158c8acabd89cf14c762bbc07ac67ace0984dbaa4db3f5f7c41109f569a7",
+      "revision": "kyou-cgky10c-hair-and-shoulder-from-current",
+      "status": "adopted"
     },
     {
       "resource": "FGKY05C",
