@@ -81,25 +81,30 @@
       "output": "assets/art/may17/CGKY10F.png",
       "reference": "reference/original/images/cgky10f/cgky10f.png",
       "alpha": true,
-      "prompt": "Use case: illustration-story. One isolated transparent4:3 CLANNAD remake upper-body sprite1448x1086. Input1 ORIGINAL specifies pose, outfit, ribbon, shortened hair and facial acting. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. VARIANT10F: relaxed front-three-quarter body with both arms down/out of frame, gentle head tilt, OPEN violet eyes looking forward, soft neutral brows and tiny CLOSED neutral mouth. Keep original upper-body placement, cropped at bottom, original shoulder width and head proportion; complete head with40px clear space above hair. Soft neutral reusable light without baked sunset. No scenery, ground shadow, extra props, painted checkerboard, halos, text, watermark or collage; genuine clean alpha PNG.",
+      "prompt": "制作要求摘要：基于本张已经优化过发束的版本收缓肩线，保留发型、表情、姿势和校服结构。",
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky10f/cgky10f.png",
-          "sha256": "caf53eaff25eb9b45da2587da03ca50b7a424fe7fac5ef6f699791830005c967",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/kyou-cgky10-layered-variants/CGKY10F.png",
+          "role": "本张已优化发束的试画底图",
+          "sha256": "a4f44269051318a9b47a9332b81e1e937b703c9d496cde2834b8209bb2f10006"
+        },
+        {
+          "path": "output/imagegen/cgky10-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "c62f2e6d6e77054674216756dc5cc01f0461152340c3efe8afa630ee8db62c80"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-a787e293-f178-4657-99d8-cc2a4f4e717f.png",
+      "generated_source": "output/imagegen/cgky10f-neck-shoulder-trial.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "6ba8d60ffb6996057f8bda906d91e0357d984bc3609e15e7589f3da154421b66",
+      "sha256": "b1c36fad4b7bc4da9aab22fe65ec86b0c712381289b9b1ef4739d9ac3d265f8f",
       "opaque_bounds": [
-        378,
-        78,
-        1044,
+        372,
+        73,
+        1036,
         1086
       ],
       "source_opaque_bounds": [
@@ -107,37 +112,45 @@
         74,
         924,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/kyou-cgky10-layered-variants/CGKY10F.png",
+        "output/imagegen/cgky10-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "6ba8d60ffb6996057f8bda906d91e0357d984bc3609e15e7589f3da154421b66",
+      "mode": "RGBA",
+      "revision": "kyou-cgky10-neck-shoulder-trial",
+      "status": "adopted"
     },
     {
       "resource": "CGKY10G",
       "output": "assets/art/may17/CGKY10G.png",
       "reference": "reference/original/images/cgky10g/cgky10g.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. One transparent4:3 CLANNAD remake upper-body sprite1448x1086. Input1 ORIGINAL defines exact pose, expression, hands and outfit; input2 SAME-BATCH MASTER CGKY10F fixes consistent remake identity, shortened hair, body/head scale, ribbon and clean rendering. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep upper-body framing and40px head margin, crop only at lower body edge, soft neutral reusable light. No scenery, shadow outside silhouette, text, watermark or painted checkerboard; genuine clean transparent alpha. VARIANT 10G: keep OPEN violet eyes, tiny CLOSED neutral mouth and calm mildly guarded look. Change arms to ORIGINAL folded/guarded pose: visible near hand wraps opposite upper arm at chest level, other arm under it across body. Preserve each correct finger/wrist, sleeve cuffs and silhouette; do not leave arms hanging.",
+      "prompt": "制作要求摘要：基于本张已经优化过发束的版本收缓肩线，保留发型、表情、姿势和校服结构。",
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky10g/cgky10g.png",
-          "sha256": "2a2aa127d3d04841fd1fdb57fd377373683fef116a8e3294e0353ddb180c3943",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/kyou-cgky10-layered-variants/CGKY10G.png",
+          "role": "本张已优化发束的试画底图",
+          "sha256": "065172bbc75f58bd32f9e05764b70c2e3301a6f268552b777c82938477dac29d"
         },
         {
-          "path": "assets/art/may17/CGKY10F.png",
-          "sha256": "6ba8d60ffb6996057f8bda906d91e0357d984bc3609e15e7589f3da154421b66",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "output/imagegen/cgky10a-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "0c712095e6fe0a74b0a67f992fa4b52d0d00d782a7f24932b98d75204c0492ec"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-96ec0cff-10cd-4ad6-ad7a-042ac07a5df9.png",
+      "generated_source": "output/imagegen/cgky10g-neck-shoulder-trial.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "2274be651be4ef3eb975d4b7ecbdbdc92ae32c187b7aae70538bdc4dc3d7750e",
+      "sha256": "8463f1694a0ec9708de5f70571a91a58a342b7a79260147bbb0b4a783b182f2f",
       "opaque_bounds": [
-        379,
-        69,
-        1046,
+        358,
+        70,
+        1057,
         1086
       ],
       "source_opaque_bounds": [
@@ -145,36 +158,44 @@
         74,
         929,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/kyou-cgky10-layered-variants/CGKY10G.png",
+        "output/imagegen/cgky10a-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "2274be651be4ef3eb975d4b7ecbdbdc92ae32c187b7aae70538bdc4dc3d7750e",
+      "mode": "RGBA",
+      "revision": "kyou-cgky10-neck-shoulder-trial",
+      "status": "adopted"
     },
     {
       "resource": "CGKY11F",
       "output": "assets/art/may17/CGKY11F.png",
       "reference": "reference/original/images/cgky11f/cgky11f.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY10F fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: both arms relaxed down and hands below frame. EXCEPTION/ACTING FOR CGKY11F: OPEN violet eyes, relaxed brows, tiny CLOSED gentle smile, light blush. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky11f/cgky11f.png",
-          "sha256": "5fd22ac7326e3a80476c2dc992c2bded574c7fb6a226af79bef962026d71247b",
-          "role": "original-game identity, variant and composition reference"
+          "path": "assets/art/may17/CGKY11F.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "15e01962d615337c57c511f3d6ea0cdeaededdeeeb6db4e20ce024516e7834fa"
         },
         {
-          "path": "assets/art/may17/CGKY10F.png",
-          "sha256": "6ba8d60ffb6996057f8bda906d91e0357d984bc3609e15e7589f3da154421b66",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "output/imagegen/cgky10f-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "b1c36fad4b7bc4da9aab22fe65ec86b0c712381289b9b1ef4739d9ac3d265f8f"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-25edc155-6467-411f-bbaf-10d6a420a1ae.png",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY11F.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "15e01962d615337c57c511f3d6ea0cdeaededdeeeb6db4e20ce024516e7834fa",
+      "sha256": "3447c3fb5f5f90ddf06fc7d070a4a072df1fe9306c61314b344b7207d3e57c70",
       "opaque_bounds": [
-        374,
-        74,
+        373,
+        71,
         1058,
         1086
       ],
@@ -183,36 +204,44 @@
         74,
         924,
         960
-      ]
+      ],
+      "references": [
+        "assets/art/may17/CGKY11F.png",
+        "output/imagegen/cgky10f-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "15e01962d615337c57c511f3d6ea0cdeaededdeeeb6db4e20ce024516e7834fa",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
     },
     {
       "resource": "CGKY12F",
       "output": "assets/art/may17/CGKY12F.png",
       "reference": "reference/original/images/cgky12f/cgky12f.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY10F fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: both arms relaxed down and hands below frame. EXCEPTION/ACTING FOR CGKY12F: Both eyes CLOSED in happy curved eyelash arcs, OPEN cheerful laughing mouth, relaxed happy eyebrows; keep original blush. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky12f/cgky12f.png",
-          "sha256": "f38b5a86e7b511a44bf2a9bd407b3cadd271216eab153e0fc71020e0bd528cd5",
-          "role": "original-game identity, variant and composition reference"
+          "path": "assets/art/may17/CGKY12F.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "d70e3296a719e01a9f602ab518a7f859972babb14255120ed1451a74cf3217c9"
         },
         {
-          "path": "assets/art/may17/CGKY10F.png",
-          "sha256": "6ba8d60ffb6996057f8bda906d91e0357d984bc3609e15e7589f3da154421b66",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "output/imagegen/cgky10f-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "b1c36fad4b7bc4da9aab22fe65ec86b0c712381289b9b1ef4739d9ac3d265f8f"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-9226b0e8-e2e5-4f8b-a984-3dd1d76d6184.png",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY12F.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "d70e3296a719e01a9f602ab518a7f859972babb14255120ed1451a74cf3217c9",
+      "sha256": "b6f8482f29d81c4b1086fb823c020480f20bedfc78be2f8cd054173a3cba46e1",
       "opaque_bounds": [
-        367,
-        74,
+        365,
+        70,
         1050,
         1086
       ],
@@ -221,37 +250,45 @@
         74,
         924,
         960
-      ]
+      ],
+      "references": [
+        "assets/art/may17/CGKY12F.png",
+        "output/imagegen/cgky10f-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "d70e3296a719e01a9f602ab518a7f859972babb14255120ed1451a74cf3217c9",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
     },
     {
       "resource": "CGKY15F",
       "output": "assets/art/may17/CGKY15F.png",
       "reference": "reference/original/images/cgky15f/cgky15f.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY10F fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: both arms relaxed down and hands below frame. EXCEPTION/ACTING FOR CGKY15F: Eyes OPEN but slightly narrowed with mildly inward-set brows, tiny OPEN round speaking mouth; restrained questioning/protesting look, not a smile. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky15f/cgky15f.png",
-          "sha256": "7163f7f48cf634344bee99aa0b83ce190654649562f36b8d4408a3cd8c388355",
-          "role": "original-game identity, variant and composition reference"
+          "path": "assets/art/may17/CGKY15F.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "3556a06e35a0f7ce504cdcbce33bdfe441afa9a189b3754c632a9942f241e1b0"
         },
         {
-          "path": "assets/art/may17/CGKY10F.png",
-          "sha256": "6ba8d60ffb6996057f8bda906d91e0357d984bc3609e15e7589f3da154421b66",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "output/imagegen/cgky10f-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "b1c36fad4b7bc4da9aab22fe65ec86b0c712381289b9b1ef4739d9ac3d265f8f"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-75cde5db-b04b-448c-a4f8-a09a086429b6.png",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY15F.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "3556a06e35a0f7ce504cdcbce33bdfe441afa9a189b3754c632a9942f241e1b0",
+      "sha256": "1bf79bc990baee2fd023f8a857d8ca7e859ca5db6cb68bb39a244f6f827877f6",
       "opaque_bounds": [
-        367,
-        74,
-        1045,
+        364,
+        67,
+        1047,
         1086
       ],
       "source_opaque_bounds": [
@@ -259,37 +296,45 @@
         74,
         924,
         960
-      ]
+      ],
+      "references": [
+        "assets/art/may17/CGKY15F.png",
+        "output/imagegen/cgky10f-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "3556a06e35a0f7ce504cdcbce33bdfe441afa9a189b3754c632a9942f241e1b0",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
     },
     {
       "resource": "CGKY16G",
       "output": "assets/art/may17/CGKY16G.png",
       "reference": "reference/original/images/cgky16g/cgky16g.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY10G fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: folded/guarded arms with near hand wrapping opposite upper arm at chest level, other arm below. EXCEPTION/ACTING FOR CGKY16G: OPEN eyes and soft inward/uncertain brows, small OPEN horizontal speaking mouth, visible embarrassed blush. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky16g/cgky16g.png",
-          "sha256": "bffdd3656c8ce15a6e97e3cb8a4f7452736c5c6ff83deed188f6da4a15aca053",
-          "role": "original-game identity, variant and composition reference"
+          "path": "assets/art/may17/CGKY16G.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "bddbfa89fa7074bd445a51832e7bb7d68aa503602e7cd21975f94dbc292655ea"
         },
         {
-          "path": "assets/art/may17/CGKY10G.png",
-          "sha256": "2274be651be4ef3eb975d4b7ecbdbdc92ae32c187b7aae70538bdc4dc3d7750e",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "output/imagegen/cgky10g-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "8463f1694a0ec9708de5f70571a91a58a342b7a79260147bbb0b4a783b182f2f"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-c0f8e76f-a1fe-463a-98e1-22e67f5f506a.png",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY16G.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "bddbfa89fa7074bd445a51832e7bb7d68aa503602e7cd21975f94dbc292655ea",
+      "sha256": "ef7d00c0adece8af284646234a652d2edcecb45d7bffeadff6cbb9b701933efa",
       "opaque_bounds": [
         369,
-        65,
-        1037,
+        63,
+        1044,
         1086
       ],
       "source_opaque_bounds": [
@@ -297,36 +342,44 @@
         74,
         929,
         960
-      ]
+      ],
+      "references": [
+        "assets/art/may17/CGKY16G.png",
+        "output/imagegen/cgky10g-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "bddbfa89fa7074bd445a51832e7bb7d68aa503602e7cd21975f94dbc292655ea",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
     },
     {
       "resource": "CGKY17F",
       "output": "assets/art/may17/CGKY17F.png",
       "reference": "reference/original/images/cgky17f/cgky17f.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY10F fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: both arms relaxed down and hands below frame. EXCEPTION/ACTING FOR CGKY17F: Both eyes CLOSED with low straight/curved lids, head slightly bowed and brows sadly sloping inward/up, tiny CLOSED downturned mouth; disappointed/uneasy, no happy smile. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky17f/cgky17f.png",
-          "sha256": "6a5c42f71dcf01b076cb3befba2b4f46709af93829e3da99b1c5ced1381f2110",
-          "role": "original-game identity, variant and composition reference"
+          "path": "assets/art/may17/CGKY17F.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "944600ff4397ec985a31ee5eac5bb79b2899e01ff7e7271f506d529740805300"
         },
         {
-          "path": "assets/art/may17/CGKY10F.png",
-          "sha256": "6ba8d60ffb6996057f8bda906d91e0357d984bc3609e15e7589f3da154421b66",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "output/imagegen/cgky10f-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "b1c36fad4b7bc4da9aab22fe65ec86b0c712381289b9b1ef4739d9ac3d265f8f"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-5b316bb9-80f2-4761-8fd1-8c78576f5fe6.png",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY17F.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "944600ff4397ec985a31ee5eac5bb79b2899e01ff7e7271f506d529740805300",
+      "sha256": "3a79fc428682db9c868455957ac63acda027c0d448b7b517bf236c39506bb45a",
       "opaque_bounds": [
-        374,
-        75,
+        373,
+        72,
         1052,
         1086
       ],
@@ -335,36 +388,688 @@
         74,
         924,
         960
-      ]
+      ],
+      "references": [
+        "assets/art/may17/CGKY17F.png",
+        "output/imagegen/cgky10f-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "944600ff4397ec985a31ee5eac5bb79b2899e01ff7e7271f506d529740805300",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
     },
     {
       "resource": "CGKY18F",
       "output": "assets/art/may17/CGKY18F.png",
       "reference": "reference/original/images/cgky18f/cgky18f.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY10F fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: both arms relaxed down and hands below frame. EXCEPTION/ACTING FOR CGKY18F: Eyes OPEN wide/rounded, eyebrows lifted in uncertainty, tiny CLOSED or barely parted tense mouth, soft blush. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgky18f/cgky18f.png",
-          "sha256": "e635082b4d1e12e2cfed9e22dc1a87260b4414271889fa3a308479b67eee88da",
-          "role": "original-game identity, variant and composition reference"
+          "path": "assets/art/may17/CGKY18F.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "c2fc0a11238e44d19f7b4b8aaf8a0362950585e7307874b028c9e9d05837be20"
         },
         {
-          "path": "assets/art/may17/CGKY10F.png",
-          "sha256": "6ba8d60ffb6996057f8bda906d91e0357d984bc3609e15e7589f3da154421b66",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "output/imagegen/cgky10f-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "b1c36fad4b7bc4da9aab22fe65ec86b0c712381289b9b1ef4739d9ac3d265f8f"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7eeb29cb-7994-493d-8611-df933449f2f9.png",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY18F.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "c2fc0a11238e44d19f7b4b8aaf8a0362950585e7307874b028c9e9d05837be20",
+      "sha256": "1657a4e61dde1031e321266696db7f62816810e2e20639e5e2dd47fa0cd18733",
       "opaque_bounds": [
-        376,
+        373,
+        70,
+        1063,
+        1086
+      ],
+      "source_opaque_bounds": [
+        337,
         74,
+        924,
+        960
+      ],
+      "references": [
+        "assets/art/may17/CGKY18F.png",
+        "output/imagegen/cgky10f-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "c2fc0a11238e44d19f7b4b8aaf8a0362950585e7307874b028c9e9d05837be20",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY18G",
+      "output": "assets/art/may17/CGKY18G.png",
+      "reference": "reference/original/images/cgky18g/cgky18g.png",
+      "alpha": true,
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "reference_inputs": [
+        {
+          "path": "assets/art/may17/CGKY18G.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "b1bdbbdafca5b52c8992ee34df464a07d35830419e7649b30a87cafaac7bef99"
+        },
+        {
+          "path": "output/imagegen/cgky10g-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "8463f1694a0ec9708de5f70571a91a58a342b7a79260147bbb0b4a783b182f2f"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY18G.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "4c5e64168ab417ad1a39212e85d503be4b7b8b0fab47e89bba7ab7b9b1e869b9",
+      "opaque_bounds": [
+        369,
+        66,
+        1046,
+        1086
+      ],
+      "source_opaque_bounds": [
+        323,
+        74,
+        929,
+        960
+      ],
+      "references": [
+        "assets/art/may17/CGKY18G.png",
+        "output/imagegen/cgky10g-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "b1bdbbdafca5b52c8992ee34df464a07d35830419e7649b30a87cafaac7bef99",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY18H",
+      "output": "assets/art/may17/CGKY18H.png",
+      "reference": "reference/original/images/cgky18h/cgky18h.png",
+      "alpha": true,
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "reference_inputs": [
+        {
+          "path": "assets/art/may17/CGKY18H.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "73cf90015d3c4264f6cb1753c8835566a00de0edc0ddb8cd6831cf1609229124"
+        },
+        {
+          "path": "output/imagegen/cgky10g-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "8463f1694a0ec9708de5f70571a91a58a342b7a79260147bbb0b4a783b182f2f"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY18H.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "11a3b7fbdde3adea5a36071b7a4b2ded514705b2681c8cbce0b68e64a130b4b7",
+      "opaque_bounds": [
+        361,
+        72,
+        1049,
+        1086
+      ],
+      "source_opaque_bounds": [
+        323,
+        74,
+        929,
+        960
+      ],
+      "references": [
+        "assets/art/may17/CGKY18H.png",
+        "output/imagegen/cgky10g-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "73cf90015d3c4264f6cb1753c8835566a00de0edc0ddb8cd6831cf1609229124",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY19F",
+      "output": "assets/art/may17/CGKY19F.png",
+      "reference": "reference/original/images/cgky19f/cgky19f.png",
+      "alpha": true,
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "reference_inputs": [
+        {
+          "path": "assets/art/may17/CGKY19F.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "975a9ee445170fdcd63da46ca08258c6330ce9a8c6e242891a5061c3b38a060a"
+        },
+        {
+          "path": "output/imagegen/cgky10f-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "b1c36fad4b7bc4da9aab22fe65ec86b0c712381289b9b1ef4739d9ac3d265f8f"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY19F.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "3028f07a9bccc157ca8a8af96ba5a858c7ad667b1d9e9c66ce72a7b147e5b25d",
+      "opaque_bounds": [
+        374,
+        76,
+        1063,
+        1086
+      ],
+      "source_opaque_bounds": [
+        337,
+        74,
+        924,
+        960
+      ],
+      "references": [
+        "assets/art/may17/CGKY19F.png",
+        "output/imagegen/cgky10f-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "975a9ee445170fdcd63da46ca08258c6330ce9a8c6e242891a5061c3b38a060a",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY19G",
+      "output": "assets/art/may17/CGKY19G.png",
+      "reference": "reference/original/images/cgky19g/cgky19g.png",
+      "alpha": true,
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "reference_inputs": [
+        {
+          "path": "assets/art/may17/CGKY19G.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "4fe8a95ebbc8f90ab6f250d371ea425ad59d090b1671c9aa1b228068afa7983e"
+        },
+        {
+          "path": "output/imagegen/cgky10g-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "8463f1694a0ec9708de5f70571a91a58a342b7a79260147bbb0b4a783b182f2f"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY19G.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "737e90452a04039cd2a0be208bfa292d0b036cd645dc09a3f725b7a5c2c65f67",
+      "opaque_bounds": [
+        373,
+        63,
+        1048,
+        1086
+      ],
+      "source_opaque_bounds": [
+        323,
+        74,
+        929,
+        960
+      ],
+      "references": [
+        "assets/art/may17/CGKY19G.png",
+        "output/imagegen/cgky10g-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "4fe8a95ebbc8f90ab6f250d371ea425ad59d090b1671c9aa1b228068afa7983e",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY20F",
+      "output": "assets/art/may17/CGKY20F.png",
+      "reference": "reference/original/images/cgky20f/cgky20f.png",
+      "alpha": true,
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "reference_inputs": [
+        {
+          "path": "assets/art/may17/CGKY20F.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "64dd6a2921070e83cbb1178255f89540bcb47d4c7ebb9d5702a0d8cd1733e5e0"
+        },
+        {
+          "path": "output/imagegen/cgky10f-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "b1c36fad4b7bc4da9aab22fe65ec86b0c712381289b9b1ef4739d9ac3d265f8f"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY20F.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "01b2eb44984338925d8b2fc7a8810c462234a86d103cf02e4700858669dc2ac5",
+      "opaque_bounds": [
+        368,
+        78,
+        1049,
+        1086
+      ],
+      "source_opaque_bounds": [
+        337,
+        74,
+        924,
+        960
+      ],
+      "references": [
+        "assets/art/may17/CGKY20F.png",
+        "output/imagegen/cgky10f-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "64dd6a2921070e83cbb1178255f89540bcb47d4c7ebb9d5702a0d8cd1733e5e0",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY20G",
+      "output": "assets/art/may17/CGKY20G.png",
+      "reference": "reference/original/images/cgky20g/cgky20g.png",
+      "alpha": true,
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "reference_inputs": [
+        {
+          "path": "assets/art/may17/CGKY20G.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "ce3ee84c7852e0f298100ff0e3abbae33d6ae5939f71bbaace1b01c902c3d25d"
+        },
+        {
+          "path": "output/imagegen/cgky10g-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "8463f1694a0ec9708de5f70571a91a58a342b7a79260147bbb0b4a783b182f2f"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY20G.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "1d9b47bcd7bd2406d1c27bc42bd535949f0e26c44a4254b66690e147be7917c6",
+      "opaque_bounds": [
+        378,
+        65,
+        1045,
+        1086
+      ],
+      "source_opaque_bounds": [
+        323,
+        74,
+        929,
+        960
+      ],
+      "references": [
+        "assets/art/may17/CGKY20G.png",
+        "output/imagegen/cgky10g-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "ce3ee84c7852e0f298100ff0e3abbae33d6ae5939f71bbaace1b01c902c3d25d",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY21F",
+      "output": "assets/art/may17/CGKY21F.png",
+      "reference": "reference/original/images/cgky21f/cgky21f.png",
+      "alpha": true,
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "reference_inputs": [
+        {
+          "path": "assets/art/may17/CGKY21F.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "ef1c3215419cefe6c8fcab302553c188915a9d44bebafe4e85f23350b11d2822"
+        },
+        {
+          "path": "output/imagegen/cgky10f-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "b1c36fad4b7bc4da9aab22fe65ec86b0c712381289b9b1ef4739d9ac3d265f8f"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY21F.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "843ef0a511ff726152d13b64989fb60925c1058121b45809e1b59d487be7fca6",
+      "opaque_bounds": [
+        373,
+        74,
+        1052,
+        1086
+      ],
+      "source_opaque_bounds": [
+        337,
+        74,
+        924,
+        960
+      ],
+      "references": [
+        "assets/art/may17/CGKY21F.png",
+        "output/imagegen/cgky10f-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "ef1c3215419cefe6c8fcab302553c188915a9d44bebafe4e85f23350b11d2822",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY21H",
+      "output": "assets/art/may17/CGKY21H.png",
+      "reference": "reference/original/images/cgky21h/cgky21h.png",
+      "alpha": true,
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "reference_inputs": [
+        {
+          "path": "assets/art/may17/CGKY21H.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "bb269af4ace6969e75bc08ef1b538d09d102839dce60135bed2e31c447e72e89"
+        },
+        {
+          "path": "output/imagegen/cgky10g-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "8463f1694a0ec9708de5f70571a91a58a342b7a79260147bbb0b4a783b182f2f"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY21H.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "503174d4545c42cf71f9dac3bc7c3592cc77aa0b4b0918d47589fefb6036218e",
+      "opaque_bounds": [
+        357,
+        73,
+        1046,
+        1086
+      ],
+      "source_opaque_bounds": [
+        323,
+        74,
+        929,
+        960
+      ],
+      "references": [
+        "assets/art/may17/CGKY21H.png",
+        "output/imagegen/cgky10g-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "bb269af4ace6969e75bc08ef1b538d09d102839dce60135bed2e31c447e72e89",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY22G",
+      "output": "assets/art/may17/CGKY22G.png",
+      "reference": "reference/original/images/cgky22g/cgky22g.png",
+      "alpha": true,
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "reference_inputs": [
+        {
+          "path": "assets/art/may17/CGKY22G.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "1b62d466ebb6d2b6fac4f4846866595e7fe39d500a117d06088937ca03162a29"
+        },
+        {
+          "path": "output/imagegen/cgky10g-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "8463f1694a0ec9708de5f70571a91a58a342b7a79260147bbb0b4a783b182f2f"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY22G.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "c3801d5e8e8458e1b7faf8e6c73df640b543bdf0aa288b2dfc56807937520877",
+      "opaque_bounds": [
+        370,
+        58,
+        1054,
+        1086
+      ],
+      "source_opaque_bounds": [
+        323,
+        74,
+        929,
+        960
+      ],
+      "references": [
+        "assets/art/may17/CGKY22G.png",
+        "output/imagegen/cgky10g-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "1b62d466ebb6d2b6fac4f4846866595e7fe39d500a117d06088937ca03162a29",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY23G",
+      "output": "assets/art/may17/CGKY23G.png",
+      "reference": "reference/original/images/cgky23g/cgky23g.png",
+      "alpha": true,
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "reference_inputs": [
+        {
+          "path": "assets/art/may17/CGKY23G.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "0674467a2fd5836c70d669ff90188a1f24f51439255c7b37f809aed6ca7ad538"
+        },
+        {
+          "path": "output/imagegen/cgky10g-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "8463f1694a0ec9708de5f70571a91a58a342b7a79260147bbb0b4a783b182f2f"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY23G.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "8d6f9e79214f3a6126a882130af165d5db4015ea76ebc8db7446cbd36c6e3777",
+      "opaque_bounds": [
+        375,
+        57,
+        1055,
+        1086
+      ],
+      "source_opaque_bounds": [
+        323,
+        74,
+        929,
+        960
+      ],
+      "references": [
+        "assets/art/may17/CGKY23G.png",
+        "output/imagegen/cgky10g-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "0674467a2fd5836c70d669ff90188a1f24f51439255c7b37f809aed6ca7ad538",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY24F",
+      "output": "assets/art/may17/CGKY24F.png",
+      "reference": "reference/original/images/cgky24f/cgky24f.png",
+      "alpha": true,
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "reference_inputs": [
+        {
+          "path": "assets/art/may17/CGKY24F.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "67beeee8a386a0dbd4926b2b23ac74b4dfb7fd9780992099c647acd1b2c45493"
+        },
+        {
+          "path": "output/imagegen/cgky10f-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "b1c36fad4b7bc4da9aab22fe65ec86b0c712381289b9b1ef4739d9ac3d265f8f"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY24F.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "a67af084f2cb6d0548c7f98d7cc4a25195119c0d2d09504445ed3f8b7bcb4574",
+      "opaque_bounds": [
+        372,
+        73,
+        1056,
+        1086
+      ],
+      "source_opaque_bounds": [
+        337,
+        74,
+        924,
+        960
+      ],
+      "references": [
+        "assets/art/may17/CGKY24F.png",
+        "output/imagegen/cgky10f-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "67beeee8a386a0dbd4926b2b23ac74b4dfb7fd9780992099c647acd1b2c45493",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY25F",
+      "output": "assets/art/may17/CGKY25F.png",
+      "reference": "reference/original/images/cgky25f/cgky25f.png",
+      "alpha": true,
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "reference_inputs": [
+        {
+          "path": "assets/art/may17/CGKY25F.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "0f8f2ea9f317fa6673e1c7d45c1f746ab28d6807f47335f79311394e677f9ca6"
+        },
+        {
+          "path": "output/imagegen/cgky10f-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "b1c36fad4b7bc4da9aab22fe65ec86b0c712381289b9b1ef4739d9ac3d265f8f"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY25F.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "e2be3dcc16da76e5f22e6c98c49c68c209ce68a3fad0384880b0348859617c20",
+      "opaque_bounds": [
+        372,
+        68,
+        1048,
+        1086
+      ],
+      "source_opaque_bounds": [
+        337,
+        74,
+        924,
+        960
+      ],
+      "references": [
+        "assets/art/may17/CGKY25F.png",
+        "output/imagegen/cgky10f-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "0f8f2ea9f317fa6673e1c7d45c1f746ab28d6807f47335f79311394e677f9ca6",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY25H",
+      "output": "assets/art/may17/CGKY25H.png",
+      "reference": "reference/original/images/cgky25h/cgky25h.png",
+      "alpha": true,
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "reference_inputs": [
+        {
+          "path": "assets/art/may17/CGKY25H.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "f6f2a0215ee4d98e7bda21e05e5932d82f693efc89f5f6a6ebe662d485d25de3"
+        },
+        {
+          "path": "output/imagegen/cgky10g-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "8463f1694a0ec9708de5f70571a91a58a342b7a79260147bbb0b4a783b182f2f"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY25H.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "6d7762db81e19d09e645647412ce2374885c518db72d5e737a4ec3aaa49f33cb",
+      "opaque_bounds": [
+        367,
+        70,
+        1062,
+        1086
+      ],
+      "source_opaque_bounds": [
+        323,
+        74,
+        929,
+        960
+      ],
+      "references": [
+        "assets/art/may17/CGKY25H.png",
+        "output/imagegen/cgky10g-neck-shoulder-trial.png"
+      ],
+      "previous_sha256": "f6f2a0215ee4d98e7bda21e05e5932d82f693efc89f5f6a6ebe662d485d25de3",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGKY26F",
+      "output": "assets/art/may17/CGKY26F.png",
+      "reference": "reference/original/images/cgky26f/cgky26f.png",
+      "alpha": true,
+      "prompt": "制作要求摘要：从本张最新重绘一次性调整发束层次、高光和肩袖过渡，减弱金属光泽，保留原有表情、姿势、服装和构图。",
+      "reference_inputs": [
+        {
+          "path": "assets/art/may17/CGKY26F.png",
+          "role": "本轮修改前的最新重绘",
+          "sha256": "a267850c4a3762a3f6fcde1de61ef3761e93f043b5fa19c2eeae2557b3259ec8"
+        },
+        {
+          "path": "output/imagegen/cgky10f-neck-shoulder-trial.png",
+          "role": "发束画法或肩线弧度参照",
+          "sha256": "b1c36fad4b7bc4da9aab22fe65ec86b0c712381289b9b1ef4739d9ac3d265f8f"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kyou-school-hair-and-shoulders/CGKY26F.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "fbaa02fd1c5326723ea2f60ce0d3106e04dcdeb568d63e61b360c269aa73316d",
+      "opaque_bounds": [
+        370,
+        68,
         1061,
         1086
       ],
@@ -373,539 +1078,15 @@
         74,
         924,
         960
-      ]
-    },
-    {
-      "resource": "CGKY18G",
-      "output": "assets/art/may17/CGKY18G.png",
-      "reference": "reference/original/images/cgky18g/cgky18g.png",
-      "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY10G fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: folded/guarded arms with near hand wrapping opposite upper arm at chest level, other arm below. EXCEPTION/ACTING FOR CGKY18G: Eyes OPEN wide/rounded, eyebrows lifted in uncertainty, tiny CLOSED or barely parted tense mouth, soft blush. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky18g/cgky18g.png",
-          "sha256": "38e34d86bbfffd84a613a89c1b1015081493f82e0f9b2600251d1af20bbd1c90",
-          "role": "original-game identity, variant and composition reference"
-        },
-        {
-          "path": "assets/art/may17/CGKY10G.png",
-          "sha256": "2274be651be4ef3eb975d4b7ecbdbdc92ae32c187b7aae70538bdc4dc3d7750e",
-          "role": "same-batch master for pose, costume and scene continuity"
-        }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-779290d4-c10f-48e7-adc6-36d31fe23b69.png",
-      "size": [
-        1448,
-        1086
+      "references": [
+        "assets/art/may17/CGKY26F.png",
+        "output/imagegen/cgky10f-neck-shoulder-trial.png"
       ],
-      "sha256": "b1bdbbdafca5b52c8992ee34df464a07d35830419e7649b30a87cafaac7bef99",
-      "opaque_bounds": [
-        376,
-        68,
-        1042,
-        1086
-      ],
-      "source_opaque_bounds": [
-        323,
-        74,
-        929,
-        960
-      ]
-    },
-    {
-      "resource": "CGKY18H",
-      "output": "assets/art/may17/CGKY18H.png",
-      "reference": "reference/original/images/cgky18h/cgky18h.png",
-      "alpha": true,
-      "prompt": "Use case: identity-preserve. One transparent4:3 CLANNAD remake upper-body sprite1448x1086. Input1 ORIGINAL defines exact pose, expression, hands and outfit; input2 SAME-BATCH MASTER CGKY10F fixes consistent remake identity, shortened hair, body/head scale, ribbon and clean rendering. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep upper-body framing and40px head margin, crop only at lower body edge, soft neutral reusable light. No scenery, shadow outside silhouette, text, watermark or painted checkerboard; genuine clean transparent alpha. VARIANT 18H: original eyes OPEN wide/round with subtly worried raised eyebrows, tiny CLOSED/very slightly parted uncertain mouth. Raised near hand brings index finger to lips/chin with thumb naturally curled, other arm crosses the torso and opposite hand holds upper arm. Preserve the exact hand-at-chin thoughtful pose and correct finger count; no extra arms, smiling face or open laughing mouth.",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky18h/cgky18h.png",
-          "sha256": "fc991e458cf17c23b2ad21956a87ee872469fa6b6abbf8eef01ba6801f1044a2",
-          "role": "original-game identity, variant and composition reference"
-        },
-        {
-          "path": "assets/art/may17/CGKY10F.png",
-          "sha256": "6ba8d60ffb6996057f8bda906d91e0357d984bc3609e15e7589f3da154421b66",
-          "role": "same-batch master for pose, costume and scene continuity"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7b503ac5-1400-410e-bd41-53e5b9a1be25.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "73cf90015d3c4264f6cb1753c8835566a00de0edc0ddb8cd6831cf1609229124",
-      "opaque_bounds": [
-        362,
-        76,
-        1041,
-        1086
-      ],
-      "source_opaque_bounds": [
-        323,
-        74,
-        929,
-        960
-      ]
-    },
-    {
-      "resource": "CGKY19F",
-      "output": "assets/art/may17/CGKY19F.png",
-      "reference": "reference/original/images/cgky19f/cgky19f.png",
-      "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY10F fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: both arms relaxed down and hands below frame. EXCEPTION/ACTING FOR CGKY19F: OPEN eyes with serious brows and strong warm embarrassed blush, tiny OPEN round speaking mouth; preserve flustered look. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky19f/cgky19f.png",
-          "sha256": "c8c9da76631e8bd11d2dd1a48329e4f1e9a2dbcbe0163aaa6ff147f8efb84a4a",
-          "role": "original-game identity, variant and composition reference"
-        },
-        {
-          "path": "assets/art/may17/CGKY10F.png",
-          "sha256": "6ba8d60ffb6996057f8bda906d91e0357d984bc3609e15e7589f3da154421b66",
-          "role": "same-batch master for pose, costume and scene continuity"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-8e4412b0-5ee7-494f-ac18-7737b95a9957.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "975a9ee445170fdcd63da46ca08258c6330ce9a8c6e242891a5061c3b38a060a",
-      "opaque_bounds": [
-        374,
-        80,
-        1054,
-        1086
-      ],
-      "source_opaque_bounds": [
-        337,
-        74,
-        924,
-        960
-      ]
-    },
-    {
-      "resource": "CGKY19G",
-      "output": "assets/art/may17/CGKY19G.png",
-      "reference": "reference/original/images/cgky19g/cgky19g.png",
-      "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY10G fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: folded/guarded arms with near hand wrapping opposite upper arm at chest level, other arm below. EXCEPTION/ACTING FOR CGKY19G: OPEN eyes with serious brows and strong warm embarrassed blush, tiny OPEN round speaking mouth; preserve flustered look. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky19g/cgky19g.png",
-          "sha256": "d9f57baac35ed457a1a162717edca0f9c96ee2b5a199537e2a72b397e09a2214",
-          "role": "original-game identity, variant and composition reference"
-        },
-        {
-          "path": "assets/art/may17/CGKY10G.png",
-          "sha256": "2274be651be4ef3eb975d4b7ecbdbdc92ae32c187b7aae70538bdc4dc3d7750e",
-          "role": "same-batch master for pose, costume and scene continuity"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f546b8a7-fbc7-4434-a2fa-e2d31f78464c.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "4fe8a95ebbc8f90ab6f250d371ea425ad59d090b1671c9aa1b228068afa7983e",
-      "opaque_bounds": [
-        375,
-        66,
-        1050,
-        1086
-      ],
-      "source_opaque_bounds": [
-        323,
-        74,
-        929,
-        960
-      ]
-    },
-    {
-      "resource": "CGKY20F",
-      "output": "assets/art/may17/CGKY20F.png",
-      "reference": "reference/original/images/cgky20f/cgky20f.png",
-      "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY10F fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: both arms relaxed down and hands below frame. EXCEPTION/ACTING FOR CGKY20F: OPEN eyes with eyebrows furrowed/down inward, strong embarrassed cheek blush, OPEN slightly sideways/rectangular protesting mouth with visible light teeth, mild anger, no smile. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky20f/cgky20f.png",
-          "sha256": "3960b60d326f6aff12f3e150818830ace9268cc6054b17e73dcc1494bf61fa3e",
-          "role": "original-game identity, variant and composition reference"
-        },
-        {
-          "path": "assets/art/may17/CGKY10F.png",
-          "sha256": "6ba8d60ffb6996057f8bda906d91e0357d984bc3609e15e7589f3da154421b66",
-          "role": "same-batch master for pose, costume and scene continuity"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-1a56fa91-239f-40a3-b673-bbf78b54d74c.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "64dd6a2921070e83cbb1178255f89540bcb47d4c7ebb9d5702a0d8cd1733e5e0",
-      "opaque_bounds": [
-        373,
-        79,
-        1044,
-        1086
-      ],
-      "source_opaque_bounds": [
-        337,
-        74,
-        924,
-        960
-      ]
-    },
-    {
-      "resource": "CGKY20G",
-      "output": "assets/art/may17/CGKY20G.png",
-      "reference": "reference/original/images/cgky20g/cgky20g.png",
-      "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY10G fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: folded/guarded arms with near hand wrapping opposite upper arm at chest level, other arm below. EXCEPTION/ACTING FOR CGKY20G: OPEN eyes with eyebrows furrowed/down inward, strong embarrassed cheek blush, OPEN slightly sideways/rectangular protesting mouth with visible light teeth, mild anger, no smile. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky20g/cgky20g.png",
-          "sha256": "e13ef0b28a72f390cd6067bd58fa615613a6a72c77c1b2b022cd9bc906745a5e",
-          "role": "original-game identity, variant and composition reference"
-        },
-        {
-          "path": "assets/art/may17/CGKY10G.png",
-          "sha256": "2274be651be4ef3eb975d4b7ecbdbdc92ae32c187b7aae70538bdc4dc3d7750e",
-          "role": "same-batch master for pose, costume and scene continuity"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-35fe5240-0daf-4634-841b-33876cc61e0d.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "ce3ee84c7852e0f298100ff0e3abbae33d6ae5939f71bbaace1b01c902c3d25d",
-      "opaque_bounds": [
-        378,
-        68,
-        1045,
-        1086
-      ],
-      "source_opaque_bounds": [
-        323,
-        74,
-        929,
-        960
-      ]
-    },
-    {
-      "resource": "CGKY21F",
-      "output": "assets/art/may17/CGKY21F.png",
-      "reference": "reference/original/images/cgky21f/cgky21f.png",
-      "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY10F fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: both arms relaxed down and hands below frame. EXCEPTION/ACTING FOR CGKY21F: Both eyes CLOSED in relaxed happy curved arcs, OPEN broad soft laughing smile, pronounced blush. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky21f/cgky21f.png",
-          "sha256": "836947a89bc68a91ebdf4ade9645cd3d65dafc2513901673334060f46ff15777",
-          "role": "original-game identity, variant and composition reference"
-        },
-        {
-          "path": "assets/art/may17/CGKY10F.png",
-          "sha256": "6ba8d60ffb6996057f8bda906d91e0357d984bc3609e15e7589f3da154421b66",
-          "role": "same-batch master for pose, costume and scene continuity"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-c5858b8c-2fc9-49b9-b335-53faf593746f.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "ef1c3215419cefe6c8fcab302553c188915a9d44bebafe4e85f23350b11d2822",
-      "opaque_bounds": [
-        374,
-        77,
-        1052,
-        1086
-      ],
-      "source_opaque_bounds": [
-        337,
-        74,
-        924,
-        960
-      ]
-    },
-    {
-      "resource": "CGKY21H",
-      "output": "assets/art/may17/CGKY21H.png",
-      "reference": "reference/original/images/cgky21h/cgky21h.png",
-      "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY18H fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: near hand touching lips/chin, other arm folded across torso with opposite hand holding upper arm. EXCEPTION/ACTING FOR CGKY21H: Both eyes CLOSED in relaxed happy curved arcs, OPEN broad soft laughing smile, pronounced blush; keep hand touching chin naturally. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky21h/cgky21h.png",
-          "sha256": "b850db1c11ae10dba8f0ac964dba14bb70d431f68b1b7add7d22faf68e358bc1",
-          "role": "original-game identity, variant and composition reference"
-        },
-        {
-          "path": "assets/art/may17/CGKY18H.png",
-          "sha256": "73cf90015d3c4264f6cb1753c8835566a00de0edc0ddb8cd6831cf1609229124",
-          "role": "same-batch master for pose, costume and scene continuity"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-92169f00-7374-4369-8024-2c3aab8d1f45.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "bb269af4ace6969e75bc08ef1b538d09d102839dce60135bed2e31c447e72e89",
-      "opaque_bounds": [
-        360,
-        75,
-        1047,
-        1086
-      ],
-      "source_opaque_bounds": [
-        323,
-        74,
-        929,
-        960
-      ]
-    },
-    {
-      "resource": "CGKY22G",
-      "output": "assets/art/may17/CGKY22G.png",
-      "reference": "reference/original/images/cgky22g/cgky22g.png",
-      "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY10G fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: folded/guarded arms with near hand wrapping opposite upper arm at chest level, other arm below. EXCEPTION/ACTING FOR CGKY22G: OPEN eyes with sad raised inner eyebrows, tiny CLOSED downturned mouth and restrained blush, worried guarded look. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky22g/cgky22g.png",
-          "sha256": "cc380af48e7c0d8f39fbb68086cf3c19c7cb7af84df0dfefbef6f26f35f001c7",
-          "role": "original-game identity, variant and composition reference"
-        },
-        {
-          "path": "assets/art/may17/CGKY10G.png",
-          "sha256": "2274be651be4ef3eb975d4b7ecbdbdc92ae32c187b7aae70538bdc4dc3d7750e",
-          "role": "same-batch master for pose, costume and scene continuity"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-05ed4424-17f0-49b3-9ed9-bd1a139565b1.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "1b62d466ebb6d2b6fac4f4846866595e7fe39d500a117d06088937ca03162a29",
-      "opaque_bounds": [
-        373,
-        61,
-        1051,
-        1086
-      ],
-      "source_opaque_bounds": [
-        323,
-        74,
-        929,
-        960
-      ]
-    },
-    {
-      "resource": "CGKY23G",
-      "output": "assets/art/may17/CGKY23G.png",
-      "reference": "reference/original/images/cgky23g/cgky23g.png",
-      "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY10G fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: folded/guarded arms with near hand wrapping opposite upper arm at chest level, other arm below. EXCEPTION/ACTING FOR CGKY23G: Eyes HALF-OPEN with lowered upper lids and worried/skeptical brows, tiny barely OPEN flat speaking mouth, soft blush, no grin. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky23g/cgky23g.png",
-          "sha256": "3b4e37548f223a1de863ba086d6673a79f9a31ef63fd505c7f4c2e936a280aeb",
-          "role": "original-game identity, variant and composition reference"
-        },
-        {
-          "path": "assets/art/may17/CGKY10G.png",
-          "sha256": "2274be651be4ef3eb975d4b7ecbdbdc92ae32c187b7aae70538bdc4dc3d7750e",
-          "role": "same-batch master for pose, costume and scene continuity"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e59552c4-75ad-4b72-a58b-b2c217bcf23f.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "0674467a2fd5836c70d669ff90188a1f24f51439255c7b37f809aed6ca7ad538",
-      "opaque_bounds": [
-        377,
-        63,
-        1058,
-        1086
-      ],
-      "source_opaque_bounds": [
-        323,
-        74,
-        929,
-        960
-      ]
-    },
-    {
-      "resource": "CGKY24F",
-      "output": "assets/art/may17/CGKY24F.png",
-      "reference": "reference/original/images/cgky24f/cgky24f.png",
-      "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY10F fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: both arms relaxed down and hands below frame. EXCEPTION/ACTING FOR CGKY24F: Eyes OPEN, relaxed brows, small OPEN warm speaking smile and natural blush; neither angry nor eyes closed. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky24f/cgky24f.png",
-          "sha256": "2767325fbd020e4636aeb9208b2a89633aa1bb883669fe87184c3395d707a889",
-          "role": "original-game identity, variant and composition reference"
-        },
-        {
-          "path": "assets/art/may17/CGKY10F.png",
-          "sha256": "6ba8d60ffb6996057f8bda906d91e0357d984bc3609e15e7589f3da154421b66",
-          "role": "same-batch master for pose, costume and scene continuity"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-219dcad0-02de-4fb9-83b8-bd4a266fed1c.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "67beeee8a386a0dbd4926b2b23ac74b4dfb7fd9780992099c647acd1b2c45493",
-      "opaque_bounds": [
-        374,
-        79,
-        1054,
-        1086
-      ],
-      "source_opaque_bounds": [
-        337,
-        74,
-        924,
-        960
-      ]
-    },
-    {
-      "resource": "CGKY25F",
-      "output": "assets/art/may17/CGKY25F.png",
-      "reference": "reference/original/images/cgky25f/cgky25f.png",
-      "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY10F fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: both arms relaxed down and hands below frame. EXCEPTION/ACTING FOR CGKY25F: Eyes OPEN with slightly lowered lids and guarded/skeptical brows, tiny OPEN or barely parted flat mouth, restrained blush, head tilt/gaze exactly as original. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky25f/cgky25f.png",
-          "sha256": "3dde0a077c4c274b45d5a3223ffe08b8a52149d11854c115b554406299949b4a",
-          "role": "original-game identity, variant and composition reference"
-        },
-        {
-          "path": "assets/art/may17/CGKY10F.png",
-          "sha256": "6ba8d60ffb6996057f8bda906d91e0357d984bc3609e15e7589f3da154421b66",
-          "role": "same-batch master for pose, costume and scene continuity"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-81b620ba-2808-4d78-b01f-92fd5f017783.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "0f8f2ea9f317fa6673e1c7d45c1f746ab28d6807f47335f79311394e677f9ca6",
-      "opaque_bounds": [
-        374,
-        70,
-        1046,
-        1086
-      ],
-      "source_opaque_bounds": [
-        337,
-        74,
-        924,
-        960
-      ]
-    },
-    {
-      "resource": "CGKY25H",
-      "output": "assets/art/may17/CGKY25H.png",
-      "reference": "reference/original/images/cgky25h/cgky25h.png",
-      "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY18H fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: near hand touching lips/chin, other arm folded across torso with opposite hand holding upper arm. EXCEPTION/ACTING FOR CGKY25H: Eyes OPEN with slightly lowered lids and guarded/skeptical brows, tiny OPEN or barely parted flat mouth, restrained blush, head tilt/gaze exactly as original; preserve chin-touching hand pose. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky25h/cgky25h.png",
-          "sha256": "6d18919660c27c04cc4b0da9145c410b0f81f9b8e4342950ce32bcf95bbb743a",
-          "role": "original-game identity, variant and composition reference"
-        },
-        {
-          "path": "assets/art/may17/CGKY18H.png",
-          "sha256": "73cf90015d3c4264f6cb1753c8835566a00de0edc0ddb8cd6831cf1609229124",
-          "role": "same-batch master for pose, costume and scene continuity"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-eea9f9d0-9c53-4aea-8e58-8b8cb7f9cdb9.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "f6f2a0215ee4d98e7bda21e05e5932d82f693efc89f5f6a6ebe662d485d25de3",
-      "opaque_bounds": [
-        363,
-        78,
-        1059,
-        1086
-      ],
-      "source_opaque_bounds": [
-        323,
-        74,
-        929,
-        960
-      ]
-    },
-    {
-      "resource": "CGKY26F",
-      "output": "assets/art/may17/CGKY26F.png",
-      "reference": "reference/original/images/cgky26f/cgky26f.png",
-      "alpha": true,
-      "prompt": "Use case: identity-preserve. One isolated transparent4:3 CLANNAD remake sprite1448x1086. Input1 ORIGINAL locks exact facial expression, eyes/mouth, gaze and pose; input2 SAME-BATCH MASTER CGKY10F fixes character rendering, shortened hair, ribbon, body/face proportions, clothes and framing. Kyou Fujibayashi, violet eyes and recognizable youthful anime face with MODERATE eye size, coherent skull/cheek/jaw, believable neck into shoulders, purple newly shortened shoulder-length hair (not her old waist-length hair), white lace ribbon on her left side/viewer right. Cream yellow sailor school jacket with white collar/burgundy double edging, navy-blue soft highneck undershirt, silver buttons and blue-gold chest crest. Clean varied contours and restrained internal lines; layered broad/medium hair locks with natural roots, selected tapered strands and soft varied highlights, no oily white hair scratches, plastic panels, flat paint or excessive giant eyes. Matte soft cloth folds, coherent collar thickness and shoulders. Keep the master body and hand anatomy exactly: both arms relaxed down and hands below frame. EXCEPTION/ACTING FOR CGKY26F: Eyes OPEN with subtly lifted/hesitant brows, tiny OPEN round mouth, light blush, quiet uncertain expression. Preserve the ORIGINAL meaningful differences, without beautifying/enlarging eyes or replacing with generic smiles. Hair roots continuous, matte cloth, neutral soft reusable illumination. Original bottom crop and full head with40px top margin, no props, scenery, external shadow, painted checkerboard, fringe, bloom, text, watermark or collage. Genuine clean transparent alpha PNG.",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgky26f/cgky26f.png",
-          "sha256": "fee7b5a23a629f2493ea40e5a5b91ae22821229ba6ee4669fad68beca6e386bc",
-          "role": "original-game identity, variant and composition reference"
-        },
-        {
-          "path": "assets/art/may17/CGKY10F.png",
-          "sha256": "6ba8d60ffb6996057f8bda906d91e0357d984bc3609e15e7589f3da154421b66",
-          "role": "same-batch master for pose, costume and scene continuity"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2fc21928-f1b5-4cca-9724-0d31ff34d9a1.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "a267850c4a3762a3f6fcde1de61ef3761e93f043b5fa19c2eeae2557b3259ec8",
-      "opaque_bounds": [
-        374,
-        70,
-        1058,
-        1086
-      ],
-      "source_opaque_bounds": [
-        337,
-        74,
-        924,
-        960
-      ]
+      "previous_sha256": "a267850c4a3762a3f6fcde1de61ef3761e93f043b5fa19c2eeae2557b3259ec8",
+      "mode": "RGBA",
+      "revision": "kyou-school-hair-and-shoulders",
+      "status": "adopted"
     },
     {
       "resource": "CGNG25E",
