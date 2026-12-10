@@ -442,7 +442,8 @@ impl ApplicationHandler for App {
                 self.ui.mouse_pressed(button);
             }
             WindowEvent::ModifiersChanged(modifiers) => {
-                self.ui.set_settings_shift(modifiers.state().shift_key())
+                self.ui.set_settings_shift(modifiers.state().shift_key());
+                self.ui.set_settings_ctrl(modifiers.state().control_key());
             }
             WindowEvent::MouseInput {
                 state: ElementState::Released,

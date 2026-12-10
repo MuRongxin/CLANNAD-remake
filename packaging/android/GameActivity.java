@@ -34,6 +34,20 @@ public final class GameActivity extends NativeActivity {
     public void chooseOriginalArtDirectory() { originalAudio.chooseArt(); }
     public void rememberOriginalArtDirectory(String uri) { originalAudio.rememberArt(uri); }
     static native void originalArtPicked(String uri, String error);
+    private static final int SAVE_REQUEST = 2174;
+    private static native void saveDirectoryPicked(String uri, String error);
+    public String listOriginalSaves(String uri) throws Exception { return originalAudio.listSaves(uri); }
+    public void chooseOriginalSaves() {
+        runOnUiThread(() -> {
+            try {
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivityForResult(intent, SAVE_REQUEST);
+            } catch (RuntimeException error) {
+                saveDirectoryPicked("", "无法打开系统文件选择器");
+            }
+        });
+    }
     public int openOriginalResource(String uri) throws java.io.IOException { return originalAudio.open(uri); }
     public void originalAudioStatus(String state, String detail) { originalAudio.status(state,detail); }
     private final HdArtwork hdArtwork = new HdArtwork(this);
@@ -47,6 +61,10 @@ public final class GameActivity extends NativeActivity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == SAVE_REQUEST) {
+            android.net.Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
+            saveDirectoryPicked(uri == null ? "" : uri.toString(), "");
+        }
         if (request == OriginalAudio.ART_REQUEST) originalAudio.artResult(result, data);
         if (request == OriginalAudio.REQUEST) originalAudio.result(result,data);
         if (request == HdArtwork.REQUEST) hdArtwork.result(result, data);

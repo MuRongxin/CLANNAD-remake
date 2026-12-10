@@ -7,6 +7,9 @@ include!("game_modules.rs");
 
 #[cfg(not(target_os = "android"))]
 fn main() -> anyhow::Result<()> {
+    if let Some(code) = clannad_remake::legacy_cli::run(std::env::args_os().skip(1))? {
+        std::process::exit(code);
+    }
     if std::env::args().any(|arg| arg == "--version" || arg == "-V") {
         println!(
             "CLANNAD {} — {}",

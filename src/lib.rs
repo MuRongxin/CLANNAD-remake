@@ -2,6 +2,8 @@ extern crate self as clannad_remake;
 pub mod asset_data;
 #[cfg(target_os = "android")]
 include!("game_modules.rs");
+pub mod legacy;
+pub mod legacy_cli;
 pub mod profile;
 pub mod captions;
 pub mod movies;

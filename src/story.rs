@@ -341,6 +341,15 @@ impl Engine {
         }
     }
 
+    pub fn bookmark_snapshot(&self, id: &str) -> Result<Snapshot> {
+        anyhow::ensure!(self.index.contains_key(id), "找不到场景位置");
+        Ok(Snapshot {
+            node_id: id.to_owned(),
+            history: Vec::new(),
+            ..self.snapshot()
+        })
+    }
+
     pub fn restore(&mut self, snapshot: Snapshot) -> Result<()> {
         if snapshot.version != 1 {
             bail!("存档版本暂不支持");
@@ -383,6 +392,13 @@ impl Engine {
             pending.extend(node.alternatives.iter().cloned());
         }
         visited.len() == self.story.nodes.len()
+    }
+}
+
+impl Engine {
+    /// Parse the embedded story graph.
+    pub fn embedded() -> Result<Self> {
+        Self::parse(&crate::bundled_text!("assets/story/opening.json")?)
     }
 }
 

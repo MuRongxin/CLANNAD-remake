@@ -227,6 +227,10 @@ impl Ui {
         if self.view == View::Continue {
             return self.review_wheel(y);
         }
+        if self.view == View::LegacyImport {
+            self.legacy_import_wheel(y);
+            return Signal::None;
+        }
         if self.view == View::CgGallery {
             self.gallery_wheel(y);
             return Signal::None;
