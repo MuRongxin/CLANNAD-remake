@@ -1270,27 +1270,6 @@ impl Ui {
                 action: Action::RequestReset(scope),
             });
         }
-        // Shared entry point: the Load screen offers the same dialog, but settings
-        // is where players look for import tools. Styled like the reset links, which
-        // only brighten on hover.
-        {
-            let button = [690., 620., 214., 44.];
-            f.text(
-                "settings_legacy_import",
-                "导入原版存档与记录",
-                [button[0] + 8., 633., button[2], 28.],
-                16.,
-                if contains(button, pointer) {
-                    ACCENT
-                } else {
-                    MUTED
-                },
-            );
-            self.buttons.push(Button {
-                rect: button,
-                action: Action::LegacyImport(super::legacy_import::Control::Open),
-            });
-        }
         let rect = [1006., 620., 154., 44.];
         let [x, y, width, height] = rect;
         let mid = y + height * 0.5;

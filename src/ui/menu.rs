@@ -787,6 +787,7 @@ impl Ui {
                     self.view,
                     View::Save
                         | View::Load
+                        | View::LegacyImport
                         | View::Continue
                         | View::Credits
                         | View::History

@@ -98,6 +98,7 @@ struct App {
     consumed_window_press: bool,
     audio_setup: Option<ui::audio_setup::State>,
     background_import: audio::setup::BackgroundImport,
+    offer_legacy_import: bool,
     awaiting_startup_title: bool,
     audio_config: std::path::PathBuf,
     force_original: bool,
@@ -556,6 +557,9 @@ impl ApplicationHandler for App {
                         self.setup_smoke = None;
                     }
                     let warning = setup.warning.take();
+                    let legacy_source = std::mem::take(&mut self.offer_legacy_import)
+                        .then(|| verified.root.clone())
+                        .flatten();
                     self.ui.artwork_directory(
                         verified
                             .root
@@ -570,6 +574,11 @@ impl ApplicationHandler for App {
                         self.ui.perform(action);
                     }
                     self.ui.start_audio();
+                    if let Some(root) = legacy_source
+                        && self.ui.view == View::Title
+                    {
+                        self.ui.offer_legacy_import(&root);
+                    }
                     if let Some(warning) = warning {
                         self.ui.notify(warning);
                     }
@@ -821,6 +830,7 @@ fn main() -> Result<()> {
         consumed_window_press: false,
         audio_setup,
         background_import: Default::default(),
+        offer_legacy_import: !smoke && remembered_art_root.is_none(),
         awaiting_startup_title: true,
         audio_config,
         force_original: force_original || show_audio_setup,

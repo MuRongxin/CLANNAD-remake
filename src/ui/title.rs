@@ -506,6 +506,7 @@ impl Ui {
                     self.view,
                     View::Continue
                         | View::Load
+                        | View::LegacyImport
                         | View::Settings
                         | View::Fonts
                         | View::Extras

@@ -875,6 +875,12 @@ impl Ui {
                 }
             }
             Action::Back => {
+                if self.view == View::LegacyImport && self.legacy_import.running() {
+                    return Signal::None;
+                }
+                if self.view == View::LegacyImport {
+                    self.reset_legacy_import();
+                }
                 if self.view == View::Timeline && self.timeline.dismiss_details() {
                     return Signal::None;
                 }
@@ -1344,7 +1350,7 @@ impl Ui {
             },
             if !enabled {
                 [137, 146, 143, 220]
-            } else if matches!(self.view, View::Save | View::Load) {
+            } else if matches!(self.view, View::Save | View::Load | View::LegacyImport) {
                 self.menu.palette.ink
             } else if hover {
                 ROSE
@@ -1676,10 +1682,6 @@ impl Ui {
             self.draw_achievements(&mut f);
             return f;
         }
-        if self.view == View::LegacyImport {
-            self.draw_legacy_import(&mut f);
-            return f;
-        }
         if self.view == View::MusicRoom {
             self.draw_music_room(&mut f);
             if let Some((message, started)) = &self.toast {
@@ -1842,6 +1844,8 @@ impl Ui {
                 self.pause_menu(&mut f);
             } else if matches!(self.view, View::Save | View::Load) {
                 self.draw_archive(&mut f);
+            } else if self.view == View::LegacyImport {
+                self.draw_legacy_import(&mut f);
             } else if matches!(self.view, View::QuitConfirm | View::TitleConfirm) {
                 self.draw_navigation_confirmation(&mut f);
             } else if self.view == View::History {
