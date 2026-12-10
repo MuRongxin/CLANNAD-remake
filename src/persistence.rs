@@ -37,10 +37,7 @@ fn save_clock() -> Option<u64> {
         .map(|elapsed| elapsed.as_secs())
 }
 
-pub fn write_snapshot(path: &Path, snapshot: &Snapshot) -> Result<()> {
-    let parent = path.parent().context("存档路径无效")?;
-    fs::create_dir_all(parent)?;
-    let temporary = path.with_extension("tmp");
+pub(crate) fn snapshot_bytes(snapshot: &Snapshot) -> Result<Vec<u8>> {
     let mut record = snapshot.clone();
     // Keep a caller-supplied time; otherwise stamp this save with the current clock.
     if record.saved_at.is_none() {
@@ -48,6 +45,14 @@ pub fn write_snapshot(path: &Path, snapshot: &Snapshot) -> Result<()> {
     }
     let bytes = serde_json::to_vec_pretty(&record)?;
     ensure!(bytes.len() as u64 <= MAX_SAVE_BYTES, "存档内容超出容量上限");
+    Ok(bytes)
+}
+
+pub fn write_snapshot(path: &Path, snapshot: &Snapshot) -> Result<()> {
+    let parent = path.parent().context("存档路径无效")?;
+    fs::create_dir_all(parent)?;
+    let temporary = path.with_extension("tmp");
+    let bytes = snapshot_bytes(snapshot)?;
     let mut file = File::create(&temporary).context("无法创建存档")?;
     file.write_all(&bytes)?;
     file.sync_all()?;

@@ -20,6 +20,8 @@ pub fn startup_flush() {
     #[cfg(target_os = "horizon")]
     switch::startup_flush();
 }
+pub mod legacy;
+pub mod legacy_cli;
 pub mod profile;
 pub mod captions;
 pub mod movies;

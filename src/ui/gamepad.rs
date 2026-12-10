@@ -48,6 +48,7 @@ impl Ui {
                     Pad::Back => key(self, NamedKey::Escape),
                     Pad::Menu if play => self.perform(Action::Open(View::Pause)),
                     Pad::Menu => key(self, NamedKey::Escape),
+                    Pad::HideUi if self.view == View::LegacyImport => key(self, NamedKey::Space),
                     Pad::HideUi if play => self.perform(Action::ToggleDialogue),
                     Pad::Backlog if play => self.perform(Action::Open(View::History)),
                     Pad::Backlog if self.view == View::History => key(self, NamedKey::Escape),

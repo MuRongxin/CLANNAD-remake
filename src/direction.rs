@@ -2113,6 +2113,13 @@ impl Director {
         self.seek_entry(id, None, Some(day))
     }
 
+    pub(crate) fn seek_with_preferred_day(&mut self, id: &str, day: Option<i32>) -> Result<()> {
+        let authored_day = day.filter(|day| {
+            self.score.dated_review_routes.contains_key(&format!("{day}:{id}"))
+        });
+        self.seek_entry(id, None, authored_day)
+    }
+
     pub fn seek_calendar(&mut self, id: &str) -> Result<()> {
         let index = self
             .score
