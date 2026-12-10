@@ -41,39 +41,33 @@ pub(super) struct PanelState {
     /// Fade of the focus highlight, 0..1.
     focus_amount: f32,
 }
-/// The controller / keyboard focus highlight: a soft translucent accent fill with a short
-/// accent bar, instead of a hard outline. `row` adds a faint band across the content width
-/// so the whole settings row reads as selected. Drawn below the UI text.
+/// Focus uses the same cream chip as a selected tab or segment, plus a light
+/// band across the row and a green bar. Drawn below the UI text.
 pub(super) fn focus_highlight(f: &mut Frame, rect: Rect, amount: f32, row: bool) {
-    use super::settings_design::{color, rounded_all_corners};
+    use super::settings_design::{color, rounded_all_corners, selected_chip};
     if amount <= 0. {
         return;
     }
-    let accent = [8, 110, 84];
     let [x, y, w, h] = rect;
-    let pad = [8., 6.];
+    let pad = [6., 4.];
     let lit = [x - pad[0], y - pad[1], w + 2. * pad[0], h + 2. * pad[1]];
-    let radius = (lit[3] * 0.5).min(16.);
     let content = super::settings::TAB_RAIL;
     let in_content = y > content[1] + content[3] && y + h < 640. && w < content[2] * 0.75;
     if row && in_content {
         f.horizontal_gradient(
             [content[0], lit[1], content[2], lit[3]],
-            color(accent, 0.28 * amount),
-            color(accent, 0.06 * amount),
+            color([252, 255, 246], 0.88 * amount),
+            color([252, 255, 246], 0.42 * amount),
+        );
+        rounded_all_corners(
+            f,
+            [content[0], lit[1], 6., lit[3]],
+            color([16, 140, 104], amount),
+            3.,
+            0.,
         );
     }
-    // Solid green fill plus a gold edge, so the focused row reads at a glance.
-    rounded_all_corners(f, lit, color(accent, 0.42 * amount), radius, 0.);
-    rounded_all_corners(f, lit, color([255, 214, 120], 0.95 * amount), radius, 2.6);
-    let bar_h = (lit[3] - 8.).max(16.);
-    rounded_all_corners(
-        f,
-        [lit[0] + 4., lit[1] + (lit[3] - bar_h) * 0.5, 7., bar_h],
-        color([255, 236, 180], amount),
-        3.,
-        0.,
-    );
+    selected_chip(f, lit, amount);
 }
 fn same_rect(a: Rect, b: Rect) -> bool {
     a.iter().zip(b).all(|(a, b)| (a - b).abs() < 0.01)
@@ -636,6 +630,46 @@ mod tests {
         ui.perform(Action::RequestReset(ResetScope::All));
         assert!(!ui.settings_tab_step(1)); // A dialog owns the input.
         let _ = std::fs::remove_dir_all(path);
+    }
+
+    #[test]
+    fn selected_settings_controls_share_a_light_chip() {
+        let (mut ui, path) = temporary_ui("settings-chip");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Open(View::Settings));
+        ui.perform(Action::SettingsTab(5));
+        let frame = ui.frame();
+        let selected = frame.text.iter().find(|text| text.id == "text_mode0").unwrap();
+        assert!(
+            selected.color[0] < 90,
+            "selected label stays dark on the cream chip: {:?}",
+            selected.color
+        );
+        assert!(
+            frame.quads.iter().any(|quad| {
+                quad.shape == 4.
+                    && quad.rounding[1] == 0.
+                    && quad.tint[3] > 0.9
+                    && quad.tint[0] > 0.85
+                    && quad.tint[1] > 0.85
+            }),
+            "selected tab and segment use a near-white fill"
+        );
+        let target = ui
+            .buttons
+            .iter()
+            .find(|button| matches!(button.action, Action::FontEditTarget(_)))
+            .unwrap()
+            .rect;
+        ui.panel.focus = Some(target);
+        let focused = ui.frame();
+        assert!(
+            focused.quads.iter().any(|quad| {
+                quad.tint[0] > 0.85 && quad.tint[3] > 0.5 && quad.rect[2] > 600.
+            }),
+            "the focused row is a light band, not a dark wash"
+        );
+        std::fs::remove_dir_all(path).ok();
     }
 
     #[test]

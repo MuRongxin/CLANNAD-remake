@@ -786,10 +786,9 @@ impl Audio {
             player.stop();
         }
         self.stop_preview();
-        for player in [&self.voice, &self.nature, &self.title_select]
-            .into_iter()
-            .flatten()
-        {
+        // title_select is a one-shot sting, not scene audio. Pausing it here cut the
+        // 2 s title chime about 320 ms into entering Settings.
+        for player in [&self.voice, &self.nature].into_iter().flatten() {
             player.pause();
         }
     }
@@ -1106,6 +1105,23 @@ mod tests {
             audio.resume_scene_audio();
             assert!(!audio.music.as_ref().unwrap().is_paused(), "{theme}");
         }
+    }
+
+    #[test]
+    fn pausing_scene_audio_lets_the_title_select_sting_finish() {
+        let mut audio = Audio::inactive();
+        let (player, _output) = Player::new();
+        player.append(
+            rodio::source::SineWave::new(440.).take_duration(std::time::Duration::from_secs(2)),
+        );
+        audio.title_select = Some(player);
+        audio.pause_scene_audio();
+        assert!(
+            !audio.title_select.as_ref().unwrap().is_paused(),
+            "entering a screen must not cut the title chime"
+        );
+        audio.resume_scene_audio();
+        assert!(!audio.title_select.as_ref().unwrap().is_paused());
     }
 
     #[test]

@@ -36,6 +36,28 @@ pub(in crate::ui) enum Swipe {
     Right,
 }
 
+/// Which edge the panel grows from while a finger is down.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum FollowEdge {
+    /// History, sliding down from the top. Shown amount is a fraction of the screen height.
+    Top,
+    /// Pause, sliding in from the left. Shown amount is a fraction of the screen width.
+    Left,
+}
+
+/// The panel position tracks the finger. `settle` eases it home after release.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Follow {
+    pub edge: FollowEdge,
+    /// 0 = hidden past the edge, 1 = fully on screen.
+    pub shown: f32,
+    pub opening: bool,
+    pub settle: Option<f32>,
+}
+
+/// A drag this far (as a fraction of the axis) finishes instead of springing back.
+const FOLLOW_COMMIT: f32 = 0.22;
+
 /// The swipe a finger stroke of `(dx, dy)` canvas pixels over `ms` milliseconds makes, if any.
 pub(in crate::ui) fn classify(dx: f32, dy: f32, ms: u128) -> Option<Swipe> {
     if ms > SWIPE_MS {
@@ -169,6 +191,9 @@ impl Ui {
             .buttons
             .iter()
             .any(|button| contains(button.rect, origin));
+        if self.history.follow.is_some_and(|follow| follow.settle.is_some()) {
+            self.history.follow = None;
+        }
         let touch = &mut self.history.touch;
         let caught = backlog && touch.velocity.abs() > GLIDE_CATCH;
         touch.velocity = 0.;
@@ -195,7 +220,7 @@ impl Ui {
         }
         let backlog = self.view == View::History && !self.history.languages_open;
         let max = self.history.max_scroll();
-        let grabbed = {
+        let (grabbed, tracking) = {
             let Some(p) = self.history.touch.press.as_mut() else {
                 return;
             };
@@ -208,9 +233,9 @@ impl Ui {
                 p.dragged = true;
                 p.anchor = pointer.1;
                 p.last = (pointer.1, Instant::now());
-                return;
             }
-            if p.dragged {
+            let tracking = (p.dragged && p.list.is_none()).then_some((dx, dy, p.from_bottom));
+            let grabbed = if p.dragged {
                 match p.list {
                     Some(ListGrab::Voices { origin }) => {
                         Some(ListScroll::Voice(origin - (pointer.1 - p.start.1)))
@@ -223,8 +248,12 @@ impl Ui {
                 }
             } else {
                 None
-            }
+            };
+            (grabbed, tracking)
         };
+        if let Some((dx, dy, from_bottom)) = tracking {
+            self.track_panel(dx, dy, from_bottom);
+        }
         match grabbed {
             Some(ListScroll::Voice(scroll)) => {
                 self.settings_design.drag_voices(scroll);
@@ -276,6 +305,9 @@ impl Ui {
         let (dx, dy) = (self.cursor.0 - p.start.0, self.cursor.1 - p.start.1);
         let travelled = dx * dx + dy * dy;
         let swipe = classify(dx, dy, p.at.elapsed().as_millis());
+        if let Some(action) = self.finish_panel_follow(swipe) {
+            return Some(action);
+        }
         let cancelled =
             p.cancelled_control || (p.on_control && travelled > CANCEL_DISTANCE * CANCEL_DISTANCE);
         if self.view == View::History {
@@ -359,6 +391,199 @@ impl Ui {
             None if travelled > SWIPE_SLOP * SWIPE_SLOP => Some(None),
             None => None,
         }
+    }
+
+    fn track_panel(&mut self, dx: f32, dy: f32, from_bottom: bool) {
+        if !self.history.touch.enabled || self.inputs.edit.is_some() {
+            return;
+        }
+        // Up on the reading screen stays rollback. A list drag is not a panel.
+        let follow = if self.view == View::Play && self.menu.pointer_ready() {
+            if dy > 18. && dy >= dx.abs() * 1.2 {
+                Some(Follow {
+                    edge: FollowEdge::Top,
+                    shown: (dy / 720.).clamp(0., 1.),
+                    opening: true,
+                    settle: None,
+                })
+            } else if dx > 18. && dx >= dy.abs() * 1.2 {
+                Some(Follow {
+                    edge: FollowEdge::Left,
+                    shown: (dx / 960.).clamp(0., 1.),
+                    opening: true,
+                    settle: None,
+                })
+            } else {
+                None
+            }
+        } else if self.view == View::History && from_bottom && !self.history.rewinding() {
+            let up = -dy;
+            if up > 8. && up >= dx.abs() {
+                Some(Follow {
+                    edge: FollowEdge::Top,
+                    shown: (1. - up / 720.).clamp(0., 1.),
+                    opening: false,
+                    settle: None,
+                })
+            } else {
+                None
+            }
+        } else if self.view == View::Pause && self.menu.pointer_ready() {
+            let left = -dx;
+            if left > 18. && left >= dy.abs() * 1.2 {
+                Some(Follow {
+                    edge: FollowEdge::Left,
+                    shown: (1. - left / 960.).clamp(0., 1.),
+                    opening: false,
+                    settle: None,
+                })
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        self.history.follow = follow;
+    }
+
+    /// Commit the panel if the finger went far enough (or it was a flick). Otherwise spring back.
+    /// `Some` replaces the release. `None` lets the older swipe handling run.
+    fn finish_panel_follow(&mut self, swipe: Option<Swipe>) -> Option<Option<Action>> {
+        let follow = self.history.follow?;
+        if follow.settle.is_some() {
+            return None;
+        }
+        let flick = match (follow.edge, follow.opening) {
+            (FollowEdge::Top, true) => matches!(swipe, Some(Swipe::Down)),
+            (FollowEdge::Left, true) => matches!(swipe, Some(Swipe::Right)),
+            (FollowEdge::Top, false) => matches!(swipe, Some(Swipe::Up)),
+            (FollowEdge::Left, false) => matches!(swipe, Some(Swipe::Left)),
+        };
+        let commit = if follow.opening {
+            flick || follow.shown >= FOLLOW_COMMIT
+        } else {
+            flick || follow.shown <= 1. - FOLLOW_COMMIT
+        };
+        if commit {
+            self.history.follow = None;
+            let action = match (follow.edge, follow.opening) {
+                (FollowEdge::Top, true) => Action::Open(View::History),
+                (FollowEdge::Left, true) => Action::Open(View::Pause),
+                _ => Action::Back,
+            };
+            Some(Some(action))
+        } else {
+            self.history.follow = Some(Follow {
+                settle: Some(if follow.opening { 0. } else { 1. }),
+                ..follow
+            });
+            // The lift is not a tap. The panel eases back to where it started.
+            Some(None)
+        }
+    }
+
+    pub(in crate::ui) fn tick_panel_follow(&mut self, delta: u64) {
+        let Some(follow) = self.history.follow.as_mut() else {
+            return;
+        };
+        let Some(goal) = follow.settle else {
+            return;
+        };
+        let step = (delta as f32 / 170.).clamp(0.08, 1.);
+        follow.shown += (goal - follow.shown) * step;
+        if (follow.shown - goal).abs() < 0.02 {
+            self.history.follow = None;
+        }
+    }
+
+    /// Draw the panel where the finger currently holds it, over the sharp scene.
+    pub(in crate::ui) fn paint_panel_follow(&mut self, f: &mut Frame) {
+        let Some(follow) = self.history.follow else {
+            return;
+        };
+        if follow.shown < 0.012 || !follow.opening || self.view != View::Play {
+            return;
+        }
+        if follow.edge == FollowEdge::Top {
+            self.prepare_history_for_follow();
+        }
+        f.begin_overlay();
+        let start = (f.quads.len(), f.text.len());
+        let kept = self.buttons.len();
+        match follow.edge {
+            FollowEdge::Top => self.draw_history(f),
+            FollowEdge::Left => self.pause_menu(f),
+        }
+        self.buttons.truncate(kept);
+        let (dx, dy, clip) = match follow.edge {
+            FollowEdge::Top => {
+                let reveal = follow.shown * 720.;
+                (0., reveal - 720., [0., 0., 1280., reveal.max(1.)])
+            }
+            FollowEdge::Left => {
+                let reveal = follow.shown * 1280.;
+                (reveal - 1280., 0., [0., 0., reveal.max(1.), 720.])
+            }
+        };
+        for quad in &mut f.quads[start.0..] {
+            quad.rect[0] += dx;
+            quad.rect[1] += dy;
+            quad.pivot[0] += dx;
+            quad.pivot[1] += dy;
+        }
+        for text in &mut f.text[start.1..] {
+            text.rect[0] += dx;
+            text.rect[1] += dy;
+            text.clip = Some(clip);
+        }
+        f.overlay_clip = Some(clip);
+    }
+
+    pub(in crate::ui) fn panel_is_closing(&self) -> bool {
+        self.history.follow.is_some_and(|follow| !follow.opening)
+    }
+
+    /// Slide the already painted page with the finger and clip it, so the game shows past the edge.
+    pub(in crate::ui) fn shift_closing_follow(&self, f: &mut Frame) {
+        let Some(follow) = self.history.follow.filter(|follow| !follow.opening) else {
+            return;
+        };
+        let Some((quads, text)) = f.menu_underlay_end else {
+            return;
+        };
+        let (dx, dy, clip) = match follow.edge {
+            FollowEdge::Top => {
+                let reveal = follow.shown * 720.;
+                (0., reveal - 720., [0., 0., 1280., reveal.max(1.)])
+            }
+            FollowEdge::Left => {
+                let reveal = follow.shown * 1280.;
+                (reveal - 1280., 0., [0., 0., reveal.max(1.), 720.])
+            }
+        };
+        for quad in &mut f.quads[quads..] {
+            quad.rect[0] += dx;
+            quad.rect[1] += dy;
+            quad.pivot[0] += dx;
+            quad.pivot[1] += dy;
+        }
+        for item in &mut f.text[text..] {
+            item.rect[0] += dx;
+            item.rect[1] += dy;
+            item.clip = Some(clip);
+        }
+        f.content_clip = Some(clip);
+    }
+
+    fn prepare_history_for_follow(&mut self) {
+        if !self.history.rows.is_empty() {
+            return;
+        }
+        let touch = std::mem::take(&mut self.history.touch);
+        let follow = self.history.follow.take();
+        self.open_history();
+        self.history.touch = touch;
+        self.history.follow = follow;
     }
 
     /// True when the point is under the backlog list, in the page's own coordinates.
@@ -511,6 +736,26 @@ mod tests {
         stroke(&mut ui, (400., 400.), (200., 410.));
         assert_eq!(ui.view, View::Play);
         assert_eq!(ui.director.cursor(), cursor);
+        // A downward drag shows history before the finger lifts, and the view stays Play.
+        ui.pointer_moved((500., 80.));
+        ui.mouse_pressed(MouseButton::Left);
+        ui.pointer_moved((500., 280.));
+        let mid = ui.frame();
+        assert_eq!(ui.view, View::Play);
+        assert!(
+            ui.history.follow.is_some_and(|follow| follow.shown > 0.2),
+            "the history band tracks the finger"
+        );
+        assert!(
+            mid.text.iter().any(|text| text.id == "history_date"),
+            "the history panel is already partly drawn"
+        );
+        assert!(mid.overlay_clip.is_some());
+        ui.mouse_released(MouseButton::Left, &[]);
+        assert_eq!(ui.view, View::History);
+        ui.history.touch.enabled = true;
+        ui.perform(Action::CloseHistory);
+        ui.menu.tick(2000, true);
         // Pause opens with a rightward flick.
         stroke(&mut ui, (200., 400.), (450., 410.));
         assert_eq!(ui.view, View::Pause);

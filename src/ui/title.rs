@@ -49,10 +49,6 @@ impl TitleIntro {
     fn duration(self) -> u64 { self.menu_start() + self.menu_fade }
 }
 const TITLE_AXIS: f32 = 1000.;
-/// How long a chosen title row waits before it opens. Touch can tap the same row again to skip.
-fn depart_ms() -> u64 {
-    if cfg!(target_os = "horizon") { 320 } else { 1000 }
-}
 const MENU_Y: f32 = 293.76;
 const MENU_STEP: f32 = 52.;
 const MENU_WIDTH: f32 = 403.2;
@@ -638,7 +634,7 @@ impl Ui {
         }
         if let Some((index, elapsed)) = self.title.pending {
             let elapsed = elapsed.saturating_add(delta);
-            if elapsed >= depart_ms() {
+            if elapsed >= super::motion::title_depart_ms(!self.settings.no_window_animation) {
                 self.finish_title_choice(index);
             } else {
                 self.title.pending = Some((index, elapsed));
@@ -790,10 +786,16 @@ impl Ui {
             frame.quads.last_mut().unwrap().additive = true;
         }
         frame.rect(screen, [shade, shade, shade, 1. - background]);
-        let leaving = self
-            .title
-            .pending
-            .map_or(0., |(_, elapsed)| (elapsed as f32 / depart_ms() as f32).min(1.).powi(2));
+        let animated = !self.settings.no_window_animation;
+        let leaving = self.title.pending.map_or(0., |(_, elapsed)| {
+            let t = (elapsed as f32 / super::motion::title_depart_ms(animated) as f32).min(1.);
+            // Ease-in-out so the row fades across the wait instead of sitting, then snapping.
+            if super::motion::console_motion() && animated {
+                super::motion::ease_in_out(t)
+            } else {
+                t.powi(2)
+            }
+        });
         let logo = chrome
             * if intro.logo == 0 { background } else { self.title.phase(intro.menu_start() - intro.logo, intro.logo) }
             * if self.title.pending.is_some_and(|(index, _)| {

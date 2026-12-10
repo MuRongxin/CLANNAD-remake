@@ -24,6 +24,15 @@ const ZOOM_OUT_MS: f32 = 300.;
 /// After saving, the picture settles back into its (now updated) slot.
 const ZOOM_BACK_MS: f32 = 260.;
 
+fn zoom_out_ms() -> f32 {
+    // The reference slot grows to the screen in about 300 ms. Ease-in-out keeps
+    // that length from front-loading into a snap.
+    super::motion::paced(ZOOM_OUT_MS, 320.)
+}
+fn zoom_back_ms() -> f32 {
+    super::motion::paced(ZOOM_BACK_MS, 280.)
+}
+
 fn rail(full: bool) -> Rect {
     if full { FULL_PAGE_RAIL } else { PAGE_RAIL }
 }
@@ -79,15 +88,6 @@ fn card_metrics(full: bool) -> CardMetrics {
     }
 }
 
-fn ease_in_out(t: f32) -> f32 {
-    let t = t.clamp(0., 1.);
-    if t < 0.5 {
-        4. * t * t * t
-    } else {
-        1. - (-2. * t + 2.).powi(3) * 0.5
-    }
-}
-
 fn lerp_rect(a: Rect, b: Rect, t: f32) -> Rect {
     std::array::from_fn(|i| a[i] + (b[i] - a[i]) * t)
 }
@@ -125,6 +125,8 @@ struct Zoom {
     saving: bool,
     from: Rect,
     picture: Vec<Quad>,
+    /// Dialogue laid out on the full screen, scaled with the picture.
+    lines: Vec<crate::render::Text>,
     phase: ZoomPhase,
     elapsed: f32,
 }
@@ -274,7 +276,7 @@ impl Archive {
         zoom.elapsed += delta as f32;
         let (phase, elapsed, saving, slot) = (zoom.phase, zoom.elapsed, zoom.saving, zoom.slot);
         match phase {
-            ZoomPhase::Out if elapsed >= ZOOM_OUT_MS => {
+            ZoomPhase::Out if elapsed >= zoom_out_ms() => {
                 if saving {
                     zoom.phase = ZoomPhase::Back;
                     zoom.elapsed = 0.;
@@ -284,21 +286,12 @@ impl Archive {
                     Some(ZoomDone::Load(slot))
                 }
             }
-            ZoomPhase::Back if elapsed >= ZOOM_BACK_MS => {
+            ZoomPhase::Back if elapsed >= zoom_back_ms() => {
                 self.zoom = None;
                 None
             }
             _ => None,
         }
-    }
-
-    /// How far the zoomed picture has grown toward the full screen (0 = in its slot).
-    fn zoom_amount(&self) -> Option<f32> {
-        let zoom = self.zoom.as_ref()?;
-        Some(match zoom.phase {
-            ZoomPhase::Out => ease_in_out(zoom.elapsed / ZOOM_OUT_MS),
-            ZoomPhase::Back => 1. - ease_in_out(zoom.elapsed / ZOOM_BACK_MS),
-        })
     }
 
     pub(super) fn tick_pages(&mut self, delta: u64, pointer: Option<(f32, f32)>, animated: bool) {
@@ -763,6 +756,7 @@ impl Ui {
             saving: true,
             from: self.archive.picture_rect((slot - 1) % SLOTS_PER_PAGE),
             picture,
+            lines: Vec::new(),
             phase: ZoomPhase::Out,
             elapsed: 0.,
         });
@@ -781,19 +775,106 @@ impl Ui {
         } else {
             None
         };
-        let Some(picture) = picture else {
+        let Some(mut picture) = picture else {
             self.load(slot);
             return;
         };
+        let lines = self.saved_dialogue_lines(slot, &mut picture);
         self.archive.selection = Some(slot);
         self.archive.zoom = Some(Zoom {
             slot,
             saving: false,
             from: self.archive.picture_rect((slot - 1) % SLOTS_PER_PAGE),
             picture,
+            lines,
             phase: ZoomPhase::Out,
             elapsed: 0.,
         });
+    }
+
+    /// The saved line's dialogue box, laid out on the full screen so it scales
+    /// inside the growing slot. Page chrome is not part of this picture.
+    fn saved_dialogue_lines(&self, slot: usize, picture: &mut Vec<Quad>) -> Vec<crate::render::Text> {
+        let Ok(saved) = persistence::read_snapshot(&self.slot(slot)) else {
+            return Vec::new();
+        };
+        let Some(node) = self.engine.node_by_id(&saved.node_id) else {
+            return Vec::new();
+        };
+        let empty = std::collections::HashMap::new();
+        let flags = saved
+            .direction
+            .as_ref()
+            .map(|direction| &direction.state.flags)
+            .unwrap_or(&empty);
+        let shown = saved
+            .direction
+            .as_ref()
+            .map(|direction| direction.state.window.shown)
+            .unwrap_or(true);
+        if !shown || node.text.is_empty() {
+            return Vec::new();
+        }
+        let zh = text::resolve_names(&node.text, false, flags);
+        let ja = text::resolve_names(node.japanese(), true, flags);
+        let blocks = text::story_dialogue_blocks(
+            &zh,
+            &ja,
+            self.settings.text_mode,
+            node.text_size,
+            &self.font_preferences,
+        );
+        if blocks.is_empty() {
+            return Vec::new();
+        }
+        let mut frame = Frame::with_fonts(self.font_preferences.clone());
+        let body_top = blocks[0].rect[1];
+        let band_top = body_top - 16.;
+        let opacity = self.settings.window_opacity;
+        frame.vertical_gradient(
+            [0., band_top - 36., 1280., 36.],
+            [0.025, 0.065, 0.14, 0.],
+            [0.025, 0.065, 0.14, opacity],
+        );
+        frame.rect(
+            [0., band_top, 1280., 720. - band_top],
+            [0.025, 0.065, 0.14, opacity],
+        );
+        frame.rect([80., band_top, 1120., 1.], [0.68, 0.79, 0.96, 0.28]);
+        let speaker = {
+            let zh = text::resolve_names(&node.speaker, false, flags);
+            let ja = text::resolve_names(node.speaker_japanese(), true, flags);
+            if self.settings.text_mode.primary() == crate::fonts::FontTarget::Japanese {
+                ja
+            } else {
+                zh
+            }
+        };
+        if !speaker.is_empty() {
+            let name_size = 25.
+                * self
+                    .font_preferences
+                    .size_scale(self.settings.text_mode.primary());
+            let name_height = (name_size * 1.5).max(38.);
+            let name_top = band_top - name_height - 4.;
+            let name_width = if self.settings.text_mode.bilingual() { 330. } else { 200. };
+            frame.rect(
+                [80., name_top, name_width, name_height],
+                [0.04, 0.10, 0.21, opacity],
+            );
+            frame.text(
+                "zoom_speaker",
+                speaker,
+                [92., name_top, name_width - 23., name_height],
+                name_size,
+                [223, 235, 255, 255],
+            );
+            frame.text.last_mut().unwrap().font = self.settings.text_mode.primary();
+            frame.text.last_mut().unwrap().font_size_is_final = true;
+        }
+        text::draw_blocks(&mut frame, "zoom_line", &blocks, None, [242, 246, 254, 255]);
+        picture.extend(frame.quads);
+        frame.text
     }
 
     pub(super) fn pick_archive(&mut self, slot: usize) {
@@ -1247,7 +1328,6 @@ impl Ui {
                 f.rect(quick_mark, accent);
             }
         }
-        self.draw_archive_zoom(f);
         if let Some(slot) = self.archive.confirm {
             f.begin_overlay();
             f.rect(SCREEN, [0.02, 0.05, 0.08, 0.55]);
@@ -1304,18 +1384,26 @@ impl Ui {
         }
     }
 
-    fn draw_archive_zoom(&mut self, f: &mut Frame) {
-        let (Some(zoom), Some(amount)) = (self.archive.zoom.as_ref(), self.archive.zoom_amount())
-        else {
+    /// Slot zoom, drawn after the menu layer so the page's text cannot cover the picture.
+    /// A load keeps the full-screen picture as a cover over the game, then fades it.
+    pub(super) fn draw_archive_zoom(&mut self, f: &mut Frame) {
+        let Some(zoom) = self.archive.zoom.as_ref() else {
             return;
         };
-        // Nothing is pressable while the slot is on its way to (or back from) the screen.
-        // The picture is an overlay so it covers the page's text; text is composited
-        // after quads in the same layer.
+        let from = zoom.from;
+        let elapsed = zoom.elapsed;
+        let phase = zoom.phase;
+        let amount = match phase {
+            ZoomPhase::Out => super::motion::ease_in_out(elapsed / zoom_out_ms()),
+            ZoomPhase::Back => 1. - super::motion::ease_in_out(elapsed / zoom_back_ms()),
+        };
+        let rect = lerp_rect(from, SCREEN, amount);
+        // The menu layer has already been painted. A new overlay is above its text,
+        // so the page chrome stays behind the growing picture. The dialogue box is
+        // part of that picture and scales with it.
         self.buttons.clear();
         f.begin_overlay();
         f.rect(SCREEN, [0.0, 0.0, 0.0, 0.45 * amount]);
-        let rect = lerp_rect(zoom.from, SCREEN, amount);
         let shadow = 18. * (1. - amount);
         if shadow > 0.5 {
             f.rect(
@@ -1330,7 +1418,23 @@ impl Ui {
             f.quads.last_mut().unwrap().rounding = [shadow, 0.];
         }
         f.rect(rect, [0.0, 0.0, 0.0, 1.]);
-        place_picture(f, &zoom.picture, rect);
+        let picture = self.archive.zoom.as_ref().unwrap().picture.clone();
+        let lines = self.archive.zoom.as_ref().unwrap().lines.clone();
+        place_picture(f, &picture, rect);
+        let (sx, sy) = (rect[2] / 1280., rect[3] / 720.);
+        let scale = sx.min(sy);
+        for line in lines {
+            let mut line = line;
+            line.rect = [
+                rect[0] + line.rect[0] * sx,
+                rect[1] + line.rect[1] * sy,
+                line.rect[2] * sx,
+                line.rect[3] * sy,
+            ];
+            line.presentation_scale *= scale;
+            line.id = format!("zoom:{}", line.id);
+            f.text.push(line);
+        }
     }
 }
 
@@ -1656,6 +1760,54 @@ mod tests {
         ui.tick_archive(ZOOM_OUT_MS as u64 + 1);
         assert_eq!(ui.view, View::Play);
         assert_eq!(ui.engine.node().id, "hill.question");
+        std::fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn load_zoom_keeps_page_text_under_the_picture_and_the_dialogue_ready() {
+        let (mut ui, path) = super::super::tests::temporary_ui("archive-zoom-cover");
+        ui.archive.fullscreen = true;
+        ui.perform(Action::Jump("hill.question".into()));
+        ui.perform(Action::Open(View::Save));
+        ui.menu.tick(1000, true);
+        ui.frame();
+        ui.perform(Action::Save(3));
+        ui.tick_archive(zoom_out_ms() as u64 + 1);
+        ui.tick_archive(zoom_back_ms() as u64 + 1);
+        ui.perform(Action::Jump("chapter1.01100".into()));
+        ui.perform(Action::Open(View::Load));
+        ui.menu.tick(1000, true);
+        ui.frame();
+        ui.perform(Action::PickArchive(3));
+        ui.perform(Action::PickArchive(3));
+        assert!(ui.archive.zoom.is_some());
+        ui.tick_archive(80);
+        let growing = ui.frame();
+        let (quads, text) = growing.overlay_start.expect("zoom picture is its own overlay");
+        let heading = growing
+            .text
+            .iter()
+            .position(|item| item.id == "panel_heading")
+            .expect("save page title");
+        assert!(heading < text, "page text is under the growing picture");
+        assert!(
+            growing.text[text..]
+                .iter()
+                .any(|item| item.id.contains("zoom_line")),
+            "the dialogue box scales inside the picture"
+        );
+        assert!(quads < growing.quads.len());
+        ui.tick_archive(zoom_out_ms() as u64);
+        assert_eq!(ui.view, View::Play);
+        assert!(!ui.archive_zooming());
+        assert_eq!(ui.director.state.window.opacity(ui.director.now_ms), 1.);
+        assert!(
+            ui.frame()
+                .text
+                .iter()
+                .any(|item| item.id == "dialogue" && item.color[3] == 255),
+            "the game dialogue is already up when the zoom finishes"
+        );
         std::fs::remove_dir_all(path).unwrap();
     }
 }

@@ -193,6 +193,18 @@ pub(super) fn rounded_all_corners(
     rounded(f, rect, tint, radius, border);
     f.quads.last_mut().unwrap().shape = 4.;
 }
+
+/// Cream pill with a green rim. Tabs, segmented choices, and the focused row
+/// share this so a selected control reads the same on the daylight page.
+/// A near-white fill stays obvious; the old dark-green pill photographed as black.
+pub(super) fn selected_chip(f: &mut Frame, rect: Rect, alpha: f32) {
+    if alpha <= 0. || rect[2] < 2. || rect[3] < 2. {
+        return;
+    }
+    let radius = rect[3] * 0.5;
+    rounded_all_corners(f, rect, color([252, 255, 246], 0.98 * alpha), radius, 0.);
+    rounded_all_corners(f, rect, color([16, 140, 104], alpha), radius, 3.2);
+}
 fn mouse_curve(f: &mut Frame, points: [[f32; 2]; 4], tint: [f32; 4]) {
     let mut previous = points[0];
     for step in 1..=20 {
@@ -753,16 +765,6 @@ impl Ui {
         );
         let middle = TAB_RAIL[1] + TAB_RAIL[3] * 0.5;
         let lens = [center - width * 0.5, middle - height * 0.5, width, height];
-        let pointer = self.menu.local_point(false, self.cursor);
-        let highlight = if !self.settings.no_window_animation
-            && self.menu.pointer_ready()
-            && self.panel.reset.is_none()
-            && contains(TAB_RAIL, pointer)
-        {
-            ((pointer.0 - lens[0]) / width).clamp(0., 1.)
-        } else {
-            0.25
-        };
         let trail = ease_between(progress, 0.08, 0.31) * (1. - ease_between(progress, 0.53, 0.82));
         if trail > 0. && travel.abs() > 2. {
             let size = 9. + trail * 11.;
@@ -781,14 +783,7 @@ impl Ui {
                 [0.32, direction * 0.23, foreground],
             );
         }
-        glass_quad(
-            f,
-            lens,
-            art,
-            GLASS_LENS_SHAPE,
-            color([244, 255, 244], 1.),
-            [highlight, direction * stretch, foreground],
-        );
+        selected_chip(f, lens, 1.);
         for (position, (index, title)) in SETTINGS_TABS.into_iter().enumerate() {
             let rect @ [x, y, width, height] = Self::settings_tab_rect(index);
             let selected = self.settings_tab == index;
@@ -833,7 +828,7 @@ impl Ui {
             if selected {
                 f.rect(
                     [x + 22., y + height - 6., width - 44., 4.],
-                    color([12, 122, 92], 1.),
+                    color([16, 140, 104], 1.),
                 );
             }
         }
@@ -883,18 +878,11 @@ impl Ui {
         let chip_right = (right + stretch).min(x + w - 3.);
         let inset = 3. + (h - 6.) * 0.04 * pulse;
         let chip = [chip_left, y + inset, chip_right - chip_left, h - 2. * inset];
-        rounded_all_corners(frame, chip, color([14, 108, 84], 1.), chip[3] / 2., 0.);
-        rounded_all_corners(
-            frame,
-            chip,
-            color([255, 214, 120], 1.),
-            chip[3] / 2.,
-            2.6,
-        );
+        selected_chip(frame, chip, 1.);
         for (index, (caption, action)) in choices.into_iter().enumerate() {
             let rect = [x + 3. + cell * index as f32, y, cell, h];
             let (ink, scale, lift) = if index == selected {
-                ([255, 252, 240, 255], 1. + 0.04 * pulse, 0.)
+                (INK, 1. + 0.04 * pulse, 0.)
             } else {
                 self.settings_hover_style(rect)
             };

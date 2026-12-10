@@ -30,6 +30,7 @@ mod fonts;
 mod gamepad;
 mod history;
 mod menu;
+mod motion;
 mod music_room;
 mod preferences;
 mod settings;
@@ -1023,6 +1024,12 @@ impl Ui {
         if self.menu.reveal_active() && !matches!(action, Action::Quit | Action::Fullscreen) {
             return Signal::None;
         }
+        // The slot picture is on its way. Load is what the zoom dispatches when it fills.
+        if self.archive_zooming()
+            && !matches!(action, Action::Quit | Action::Fullscreen | Action::Load(_))
+        {
+            return Signal::None;
+        }
         if self.archive_confirmation_open()
             && !matches!(
                 action,
@@ -1632,6 +1639,7 @@ impl Ui {
         if matches!(self.view, View::Save | View::Load) {
             self.tick_archive(delta);
         }
+        self.tick_panel_follow(delta);
         if self.menu.tick_reveal(delta as f32) {
             self.load_note = false;
             self.notify("已回到存档位置");
@@ -1667,7 +1675,8 @@ impl Ui {
         if self.title_background() && self.view != View::MusicRoom {
             self.tick_title_orbs(delta);
         }
-        if self.view == View::Play && !closing && !self.menu.reveal_active() {
+        let story_held = closing || self.menu.reveal_active();
+        if self.view == View::Play && !story_held {
             let cues = self.director.tick(delta);
             self.apply_cues(cues);
         } else if self.view == View::Title {
@@ -1684,13 +1693,12 @@ impl Ui {
         if !self.skipping && !self.skip_held {
             self.record_read();
         }
-        if !closing && !self.menu.reveal_active() {
+        if !story_held {
             self.update_skipping();
         }
         let count = self.displayed_character_count();
         if self.view == View::Play
-            && !closing
-            && !self.menu.reveal_active()
+            && !story_held
             && self.automatic
             && self.director.is_message()
             && self.complete()
@@ -2074,10 +2082,6 @@ impl Ui {
         f.text_mode = self.settings.text_mode;
         self.buttons.clear();
         self.panel.sliders.clear();
-        if self.menu.reveal_active() {
-            self.menu.paint_reveal_under(&mut f);
-            f.menu_underlay_end = Some((f.quads.len(), f.text.len()));
-        }
         if self.view == View::Extras || (self.view == View::Title && self.extras.progress > 0.) {
             self.draw_extras(&mut f);
             if self.menu.closing() {
@@ -2132,7 +2136,12 @@ impl Ui {
             self.draw_history_rewind(&mut f);
             return f;
         }
-        if (menu::is_menu(self.view) || self.menu.closing()) && !covered {
+        let sharp_pause = cfg!(target_os = "horizon") && self.view == View::Pause;
+        if (menu::is_menu(self.view) || self.menu.closing())
+            && !covered
+            && !self.panel_is_closing()
+            && !sharp_pause
+        {
             f.frost = Some((f.quads.len(), f.text.len(), self.menu.amount));
             f.rect(
                 [0., 0., 1280., 720.],
@@ -2433,12 +2442,18 @@ impl Ui {
         }
         self.draw_settings_overlay(&mut f);
         self.menu_finish_frame(&mut f, menu_start);
-        if let Some(alpha) = self.menu.reveal_alpha()
-            && let Some(start) = f.menu_underlay_end
-        {
-            extras::fade_contents(&mut f, start, alpha, 12. * (1. - alpha));
+        if let Some(shown) = self.menu.reveal_alpha() {
+            // The game, dialogue included, is already in this frame at rest.
+            // The save page is an overlay that eases away, instead of the game fading in.
+            f.begin_overlay();
+            let start = (f.quads.len(), f.text.len());
+            self.menu.paint_reveal_under(&mut f);
+            let page = 1. - shown;
+            extras::fade_contents(&mut f, start, page, -10. * (1. - page));
             self.buttons.clear();
         }
+        self.draw_archive_zoom(&mut f);
+        self.paint_panel_follow(&mut f);
         if let Some((message, started)) = &self.toast {
             // System feedback stays above all UI text and outside scene shake.
             toast::draw(&mut f, message, started.elapsed());
