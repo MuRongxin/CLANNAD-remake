@@ -78,43 +78,50 @@
       "people": [
         "Naoyuki Okazaki"
       ],
-      "prompt": "Use case: lighting-weather. Asset type: one transparent Naoyuki Okazaki CGNY12A light variant. Image1 selected CGNY12 is SAME-DRAWING EDIT TARGET; image2 ORIGINAL CGNY12A is exact pale cool A-variant color/light and expression authority. Preserve selected older adult father identity,headtilt,pose,crop,proportions,gray/darkgrayshort layered hair,rectangularglasses,closedeyes,slight worried/neutral brow and tiny CLOSED neutral mouth,agecreases/mustache/chinstubble,white collaredshirt overwhiteundershirt,buttons andbreastpocket. Change ONLY rendering color/light to original A variant: soft pale cool morning fill,slightly lower skin saturation/grayblue hair and gentle whitecloth shading,not harshbluecast or glowingtransparency. Do not change hair roots/head silhouette,face shape,clothes or expression,do not turn into a young smiling man. Hands stay outside crop. Same calm bust with original crop and natural shoulders/neck, moderate refined anime drawing, transparent3:4 RGBA canvas with unchanged visible figure/crop/pose and neutralsoftedges. No background/floorshadow/newgesture/text/UI/collage.",
+      "prompt": "补全头顶，统一头发的中性灰调，保留清晨告别场景原有的偏浅明度与各自表情。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-07db1a4f-f422-4fc4-bc35-6c928b20c3fc.png",
+      "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-7acb9a7b-cf9e-4594-b4d2-6a74848f301b.png",
       "reference_inputs": [
         {
-          "path": "assets/art/may01-02/CGNY12.png",
-          "role": "Selected edit target, preserve unchanged drawing",
-          "sha256": "ae50bb62ba92efc82490c367eb97948e0095e4ea1cb8f19a399d9cfab928b236"
+          "path": "assets/art/april16-18/CGNY10.png",
+          "role": "已确认的同组头顶轮廓和中性灰发色基准",
+          "sha256": "c155c2a4d32602760e2512a4a0234c17c799db64cd93c71418c93c4f1b8e5548"
         },
         {
           "path": "reference/original/images/cgny12a/cgny12a.png",
-          "role": "Original exact variant authority",
+          "role": "原版人物姿态、表情与服装",
           "sha256": "c42caee804b170e39cfbd589ba60f3fc2aa07d47c34ea5784f92a839a560368c"
         }
       ],
       "size": [
-        1086,
-        1448
+        1013,
+        1552
       ],
       "opaque_bounds": [
-        160,
-        0,
-        1083,
-        1448
+        147,
+        95,
+        1010,
+        1552
       ],
-      "sha256": "e0dc97acef9a5fd2baf349f3235a1446dca1e8af90500b03629b99550f655850",
+      "sha256": "4388a5fb419ed535176ecd4e4c03ac1c417909b29d4182bbf806efea49f910ee",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full raw PNG viewed before adoption.  Raw bytes unchanged.",
+      "visual_review": "Approved in local art review after completing the crown and matching the scene variant's palette.",
       "source_opaque_bounds": [
         363,
         0,
         981,
         960
       ],
-      "screen_top": 0.0,
+      "screen_top": 12.0,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "Completed crown on the 720px design canvas. Keep the bottom at 720 and leave 12px above the visible crown.",
+      "references": [
+        "assets/art/april16-18/CGNY10.png",
+        "reference/original/images/cgny12a/cgny12a.png"
+      ],
+      "mode": "RGBA",
+      "revision": "naoyuki-head-completion-neutral-hair-v1",
+      "status": "adopted"
     },
     {
       "resource": "FGSB11A",
@@ -211,43 +218,50 @@
       "people": [
         "Naoyuki Okazaki"
       ],
-      "prompt": "Use case: identity-preserve. Asset type: one transparent3:4 Naoyuki Okazaki expression CGNY10A. Image1 selected CGNY12A is EDIT TARGET; image2 ORIGINAL CGNY10A is exact expression authority. Change ONLY brows/mouth from worried-neutral to source gentle contentment: original BOTH eyes remain CLOSED behind rectangular glasses,soft relaxed brows,tiny CLOSED kind smile line. Preserve selected older male identity/face/headtilt/pose/scale/crop,gray-blue layeredhair and all stubble/agecreases/glasses,whitecollaredshirt/whiteundershirt/pocket/buttons/folds,all soft pale cool A-variant lighting and existing transparency unchanged. No openeyes/pupils/teeth/openmouth/newhands/gesture/props,not youngerface,bigsmile or feminizedfeatures. Rawportrait3:4 truly transparent RGBA; no background/floorshadow/UI/text/collage.",
+      "prompt": "补全头顶，统一头发的中性灰调，保留清晨告别场景原有的偏浅明度与各自表情。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-b829e916-fd73-43ad-8bc5-ff78429f3fc0.png",
+      "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-99fcb5d5-4bf0-45d9-9f04-fb1368df58d3.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after74/CGNY12A.png",
-          "role": "Selected edit target, preserve unchanged drawing",
-          "sha256": "e0dc97acef9a5fd2baf349f3235a1446dca1e8af90500b03629b99550f655850"
+          "path": "assets/art/april16-18/CGNY10.png",
+          "role": "已确认的同组头顶轮廓和中性灰发色基准",
+          "sha256": "c155c2a4d32602760e2512a4a0234c17c799db64cd93c71418c93c4f1b8e5548"
         },
         {
           "path": "reference/original/images/cgny10a/cgny10a.png",
-          "role": "Original exact variant authority",
+          "role": "原版人物姿态、表情与服装",
           "sha256": "e049f62f786501e12b0ca4b65a81cf7770c73ba57bee987afc0966ee3f46a40e"
         }
       ],
       "size": [
-        1086,
-        1448
+        984,
+        1599
       ],
       "opaque_bounds": [
-        161,
-        0,
-        1084,
-        1448
+        144,
+        158,
+        984,
+        1599
       ],
-      "sha256": "cdabfc1641ebec61c7030b36e859bfbc4696d30b878da065ea1b54ecbc1f580f",
+      "sha256": "2854e88b4fac49c16620abd8ebcdd95e3430efb4bbee44157efeaefe695a9010",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full raw PNG viewed before adoption.  Raw bytes unchanged.",
+      "visual_review": "Approved in local art review after completing the crown and matching the scene variant's palette.",
       "source_opaque_bounds": [
         363,
         0,
         981,
         960
       ],
-      "screen_top": 0.0,
+      "screen_top": 12.0,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "Completed crown on the 720px design canvas. Keep the bottom at 720 and leave 12px above the visible crown.",
+      "references": [
+        "assets/art/april16-18/CGNY10.png",
+        "reference/original/images/cgny10a/cgny10a.png"
+      ],
+      "mode": "RGBA",
+      "revision": "naoyuki-head-completion-neutral-hair-v1",
+      "status": "adopted"
     },
     {
       "resource": "FGSB11B",
