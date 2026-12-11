@@ -33,49 +33,49 @@
     {
       "resource": "CGSN10C",
       "output": "assets/art/after69/CGSN10C.png",
-      "sha256": "078b6ef48c042667ccc15ed12933e7096feb751998b0974a49157a399df7ad7c",
+      "sha256": "44e648a075b90810630d61882836930227aa77c8c3cab3e30a346eedeb1d912e",
       "new": true
     },
     {
       "resource": "CGSN11C",
       "output": "assets/art/after69/CGSN11C.png",
-      "sha256": "0181c8f4820afc9396d013fc10623d809c8c83fddfc299339317e99201ed21bb",
+      "sha256": "95c3bbda0967b76df04dd81998bec56d957d524772c96c70fc4e3b5567b04d65",
       "new": true
     },
     {
       "resource": "CGSN11CH",
       "output": "assets/art/after69/CGSN11CH.png",
-      "sha256": "63a97291d58fac2d275d0e76bf84ab6c33fb000f59573a0b83f5cc592aec8c1f",
+      "sha256": "842a5ec3bdce6b234f4e0ec9066d7b7c678869bd71fd21fadc1ceb9da31e91ae",
       "new": true
     },
     {
       "resource": "CGSN12C",
       "output": "assets/art/after69/CGSN12C.png",
-      "sha256": "966b41d8f56a642e8dd2cc316dd5b7210a68820332fcf9e12774b28a0620faf7",
+      "sha256": "d720e9e404f8c8b3e3a35500980114f9c5c84806cd946d7f5f06cf098cb8b0d5",
       "new": true
     },
     {
       "resource": "CGSN12CH",
       "output": "assets/art/after69/CGSN12CH.png",
-      "sha256": "9592951fdaf9dc056097fcd946bde3df917c151f98f3bfd3adaeb73e5d88d97a",
+      "sha256": "13d744636b9e1a027f96ef23da8726116995ce786d933fa465b1aee2b46c131f",
       "new": true
     },
     {
       "resource": "CGSN14C",
       "output": "assets/art/after69/CGSN14C.png",
-      "sha256": "c0eb2087f8e092ab3ac71eef8e1ee41f2e63b326d331117e40abb7cd4c033990",
+      "sha256": "e4dbf670ace09ecf8db9fbd1e940a608b1df23f57cbe7069a9f1654feab4c739",
       "new": true
     },
     {
       "resource": "CGSN15C",
       "output": "assets/art/after69/CGSN15C.png",
-      "sha256": "b9973cd5e0a4fbe727baf3f0b15b01a8315efd8d9403cbc95f860b7874178327",
+      "sha256": "84827e272faa501c87bad1405f2e846d288dd5e0d467d55a3bb48dd1b4ca1b84",
       "new": true
     },
     {
       "resource": "CGSN21C",
       "output": "assets/art/after69/CGSN21C.png",
-      "sha256": "1b649420ae81b7f2c2a4d8f1b096c6f2e9d66116e5f9d505b1e8af1eac48cde9",
+      "sha256": "09133e29a665fe9a4c87436f0f8734ce630946a992ec599e2b7cc03fcb2e28b6",
       "new": true
     }
   ]

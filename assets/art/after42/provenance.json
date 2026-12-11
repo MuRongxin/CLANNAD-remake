@@ -112,23 +112,23 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN12BH.png",
       "reference": "reference/original/images/cgsn12bh/cgsn12bh.png",
-      "prompt": "Use case: identity-preserve. One transparent adult Sanae Furukawa winter clasped-hands sprite CGSN12BH. IMAGE1 is the adopted EXACT SAME clasped-hands pose/expression EDIT TARGET; IMAGE2 is ONLY the original winter clothes/acting reference. Change ONLY clothes to IMAGE2's PALE LAVENDER-WHITE fuzzy wool TURTLENECK sweater: plain opaque brushed wool, high softly folded collar below chin, long sleeves ending at wrists with soft cuffs and natural folds around the raised forearms. No green blouse, white shirt collar or apron. Keep IMAGE1's adult face, BOTH EYES FULLY CLOSED in warm happy arcs, small OPEN smiling speech mouth, same warm cheeks, long golden-chestnut hair/two ahoge, lavender-blue bow, exact body/head tilt and hands gently CLASPED with interleaved fingers at chest. Preserve precise existing finger crossings and five digits per hand, relaxed wrists and natural contact; no new gesture, extra finger or different prayer pose. Preserve refined confident anime contours, selected coherent hair strands/controlled shine, soft wool texture and diffuse neutral portrait light, no hard directional beam/sunset rim. Exact same4:3 upper-body canvas/head scale/crop as IMAGE1, target1448x1086, no added legs/zoom-out, all hair/bow/ahoge inside frame. One character on genuine clean transparent alpha, no painted background, black/white rectangle/checkerboard, external shadow, text/UI/logos, watermark or collage.",
+      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN12AH",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6a685ab8-f53c-4dec-9219-4a63fbb77d74.png",
+      "generated_source": "assets/art/after42/CGSN12BH.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after37/CGSN12AH.png",
-          "role": "adopted same-pose/location EDIT TARGET; lock identity and composition",
-          "sha256": "36f82f224c2264b17ad811a5128104a2365c1482289f22f53c0271f4b0a2c984"
+          "path": "reference/original/images/cgsn12bh/cgsn12bh.png",
+          "sha256": "b29920af6b402d82a7e98983601f0fd2a14bbb68e98e0183c796153bbef87ebd",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn12bh/cgsn12bh.png",
-          "role": "exact original winter clothing, acting and props reference",
-          "sha256": "b29920af6b402d82a7e98983601f0fd2a14bbb68e98e0183c796153bbef87ebd"
+          "path": "assets/art/after42/CGSN10B.png",
+          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
+          "role": "同角色发色、线条或服装画法参考"
         }
       ],
       "size": [
@@ -136,14 +136,14 @@
         1086
       ],
       "opaque_bounds": [
-        325,
-        5,
-        1078,
+        318,
+        27,
+        1097,
         1086
       ],
-      "sha256": "9b59aa52637d7b49bff74ce980555031dbb4e1f310b8cef08923dd3f4e6103d0",
+      "sha256": "255df9437e892f85fb9e79c25e0464a7625844941cd6a0a3b13c37304a33adc8",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -151,7 +151,15 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "9b59aa52637d7b49bff74ce980555031dbb4e1f310b8cef08923dd3f4e6103d0",
+      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn12bh/cgsn12bh.png",
+        "assets/art/after42/CGSN10B.png"
+      ]
     },
     {
       "resource": "CGSN10B",
@@ -159,23 +167,23 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN10B.png",
       "reference": "reference/original/images/cgsn10b/cgsn10b.png",
-      "prompt": "Use case: identity-preserve. One transparent adult Sanae Furukawa winter sprite CGSN10B. IMAGE1 is the adopted same-pose EDIT TARGET, IMAGE2 is ONLY the exact original winter clothing/expression reference. Change ONLY clothing to IMAGE2's PALE LAVENDER-WHITE long-sleeved fuzzy wool TURTLENECK sweater, high softly folded collar with subtle nested folds below chin, slightly brushed soft wool edges, plain unpatterned torso and long sleeves covering upper arms/wrists. NO apron, no green blouse, no shirt collar/buttons. Preserve IMAGE1's adult identity, open amber eyes and small closed-lip gentle smile, long golden-chestnut hair with two ahoge, large lavender-blue bow, head tilt, lowered arms/hands, shoulders and body pose. Keep refined confident contours, coherent selected hair strands and controlled soft shine, opaque matte brushed wool and gentle cloth folds, no metallic hair or satin fabric. Soft neutral diffuse portrait light for reuse indoors, no hard beam/sunset rim. Exact same4:3 upper-body canvas, head size/location/crop as IMAGE1, target1448x1086, ahoge/bow/hair inside frame, no zoom-out or added legs. One character on genuine clean transparent alpha, no background, black/white rectangle, checkerboard, external shadow, text, logos, UI, watermark or collage.",
+      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7143dd26-02cc-4377-86a5-8ebf5d5c5fa6.png",
+      "generated_source": "assets/art/after42/CGSN10B.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after37/CGSN10A.png",
-          "role": "adopted same-pose/location EDIT TARGET; lock identity and composition",
-          "sha256": "3d21a537550c32195104a460a036c6df953a97e34ba247f0e2231edc66258eb3"
+          "path": "reference/original/images/cgsn10b/cgsn10b.png",
+          "sha256": "922a2b1be7d25816d656574ed292720ea5fd0c3d77e2907965cbef2ade62ca57",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn10b/cgsn10b.png",
-          "role": "exact original winter clothing, acting and props reference",
-          "sha256": "922a2b1be7d25816d656574ed292720ea5fd0c3d77e2907965cbef2ade62ca57"
+          "path": "assets/art/after37/CGSN10A.png",
+          "sha256": "89a0a9563c87496cf2ade4a94c51a7d40579cda6db57e1e590dff3486dfed3b9",
+          "role": "同角色发色、线条或服装画法参考"
         }
       ],
       "size": [
@@ -183,14 +191,14 @@
         1086
       ],
       "opaque_bounds": [
-        328,
-        11,
-        1074,
+        319,
+        25,
+        1102,
         1086
       ],
-      "sha256": "c12567e131814e22b4fd2cc0f20a51868bf139a2ec4a52a9f064e428ced20352",
+      "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -198,7 +206,15 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "c12567e131814e22b4fd2cc0f20a51868bf139a2ec4a52a9f064e428ced20352",
+      "revision": "sanae-cgsn10b-lavender-shoulder-seams",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn10b/cgsn10b.png",
+        "assets/art/after37/CGSN10A.png"
+      ]
     },
     {
       "resource": "CGAK12B",
@@ -728,23 +744,23 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN11B.png",
       "reference": "reference/original/images/cgsn11b/cgsn11b.png",
-      "prompt": "Use case: identity-preserve. One transparent winter visual novel sprite CGSN11B. IMAGE1 is the adopted EXACT SAME POSE/CLOTHES EDIT TARGET; IMAGE2 is ONLY the precise original facial-acting reference. Change ONLY expression to match IMAGE2: BOTH EYES FULLY CLOSED in warm happy arcs and a small CLOSED-LIP soft smile, no iris or open speech mouth. Preserve IMAGE1's identity, head/gaze angle, body proportions and all unchanged drawing: adult Sanae Furukawa, long golden-chestnut hair/two ahoge, amber eyes and large lavender-blue bow; exact pale lavender-white fuzzy wool high turtleneck with long sleeves, soft collar folds and plain opaque brushed-wool texture; no apron or blouse. Keep arms and hands LOWERED in the exact same mother pose, no new gestures or props. Retain refined confident anime contours, selected coherent hair strands and controlled soft sheen; matte cloth and natural folds, no new metallic parallel highlights or satin texture. Soft neutral diffuse reusable portrait light with no hard beam or sunset rim. Exact same4:3 upper-body canvas, head scale/location/crop as IMAGE1, target1448x1086, all hair/ahoge/bow within frame, no zoom-out or legs. One character on genuine clean transparent alpha, no painted background/black or white rectangle/checkerboard, external shadow plane, text/UI/logos, watermark or collage.",
+      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-1d4e85b8-2b98-44ca-8754-7cf01c1b4bc0.png",
+      "generated_source": "assets/art/after42/CGSN11B.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after42/CGSN10B.png",
-          "role": "adopted identical pose/clothes edit target; preserve identity and framing",
-          "sha256": "c12567e131814e22b4fd2cc0f20a51868bf139a2ec4a52a9f064e428ced20352"
+          "path": "reference/original/images/cgsn11b/cgsn11b.png",
+          "sha256": "2ce7e0bb6bc3ab7ebc6d3ab8d5aa236a4e8be7b913db504c026b35902b519103",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn11b/cgsn11b.png",
-          "role": "original exact facial acting, eyes/brows/mouth and small expression details",
-          "sha256": "2ce7e0bb6bc3ab7ebc6d3ab8d5aa236a4e8be7b913db504c026b35902b519103"
+          "path": "assets/art/after42/CGSN10B.png",
+          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
+          "role": "同角色发色、线条或服装画法参考"
         }
       ],
       "size": [
@@ -752,14 +768,14 @@
         1086
       ],
       "opaque_bounds": [
-        327,
-        9,
-        1075,
+        319,
+        22,
+        1103,
         1086
       ],
-      "sha256": "195b6b7c5212c163480d7549a73cb0ea72c09eaf79b677c3c34d251ee0bcacfd",
+      "sha256": "266fa043a56421d11459f6ab9a2d8718e823e109d65003388088028d691b316d",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -767,7 +783,15 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "195b6b7c5212c163480d7549a73cb0ea72c09eaf79b677c3c34d251ee0bcacfd",
+      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn11b/cgsn11b.png",
+        "assets/art/after42/CGSN10B.png"
+      ]
     },
     {
       "resource": "CGSN11BH",
@@ -775,23 +799,23 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN11BH.png",
       "reference": "reference/original/images/cgsn11bh/cgsn11bh.png",
-      "prompt": "Use case: identity-preserve. One transparent winter visual novel sprite CGSN11BH. IMAGE1 is the adopted EXACT SAME POSE/CLOTHES EDIT TARGET; IMAGE2 is ONLY the precise original facial-acting reference. Change ONLY expression to match IMAGE2: BOTH EYES FULLY CLOSED in warm happy arcs and a small CLOSED-LIP soft smile, no iris or open speech mouth. Preserve IMAGE1's identity, head/gaze angle, body proportions and all unchanged drawing: adult Sanae Furukawa, long golden-chestnut hair/two ahoge, amber eyes and large lavender-blue bow; exact pale lavender-white fuzzy wool high turtleneck with long sleeves, soft collar folds and plain opaque brushed-wool texture; no apron or blouse. Keep the exact mother CLASPED-HANDS pose with interleaved fingers at chest, five digits per hand and same natural contacts/wrist angles; no hand or pose changes. Retain refined confident anime contours, selected coherent hair strands and controlled soft sheen; matte cloth and natural folds, no new metallic parallel highlights or satin texture. Soft neutral diffuse reusable portrait light with no hard beam or sunset rim. Exact same4:3 upper-body canvas, head scale/location/crop as IMAGE1, target1448x1086, all hair/ahoge/bow within frame, no zoom-out or legs. One character on genuine clean transparent alpha, no painted background/black or white rectangle/checkerboard, external shadow plane, text/UI/logos, watermark or collage.",
+      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN12AH",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2a1a4792-ce68-48ab-a299-f63619810df5.png",
+      "generated_source": "assets/art/after42/CGSN11BH.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after42/CGSN12BH.png",
-          "role": "adopted identical pose/clothes edit target; preserve identity and framing",
-          "sha256": "9b59aa52637d7b49bff74ce980555031dbb4e1f310b8cef08923dd3f4e6103d0"
+          "path": "reference/original/images/cgsn11bh/cgsn11bh.png",
+          "sha256": "862c5ab1b83c57d39b270628e349a1dbfe4bc72ccf6778f47db6dad50fb593a2",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn11bh/cgsn11bh.png",
-          "role": "original exact facial acting, eyes/brows/mouth and small expression details",
-          "sha256": "862c5ab1b83c57d39b270628e349a1dbfe4bc72ccf6778f47db6dad50fb593a2"
+          "path": "assets/art/after42/CGSN10B.png",
+          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
+          "role": "同角色发色、线条或服装画法参考"
         }
       ],
       "size": [
@@ -799,14 +823,14 @@
         1086
       ],
       "opaque_bounds": [
-        325,
-        3,
-        1075,
+        317,
+        24,
+        1098,
         1086
       ],
-      "sha256": "9127e3d92c5a64d6fc242f8a63e3e6f02d69abfacb86e7969cf160dda3294254",
+      "sha256": "b5bda3451103dcb4ca200e0399a3bc54a2e0aee16d6f5cec5b7b738020c0018d",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -814,7 +838,15 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "9127e3d92c5a64d6fc242f8a63e3e6f02d69abfacb86e7969cf160dda3294254",
+      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn11bh/cgsn11bh.png",
+        "assets/art/after42/CGSN10B.png"
+      ]
     },
     {
       "resource": "CGSN12B",
@@ -822,23 +854,23 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN12B.png",
       "reference": "reference/original/images/cgsn12b/cgsn12b.png",
-      "prompt": "Use case: identity-preserve. One transparent winter visual novel sprite CGSN12B. IMAGE1 is the adopted EXACT SAME POSE/CLOTHES EDIT TARGET; IMAGE2 is ONLY the precise original facial-acting reference. Change ONLY expression to match IMAGE2: BOTH EYES FULLY CLOSED in warm happy arcs and a small OPEN smiling speech mouth, gently rosy cheeks. Preserve IMAGE1's identity, head/gaze angle, body proportions and all unchanged drawing: adult Sanae Furukawa, long golden-chestnut hair/two ahoge, amber eyes and large lavender-blue bow; exact pale lavender-white fuzzy wool high turtleneck with long sleeves, soft collar folds and plain opaque brushed-wool texture; no apron or blouse. Keep arms and hands LOWERED in the exact same mother pose, no new gestures or props. Retain refined confident anime contours, selected coherent hair strands and controlled soft sheen; matte cloth and natural folds, no new metallic parallel highlights or satin texture. Soft neutral diffuse reusable portrait light with no hard beam or sunset rim. Exact same4:3 upper-body canvas, head scale/location/crop as IMAGE1, target1448x1086, all hair/ahoge/bow within frame, no zoom-out or legs. One character on genuine clean transparent alpha, no painted background/black or white rectangle/checkerboard, external shadow plane, text/UI/logos, watermark or collage.",
+      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f47f368d-8fb3-4db4-be26-defe4714f9f0.png",
+      "generated_source": "assets/art/after42/CGSN12B.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after42/CGSN10B.png",
-          "role": "adopted identical pose/clothes edit target; preserve identity and framing",
-          "sha256": "c12567e131814e22b4fd2cc0f20a51868bf139a2ec4a52a9f064e428ced20352"
+          "path": "reference/original/images/cgsn12b/cgsn12b.png",
+          "sha256": "f8645253e51cc905dd4efcdd4a0b0dd54cdee2998c0370f59263c691f33b7480",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn12b/cgsn12b.png",
-          "role": "original exact facial acting, eyes/brows/mouth and small expression details",
-          "sha256": "f8645253e51cc905dd4efcdd4a0b0dd54cdee2998c0370f59263c691f33b7480"
+          "path": "assets/art/after42/CGSN10B.png",
+          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
+          "role": "同角色发色、线条或服装画法参考"
         }
       ],
       "size": [
@@ -846,14 +878,14 @@
         1086
       ],
       "opaque_bounds": [
-        328,
-        7,
-        1074,
+        317,
+        33,
+        1094,
         1086
       ],
-      "sha256": "c56f386334afa52dda61e65970ff4ffda55d9e472da51be20e3a1866e01826b6",
+      "sha256": "ef81e6ca17078ba262f6576774ee85ee095eea7098054c3095017dd91afebad4",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -861,7 +893,15 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "c56f386334afa52dda61e65970ff4ffda55d9e472da51be20e3a1866e01826b6",
+      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn12b/cgsn12b.png",
+        "assets/art/after42/CGSN10B.png"
+      ]
     },
     {
       "resource": "CGSN15B",
@@ -869,23 +909,23 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN15B.png",
       "reference": "reference/original/images/cgsn15b/cgsn15b.png",
-      "prompt": "Use case: identity-preserve. One transparent winter visual novel sprite CGSN15B. IMAGE1 is the adopted EXACT SAME POSE/CLOTHES EDIT TARGET; IMAGE2 is ONLY the precise original facial-acting reference. Change ONLY expression to match IMAGE2: both amber eyes OPEN in the standard shape, brows with INNER ENDS RAISED in worry/sympathy, a TINY slightly OPEN horizontal-oval mouth, no smile or tears. Preserve IMAGE1's identity, head/gaze angle, body proportions and all unchanged drawing: adult Sanae Furukawa, long golden-chestnut hair/two ahoge, amber eyes and large lavender-blue bow; exact pale lavender-white fuzzy wool high turtleneck with long sleeves, soft collar folds and plain opaque brushed-wool texture; no apron or blouse. Keep arms and hands LOWERED in the exact same mother pose, no new gestures or props. Retain refined confident anime contours, selected coherent hair strands and controlled soft sheen; matte cloth and natural folds, no new metallic parallel highlights or satin texture. Soft neutral diffuse reusable portrait light with no hard beam or sunset rim. Exact same4:3 upper-body canvas, head scale/location/crop as IMAGE1, target1448x1086, all hair/ahoge/bow within frame, no zoom-out or legs. One character on genuine clean transparent alpha, no painted background/black or white rectangle/checkerboard, external shadow plane, text/UI/logos, watermark or collage.",
+      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-842a8e00-f59a-44b5-a1bc-0d311f7da37e.png",
+      "generated_source": "assets/art/after42/CGSN15B.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after42/CGSN10B.png",
-          "role": "adopted identical pose/clothes edit target; preserve identity and framing",
-          "sha256": "c12567e131814e22b4fd2cc0f20a51868bf139a2ec4a52a9f064e428ced20352"
+          "path": "reference/original/images/cgsn15b/cgsn15b.png",
+          "sha256": "0afd8e74d80e7fa9c2a784939c28f8a08741ea96169bf14085a6741283bcc436",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn15b/cgsn15b.png",
-          "role": "original exact facial acting, eyes/brows/mouth and small expression details",
-          "sha256": "0afd8e74d80e7fa9c2a784939c28f8a08741ea96169bf14085a6741283bcc436"
+          "path": "assets/art/after42/CGSN10B.png",
+          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
+          "role": "同角色发色、线条或服装画法参考"
         }
       ],
       "size": [
@@ -893,14 +933,14 @@
         1086
       ],
       "opaque_bounds": [
-        329,
-        9,
-        1074,
+        316,
+        22,
+        1100,
         1086
       ],
-      "sha256": "497568d801b8198c528f791a8bd8901d4de28103c84e0aa9e36da2a4e1e41e9d",
+      "sha256": "8ae1c4f34da7555fc9330c613f03505beb1a16f108ba9279c42a51b7d1c3a440",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -908,7 +948,15 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "497568d801b8198c528f791a8bd8901d4de28103c84e0aa9e36da2a4e1e41e9d",
+      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn15b/cgsn15b.png",
+        "assets/art/after42/CGSN10B.png"
+      ]
     },
     {
       "resource": "CGSN18BH",
@@ -916,23 +964,23 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN18BH.png",
       "reference": "reference/original/images/cgsn18bh/cgsn18bh.png",
-      "prompt": "Use case: identity-preserve. One transparent winter visual novel sprite CGSN18BH. IMAGE1 is the adopted EXACT SAME POSE/CLOTHES EDIT TARGET; IMAGE2 is ONLY the precise original facial-acting reference. Change ONLY expression to match IMAGE2: both amber eyes HALF-CLOSED with heavy lowered upper lids and amber irises partly visible, raised worried inner brows, clear TEARS pooled on lower lids, stronger rosy cheeks and tiny CLOSED downward-curving mouth, on the verge of crying. Preserve IMAGE1's identity, head/gaze angle, body proportions and all unchanged drawing: adult Sanae Furukawa, long golden-chestnut hair/two ahoge, amber eyes and large lavender-blue bow; exact pale lavender-white fuzzy wool high turtleneck with long sleeves, soft collar folds and plain opaque brushed-wool texture; no apron or blouse. Keep the exact mother CLASPED-HANDS pose with interleaved fingers at chest, five digits per hand and same natural contacts/wrist angles; no hand or pose changes. Retain refined confident anime contours, selected coherent hair strands and controlled soft sheen; matte cloth and natural folds, no new metallic parallel highlights or satin texture. Soft neutral diffuse reusable portrait light with no hard beam or sunset rim. Exact same4:3 upper-body canvas, head scale/location/crop as IMAGE1, target1448x1086, all hair/ahoge/bow within frame, no zoom-out or legs. One character on genuine clean transparent alpha, no painted background/black or white rectangle/checkerboard, external shadow plane, text/UI/logos, watermark or collage.",
+      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN12AH",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2f888683-f6b4-45cb-95b1-5197f41b6b02.png",
+      "generated_source": "assets/art/after42/CGSN18BH.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after42/CGSN12BH.png",
-          "role": "adopted identical pose/clothes edit target; preserve identity and framing",
-          "sha256": "9b59aa52637d7b49bff74ce980555031dbb4e1f310b8cef08923dd3f4e6103d0"
+          "path": "reference/original/images/cgsn18bh/cgsn18bh.png",
+          "sha256": "aa62a800e77ad1e4096c2f09613485e683cc7fa7c91d82fe031418c57f290652",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn18bh/cgsn18bh.png",
-          "role": "original exact facial acting, eyes/brows/mouth and small expression details",
-          "sha256": "aa62a800e77ad1e4096c2f09613485e683cc7fa7c91d82fe031418c57f290652"
+          "path": "assets/art/after42/CGSN10B.png",
+          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
+          "role": "同角色发色、线条或服装画法参考"
         }
       ],
       "size": [
@@ -940,14 +988,14 @@
         1086
       ],
       "opaque_bounds": [
-        321,
-        2,
-        1084,
+        316,
+        31,
+        1101,
         1086
       ],
-      "sha256": "f752956444eb37d33486b6bf6b47747dcd5dc9eee0a31557b8a7314ebb01f429",
+      "sha256": "d00b8756b78f6991c9de02f3774898b0b1ed0d0614fdea7b10fbf36413be7128",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -955,7 +1003,15 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "f752956444eb37d33486b6bf6b47747dcd5dc9eee0a31557b8a7314ebb01f429",
+      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn18bh/cgsn18bh.png",
+        "assets/art/after42/CGSN10B.png"
+      ]
     },
     {
       "resource": "CGSN20B",
@@ -963,23 +1019,23 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN20B.png",
       "reference": "reference/original/images/cgsn20b/cgsn20b.png",
-      "prompt": "Use case: identity-preserve. One transparent winter visual novel sprite CGSN20B. IMAGE1 is the adopted EXACT SAME POSE/CLOTHES EDIT TARGET; IMAGE2 is ONLY the precise original facial-acting reference. Change ONLY expression to match IMAGE2: both amber eyes OPEN in the STANDARD original shape and size, not widened, softly raised nearly horizontal brows; a TINY ROUND OPEN O mouth only about one-sixth the width of one eye, subtle and small, not a large gasp; no smile or tears. Preserve IMAGE1's identity, head/gaze angle, body proportions and all unchanged drawing: adult Sanae Furukawa, long golden-chestnut hair/two ahoge, amber eyes and large lavender-blue bow; exact pale lavender-white fuzzy wool high turtleneck with long sleeves, soft collar folds and plain opaque brushed-wool texture; no apron or blouse. Keep arms and hands LOWERED in the exact same mother pose, no new gestures or props. Retain refined confident anime contours, selected coherent hair strands and controlled soft sheen; matte cloth and natural folds, no new metallic parallel highlights or satin texture. Soft neutral diffuse reusable portrait light with no hard beam or sunset rim. Exact same4:3 upper-body canvas, head scale/location/crop as IMAGE1, target1448x1086, all hair/ahoge/bow within frame, no zoom-out or legs. One character on genuine clean transparent alpha, no painted background/black or white rectangle/checkerboard, external shadow plane, text/UI/logos, watermark or collage.",
+      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e74dd651-f8f7-46d8-b06d-26254ef598e2.png",
+      "generated_source": "assets/art/after42/CGSN20B.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after42/CGSN10B.png",
-          "role": "adopted identical pose/clothes edit target; preserve identity and framing",
-          "sha256": "c12567e131814e22b4fd2cc0f20a51868bf139a2ec4a52a9f064e428ced20352"
+          "path": "reference/original/images/cgsn20b/cgsn20b.png",
+          "sha256": "bdf3ad89fd1abf143c3aec5f2c5b5133f0c9b43deac65ad4f09326a1176d143b",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn20b/cgsn20b.png",
-          "role": "original exact facial acting, eyes/brows/mouth and small expression details",
-          "sha256": "bdf3ad89fd1abf143c3aec5f2c5b5133f0c9b43deac65ad4f09326a1176d143b"
+          "path": "assets/art/after42/CGSN10B.png",
+          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
+          "role": "同角色发色、线条或服装画法参考"
         }
       ],
       "size": [
@@ -987,14 +1043,14 @@
         1086
       ],
       "opaque_bounds": [
-        328,
-        7,
-        1075,
+        313,
+        20,
+        1107,
         1086
       ],
-      "sha256": "81b0dd0374dd43bc83ae5e922696953f674402d025775113456b3f15d2645270",
+      "sha256": "e422cac20961c0a7dc6ce24d06cf551bc7d47d75cfd20890ea4df3685f94312f",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -1002,7 +1058,15 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "81b0dd0374dd43bc83ae5e922696953f674402d025775113456b3f15d2645270",
+      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn20b/cgsn20b.png",
+        "assets/art/after42/CGSN10B.png"
+      ]
     },
     {
       "resource": "CGSN21B",
@@ -1010,23 +1074,23 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN21B.png",
       "reference": "reference/original/images/cgsn21b/cgsn21b.png",
-      "prompt": "Use case: identity-preserve. One transparent winter visual novel sprite CGSN21B. IMAGE1 is the adopted EXACT SAME POSE/CLOTHES EDIT TARGET; IMAGE2 is ONLY the precise original facial-acting reference. Change ONLY expression to match IMAGE2: both amber eyes OPEN, softly raised/slightly slanted brows and tiny CLOSED nearly straight restrained mouth, quiet hesitant/serious expression, no tears or open mouth. Preserve IMAGE1's identity, head/gaze angle, body proportions and all unchanged drawing: adult Sanae Furukawa, long golden-chestnut hair/two ahoge, amber eyes and large lavender-blue bow; exact pale lavender-white fuzzy wool high turtleneck with long sleeves, soft collar folds and plain opaque brushed-wool texture; no apron or blouse. Keep arms and hands LOWERED in the exact same mother pose, no new gestures or props. Retain refined confident anime contours, selected coherent hair strands and controlled soft sheen; matte cloth and natural folds, no new metallic parallel highlights or satin texture. Soft neutral diffuse reusable portrait light with no hard beam or sunset rim. Exact same4:3 upper-body canvas, head scale/location/crop as IMAGE1, target1448x1086, all hair/ahoge/bow within frame, no zoom-out or legs. One character on genuine clean transparent alpha, no painted background/black or white rectangle/checkerboard, external shadow plane, text/UI/logos, watermark or collage.",
+      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ee974239-3b9c-4a6b-ab03-9f4072b10f79.png",
+      "generated_source": "assets/art/after42/CGSN21B.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after42/CGSN10B.png",
-          "role": "adopted identical pose/clothes edit target; preserve identity and framing",
-          "sha256": "c12567e131814e22b4fd2cc0f20a51868bf139a2ec4a52a9f064e428ced20352"
+          "path": "reference/original/images/cgsn21b/cgsn21b.png",
+          "sha256": "f0362522b1102c5dd8aee86b058182b387cd54a494912d0561febfe85d40f31b",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn21b/cgsn21b.png",
-          "role": "original exact facial acting, eyes/brows/mouth and small expression details",
-          "sha256": "f0362522b1102c5dd8aee86b058182b387cd54a494912d0561febfe85d40f31b"
+          "path": "assets/art/after42/CGSN10B.png",
+          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
+          "role": "同角色发色、线条或服装画法参考"
         }
       ],
       "size": [
@@ -1034,14 +1098,14 @@
         1086
       ],
       "opaque_bounds": [
-        325,
-        8,
-        1075,
+        326,
+        23,
+        1106,
         1086
       ],
-      "sha256": "e080905301dca28a851cf1908d3d6326f86b756cf297759ef783f6edd8b4e1d7",
+      "sha256": "8bb2151a65d6d4fd2d4558c94a82ea087856cd732d4c99ac3ca299c0116cbe34",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -1049,7 +1113,15 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "e080905301dca28a851cf1908d3d6326f86b756cf297759ef783f6edd8b4e1d7",
+      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn21b/cgsn21b.png",
+        "assets/art/after42/CGSN10B.png"
+      ]
     },
     {
       "resource": "CGSN22B",
@@ -1057,23 +1129,23 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN22B.png",
       "reference": "reference/original/images/cgsn22b/cgsn22b.png",
-      "prompt": "Use case: identity-preserve. One transparent winter visual novel sprite CGSN22B. IMAGE1 is the adopted EXACT SAME POSE/CLOTHES EDIT TARGET; IMAGE2 is ONLY the precise original facial-acting reference. Change ONLY expression to match IMAGE2: both amber eyes clearly WIDENED with larger round visible amber irises and raised brows, pleasantly surprised, small OPEN upward-curving smiling mouth; do not make a large gasping O or toothy grin. Preserve IMAGE1's identity, head/gaze angle, body proportions and all unchanged drawing: adult Sanae Furukawa, long golden-chestnut hair/two ahoge, amber eyes and large lavender-blue bow; exact pale lavender-white fuzzy wool high turtleneck with long sleeves, soft collar folds and plain opaque brushed-wool texture; no apron or blouse. Keep arms and hands LOWERED in the exact same mother pose, no new gestures or props. Retain refined confident anime contours, selected coherent hair strands and controlled soft sheen; matte cloth and natural folds, no new metallic parallel highlights or satin texture. Soft neutral diffuse reusable portrait light with no hard beam or sunset rim. Exact same4:3 upper-body canvas, head scale/location/crop as IMAGE1, target1448x1086, all hair/ahoge/bow within frame, no zoom-out or legs. One character on genuine clean transparent alpha, no painted background/black or white rectangle/checkerboard, external shadow plane, text/UI/logos, watermark or collage. CRITICAL clean alpha: outside the exact character silhouette must be fully transparent, alpha zero, including all space ABOVE and INSIDE the two ahoge hair loops. Absolutely no white fog, grey mist, glow, halo, haze, bloom or external drop shadow. Keep the edit target's clean silhouette and do not add any background pixels. Preserve the edit target's original head position and scale exactly.",
+      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-40f0aa01-8ead-4c31-8caa-56b937c633cf.png",
+      "generated_source": "assets/art/after42/CGSN22B.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after42/CGSN10B.png",
-          "role": "adopted identical pose/clothes edit target; preserve identity and framing",
-          "sha256": "c12567e131814e22b4fd2cc0f20a51868bf139a2ec4a52a9f064e428ced20352"
+          "path": "reference/original/images/cgsn22b/cgsn22b.png",
+          "sha256": "c66b8fda19c5dbd8d78b0f78f45ff1bf244c55054b8875f9ec6adcd0e3ed339a",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn22b/cgsn22b.png",
-          "role": "original exact facial acting, eyes/brows/mouth and small expression details",
-          "sha256": "c66b8fda19c5dbd8d78b0f78f45ff1bf244c55054b8875f9ec6adcd0e3ed339a"
+          "path": "assets/art/after42/CGSN10B.png",
+          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
+          "role": "同角色发色、线条或服装画法参考"
         }
       ],
       "size": [
@@ -1081,14 +1153,14 @@
         1086
       ],
       "opaque_bounds": [
-        327,
-        9,
-        1076,
+        315,
+        23,
+        1102,
         1086
       ],
-      "sha256": "a7ca3effc7b76a0cd53533c8cb20f20b4bc7c8978a0a0349eaef30135c6eb703",
+      "sha256": "732ff7a1ef0131f24579028057141278d8cca2bb36e442035f733ce561e179e2",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -1096,7 +1168,15 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "a7ca3effc7b76a0cd53533c8cb20f20b4bc7c8978a0a0349eaef30135c6eb703",
+      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn22b/cgsn22b.png",
+        "assets/art/after42/CGSN10B.png"
+      ]
     },
     {
       "resource": "CGSN23B",
@@ -1104,23 +1184,23 @@
       "alpha": true,
       "output": "assets/art/after42/CGSN23B.png",
       "reference": "reference/original/images/cgsn23b/cgsn23b.png",
-      "prompt": "Use case: identity-preserve. One transparent winter visual novel sprite CGSN23B. IMAGE1 is the adopted EXACT SAME POSE/CLOTHES EDIT TARGET; IMAGE2 is ONLY the precise original facial-acting reference. Change ONLY expression to match IMAGE2: BOTH EYES FULLY CLOSED with gently downward/slanted lids and raised worried inner brows, a TINY OPEN sighing speech mouth, subdued/worried rather than a happy smile, no tears. Preserve IMAGE1's identity, head/gaze angle, body proportions and all unchanged drawing: adult Sanae Furukawa, long golden-chestnut hair/two ahoge, amber eyes and large lavender-blue bow; exact pale lavender-white fuzzy wool high turtleneck with long sleeves, soft collar folds and plain opaque brushed-wool texture; no apron or blouse. Keep arms and hands LOWERED in the exact same mother pose, no new gestures or props. Retain refined confident anime contours, selected coherent hair strands and controlled soft sheen; matte cloth and natural folds, no new metallic parallel highlights or satin texture. Soft neutral diffuse reusable portrait light with no hard beam or sunset rim. Exact same4:3 upper-body canvas, head scale/location/crop as IMAGE1, target1448x1086, all hair/ahoge/bow within frame, no zoom-out or legs. One character on genuine clean transparent alpha, no painted background/black or white rectangle/checkerboard, external shadow plane, text/UI/logos, watermark or collage.",
+      "prompt": "保持浅紫针织高领衫和原图表情，统一发色及片状高光，把袖缝放在肩部转折处。",
       "people": [
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-dc883aea-5e09-4763-bc47-d9449168f96e.png",
+      "generated_source": "assets/art/after42/CGSN23B.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after42/CGSN10B.png",
-          "role": "adopted identical pose/clothes edit target; preserve identity and framing",
-          "sha256": "c12567e131814e22b4fd2cc0f20a51868bf139a2ec4a52a9f064e428ced20352"
+          "path": "reference/original/images/cgsn23b/cgsn23b.png",
+          "sha256": "f51c8e7ea6574a51b4c09ede03aa66165c081e866a394cf4da4f7da418552949",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn23b/cgsn23b.png",
-          "role": "original exact facial acting, eyes/brows/mouth and small expression details",
-          "sha256": "f51c8e7ea6574a51b4c09ede03aa66165c081e866a394cf4da4f7da418552949"
+          "path": "assets/art/after42/CGSN10B.png",
+          "sha256": "bfd4ac16fea062605bbc2010477774b3f7b87ea0c6a6bc27ba363c2a2faadb20",
+          "role": "同角色发色、线条或服装画法参考"
         }
       ],
       "size": [
@@ -1128,14 +1208,14 @@
         1086
       ],
       "opaque_bounds": [
-        328,
-        7,
-        1076,
+        319,
+        29,
+        1100,
         1086
       ],
-      "sha256": "5a3105c79189555f6f2c5b9f411470a27436fa8ef84f34eda41ddc03b47c0ada",
+      "sha256": "88c9ddf1ba10281868dc5b7278b9c281ab0e9d66b57ba4c717a6823b4ded72a4",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -1143,7 +1223,15 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "5a3105c79189555f6f2c5b9f411470a27436fa8ef84f34eda41ddc03b47c0ada",
+      "revision": "sanae-lavender-shoulder-seams-batch-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn23b/cgsn23b.png",
+        "assets/art/after42/CGSN10B.png"
+      ]
     }
   ],
   "verification": "assets/art/after42-verification.json"
