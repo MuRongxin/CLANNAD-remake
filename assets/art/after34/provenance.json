@@ -105,36 +105,30 @@
       "alpha": true,
       "kind": "sprite",
       "presentation": "portrait",
-      "prompt": "Create the missing Sanae Furukawa variant CGSN13HE. IMAGE1 is the edit target and defines the exact existing adult Sanae face, CLOSED smiling eyes, small CLOSED smile, brows and blush, chestnut long hair, complete two tall hair loops, lavender bow behind the neck, tan/cream high-neck sweater with gray-brown argyle yoke, pink gingham apron, yellow bird brooch, body scale and painting. IMAGE2 specifies ONLY the new original hand gesture. CHANGE ONLY the forearms/hands and necessary adjacent sleeve folds: bring both hands gently together at the lower chest in front of the apron, fingers naturally interlaced/touching as in image2, preserving two anatomically coherent hands, wrists and tan cuffs. No extra fingers, fused hands or praying palms substituted for the actual relaxed clasp. Keep image1's face, small closed smile, closed eyes, brows, head angle, every part of the hair, hair bow, collar, patterned sweater, apron and body EXACTLY unchanged. Preserve the bird brooch if visible, or let the hands naturally occlude it rather than deleting or relocating it. Do not add a neck ribbon or change to Nagisa. Keep image1's1448x1086 landscape canvas proportions, character placement, full head and same lower crop. Use case: precise-object-edit / identity-preserve. One fully clothed adult CLANNAD visual-novel sprite on genuine transparent alpha, clean antialiased edges. Preserve the edit target's age, facial proportions, recognizable identity, hair style, scale, camera, costume, body and rendering wherever no change is requested. No repeated beautification, eye enlargement, chin shrinking or generic smiling expression. Clean varied thick-to-thin contours, restrained refined internal lines, layered large/medium hair locks with coherent soft highlights and overlap depth; no dense scratches, oily equal white strips, plastic cloth or blurry flat hair. Soft neutral reusable illumination and matte opaque garments. No background, painted checkerboard, prop, extra figure, typography, logo, watermark, glow, external shadow or colored matte fringe. Keep full crown and all ahoge strands inside the existing canvas with its original upper margin. Preserve raw transparent alpha.",
+      "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
       "reference_inputs": [
         {
-          "path": "assets/art/april16-18/CGSN11E.png",
-          "role": "Edit target: accepted adult Sanae face, closed-eye small smile, hair, costume, frame and painting",
-          "sha256": "1b5d03d70ae815315cf920d173b7233169d1ad5a50e415574fb3f0c208262999"
-        },
-        {
           "path": "reference/original/images/cgsn13he/cgsn13he.png",
-          "role": "Original clasped-hand gesture only; identity and expression confirmation",
-          "sha256": "3b7156fdb64f2a1416d41d6d5cf14c77f10d0ff7e314405cdbc2bcbdf89ced09"
+          "sha256": "3b7156fdb64f2a1416d41d6d5cf14c77f10d0ff7e314405cdbc2bcbdf89ced09",
+          "role": "原图表情、姿势、着装与取景"
         }
       ],
       "references": [
-        "assets/art/april16-18/CGSN11E.png",
         "reference/original/images/cgsn13he/cgsn13he.png"
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ff9d9354-8e71-4294-9c53-42bc449fa7c1.png",
+      "generated_source": "assets/art/after34/CGSN13HE.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
-        321,
-        20,
-        1092,
+        318,
+        23,
+        1110,
         1086
       ],
-      "sha256": "ac4add69cbbc9beebc7fefeff1c2b300659f0597c7756632dea4618a7730bce3",
+      "sha256": "90721beac8dfc460ce519c4d2ae4b24e56f8b8fa6e889d088df1e32a23037504",
       "actual_people": [
         "古河早苗"
       ],
@@ -148,7 +142,11 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "ac4add69cbbc9beebc7fefeff1c2b300659f0597c7756632dea4618a7730bce3",
+      "revision": "sanae-argyle-apron-linework-batch-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGSN17E",
@@ -157,36 +155,30 @@
       "alpha": true,
       "kind": "sprite",
       "presentation": "portrait",
-      "prompt": "Create the missing Sanae Furukawa variant CGSN17E. IMAGE1 is the edit target: preserve its accepted adult Sanae identity, face geometry, eye size/shape, long chestnut hair, two complete long hair loops, lavender back bow, tan high-neck argyle-yoke sweater, pink gingham apron and yellow bird brooch, lowered arms, torso, framing and painting. IMAGE2 specifies ONLY the original expression: open brown eyes, gently raised inner brows conveying quiet worry, and a very tiny neutral CLOSED mouth rather than image1's friendly curved smile. CHANGE ONLY eyebrows and the small mouth plus strictly necessary adjacent facial shading to match image2. Preserve eye geometry, gaze, highlights, proportions, blush, nose, head angle, hair and every other part of image1. No tears, angry frown, open speaking mouth, new gesture, clothing or camera change. Keep the1448x1086 landscape canvas proportions, same character scale and placement, complete crown and hair loops, same lower crop. Use case: precise-object-edit / identity-preserve. One fully clothed adult CLANNAD visual-novel sprite on genuine transparent alpha, clean antialiased edges. Preserve the edit target's age, facial proportions, recognizable identity, hair style, scale, camera, costume, body and rendering wherever no change is requested. No repeated beautification, eye enlargement, chin shrinking or generic smiling expression. Clean varied thick-to-thin contours, restrained refined internal lines, layered large/medium hair locks with coherent soft highlights and overlap depth; no dense scratches, oily equal white strips, plastic cloth or blurry flat hair. Soft neutral reusable illumination and matte opaque garments. No background, painted checkerboard, prop, extra figure, typography, logo, watermark, glow, external shadow or colored matte fringe. Keep full crown and all ahoge strands inside the existing canvas with its original upper margin. Preserve raw transparent alpha.",
+      "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
       "reference_inputs": [
         {
-          "path": "assets/art/april16-18/CGSN10E.png",
-          "role": "Edit target: accepted adult Sanae identity, hair, costume, lowered arms, frame and painting",
-          "sha256": "c38fb1f438d35964f1c33f32960f0095e3ccc1c198fbd55c22a251463f95d253"
-        },
-        {
           "path": "reference/original/images/cgsn17e/cgsn17e.png",
-          "role": "Original gently worried open-eye tiny closed-mouth expression",
-          "sha256": "4ba826daed5d099cca91ff2a5098e453fe4bf4a0df95100c156400bafe5883a0"
+          "sha256": "4ba826daed5d099cca91ff2a5098e453fe4bf4a0df95100c156400bafe5883a0",
+          "role": "原图表情、姿势、着装与取景"
         }
       ],
       "references": [
-        "assets/art/april16-18/CGSN10E.png",
         "reference/original/images/cgsn17e/cgsn17e.png"
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-69fe4e47-4a0c-4849-869f-d39aeed0c4f1.png",
+      "generated_source": "assets/art/after34/CGSN17E.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
-        321,
-        11,
-        1076,
+        322,
+        23,
+        1100,
         1086
       ],
-      "sha256": "50a987ad1935ae587fa14ab239abcac64bb3af42116b8ce00566ca1db8ac1982",
+      "sha256": "31422f182c1667a921c25041dcdd4a66607cc1915be8b0a79d2fee9aaf40c47d",
       "actual_people": [
         "古河早苗"
       ],
@@ -200,7 +192,11 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "50a987ad1935ae587fa14ab239abcac64bb3af42116b8ce00566ca1db8ac1982",
+      "revision": "sanae-argyle-apron-linework-batch-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGNG17BY",
