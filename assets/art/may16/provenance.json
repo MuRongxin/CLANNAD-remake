@@ -31,99 +31,23 @@
       "output": "assets/art/may16/CGFU12B.png",
       "reference": "reference/original/images/cgfu12b/cgfu12b.png",
       "alpha": true,
-      "prompt": "Use case: illustration-story. One isolated transparent4:3 CLANNAD remake character sprite,1448x1086, matching input1 ORIGINAL upper-body scale, pose and framing. Fuko Ibuki wears this exact red-and-green diagonal-striped conical party hat with small fluffy white pompom and thin pale hat string, cream sailor school uniform, white collar and burgundy trim, navy soft highneck undershirt and visible pale lavender back bow. Gray-brown shoulder/back-length hair with long side locks, recognizable petite youthful face and amber-brown eyes. This CGFU12B expression: front-three-quarter head gently tilted, both eyes OPEN looking forward, soft closed tiny smile, light natural blush; arms and hands below frame, no props. Rebuild continuous natural crown-to-fringe roots without a zigzag horizontal attachment seam, no cap-like hair patch or single-point whirl. Layered large and medium locks, selected tapered strand accents, soft varied low-contrast highlights; no dense parallel scratches, metallic white ribbons, glossy plastic or flat blurry mass. Clean confident variable contours, fine controlled face/eyes, moderate original facial proportions, believable shoulders and matte cloth folds. Neutral soft reusable lighting, do not bake moonlight or sunset into sprite. Original body stays cropped at lower canvas edge; retain full hat/pompom, original sideways placement and silhouette with small clear margin above. Genuine clean transparent alpha PNG, no painted checkerboard, scenery, shadow outside silhouette, text, watermark or collage.",
+      "prompt": "制作要求摘要：从对应原版立绘一次调整发根与发束、灰棕发色、片状高光和肩线，保留表情、姿态、着装及原有道具。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgfu12b/cgfu12b.png",
           "sha256": "2dae8349f3e8aa6de9bc76b988edcc7ec8b8826f9d5cfbb564658f4da6c530bb",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版立绘，表情、姿态及着装参考"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2943e0c9-e104-473b-97cc-1d27edf2b3fc.png",
+      "generated_source": "output/imagegen/cgfu12b-original-party-hat-style-v1.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "e01d93e40202a33b8e2a3ec74c4e343d28df4f38777a8b1b37f8ad998a1870e5",
-      "opaque_bounds": [
-        271,
-        13,
-        1036,
-        1086
-      ],
-      "source_opaque_bounds": [
-        248,
-        19,
-        927,
-        960
-      ]
-    },
-    {
-      "resource": "CGFU16B",
-      "output": "assets/art/may16/CGFU16B.png",
-      "reference": "reference/original/images/cgfu16b/cgfu16b.png",
-      "alpha": true,
-      "prompt": "Use case: identity-preserve. One transparent4:3 CLANNAD remake Fuko Ibuki sprite1448x1086. Image1 ORIGINAL defines this variant's exact face/pose/outfit; image2 SAME-BATCH MASTER CGFU12B defines consistent remake identity, clean hair/cloth rendering, party hat and body scale. Preserve red-green diagonal-striped conical party hat and white pompom, gray-brown hair, cream sailor uniform, burgundy collar edges, navy highneck and lavender back bow. Reconstruct continuous crown-to-fringe roots, no transverse zigzag join or cap seam; layered large/medium locks, selected tapered strands, soft varied highlights, no oily ribbons or dense fine scratches. Matte coherent cloth, clean variable contours, moderate recognizable youthful facial proportions, soft neutral reusable light. Original upper body cropped only at bottom canvas edge, full hat/pompom with30px clear margin above, hands out of frame, no extra props. Keep pose family consistent with input2 unless original turns to side. VARIANT: front-three-quarter head tilt as original; BOTH eyes tightly closed into sharp cheerful angled >< shapes (not round open eyes), eyebrows relaxed, small OPEN laughing mouth; happy blush. Genuine clean transparent alpha, no scenery, painted checkerboard, colored fringe, external shadow, bloom, text, watermark or collage.",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgfu16b/cgfu16b.png",
-          "sha256": "48fba0edf40748cefce49a9ffeec5ef6307db635b586b115f3ddbbc1c4633b86",
-          "role": "original-game identity, variant and composition reference"
-        },
-        {
-          "path": "assets/art/may16/CGFU12B.png",
-          "sha256": "e01d93e40202a33b8e2a3ec74c4e343d28df4f38777a8b1b37f8ad998a1870e5",
-          "role": "same-batch master for pose, costume and scene continuity"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-36d1ffdf-9dbf-4d1b-843b-4090f55c0b51.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "ae33c68302ff16beeb79e915cb8de4ce32fa1dbad00b1892a55eb33444095a07",
+      "sha256": "e44538a4de4ce3b9a4b5787bc8a168d1b779d753ba28e03d4bff3d739bd78bda",
       "opaque_bounds": [
         262,
-        9,
-        1045,
-        1086
-      ],
-      "source_opaque_bounds": [
-        248,
-        19,
-        927,
-        960
-      ]
-    },
-    {
-      "resource": "CGFU17B",
-      "output": "assets/art/may16/CGFU17B.png",
-      "reference": "reference/original/images/cgfu17b/cgfu17b.png",
-      "alpha": true,
-      "prompt": "Use case: identity-preserve. One transparent4:3 CLANNAD remake Fuko Ibuki sprite1448x1086. Image1 ORIGINAL defines this variant's exact face/pose/outfit; image2 SAME-BATCH MASTER CGFU12B defines consistent remake identity, clean hair/cloth rendering, party hat and body scale. Preserve red-green diagonal-striped conical party hat and white pompom, gray-brown hair, cream sailor uniform, burgundy collar edges, navy highneck and lavender back bow. Reconstruct continuous crown-to-fringe roots, no transverse zigzag join or cap seam; layered large/medium locks, selected tapered strands, soft varied highlights, no oily ribbons or dense fine scratches. Matte coherent cloth, clean variable contours, moderate recognizable youthful facial proportions, soft neutral reusable light. Original upper body cropped only at bottom canvas edge, full hat/pompom with30px clear margin above, hands out of frame, no extra props. Keep pose family consistent with input2 unless original turns to side. VARIANT: front-three-quarter original head tilt; amber-brown eyes OPEN, neutral brows and a tiny OPEN round speaking/surprised mouth, light blush. No angry brow or smiling mouth. Genuine clean transparent alpha, no scenery, painted checkerboard, colored fringe, external shadow, bloom, text, watermark or collage.",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgfu17b/cgfu17b.png",
-          "sha256": "5c80e37c0414724ae4426e18ec424a786911e2fc686f464a240119358bad5cb0",
-          "role": "original-game identity, variant and composition reference"
-        },
-        {
-          "path": "assets/art/may16/CGFU12B.png",
-          "sha256": "e01d93e40202a33b8e2a3ec74c4e343d28df4f38777a8b1b37f8ad998a1870e5",
-          "role": "same-batch master for pose, costume and scene continuity"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-da9838f6-8d4c-43f1-ae06-72fa82a0f92c.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "82220dc667458c5cca077e3c2d658481679d7d59468d0d079347a981597d186a",
-      "opaque_bounds": [
-        268,
         11,
         1048,
         1086
@@ -133,36 +57,140 @@
         19,
         927,
         960
-      ]
+      ],
+      "mode": "RGBA",
+      "raw_generated_png_preserved": true,
+      "references": [
+        "reference/original/images/cgfu12b/cgfu12b.png"
+      ],
+      "previous_sha256": "e01d93e40202a33b8e2a3ec74c4e343d28df4f38777a8b1b37f8ad998a1870e5",
+      "revision": "fuko-cgfu12b-original-party-hat-style-v1",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGFU16B",
+      "output": "assets/art/may16/CGFU16B.png",
+      "reference": "reference/original/images/cgfu16b/cgfu16b.png",
+      "alpha": true,
+      "prompt": "制作要求摘要：从对应原版立绘一次调整发根与发束、灰棕发色、片状高光和肩线，保留表情、姿态、着装及原有道具。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgfu16b/cgfu16b.png",
+          "sha256": "48fba0edf40748cefce49a9ffeec5ef6307db635b586b115f3ddbbc1c4633b86",
+          "role": "原版立绘，表情、姿态及着装参考"
+        },
+        {
+          "path": "assets/art/may16/CGFU12B.png",
+          "role": "该组发色、片状高光、发束和肩线的审定基准",
+          "sha256": "e44538a4de4ce3b9a4b5787bc8a168d1b779d753ba28e03d4bff3d739bd78bda"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fuko-party-original-group-style-v1/CGFU16B.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "ae3e608a17adf9b42e3b254ad3f6a165bc88a54d07d30363203855e5e972781a",
+      "opaque_bounds": [
+        266,
+        7,
+        1051,
+        1086
+      ],
+      "source_opaque_bounds": [
+        248,
+        19,
+        927,
+        960
+      ],
+      "mode": "RGBA",
+      "raw_generated_png_preserved": true,
+      "references": [
+        "reference/original/images/cgfu16b/cgfu16b.png",
+        "assets/art/may16/CGFU12B.png"
+      ],
+      "previous_sha256": "ae33c68302ff16beeb79e915cb8de4ce32fa1dbad00b1892a55eb33444095a07",
+      "revision": "fuko-party-original-group-style-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/may16/CGFU12B.png"
+    },
+    {
+      "resource": "CGFU17B",
+      "output": "assets/art/may16/CGFU17B.png",
+      "reference": "reference/original/images/cgfu17b/cgfu17b.png",
+      "alpha": true,
+      "prompt": "制作要求摘要：从对应原版立绘一次调整发根与发束、灰棕发色、片状高光和肩线，保留表情、姿态、着装及原有道具。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgfu17b/cgfu17b.png",
+          "sha256": "5c80e37c0414724ae4426e18ec424a786911e2fc686f464a240119358bad5cb0",
+          "role": "原版立绘，表情、姿态及着装参考"
+        },
+        {
+          "path": "assets/art/may16/CGFU12B.png",
+          "role": "该组发色、片状高光、发束和肩线的审定基准",
+          "sha256": "e44538a4de4ce3b9a4b5787bc8a168d1b779d753ba28e03d4bff3d739bd78bda"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fuko-party-original-group-style-v1/CGFU17B.png",
+      "size": [
+        1448,
+        1086
+      ],
+      "sha256": "897c1649e50d3de54c684215881a14a8addf27d4315f4412803290b4bc1cbb11",
+      "opaque_bounds": [
+        267,
+        8,
+        1050,
+        1086
+      ],
+      "source_opaque_bounds": [
+        248,
+        19,
+        927,
+        960
+      ],
+      "mode": "RGBA",
+      "raw_generated_png_preserved": true,
+      "references": [
+        "reference/original/images/cgfu17b/cgfu17b.png",
+        "assets/art/may16/CGFU12B.png"
+      ],
+      "previous_sha256": "82220dc667458c5cca077e3c2d658481679d7d59468d0d079347a981597d186a",
+      "revision": "fuko-party-original-group-style-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/may16/CGFU12B.png"
     },
     {
       "resource": "CGFU19B",
       "output": "assets/art/may16/CGFU19B.png",
       "reference": "reference/original/images/cgfu19b/cgfu19b.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. One transparent4:3 CLANNAD remake Fuko Ibuki sprite1448x1086. Image1 ORIGINAL defines this variant's exact face/pose/outfit; image2 SAME-BATCH MASTER CGFU12B defines consistent remake identity, clean hair/cloth rendering, party hat and body scale. Preserve red-green diagonal-striped conical party hat and white pompom, gray-brown hair, cream sailor uniform, burgundy collar edges, navy highneck and lavender back bow. Reconstruct continuous crown-to-fringe roots, no transverse zigzag join or cap seam; layered large/medium locks, selected tapered strands, soft varied highlights, no oily ribbons or dense fine scratches. Matte coherent cloth, clean variable contours, moderate recognizable youthful facial proportions, soft neutral reusable light. Original upper body cropped only at bottom canvas edge, full hat/pompom with30px clear margin above, hands out of frame, no extra props. Keep pose family consistent with input2 unless original turns to side. VARIANT: front-three-quarter original head tilt; eyes OPEN with subtly worried/raised inner eyebrows, tiny OPEN speaking mouth, gentle concerned/questioning look, no broad grin. Genuine clean transparent alpha, no scenery, painted checkerboard, colored fringe, external shadow, bloom, text, watermark or collage.",
+      "prompt": "制作要求摘要：从对应原版立绘一次调整发根与发束、灰棕发色、片状高光和肩线，保留表情、姿态、着装及原有道具。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgfu19b/cgfu19b.png",
           "sha256": "1e479f32754e74a840878ab509ae927fb3a3eb42cc76f57c4aec496aba8ee59e",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版立绘，表情、姿态及着装参考"
         },
         {
           "path": "assets/art/may16/CGFU12B.png",
-          "sha256": "e01d93e40202a33b8e2a3ec74c4e343d28df4f38777a8b1b37f8ad998a1870e5",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "role": "该组发色、片状高光、发束和肩线的审定基准",
+          "sha256": "e44538a4de4ce3b9a4b5787bc8a168d1b779d753ba28e03d4bff3d739bd78bda"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-a044ffab-13f0-4df5-857e-0905bcd842d8.png",
+      "generated_source": "output/imagegen/fuko-party-original-group-style-v1/CGFU19B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "3e74b7bf7fd8a0c656f02fdd62d34aa5998b05692daf567bf72fbb051cf4a5a5",
+      "sha256": "830467407e69b2a6baa791485e974926473f5256ca4920b58370413a71649414",
       "opaque_bounds": [
-        271,
-        9,
+        263,
+        8,
         1047,
         1086
       ],
@@ -171,37 +199,47 @@
         19,
         927,
         960
-      ]
+      ],
+      "mode": "RGBA",
+      "raw_generated_png_preserved": true,
+      "references": [
+        "reference/original/images/cgfu19b/cgfu19b.png",
+        "assets/art/may16/CGFU12B.png"
+      ],
+      "previous_sha256": "3e74b7bf7fd8a0c656f02fdd62d34aa5998b05692daf567bf72fbb051cf4a5a5",
+      "revision": "fuko-party-original-group-style-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/may16/CGFU12B.png"
     },
     {
       "resource": "CGFU20B",
       "output": "assets/art/may16/CGFU20B.png",
       "reference": "reference/original/images/cgfu20b/cgfu20b.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. One transparent4:3 CLANNAD remake Fuko Ibuki sprite1448x1086. Image1 ORIGINAL defines this variant's exact face/pose/outfit; image2 SAME-BATCH MASTER CGFU12B defines consistent remake identity, clean hair/cloth rendering, party hat and body scale. Preserve red-green diagonal-striped conical party hat and white pompom, gray-brown hair, cream sailor uniform, burgundy collar edges, navy highneck and lavender back bow. Reconstruct continuous crown-to-fringe roots, no transverse zigzag join or cap seam; layered large/medium locks, selected tapered strands, soft varied highlights, no oily ribbons or dense fine scratches. Matte coherent cloth, clean variable contours, moderate recognizable youthful facial proportions, soft neutral reusable light. Original upper body cropped only at bottom canvas edge, full hat/pompom with30px clear margin above, hands out of frame, no extra props. Keep pose family consistent with input2 unless original turns to side. VARIANT: front-three-quarter original head tilt; eyes OPEN, brows visibly knit DOWN inward in mild determined protest, small OPEN round mouth speaking. Keep original restrained anger, no broad smile. Genuine clean transparent alpha, no scenery, painted checkerboard, colored fringe, external shadow, bloom, text, watermark or collage.",
+      "prompt": "制作要求摘要：从对应原版立绘一次调整发根与发束、灰棕发色、片状高光和肩线，保留表情、姿态、着装及原有道具。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgfu20b/cgfu20b.png",
           "sha256": "0e14decb14bf6c182193fbbd0d10decbfe95f2f6bb7bca84948b54b445970b9a",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版立绘，表情、姿态及着装参考"
         },
         {
           "path": "assets/art/may16/CGFU12B.png",
-          "sha256": "e01d93e40202a33b8e2a3ec74c4e343d28df4f38777a8b1b37f8ad998a1870e5",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "role": "该组发色、片状高光、发束和肩线的审定基准",
+          "sha256": "e44538a4de4ce3b9a4b5787bc8a168d1b779d753ba28e03d4bff3d739bd78bda"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6cd0f016-b096-479a-8470-379d27e0db78.png",
+      "generated_source": "output/imagegen/fuko-party-original-group-style-v1/CGFU20B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "2048bfe2678ef4b6f66d11be930e59bf8e268fdb22e62ec94bb9e6c94391fbff",
+      "sha256": "bca5c24121b4000f1ecbeae67375d45c917fc2a1606bd6b2515faa1f295ac9a2",
       "opaque_bounds": [
-        265,
-        12,
-        1044,
+        264,
+        8,
+        1051,
         1086
       ],
       "source_opaque_bounds": [
@@ -209,37 +247,47 @@
         19,
         927,
         960
-      ]
+      ],
+      "mode": "RGBA",
+      "raw_generated_png_preserved": true,
+      "references": [
+        "reference/original/images/cgfu20b/cgfu20b.png",
+        "assets/art/may16/CGFU12B.png"
+      ],
+      "previous_sha256": "2048bfe2678ef4b6f66d11be930e59bf8e268fdb22e62ec94bb9e6c94391fbff",
+      "revision": "fuko-party-original-group-style-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/may16/CGFU12B.png"
     },
     {
       "resource": "CGFU21B",
       "output": "assets/art/may16/CGFU21B.png",
       "reference": "reference/original/images/cgfu21b/cgfu21b.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. One transparent4:3 CLANNAD remake Fuko Ibuki sprite1448x1086. Image1 ORIGINAL defines this variant's exact face/pose/outfit; image2 SAME-BATCH MASTER CGFU12B defines consistent remake identity, clean hair/cloth rendering, party hat and body scale. Preserve red-green diagonal-striped conical party hat and white pompom, gray-brown hair, cream sailor uniform, burgundy collar edges, navy highneck and lavender back bow. Reconstruct continuous crown-to-fringe roots, no transverse zigzag join or cap seam; layered large/medium locks, selected tapered strands, soft varied highlights, no oily ribbons or dense fine scratches. Matte coherent cloth, clean variable contours, moderate recognizable youthful facial proportions, soft neutral reusable light. Original upper body cropped only at bottom canvas edge, full hat/pompom with30px clear margin above, hands out of frame, no extra props. Keep pose family consistent with input2 unless original turns to side. VARIANT: front-three-quarter original head tilt; eyes gently CLOSED in curved eyelash arcs, tiny CLOSED sweet content smile, relaxed brows and soft blush; not the sharp >< laugh of16B. Genuine clean transparent alpha, no scenery, painted checkerboard, colored fringe, external shadow, bloom, text, watermark or collage.",
+      "prompt": "制作要求摘要：从对应原版立绘一次调整发根与发束、灰棕发色、片状高光和肩线，保留表情、姿态、着装及原有道具。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgfu21b/cgfu21b.png",
           "sha256": "a4e72f60da73a2b78b4597a790dc743d35dac7a29680c318c423ccbb900a357a",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版立绘，表情、姿态及着装参考"
         },
         {
           "path": "assets/art/may16/CGFU12B.png",
-          "sha256": "e01d93e40202a33b8e2a3ec74c4e343d28df4f38777a8b1b37f8ad998a1870e5",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "role": "该组发色、片状高光、发束和肩线的审定基准",
+          "sha256": "e44538a4de4ce3b9a4b5787bc8a168d1b779d753ba28e03d4bff3d739bd78bda"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ddb6ed09-8c4d-48c2-b7dd-20506621697c.png",
+      "generated_source": "output/imagegen/fuko-party-original-group-style-v1/CGFU21B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "6e0f6167b191856b201ac33baff0578d5c3b6d15276ef6366b494db6b6f031f7",
+      "sha256": "9ab761414dea4078f2a3aef0f0d5fbc84aa997b48eebd83547782130ba5279c6",
       "opaque_bounds": [
-        267,
-        12,
-        1044,
+        265,
+        8,
+        1046,
         1086
       ],
       "source_opaque_bounds": [
@@ -247,37 +295,47 @@
         19,
         927,
         960
-      ]
+      ],
+      "mode": "RGBA",
+      "raw_generated_png_preserved": true,
+      "references": [
+        "reference/original/images/cgfu21b/cgfu21b.png",
+        "assets/art/may16/CGFU12B.png"
+      ],
+      "previous_sha256": "6e0f6167b191856b201ac33baff0578d5c3b6d15276ef6366b494db6b6f031f7",
+      "revision": "fuko-party-original-group-style-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/may16/CGFU12B.png"
     },
     {
       "resource": "CGFU31B",
       "output": "assets/art/may16/CGFU31B.png",
       "reference": "reference/original/images/cgfu31b/cgfu31b.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. One transparent4:3 CLANNAD remake Fuko Ibuki sprite1448x1086. Image1 ORIGINAL defines this variant's exact face/pose/outfit; image2 SAME-BATCH MASTER CGFU12B defines consistent remake identity, clean hair/cloth rendering, party hat and body scale. Preserve red-green diagonal-striped conical party hat and white pompom, gray-brown hair, cream sailor uniform, burgundy collar edges, navy highneck and lavender back bow. Reconstruct continuous crown-to-fringe roots, no transverse zigzag join or cap seam; layered large/medium locks, selected tapered strands, soft varied highlights, no oily ribbons or dense fine scratches. Matte coherent cloth, clean variable contours, moderate recognizable youthful facial proportions, soft neutral reusable light. Original upper body cropped only at bottom canvas edge, full hat/pompom with30px clear margin above, hands out of frame, no extra props. Keep pose family consistent with input2 unless original turns to side. VARIANT: TURNED three-quarter to viewer right with visible left ear and side shoulder, head slightly bowed, eyes gently CLOSED in relaxed curved arcs, tiny CLOSED slightly pouting mouth, soft blush. Keep side pose and fuller back hair/bow placement from original, not front pose. Genuine clean transparent alpha, no scenery, painted checkerboard, colored fringe, external shadow, bloom, text, watermark or collage.",
+      "prompt": "制作要求摘要：从对应原版立绘一次调整发根与发束、灰棕发色、片状高光和肩线，保留表情、姿态、着装及原有道具。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgfu31b/cgfu31b.png",
           "sha256": "c9e071d92100bb5e909d591236b5e4657e444ff4564f2c115211d87de841245b",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版立绘，表情、姿态及着装参考"
         },
         {
           "path": "assets/art/may16/CGFU12B.png",
-          "sha256": "e01d93e40202a33b8e2a3ec74c4e343d28df4f38777a8b1b37f8ad998a1870e5",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "role": "该组发色、片状高光、发束和肩线的审定基准",
+          "sha256": "e44538a4de4ce3b9a4b5787bc8a168d1b779d753ba28e03d4bff3d739bd78bda"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7cada8c0-4e62-438f-980c-224fc2bd5e01.png",
+      "generated_source": "output/imagegen/fuko-party-original-group-style-v1/CGFU31B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "c46cc28091ca916a055c9d980f9a2c1d31f57d3c26fb190a49aad766c74d14ac",
+      "sha256": "8baaee82a3b898547c9490fc01ead9a9979694b1e60dc87095be999eaba14b0d",
       "opaque_bounds": [
-        244,
-        18,
-        1044,
+        242,
+        17,
+        1035,
         1086
       ],
       "source_opaque_bounds": [
@@ -285,37 +343,47 @@
         32,
         929,
         960
-      ]
+      ],
+      "mode": "RGBA",
+      "raw_generated_png_preserved": true,
+      "references": [
+        "reference/original/images/cgfu31b/cgfu31b.png",
+        "assets/art/may16/CGFU12B.png"
+      ],
+      "previous_sha256": "c46cc28091ca916a055c9d980f9a2c1d31f57d3c26fb190a49aad766c74d14ac",
+      "revision": "fuko-party-original-group-style-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/may16/CGFU12B.png"
     },
     {
       "resource": "CGFU34B",
       "output": "assets/art/may16/CGFU34B.png",
       "reference": "reference/original/images/cgfu34b/cgfu34b.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. One transparent4:3 CLANNAD remake Fuko Ibuki sprite1448x1086. Image1 ORIGINAL defines this variant's exact face/pose/outfit; image2 SAME-BATCH MASTER CGFU12B defines consistent remake identity, clean hair/cloth rendering, party hat and body scale. Preserve red-green diagonal-striped conical party hat and white pompom, gray-brown hair, cream sailor uniform, burgundy collar edges, navy highneck and lavender back bow. Reconstruct continuous crown-to-fringe roots, no transverse zigzag join or cap seam; layered large/medium locks, selected tapered strands, soft varied highlights, no oily ribbons or dense fine scratches. Matte coherent cloth, clean variable contours, moderate recognizable youthful facial proportions, soft neutral reusable light. Original upper body cropped only at bottom canvas edge, full hat/pompom with30px clear margin above, hands out of frame, no extra props. Keep pose family consistent with input2 unless original turns to side. VARIANT: TURNED three-quarter to viewer right, visible left ear and side shoulder as original, eyes CLOSED with intentional crosshatched/mesh comedy eyelid marks, OPEN exuberant laughing mouth with small tongue, warm blush. Preserve the comedy eye pattern; do not replace with normal open eyes or generic curved lashes. Genuine clean transparent alpha, no scenery, painted checkerboard, colored fringe, external shadow, bloom, text, watermark or collage.",
+      "prompt": "制作要求摘要：从对应原版立绘一次调整发根与发束、灰棕发色、片状高光和肩线，保留表情、姿态、着装及原有道具。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgfu34b/cgfu34b.png",
           "sha256": "c5648ae722a80d93310fc7d56bb827ff2c5245549cde32b89d800cdce51d4935",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版立绘，表情、姿态及着装参考"
         },
         {
           "path": "assets/art/may16/CGFU12B.png",
-          "sha256": "e01d93e40202a33b8e2a3ec74c4e343d28df4f38777a8b1b37f8ad998a1870e5",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "role": "该组发色、片状高光、发束和肩线的审定基准",
+          "sha256": "e44538a4de4ce3b9a4b5787bc8a168d1b779d753ba28e03d4bff3d739bd78bda"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-43f077e4-3d10-4e95-be27-1bf512d45373.png",
+      "generated_source": "output/imagegen/fuko-party-original-group-style-v1/CGFU34B.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "5e29e93018e857c3f04c0af31c19adc974e3edcd3c3b25ae6f64ed3620f9e46f",
+      "sha256": "85923e2051a878aa7348b96f2d3ec3a77487a040dabe5b8519efb9a1bf0a73c3",
       "opaque_bounds": [
-        225,
-        22,
-        1046,
+        244,
+        18,
+        1049,
         1086
       ],
       "source_opaque_bounds": [
@@ -323,7 +391,17 @@
         32,
         929,
         960
-      ]
+      ],
+      "mode": "RGBA",
+      "raw_generated_png_preserved": true,
+      "references": [
+        "reference/original/images/cgfu34b/cgfu34b.png",
+        "assets/art/may16/CGFU12B.png"
+      ],
+      "previous_sha256": "5e29e93018e857c3f04c0af31c19adc974e3edcd3c3b25ae6f64ed3620f9e46f",
+      "revision": "fuko-party-original-group-style-v1",
+      "status": "adopted",
+      "generation_reference": "assets/art/may16/CGFU12B.png"
     },
     {
       "resource": "FGFU05",
