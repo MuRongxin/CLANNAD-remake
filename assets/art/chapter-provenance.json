@@ -23324,307 +23324,331 @@
   },
   {
     "resource": "CGKO10",
-    "character": "Kouko Ibuki",
+    "output": "assets/art/april26/CGKO10.png",
     "reference": "reference/original/images/cgko10/cgko10.png",
+    "alpha": true,
+    "character": "Kouko Ibuki",
+    "variant": "open warm brown eyes and tiny gentle closed-mouth smile, arms lowered below crop",
+    "source_opaque_bounds": [
+      375,
+      107,
+      913,
+      960
+    ],
+    "prompt": "按原图保留表情与双手在身前交合的姿态，修正肩袖接缝，整理浅栗棕发束与片状高光。",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgko10/cgko10.png",
-        "role": "original identity, exact variant, costume, pose and framing",
+        "role": "原版表情、姿态和服装核对",
         "sha256": "8ca17a3b4e04c7820ae66e2e69ce3ec912d1bcc542ccd1cec374884e2e4d589b"
       }
     ],
-    "output": "assets/art/april26/CGKO10.png",
-    "alpha": true,
-    "variant": "open warm brown eyes and tiny gentle closed-mouth smile, arms lowered below crop",
-    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGKO10, Kouko Ibuki.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: adult woman with softly rounded short light brown bob, side swept layered bangs and warm reddish brown eyes. Charcoal black button-front blouse, standing open pointed collar edged in a fine white outline. Gentle original adult face.\nEXACT VARIANT: open warm brown eyes and tiny gentle closed-mouth smile, arms lowered below crop. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-cd14708a-ad79-4c37-bf64-9f8b21828291.png",
+    "generated_source": "output/imagegen/cgko10-original-joined-hands-armhole-v3.png",
+    "mode": "RGBA",
     "size": [
       1448,
       1086
     ],
-    "sha256": "cee3063e26abda5d3c4444ae0e29ecdd25b2443d09e32e3430af01019754e5f7",
-    "source_opaque_bounds": [
-      375,
-      107,
-      913,
-      960
-    ],
     "opaque_bounds": [
-      419,
-      117,
-      1036,
-      1086
-    ],
-    "references": [
-      "reference/original/images/cgko10/cgko10.png"
-    ]
-  },
-  {
-    "resource": "CGKO11",
-    "character": "Kouko Ibuki",
-    "reference": "reference/original/images/cgko11/cgko11.png",
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgko11/cgko11.png",
-        "role": "original identity, exact variant, costume, pose and framing",
-        "sha256": "67b7f60dd902e0cff4a38afeba4d8ab7afc250069667cfceb3685191eb71b791"
-      }
-    ],
-    "output": "assets/art/april26/CGKO11.png",
-    "alpha": true,
-    "variant": "both eyes completely closed in a serene smile, mouth closed, arms lowered",
-    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGKO11, Kouko Ibuki.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: adult woman with softly rounded short light brown bob, side swept layered bangs and warm reddish brown eyes. Charcoal black button-front blouse, standing open pointed collar edged in a fine white outline. Gentle original adult face.\nEXACT VARIANT: both eyes completely closed in a serene smile, mouth closed, arms lowered. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-e864227a-dba0-45ca-895d-3ae9e22a68c1.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "d5652aab09a1c83eeaaa19043b2258182f924a20a38abc0fa1535b1d5025fe83",
-    "source_opaque_bounds": [
-      375,
-      107,
-      913,
-      960
-    ],
-    "opaque_bounds": [
-      416,
-      115,
-      1038,
-      1086
-    ],
-    "references": [
-      "reference/original/images/cgko11/cgko11.png"
-    ]
-  },
-  {
-    "resource": "CGKO11H",
-    "character": "Kouko Ibuki",
-    "reference": "reference/original/images/cgko11h/cgko11h.png",
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgko11h/cgko11h.png",
-        "role": "original identity, exact variant, costume, pose and framing",
-        "sha256": "6fb5fe3dc7e66eef6685e89ca088c5e680ee2bfbba6e4eeaf24ece8a45eb4f23"
-      }
-    ],
-    "output": "assets/art/april26/CGKO11H.png",
-    "alpha": true,
-    "variant": "both eyes completely closed in a serene smile, mouth closed, both hands raised near upper chest, two loosely curled fists; visible white turn-back cuffs with dark piping",
-    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGKO11H, Kouko Ibuki.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: adult woman with softly rounded short light brown bob, side swept layered bangs and warm reddish brown eyes. Charcoal black button-front blouse, standing open pointed collar edged in a fine white outline. Gentle original adult face.\nEXACT VARIANT: both eyes completely closed in a serene smile, mouth closed, both hands raised near upper chest, two loosely curled fists; visible white turn-back cuffs with dark piping. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-a76ad81e-def3-4866-9498-5d06697bed2f.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "b97ea3d86ad39c8b2a59e7447b4f6aee44a2f6bfb76e1297e2b7f59e55f1230d",
-    "source_opaque_bounds": [
-      375,
-      107,
-      913,
-      960
-    ],
-    "opaque_bounds": [
-      423,
-      116,
-      1037,
-      1086
-    ],
-    "references": [
-      "reference/original/images/cgko11h/cgko11h.png"
-    ]
-  },
-  {
-    "resource": "CGKO12",
-    "character": "Kouko Ibuki",
-    "reference": "reference/original/images/cgko12/cgko12.png",
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgko12/cgko12.png",
-        "role": "original identity, exact variant, costume, pose and framing",
-        "sha256": "ef51c8b81139c24afea2ae387d35b0654767fe32873b8fe05cd42f9f32bf149e"
-      }
-    ],
-    "output": "assets/art/april26/CGKO12.png",
-    "alpha": true,
-    "variant": "eyes completely closed in a cheerful smile, small round open speaking mouth, arms lowered",
-    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGKO12, Kouko Ibuki.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: adult woman with softly rounded short light brown bob, side swept layered bangs and warm reddish brown eyes. Charcoal black button-front blouse, standing open pointed collar edged in a fine white outline. Gentle original adult face.\nEXACT VARIANT: eyes completely closed in a cheerful smile, small round open speaking mouth, arms lowered. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-baf0c5ca-aca3-46a7-9792-6d9ba6eb0743.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "5d4cbbc1f38764c8a29a19cb2643fdfca9c69b713f6606799fc44ad99c166e39",
-    "source_opaque_bounds": [
-      375,
-      107,
-      913,
-      960
-    ],
-    "opaque_bounds": [
-      422,
-      117,
-      1036,
-      1086
-    ],
-    "references": [
-      "reference/original/images/cgko12/cgko12.png"
-    ]
-  },
-  {
-    "resource": "CGKO12H",
-    "character": "Kouko Ibuki",
-    "reference": "reference/original/images/cgko12h/cgko12h.png",
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgko12h/cgko12h.png",
-        "role": "original identity, exact variant, costume, pose and framing",
-        "sha256": "62d36d17d87f295d04f8e99f32caeb0703fcb7bed5898ebd482eac8a9a739aab"
-      }
-    ],
-    "output": "assets/art/april26/CGKO12H.png",
-    "alpha": true,
-    "variant": "eyes completely closed in a cheerful smile, small round open speaking mouth, both hands raised near upper chest, two loosely curled fists; visible white turn-back cuffs with dark piping",
-    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGKO12H, Kouko Ibuki.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: adult woman with softly rounded short light brown bob, side swept layered bangs and warm reddish brown eyes. Charcoal black button-front blouse, standing open pointed collar edged in a fine white outline. Gentle original adult face.\nEXACT VARIANT: eyes completely closed in a cheerful smile, small round open speaking mouth, both hands raised near upper chest, two loosely curled fists; visible white turn-back cuffs with dark piping. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-841b40c6-294a-40ae-aeab-4ef6ffc7e9a2.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "221641da22cdde865cf2e8e17ce25bdc385df6f8662d6b87ffcc2c746a6c4def",
-    "source_opaque_bounds": [
-      375,
-      107,
-      913,
-      960
-    ],
-    "opaque_bounds": [
-      422,
-      116,
-      1039,
-      1086
-    ],
-    "references": [
-      "reference/original/images/cgko12h/cgko12h.png"
-    ]
-  },
-  {
-    "resource": "CGKO13",
-    "character": "Kouko Ibuki",
-    "reference": "reference/original/images/cgko13/cgko13.png",
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgko13/cgko13.png",
-        "role": "original identity, exact variant, costume, pose and framing",
-        "sha256": "ff63e34a2daa4d1f5159fb4668b12f87cefe35ea3146e31a9f9b73ae10491001"
-      }
-    ],
-    "output": "assets/art/april26/CGKO13.png",
-    "alpha": true,
-    "variant": "eyes open in surprise, tiny round open mouth, arms lowered",
-    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGKO13, Kouko Ibuki.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: adult woman with softly rounded short light brown bob, side swept layered bangs and warm reddish brown eyes. Charcoal black button-front blouse, standing open pointed collar edged in a fine white outline. Gentle original adult face.\nEXACT VARIANT: eyes open in surprise, tiny round open mouth, arms lowered. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-484b412d-530a-49a4-8114-f9a2d5fc044d.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "190ebf0d19fcbab2f9303c81d0f24023d66d2cbdcf2927b942fce0fa064db4c6",
-    "source_opaque_bounds": [
-      375,
-      107,
-      913,
-      960
-    ],
-    "opaque_bounds": [
-      419,
-      116,
-      1036,
-      1086
-    ],
-    "references": [
-      "reference/original/images/cgko13/cgko13.png"
-    ]
-  },
-  {
-    "resource": "CGKO14",
-    "character": "Kouko Ibuki",
-    "reference": "reference/original/images/cgko14/cgko14.png",
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgko14/cgko14.png",
-        "role": "original identity, exact variant, costume, pose and framing",
-        "sha256": "af35a13d744ec36ba33adea14aea211e336b7e916682641c14b616dbc40d014b"
-      }
-    ],
-    "output": "assets/art/april26/CGKO14.png",
-    "alpha": true,
-    "variant": "downcast head, eyes fully closed with subtly worried brow and small sad closed mouth, arms lowered",
-    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGKO14, Kouko Ibuki.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: adult woman with softly rounded short light brown bob, side swept layered bangs and warm reddish brown eyes. Charcoal black button-front blouse, standing open pointed collar edged in a fine white outline. Gentle original adult face.\nEXACT VARIANT: downcast head, eyes fully closed with subtly worried brow and small sad closed mouth, arms lowered. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-bee7763e-dd6f-4626-a13a-f8110f5bde40.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "c5db6828ee577b4c63d6a9a051079a92601b815580bd237931adabac345603ef",
-    "source_opaque_bounds": [
-      375,
-      107,
-      913,
-      960
-    ],
-    "opaque_bounds": [
-      423,
-      117,
+      421,
+      111,
       1034,
       1086
     ],
-    "references": [
-      "reference/original/images/cgko14/cgko14.png"
-    ]
+    "sha256": "14cadef1ebb8c240e0fcd391866af7f9380e7db5d3cc49d12fb385b7d6f1c239",
+    "raw_generated_png_preserved": true,
+    "screen_top": 80.25,
+    "screen_bottom": 720.0,
+    "revision": "kouko-cgko10-original-joined-hands-armhole-v3",
+    "status": "adopted"
   },
   {
-    "resource": "CGKO18",
-    "character": "Kouko Ibuki",
-    "reference": "reference/original/images/cgko18/cgko18.png",
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgko18/cgko18.png",
-        "role": "original identity, exact variant, costume, pose and framing",
-        "sha256": "6e14dfcbb79b130a9ae2097857714743b4a4f4c13f1f55a2dd106972322d27f0"
-      }
-    ],
-    "output": "assets/art/april26/CGKO18.png",
+    "resource": "CGKO11",
+    "output": "assets/art/april26/CGKO11.png",
+    "reference": "reference/original/images/cgko11/cgko11.png",
     "alpha": true,
-    "variant": "eyes open with worried raised inner eyebrows and small downturned closed mouth, arms lowered",
-    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGKO18, Kouko Ibuki.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: adult woman with softly rounded short light brown bob, side swept layered bangs and warm reddish brown eyes. Charcoal black button-front blouse, standing open pointed collar edged in a fine white outline. Gentle original adult face.\nEXACT VARIANT: eyes open with worried raised inner eyebrows and small downturned closed mouth, arms lowered. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-22c17468-6ecf-44d3-afba-354c7f85f0e6.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "4afd238eec0838439001ac5d8d4bf45f051f01f22152e4102123ec5852cfa89b",
+    "character": "Kouko Ibuki",
+    "variant": "both eyes completely closed in a serene smile, mouth closed, arms lowered",
     "source_opaque_bounds": [
       375,
       107,
       913,
       960
     ],
-    "opaque_bounds": [
-      426,
-      118,
-      1033,
+    "prompt": "按原图保留表情与双手在身前交合的姿态，修正肩袖接缝，整理浅栗棕发束与片状高光。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgko11/cgko11.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "67b7f60dd902e0cff4a38afeba4d8ab7afc250069667cfceb3685191eb71b791"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/cgko11-original-joined-hands-armhole-v2.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
       1086
     ],
-    "references": [
-      "reference/original/images/cgko18/cgko18.png"
-    ]
+    "opaque_bounds": [
+      416,
+      105,
+      1026,
+      1086
+    ],
+    "sha256": "8bdf4683b32b10f974b40a3a44e72729f5ec800b5543b93dee4772c1694b351b",
+    "raw_generated_png_preserved": true,
+    "screen_top": 80.25,
+    "screen_bottom": 720.0,
+    "revision": "kouko-cgko11-original-joined-hands-armhole-v2",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGKO11H",
+    "output": "assets/art/april26/CGKO11H.png",
+    "reference": "reference/original/images/cgko11h/cgko11h.png",
+    "alpha": true,
+    "character": "Kouko Ibuki",
+    "variant": "both eyes completely closed in a serene smile, mouth closed, both hands raised near upper chest, two loosely curled fists; visible white turn-back cuffs with dark piping",
+    "source_opaque_bounds": [
+      375,
+      107,
+      913,
+      960
+    ],
+    "prompt": "保留原图双手抬起、白色翻袖和各自表情，按抬臂姿势修正肩袖结构和哑光布褶。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgko11h/cgko11h.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "6fb5fe3dc7e66eef6685e89ca088c5e680ee2bfbba6e4eeaf24ece8a45eb4f23"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/cgko11h-original-raised-hands-armhole-v2.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      411,
+      106,
+      1039,
+      1086
+    ],
+    "sha256": "c53108ea9d504f449c2b249d51d2e8208017b7f46cbb95489ae1f9fc8241557d",
+    "raw_generated_png_preserved": true,
+    "screen_top": 80.25,
+    "screen_bottom": 720.0,
+    "revision": "kouko-cgko11h-original-raised-hands-armhole-v2",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGKO12",
+    "output": "assets/art/april26/CGKO12.png",
+    "reference": "reference/original/images/cgko12/cgko12.png",
+    "alpha": true,
+    "character": "Kouko Ibuki",
+    "variant": "eyes completely closed in a cheerful smile, small round open speaking mouth, arms lowered",
+    "source_opaque_bounds": [
+      375,
+      107,
+      913,
+      960
+    ],
+    "prompt": "按原图保留表情与双手在身前交合的姿态，修正肩袖接缝，整理浅栗棕发束与片状高光。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgko12/cgko12.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "ef51c8b81139c24afea2ae387d35b0654767fe32873b8fe05cd42f9f32bf149e"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/kouko-blouse-pose-armhole-group-v2/CGKO12.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      416,
+      117,
+      1027,
+      1086
+    ],
+    "sha256": "fb94d80d03ba61018cd6008dcddaeaf44cddc96f2b9dafb41fa60b6db9b26f04",
+    "raw_generated_png_preserved": true,
+    "screen_top": 80.25,
+    "screen_bottom": 720.0,
+    "revision": "kouko-blouse-pose-armhole-group-v2",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGKO12H",
+    "output": "assets/art/april26/CGKO12H.png",
+    "reference": "reference/original/images/cgko12h/cgko12h.png",
+    "alpha": true,
+    "character": "Kouko Ibuki",
+    "variant": "eyes completely closed in a cheerful smile, small round open speaking mouth, both hands raised near upper chest, two loosely curled fists; visible white turn-back cuffs with dark piping",
+    "source_opaque_bounds": [
+      375,
+      107,
+      913,
+      960
+    ],
+    "prompt": "保留原图双手抬起、白色翻袖和各自表情，按抬臂姿势修正肩袖结构和哑光布褶。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgko12h/cgko12h.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "62d36d17d87f295d04f8e99f32caeb0703fcb7bed5898ebd482eac8a9a739aab"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/kouko-blouse-pose-armhole-group-v2/CGKO12H.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      406,
+      107,
+      1039,
+      1086
+    ],
+    "sha256": "b5e3c9bd57fc2b405e010156de39f6c0f5455398a4a87e850df5cd7ee8540ccc",
+    "raw_generated_png_preserved": true,
+    "screen_top": 80.25,
+    "screen_bottom": 720.0,
+    "revision": "kouko-blouse-pose-armhole-group-v2",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGKO13",
+    "output": "assets/art/april26/CGKO13.png",
+    "reference": "reference/original/images/cgko13/cgko13.png",
+    "alpha": true,
+    "character": "Kouko Ibuki",
+    "variant": "eyes open in surprise, tiny round open mouth, arms lowered",
+    "source_opaque_bounds": [
+      375,
+      107,
+      913,
+      960
+    ],
+    "prompt": "按原图保留表情与双手在身前交合的姿态，修正肩袖接缝，整理浅栗棕发束与片状高光。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgko13/cgko13.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "ff63e34a2daa4d1f5159fb4668b12f87cefe35ea3146e31a9f9b73ae10491001"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/kouko-blouse-pose-armhole-group-v2/CGKO13.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      413,
+      111,
+      1036,
+      1086
+    ],
+    "sha256": "a331db35807da116c8ef0f40d018d8508fcfa980d217a711365a04b8e3fa3e7b",
+    "raw_generated_png_preserved": true,
+    "screen_top": 80.25,
+    "screen_bottom": 720.0,
+    "revision": "kouko-blouse-pose-armhole-group-v2",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGKO14",
+    "output": "assets/art/april26/CGKO14.png",
+    "reference": "reference/original/images/cgko14/cgko14.png",
+    "alpha": true,
+    "character": "Kouko Ibuki",
+    "variant": "downcast head, eyes fully closed with subtly worried brow and small sad closed mouth, arms lowered",
+    "source_opaque_bounds": [
+      375,
+      107,
+      913,
+      960
+    ],
+    "prompt": "按原图保留表情与双手在身前交合的姿态，修正肩袖接缝，整理浅栗棕发束与片状高光。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgko14/cgko14.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "af35a13d744ec36ba33adea14aea211e336b7e916682641c14b616dbc40d014b"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/kouko-blouse-pose-armhole-group-v2/CGKO14.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      411,
+      108,
+      1037,
+      1086
+    ],
+    "sha256": "406dd97f255ec89e46351f14647a6ddbc173ba70cd3d500e801ac04671a7ab25",
+    "raw_generated_png_preserved": true,
+    "screen_top": 80.25,
+    "screen_bottom": 720.0,
+    "revision": "kouko-blouse-pose-armhole-group-v2",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGKO18",
+    "output": "assets/art/april26/CGKO18.png",
+    "reference": "reference/original/images/cgko18/cgko18.png",
+    "alpha": true,
+    "character": "Kouko Ibuki",
+    "variant": "eyes open with worried raised inner eyebrows and small downturned closed mouth, arms lowered",
+    "source_opaque_bounds": [
+      375,
+      107,
+      913,
+      960
+    ],
+    "prompt": "按原图保留表情与双手在身前交合的姿态，修正肩袖接缝，整理浅栗棕发束与片状高光。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgko18/cgko18.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "6e14dfcbb79b130a9ae2097857714743b4a4f4c13f1f55a2dd106972322d27f0"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/kouko-blouse-pose-armhole-group-v2/CGKO18.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      414,
+      111,
+      1030,
+      1086
+    ],
+    "sha256": "d243335cbb7884d6d3162d76f43c21582558fdaf3666abdd722fc61f5e628703",
+    "raw_generated_png_preserved": true,
+    "screen_top": 80.25,
+    "screen_bottom": 720.0,
+    "revision": "kouko-blouse-pose-armhole-group-v2",
+    "status": "adopted"
   },
   {
     "resource": "CGKP20",
@@ -28083,77 +28107,83 @@
     "resource": "CGKO19",
     "output": "assets/art/april29/CGKO19.png",
     "reference": "reference/original/images/cgko19/cgko19.png",
-    "references": [
-      "reference/original/images/cgko19/cgko19.png"
-    ],
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgko19/cgko19.png",
-        "role": "exact original: identity, variant, composition, outfit, props and light",
-        "sha256": "1b0bf4a5d827839d6923e8638ebaacdf9984c9d2507c524444b70443177a29c4"
-      }
-    ],
     "alpha": true,
     "character": "Kouko Ibuki",
     "variant": "Adult woman, short light brown bob and brown eyes, dark charcoal collared blouse with white piping as shown, no school uniform.",
-    "prompt": "Use case: identity-preserve / style-transfer. One production transparent CLANNAD remake sprite CGKO19, Kouko Ibuki. IMAGE 1 is the exact ORIGINAL variant, used only for identity, exact expression, pose, clothing and props. Rebuild as a refined contemporary anime visual novel sprite. Adult woman, short light brown bob and brown eyes, dark charcoal collared blouse with white piping as shown, no school uniform.\nLock this exact variant: preserve original eye openness, gaze, face proportions, brows, exact mouth shape/opening, blush, tears, sweat and emotional acting. Closed eyes remain closed; small pupils remain small; never replace with a generic smile or beautify again. Preserve head tilt, arms, fingers, hand gesture, original visible crop and all actual props. Single person, original composition centered on a 1448x1086 transparent canvas; full original visible head/hair, shoulders and torso, no extra unseen limbs. Clean thick-to-thin outlines, precise restrained internal lines, layered broad/medium hair locks with clear overlaps, moderate selected tapered strands, soft coherent cel shading and controlled non-metallic highlights. Matte clothing with natural cloth folds and accurate seams. Soft neutral diffuse lighting for reuse indoors and outdoors; no fixed sunset rim or dramatic directional light. Genuine alpha outside silhouette, no shadow plane, no background, text, logo, collage, border or watermark. Do not copy original low-resolution raster texture or dense shiny hair hatching. FRAMING PRIORITY: include the COMPLETE top of all hair with at least 40 pixels of transparent space above it; no head cropping. Preserve original bust framing rather than zooming into the face.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-ccc10eed-837b-435c-b1ff-a168b99f7db2.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "f262dfc8267bf9a27c4a31a91e1b2b0cd461a3435a248dcf1fc9fb59812947b0",
     "source_opaque_bounds": [
       375,
       107,
       913,
       960
     ],
-    "opaque_bounds": [
-      416,
-      117,
-      1031,
+    "prompt": "按原图保留表情与双手在身前交合的姿态，修正肩袖接缝，整理浅栗棕发束与片状高光。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgko19/cgko19.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "1b0bf4a5d827839d6923e8638ebaacdf9984c9d2507c524444b70443177a29c4"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/kouko-blouse-pose-armhole-group-v2/CGKO19.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
       1086
-    ]
+    ],
+    "opaque_bounds": [
+      420,
+      110,
+      1028,
+      1086
+    ],
+    "sha256": "494a586f16dadf3260e193a45af7bb59374c374f571711c69a213f24a02b78d3",
+    "raw_generated_png_preserved": true,
+    "screen_top": 80.25,
+    "screen_bottom": 720.0,
+    "revision": "kouko-blouse-pose-armhole-group-v2",
+    "status": "adopted"
   },
   {
     "resource": "CGKO20",
     "output": "assets/art/april29/CGKO20.png",
     "reference": "reference/original/images/cgko20/cgko20.png",
-    "references": [
-      "reference/original/images/cgko20/cgko20.png"
-    ],
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgko20/cgko20.png",
-        "role": "exact original: identity, variant, composition, outfit, props and light",
-        "sha256": "87aea0fcdaf11055b7a94153340437ce259599613fa063a5a24916c682feb4d2"
-      }
-    ],
     "alpha": true,
     "character": "Kouko Ibuki",
     "variant": "Adult woman, short light brown bob and brown eyes, dark charcoal collared blouse with white piping as shown, no school uniform.",
-    "prompt": "Use case: identity-preserve / style-transfer. One production transparent CLANNAD remake sprite CGKO20, Kouko Ibuki. IMAGE 1 is the exact ORIGINAL variant, used only for identity, exact expression, pose, clothing and props. Rebuild as a refined contemporary anime visual novel sprite. Adult woman, short light brown bob and brown eyes, dark charcoal collared blouse with white piping as shown, no school uniform.\nLock this exact variant: preserve original eye openness, gaze, face proportions, brows, exact mouth shape/opening, blush, tears, sweat and emotional acting. Closed eyes remain closed; small pupils remain small; never replace with a generic smile or beautify again. Preserve head tilt, arms, fingers, hand gesture, original visible crop and all actual props. Single person, original composition centered on a 1448x1086 transparent canvas; full original visible head/hair, shoulders and torso, no extra unseen limbs. Clean thick-to-thin outlines, precise restrained internal lines, layered broad/medium hair locks with clear overlaps, moderate selected tapered strands, soft coherent cel shading and controlled non-metallic highlights. Matte clothing with natural cloth folds and accurate seams. Soft neutral diffuse lighting for reuse indoors and outdoors; no fixed sunset rim or dramatic directional light. Genuine alpha outside silhouette, no shadow plane, no background, text, logo, collage, border or watermark. Do not copy original low-resolution raster texture or dense shiny hair hatching. FRAMING PRIORITY: include the COMPLETE top of all hair with at least 40 pixels of transparent space above it; no head cropping. Preserve original bust framing rather than zooming into the face.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-18d37372-509b-4b82-817a-a4b4aa97661a.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "8db0c7b9cb8c68915ea75b1c45d850b6d993a61cddbcd971fcd1fa2d122d17ab",
     "source_opaque_bounds": [
       375,
       107,
       913,
       960
     ],
-    "opaque_bounds": [
-      414,
-      114,
-      1039,
+    "prompt": "按原图保留表情与双手在身前交合的姿态，修正肩袖接缝，整理浅栗棕发束与片状高光。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgko20/cgko20.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "87aea0fcdaf11055b7a94153340437ce259599613fa063a5a24916c682feb4d2"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/kouko-blouse-pose-armhole-group-v2/CGKO20.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
       1086
-    ]
+    ],
+    "opaque_bounds": [
+      408,
+      115,
+      1032,
+      1086
+    ],
+    "sha256": "a88a5aaee744449e9c446adc94b8a51368d3f3f9a7b6a676422e75f6b21d058b",
+    "raw_generated_png_preserved": true,
+    "screen_top": 80.25,
+    "screen_bottom": 720.0,
+    "revision": "kouko-blouse-pose-armhole-group-v2",
+    "status": "adopted"
   },
   {
     "resource": "CGKT30E",
@@ -45750,109 +45780,117 @@
     "output": "assets/art/may18/CGKO10B.png",
     "reference": "reference/original/images/cgko10b/cgko10b.png",
     "alpha": true,
-    "prompt": "Use case: precise-object-edit. Clean ONLY the alpha of this exact transparent Kouko bridal-veil sprite. Remove the small detached floating WHITE patches above the crown and any stray disconnected pale/colored specks outside the veil silhouette. Retain all legitimate rose flowers, green leaves, fine hair, translucent pink veil material, soft veil edges, adult short-bob face with BOTH reddish-brown eyes OPEN, closed gentle smile, charcoal blouse, outlined collar, original pose and exact canvas/framing. Keep 20 pixels clear margin above the full rose crown. No repaint of face or expression. Genuine alpha transparency, no solid background, no fringe, no detached particles, no shadow.",
-    "reference_inputs": [
-      {
-        "path": "artifacts/may18/CGKO10B-first.png",
-        "sha256": "6f306750e58083f42ef7d04c9d68b6575a1c1639a8986e32dbd775f69bfe0b86",
-        "role": "existing remake character identity or setting; costume, expression, objects and lighting follow the original variant"
-      }
-    ],
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-abf6d5fe-ddac-453e-b913-10ae4f5c6451.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "92cd1d7306fc2f05336383ef5f0b0f85d34e495f46e5a96c0c66e8235e57797b",
-    "opaque_bounds": [
-      164,
-      35,
-      1294,
-      1086
-    ],
     "source_opaque_bounds": [
       208,
       50,
       1115,
       960
-    ]
+    ],
+    "prompt": "保留原图表情、身前交手姿态与粉玫瑰花冠，修正肩袖、发束及双层半透明头纱。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgko10b/cgko10b.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "82a15e96cac9737aff2254270e155c6a48a7e03e5381680bbd770d26a61ac620"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/cgko10b-veil-blouse-refinement-v1.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      217,
+      44,
+      1257,
+      1086
+    ],
+    "sha256": "34986397e39296283f86bc517f54822180870812df411478187fa18c07fd1af5",
+    "raw_generated_png_preserved": true,
+    "screen_top": 37.5,
+    "screen_bottom": 720.0,
+    "revision": "kouko-cgko10b-veil-blouse-refinement-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGKO11B",
     "output": "assets/art/may18/CGKO11B.png",
     "reference": "reference/original/images/cgko11b/cgko11b.png",
     "alpha": true,
-    "prompt": "Use case: identity-preserve. One transparent Kouko Ibuki sprite CGKO11B. Image1 same-batch master, preserve EXACT character, head geometry, short brown hair, charcoal outlined-collar blouse, pink rose crown, pink translucent veil, pose, crop and lighting. Image2 original variant for expression only: both eyes gently CLOSED, small CLOSED content smile, slight blush. Change only eye/brow expression to match source; no enlarged face, no new accessories. Modern polished CLANNAD anime visual novel illustration, confident tapered contours, refined uncluttered interior lines, soft coherent cel shading, matte clothes, layered broad and medium hair locks with selected fine strands and broad restrained highlights. No oily narrow white hair ribbons, dense scratches, rigid plastic facets, blurry paint, text, UI or watermark. Genuine transparent alpha, original landscape framing with clear margin above crown. Clean alpha outside connected character: no floating white patches, specks, haze or checkerboard.",
-    "reference_inputs": [
-      {
-        "path": "assets/art/may18/CGKO10B.png",
-        "sha256": "6f306750e58083f42ef7d04c9d68b6575a1c1639a8986e32dbd775f69bfe0b86",
-        "role": "same-batch master for pose, costume and scene continuity"
-      },
-      {
-        "path": "reference/original/images/cgko11b/cgko11b.png",
-        "sha256": "2e19c8d7a55a96503f7f3e7a76552dc51b9e14f0a7ffd45b0348d380716fbf2f",
-        "role": "original-game identity, variant and composition reference"
-      }
-    ],
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6fad14d7-6c94-40d7-9b7a-c504075c06bd.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "a95b0bfef88b29911a99a0a24404356a2435a9c029935cfa64e7393ad5636522",
-    "opaque_bounds": [
-      166,
-      36,
-      1291,
-      1086
-    ],
     "source_opaque_bounds": [
       208,
       50,
       1115,
       960
-    ]
+    ],
+    "prompt": "保留原图表情、身前交手姿态与粉玫瑰花冠，修正肩袖、发束及双层半透明头纱。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgko11b/cgko11b.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "2e19c8d7a55a96503f7f3e7a76552dc51b9e14f0a7ffd45b0348d380716fbf2f"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/cgko11b-translucent-veil-armhole-v1.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      230,
+      46,
+      1250,
+      1086
+    ],
+    "sha256": "c7462ea0943c72ca7307a1fbc3782d7da4e696896e205abca774f9008e44c5c3",
+    "raw_generated_png_preserved": true,
+    "screen_top": 37.5,
+    "screen_bottom": 720.0,
+    "revision": "kouko-cgko11b-translucent-veil-armhole-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGKO21",
     "output": "assets/art/may18/CGKO21.png",
     "reference": "reference/original/images/cgko21/cgko21.png",
     "alpha": true,
-    "prompt": "Use case: illustration-story. One transparent Kouko Ibuki sprite CGKO21. Image1 same-batch identity/style master only; Image2 actual original pose, outfit and expression reference. Same adult face and short layered warm-brown bob, both eyes CLOSED, small OPEN happy speaking smile, blush. NO veil, NO roses or bridal accessories in THIS variant. Charcoal button-front blouse, pale gray outlined pointed collar. Preserve Image2 shoulder/crop and short hair silhouette, natural roots and layered locks. Modern polished CLANNAD anime visual novel illustration, confident tapered contours, refined uncluttered interior lines, soft coherent cel shading, matte clothes, layered broad and medium hair locks with selected fine strands and broad restrained highlights. No oily narrow white hair ribbons, dense scratches, rigid plastic facets, blurry paint, text, UI or watermark. Soft neutral light, full top of hair with margin, genuine transparent alpha PNG, landscape 1280x960 equivalent original framing, no hands or extra props.",
-    "reference_inputs": [
-      {
-        "path": "assets/art/may18/CGKO10B.png",
-        "sha256": "6f306750e58083f42ef7d04c9d68b6575a1c1639a8986e32dbd775f69bfe0b86",
-        "role": "same-batch master for pose, costume and scene continuity"
-      },
-      {
-        "path": "reference/original/images/cgko21/cgko21.png",
-        "sha256": "6761f5c87bb065f87018f21c53bedf8f594f1a2cf44b532cfd4d6a0c45f0bd38",
-        "role": "original-game identity, variant and composition reference"
-      }
-    ],
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-b643941f-9d23-4b7b-a076-ca356cda0e4d.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "eb4bbd676512699d6ec6d2c06bfcc3ab594688b0f2eabf230a09b5fad16836eb",
-    "opaque_bounds": [
-      398,
-      108,
-      1043,
-      1086
-    ],
     "source_opaque_bounds": [
       375,
       107,
       913,
       960
-    ]
+    ],
+    "prompt": "按原图保留表情与双手在身前交合的姿态，修正肩袖接缝，整理浅栗棕发束与片状高光。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgko21/cgko21.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "6761f5c87bb065f87018f21c53bedf8f594f1a2cf44b532cfd4d6a0c45f0bd38"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/kouko-blouse-pose-armhole-group-v2/CGKO21.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      417,
+      109,
+      1023,
+      1086
+    ],
+    "sha256": "081c94470f5b4663b6832d74f56ad3bbabe9e9c1f083c7862c81871a8bf6c0b0",
+    "raw_generated_png_preserved": true,
+    "screen_top": 80.25,
+    "screen_bottom": 720.0,
+    "revision": "kouko-blouse-pose-armhole-group-v2",
+    "status": "adopted"
   },
   {
     "resource": "FGFU02A",
@@ -65918,49 +65956,49 @@
   },
   {
     "resource": "CGKO15",
-    "kind": "character",
-    "alpha": true,
     "output": "assets/art/after90/CGKO15.png",
     "reference": "reference/original/images/cgko15/cgko15.png",
-    "people": [
-      "Kouko Ibuki"
-    ],
+    "alpha": true,
     "character": "Kouko Ibuki",
     "variant": "Short brown hair,open brown eyes,closed concerned mouth,charcoal blouse with pale collar insets;source bust crop.",
-    "prompt": "Use case: illustration-story / identity-preserve. Asset: new CGKO15 transparent character bust for a CLANNAD remake, Kouko Ibuki (an adult woman). The attached ORIGINAL is the sole identity, expression, costume, pose and crop authority. Redraw as a polished delicate 2D anime sprite, clean varied contour lines, restrained fine internal detail, softly shaded matte cloth and naturally grouped hair. Preserve her short rounded chestnut-brown pixie/bob haircut with curved crown flow, side-swept layered bangs and visible cheek-side locks, warm brown eyes OPEN with a concerned attentive expression, slight blush, small CLOSED downturned/uncertain mouth. Keep adult feminine facial proportions without enlarging her eyes or shrinking chin. Keep original forward-facing upright posture and slight head inclination; shoulders narrow but anatomically natural. Costume separately: charcoal-gray long-sleeved button-front collared blouse/shirt with pale blue-white inset lines on both collar points, open collar, subtle center buttons and a visible chest-pocket seam on the viewer's right; preserve original cloth folds and blouse neckline. Soft neutral shared lighting, no sharp scene-specific glow or dark tint. Preserve the exact original upper-body framing: hair top around the upper eighth, shoulders and chest visible, bottom of torso cropped at the bottom edge, no hands, no legs, no added props. Keep original4:3 landscape canvas around1448x1086 and proportional positioning within transparent margins. Do not stretch into a tall full-body sprite or add a pedestal. Output PNG with genuinely transparent background; no black backdrop, white rectangle, text, UI, border, logo or watermark.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-9a0af821-81c6-4708-a7fa-b73249b76c3d.png",
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgko15/cgko15.png",
-        "role": "Original identity/pose/expression/costume/crop authority",
-        "sha256": "fee0c4980cf146ddc3a84d6f435da5d97ee6333d32fc2056fdc52aadeb9d6815"
-      }
-    ],
-    "generation_reference": "reference/original/images/cgko15/cgko15.png",
-    "generation_reference_sha256": "fee0c4980cf146ddc3a84d6f435da5d97ee6333d32fc2056fdc52aadeb9d6815",
-    "source_g00": "g00/cgko15.g00",
-    "source_g00_sha256": "29ad48539a2ee8c66f8adeccaa662265d5d36cee303ba315b53a9fbf34b571d3",
-    "size": [
-      1448,
-      1086
-    ],
-    "opaque_bounds": [
-      425,
-      115,
-      1034,
-      1086
-    ],
+    "kind": "character",
     "source_opaque_bounds": [
       375,
       107,
       913,
       960
     ],
-    "sha256": "a9818a4721aa1efeef26d17c47418cdfff85c8e968b815639be5f27fe23049b8",
+    "people": [
+      "Kouko Ibuki"
+    ],
+    "source_g00": "g00/cgko15.g00",
+    "source_g00_sha256": "29ad48539a2ee8c66f8adeccaa662265d5d36cee303ba315b53a9fbf34b571d3",
+    "prompt": "按原图保留表情与双手在身前交合的姿态，修正肩袖接缝，整理浅栗棕发束与片状高光。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgko15/cgko15.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "fee0c4980cf146ddc3a84d6f435da5d97ee6333d32fc2056fdc52aadeb9d6815"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/kouko-blouse-pose-armhole-group-v2/CGKO15.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      412,
+      107,
+      1036,
+      1086
+    ],
+    "sha256": "850eab2e464c10f3ad092f8a07b6e294d8bf2be3b6f045df02e77c7060f552d5",
     "raw_generated_png_preserved": true,
-    "visual_review": [
-      "Full original and entire raw transparent PNG viewed;Kouko adult identity,short haircut,concerned closed mouth,collar insets/chest pocket,neutral lighting and intentional lower torso crop retained. Raw bytes unchanged;source alpha128 layout adopted,native verification pending."
-    ]
+    "screen_top": 80.25,
+    "screen_bottom": 720.0,
+    "revision": "kouko-blouse-pose-armhole-group-v2",
+    "status": "adopted"
   }
 ]
