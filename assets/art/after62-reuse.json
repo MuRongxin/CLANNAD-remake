@@ -117,13 +117,13 @@
     {
       "resource": "CGSN11B",
       "output": "assets/art/after42/CGSN11B.png",
-      "sha256": "195b6b7c5212c163480d7549a73cb0ea72c09eaf79b677c3c34d251ee0bcacfd",
+      "sha256": "266fa043a56421d11459f6ab9a2d8718e823e109d65003388088028d691b316d",
       "new": false
     },
     {
       "resource": "CGSN11BH",
       "output": "assets/art/after42/CGSN11BH.png",
-      "sha256": "9127e3d92c5a64d6fc242f8a63e3e6f02d69abfacb86e7969cf160dda3294254",
+      "sha256": "b5bda3451103dcb4ca200e0399a3bc54a2e0aee16d6f5cec5b7b738020c0018d",
       "new": false
     }
   ]

@@ -167,19 +167,19 @@
       "people": [
         "Sanae Furukawa"
       ],
-      "prompt": "Use case: identity-preserve / precise-object-edit. Asset type: one transparent CLANNAD visual novel sprite, CGSN11AH, adult Sanae Furukawa in original summer sleeveless blouse, eyes closed and fingers lightly interlaced.\nIMAGE ROLES: Image1 is the adopted exact same hands-clasped pose and smile/head/hair rendering mother to edit. Image2 is original CGSN11AH, authoritative for the summer costume and exposed arms, facial expression, blush and hand contacts.\nCreate the missing summer-costume variant. Preserve Image1 head angle, closed happy arc-shaped eyes, small closed-mouth gentle smile, soft blush, adult identity, long honey-brown hair with two tall looping ahoge, large lavender back bow, body scale and the lightly interlaced hands held at her upper chest. Keep each visible finger and hand overlap coherent, five fingers on each hand without duplicates or fused anatomy. Replace only winter garments by Image2 original mint-green SLEEVELESS blouse with pale white/lavender pointed open collar, pale front button placket and small buttons. Bare shoulders, upper arms and forearms are exposed as original. Remove yellow turtleneck, yellow sleeves/cuffs, argyle knit and pink apron completely; no new jewelry or garment. Retain the exact existing head and hand positions and upper-body framing, no extra lower body or changed smile. Clean expressive anime contour lines and refined soft cel shading; hair in broad and medium layered locks with restrained natural highlights. Soft neutral diffuse light suited for reuse, no baked sunset rim. Same 4:3 canvas as Image1 with clear margin over hair, entire bow and intended visible hands preserved. Exactly one character on genuine transparent alpha, no background/checkerboard, colored edge contamination, floating specks, UI, text, watermark or collage. Output a new variant without changing the adopted source file.",
+      "prompt": "维持原图的薄荷绿无袖衫、表情和手势，统一浅栗棕发色、平顺色块和片状高光。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-dc0555f2-131d-4912-bad3-c9e1a87dcbb0.png",
+      "generated_source": "assets/art/after51/CGSN11AH.png",
       "reference_inputs": [
         {
-          "path": "assets/art/april16-18/CGSN11HE.png",
-          "role": "Adopted same hands-clasped pose, closed-eye face, hair and rendering mother",
-          "sha256": "6d759bc25cfa8a78b35915bc5775cd2b8fdbdf63c42e0e73be34a789188769b7"
+          "path": "reference/original/images/cgsn11ah/cgsn11ah.png",
+          "sha256": "f4d90af09314d749f2e0c9f90055983ef649782bc67da75221f430626747d79c",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn11ah/cgsn11ah.png",
-          "role": "Original summer sleeveless mint blouse, collar, bare arms and hand contacts",
-          "sha256": "f4d90af09314d749f2e0c9f90055983ef649782bc67da75221f430626747d79c"
+          "path": "assets/art/after37/CGSN10A.png",
+          "sha256": "89a0a9563c87496cf2ade4a94c51a7d40579cda6db57e1e590dff3486dfed3b9",
+          "role": "同角色发色、线条或服装画法参考"
         }
       ],
       "size": [
@@ -187,14 +187,14 @@
         1086
       ],
       "opaque_bounds": [
-        319,
-        10,
-        1086,
+        322,
+        26,
+        1104,
         1086
       ],
-      "sha256": "5577e8d5320501a590d0c69a78fb36886016cdcdb3279bbeaf3fdd9a84ff731f",
+      "sha256": "c86f0ede9c48eb4f29e1b98760d52c7bd59d4a428e15a1539ce16de74120f0c6",
       "raw_generated_png_preserved": true,
-      "visual_review": "Raw output viewed individually before adoption. Original room/fan, summer sunset, concerned cigarette face, or closed-eye summer blouse and coherent interlaced hands checked; no resize, color or alpha modification.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -203,7 +203,15 @@
       ],
       "layout_reference": "CGSN11HE",
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "5577e8d5320501a590d0c69a78fb36886016cdcdb3279bbeaf3fdd9a84ff731f",
+      "revision": "sanae-mint-palette-batch-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn11ah/cgsn11ah.png",
+        "assets/art/after37/CGSN10A.png"
+      ]
     }
   ],
   "verification": "assets/art/after51-verification.json"
