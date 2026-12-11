@@ -41,33 +41,30 @@ pub(super) struct PanelState {
     /// Fade of the focus highlight, 0..1.
     focus_amount: f32,
 }
-/// Focus uses the same cream chip as a selected tab or segment, plus a light
-/// band across the row and a green bar. Drawn below the UI text.
-pub(super) fn focus_highlight(f: &mut Frame, rect: Rect, amount: f32, row: bool) {
-    use super::settings_design::{color, rounded_all_corners, selected_chip};
-    if amount <= 0. {
+/// Controller focus is a halo around the control, not a fill behind its label.
+/// A dark ring reads on the paper; a warm ring reads on the green selection.
+pub(super) fn focus_highlight(f: &mut Frame, rect: Rect, amount: f32, _row: bool) {
+    use super::settings_design::{color, rounded_all_corners};
+    if amount <= 0. || rect[2] < 2. || rect[3] < 2. {
         return;
     }
     let [x, y, w, h] = rect;
-    let pad = [6., 4.];
-    let lit = [x - pad[0], y - pad[1], w + 2. * pad[0], h + 2. * pad[1]];
-    let content = super::settings::TAB_RAIL;
-    let in_content = y > content[1] + content[3] && y + h < 640. && w < content[2] * 0.75;
-    if row && in_content {
-        f.horizontal_gradient(
-            [content[0], lit[1], content[2], lit[3]],
-            color([252, 255, 246], 0.88 * amount),
-            color([252, 255, 246], 0.42 * amount),
-        );
-        rounded_all_corners(
-            f,
-            [content[0], lit[1], 6., lit[3]],
-            color([16, 140, 104], amount),
-            3.,
-            0.,
-        );
-    }
-    selected_chip(f, lit, amount);
+    let pad = 4.;
+    let radius = (h * 0.28).clamp(8., 18.);
+    rounded_all_corners(
+        f,
+        [x - pad, y - pad, w + pad * 2., h + pad * 2.],
+        color([20, 48, 40], 0.95 * amount),
+        radius + pad,
+        2.5,
+    );
+    rounded_all_corners(
+        f,
+        [x - 1.5, y - 1.5, w + 3., h + 3.],
+        color([255, 214, 120], amount),
+        radius,
+        2.5,
+    );
 }
 fn same_rect(a: Rect, b: Rect) -> bool {
     a.iter().zip(b).all(|(a, b)| (a - b).abs() < 0.01)
@@ -105,7 +102,11 @@ impl Ui {
     }
     pub(super) fn slider_range(target: SliderTarget) -> (f32, f32, f32) {
         if matches!(target, SliderTarget::FontSize(_)) {
-            (crate::fonts::MIN_FONT_SIZE as f32, crate::fonts::MAX_FONT_SIZE as f32, 1.)
+            (
+                crate::fonts::MIN_FONT_SIZE as f32,
+                crate::fonts::MAX_FONT_SIZE as f32,
+                1.,
+            )
         } else if matches!(target, SliderTarget::FontColor(..)) {
             (0., 255., 1.)
         } else if matches!(target, SliderTarget::Character(_)) {
@@ -127,13 +128,24 @@ impl Ui {
             .panel
             .sliders
             .iter()
-            .find(|s| contains(if s.target == SliderTarget::Opacity {
-                super::settings::settings_hit_rect(s.rect, 0., 0.)
-            } else { s.rect }, self.cursor)
-                && (self.font_dropdown.is_none() || matches!(s.target, SliderTarget::FontSize(_)))
-                && (self.font_color_picker.is_none() || matches!(s.target, SliderTarget::FontColor(..))))
+            .find(|s| {
+                contains(
+                    if s.target == SliderTarget::Opacity {
+                        super::settings::settings_hit_rect(s.rect, 0., 0.)
+                    } else {
+                        s.rect
+                    },
+                    self.cursor,
+                ) && (self.font_dropdown.is_none() || matches!(s.target, SliderTarget::FontSize(_)))
+                    && (self.font_color_picker.is_none()
+                        || matches!(s.target, SliderTarget::FontColor(..)))
+            })
             .copied();
-        if let Some(slider) = self.panel.dragging.filter(|s| matches!(s.target, SliderTarget::FontSize(_))) {
+        if let Some(slider) = self
+            .panel
+            .dragging
+            .filter(|s| matches!(s.target, SliderTarget::FontSize(_)))
+        {
             self.panel.focus = Some(slider.rect);
         }
         self.drag_slider();
@@ -157,7 +169,10 @@ impl Ui {
         let Some(dragging) = self.panel.dragging.take() else {
             return false;
         };
-        if matches!(dragging.target, SliderTarget::FontColor(..) | SliderTarget::FontSize(_)) {
+        if matches!(
+            dragging.target,
+            SliderTarget::FontColor(..) | SliderTarget::FontSize(_)
+        ) {
             self.save_font_preferences();
         } else {
             self.save_settings();
@@ -165,7 +180,9 @@ impl Ui {
         true
     }
     pub(super) fn settings_key(&mut self, key: &Key) -> Option<Signal> {
-        if let Some(signal) = self.font_size_key(key) { return Some(signal); }
+        if let Some(signal) = self.font_size_key(key) {
+            return Some(signal);
+        }
         if self.capture_key(key) {
             return Some(Signal::None);
         }
@@ -639,7 +656,11 @@ mod tests {
         ui.perform(Action::Open(View::Settings));
         ui.perform(Action::SettingsTab(5));
         let frame = ui.frame();
-        let selected = frame.text.iter().find(|text| text.id == "text_mode0").unwrap();
+        let selected = frame
+            .text
+            .iter()
+            .find(|text| text.id == "text_mode0")
+            .unwrap();
         assert!(
             selected.color[0] < 90,
             "selected label stays dark on the cream chip: {:?}",
@@ -664,11 +685,103 @@ mod tests {
         ui.panel.focus = Some(target);
         let focused = ui.frame();
         assert!(
-            focused.quads.iter().any(|quad| {
-                quad.tint[0] > 0.85 && quad.tint[3] > 0.5 && quad.rect[2] > 600.
-            }),
-            "the focused row is a light band, not a dark wash"
+            focused
+                .quads
+                .iter()
+                .any(|quad| quad.rounding[1] >= 2. && quad.shape == 4.),
+            "focus is a ring around the control"
         );
+        assert!(
+            focused.quads.iter().all(|quad| {
+                !(quad.tint[0] > 0.85
+                    && quad.tint[3] > 0.5
+                    && quad.rect[2] > 600.
+                    && quad.rect[3] < 80.)
+            }),
+            "focus is not a near-white band behind the label"
+        );
+        std::fs::remove_dir_all(path).ok();
+    }
+
+    #[test]
+    fn selection_fill_follows_the_ui_font_color() {
+        use crate::fonts::FontColor;
+        let (mut ui, path) = temporary_ui("settings-chip-contrast");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Open(View::Settings));
+        ui.perform(Action::SettingsTab(5));
+        ui.font_preferences
+            .set_color(FontTarget::Ui, FontColor::Text, [245, 245, 240]);
+        let light = ui.frame();
+        let selected = light
+            .text
+            .iter()
+            .find(|text| text.id == "text_mode0")
+            .unwrap();
+        assert!(
+            selected.color[0] > 200,
+            "a light UI color is authored on a dark chip: {:?}",
+            selected.color
+        );
+        assert!(
+            light.quads.iter().any(|quad| {
+                quad.shape == 4.
+                    && quad.rounding[1] == 0.
+                    && quad.tint[3] > 0.9
+                    && quad.tint[0] < 0.2
+            }),
+            "the selected segment is dark green under a light label"
+        );
+        ui.font_preferences
+            .set_color(FontTarget::Ui, FontColor::Text, [24, 36, 30]);
+        let dark = ui.frame();
+        let selected = dark
+            .text
+            .iter()
+            .find(|text| text.id == "text_mode0")
+            .unwrap();
+        assert!(
+            selected.color[0] < 90,
+            "a dark UI color is authored on a cream chip: {:?}",
+            selected.color
+        );
+        std::fs::remove_dir_all(path).ok();
+    }
+
+    #[test]
+    fn switch_selected_tab_and_return_button_keep_a_light_label_on_green() {
+        use crate::fonts::FontColor;
+        let (mut ui, path) = temporary_ui("switch-settings-readable");
+        ui.perform(Action::Jump("hill.question".into()));
+        ui.font_preferences
+            .set_color(FontTarget::Ui, FontColor::Text, [250, 250, 248]);
+        let mut frame = super::Frame::default();
+        ui.draw_switch_tabs(&mut frame);
+        let tab = frame
+            .text
+            .iter()
+            .find(|text| text.id == "settings_tab0")
+            .unwrap();
+        assert!(
+            tab.color[0] > 200,
+            "selected tab label stays light: {:?}",
+            tab.color
+        );
+        ui.buttons.clear();
+        ui.draw_switch_return_button(&mut frame);
+        let button = ui
+            .buttons
+            .iter()
+            .find(|button| matches!(button.action, Action::ReturnFromSettings))
+            .unwrap();
+        assert!(button.rect[2] >= 200. && button.rect[3] >= 48.);
+        let label = frame
+            .text
+            .iter()
+            .find(|text| text.id == "settings_return")
+            .unwrap();
+        assert!(label.size >= 20.);
+        assert!(label.color[0] > 200);
         std::fs::remove_dir_all(path).ok();
     }
 

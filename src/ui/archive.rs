@@ -22,22 +22,22 @@ const PAGE_RAIL: Rect = [748., 107., 432., 44.];
 const FULL_PAGE_RAIL: Rect = [680., 43., 560., 52.];
 const SCREEN: Rect = [0., 0., 1280., 720.];
 /// A selected slot grows from its picture to the whole screen before it is saved or loaded.
+/// The official quick-load grows across about 300 ms and is already the game when it fills.
 const ZOOM_OUT_MS: f32 = 300.;
 /// After saving, the picture settles back into its (now updated) slot.
 const ZOOM_BACK_MS: f32 = 260.;
 
 fn zoom_out_ms() -> f32 {
-    // The reference slot grows to the screen in about 300 ms. On the Switch that
-    // read as a snap, so the same ease runs long enough to see the picture arrive.
-    super::motion::paced(ZOOM_OUT_MS, 560.)
+    ZOOM_OUT_MS
 }
 fn zoom_back_ms() -> f32 {
     super::motion::paced(ZOOM_BACK_MS, 280.)
 }
-/// After the slot fills the screen, the cover fades so the live scene reads as an arrival
-/// instead of a cut from a soft thumbnail.
-fn reveal_ms() -> f32 {
-    super::motion::paced(240., 420.)
+/// 16:9, the same size as a card picture, sitting on the quick-load control.
+fn quick_zoom_rect() -> Rect {
+    let w = 283.;
+    let h = 159.;
+    [957., 505., w, h]
 }
 
 fn ms_since(start: Instant) -> f64 {
@@ -182,8 +182,6 @@ fn mark_thumbnails(quads: &mut [Quad]) {
 enum ZoomPhase {
     Out,
     Back,
-    /// Full-screen cover dissolving onto the scene that was restored underneath.
-    Reveal,
 }
 
 struct Zoom {
@@ -255,6 +253,11 @@ pub(super) struct Archive {
     trace_origin: Option<Instant>,
     /// Microseconds spent inside `scene_picture` while building the current card.
     thumb_us: Cell<u128>,
+    /// Pause "快速读取" snaps the load page open, then starts this slot's zoom.
+    snap_open: bool,
+    pending_zoom: Option<usize>,
+    /// The zoom just filled the screen. `Action::Load` must enter the game, not start another zoom.
+    delivering: bool,
 }
 
 impl Archive {
@@ -359,16 +362,11 @@ impl Archive {
                     zoom.elapsed = 0.;
                     Some(ZoomDone::Save(slot))
                 } else {
-                    // Keep the sharp cover. The load runs now, underneath it, and the
-                    // cover fades on the following frames.
-                    zoom.phase = ZoomPhase::Reveal;
-                    zoom.elapsed = 0.;
+                    // The picture has filled the screen. Drop it before the load runs so
+                    // the next frame is the game and its dialogue, with no cover left up.
+                    self.zoom = None;
                     Some(ZoomDone::Load(slot))
                 }
-            }
-            ZoomPhase::Reveal if elapsed >= reveal_ms() => {
-                self.zoom = None;
-                None
             }
             ZoomPhase::Back if elapsed >= zoom_back_ms() => {
                 self.zoom = None;
@@ -417,6 +415,27 @@ impl Archive {
             self.last_click = Some((slot, now, pos));
             false
         }
+    }
+
+    pub(super) fn arm_paused_quick_load(&mut self, slot: usize) {
+        self.snap_open = true;
+        self.pending_zoom = Some(slot);
+    }
+
+    pub(super) fn take_snap_open(&mut self) -> bool {
+        std::mem::take(&mut self.snap_open)
+    }
+
+    pub(super) fn take_pending_zoom(&mut self) -> Option<usize> {
+        self.pending_zoom.take()
+    }
+
+    pub(super) fn is_delivering(&self) -> bool {
+        self.delivering
+    }
+
+    pub(super) fn set_delivering(&mut self, delivering: bool) {
+        self.delivering = delivering;
     }
 }
 
@@ -920,7 +939,6 @@ impl Ui {
             .then(|| self.menu.local_point(false, self.cursor));
         self.archive
             .tick_pages(delta, pointer, !self.settings.no_window_animation);
-        let phase = self.archive.zoom.as_ref().map(|zoom| zoom.phase);
         match self.archive.tick_zoom(delta) {
             Some(ZoomDone::Save(slot)) => self.save(slot),
             Some(ZoomDone::Load(slot)) => {
@@ -929,13 +947,13 @@ impl Ui {
                     "zoom_full slot {slot:02} {}\n",
                     chrono::Local::now().format("%H:%M:%S")
                 ));
+                // The cover is already gone. Deliver the load without starting a second zoom.
+                self.archive.set_delivering(true);
                 let _ = self.perform(Action::Load(slot));
+                self.archive.set_delivering(false);
                 self.append_save_log(&format!("restore {:.1} ms\n", ms_since(started)));
             }
             None => {}
-        }
-        if phase == Some(ZoomPhase::Reveal) && self.archive.zoom.is_none() {
-            self.append_save_log("reveal_done\n");
         }
     }
 
@@ -954,11 +972,65 @@ impl Ui {
             && self.menu.local_rect(false, SCREEN) == SCREEN
     }
 
+    fn zoom_page_settled(&self) -> bool {
+        self.menu.pointer_ready() && self.menu.local_rect(false, SCREEN) == SCREEN
+    }
+
     fn zoom_allowed(&self, slot: usize) -> bool {
         self.archive.fullscreen
             && !self.settings.no_window_animation
-            && self.archive.visible_slots().contains(&slot)
-            && self.menu.pointer_ready()
+            && self.zoom_page_settled()
+            && (slot == 0 || self.archive.visible_slots().contains(&slot))
+    }
+
+    /// Full-screen scene quads for a slot, including the quick-save slot which has no card.
+    fn fullscreen_picture(&self, snapshot: Snapshot) -> Option<Vec<Quad>> {
+        let card = self.archive_card(snapshot, 1, None, true)?;
+        (!card.full.is_empty()).then_some(card.full)
+    }
+
+    fn zoom_picture_and_origin(&mut self, slot: usize) -> Option<(Rect, Vec<Quad>)> {
+        if slot == 0 {
+            let snap = persistence::read_snapshot(&self.slot(0)).ok()?;
+            return self
+                .fullscreen_picture(snap)
+                .map(|picture| (quick_zoom_rect(), picture));
+        }
+        self.ensure_full_picture(slot);
+        let visible = self.archive.visible_slots();
+        if !visible.contains(&slot) {
+            return None;
+        }
+        match &self.archive.slots[slot - visible.start] {
+            Slot::Saved(card) if !card.full.is_empty() => Some((
+                self.archive.picture_rect((slot - 1) % SLOTS_PER_PAGE),
+                card.full.clone(),
+            )),
+            _ => None,
+        }
+    }
+
+    /// Start the slot zoom when the load page can sit behind it. Pause's quick load
+    /// snaps that page open first. Returns true when this call owns the load.
+    pub(super) fn try_begin_zoom_load(&mut self, slot: usize) -> bool {
+        if self.archive.is_delivering()
+            || !self.archive.fullscreen
+            || self.settings.no_window_animation
+            || !self.slot(slot).is_file()
+        {
+            return false;
+        }
+        if self.view == View::Pause && slot == 0 {
+            self.navigation.push(View::Pause);
+            self.archive.arm_paused_quick_load(slot);
+            self.view = View::Load;
+            return true;
+        }
+        if self.view == View::Load && self.zoom_page_settled() {
+            self.archive_load(slot);
+            return true;
+        }
+        false
     }
 
     /// Save from the archive: on the full-screen page the slot first grows to the screen.
@@ -1063,23 +1135,16 @@ impl Ui {
         }
     }
 
-    fn archive_load(&mut self, slot: usize) {
+    pub(super) fn archive_load(&mut self, slot: usize) {
         if self.archive.zoom.is_some() {
             return;
         }
-        let visible = self.archive.visible_slots();
-        if self.zoom_allowed(slot) {
-            self.ensure_full_picture(slot);
-        }
         let picture = if self.zoom_allowed(slot) {
-            match &self.archive.slots[slot - visible.start] {
-                Slot::Saved(card) => Some(card.full.clone()),
-                _ => None,
-            }
+            self.zoom_picture_and_origin(slot)
         } else {
             None
         };
-        let Some(mut picture) = picture else {
+        let Some((from, mut picture)) = picture else {
             self.append_save_log(&format!(
                 "\n== enter game slot {slot:02} {} ==\nload_immediate no zoom picture\n",
                 chrono::Local::now().format("%Y-%m-%d %H:%M:%S")
@@ -1106,7 +1171,7 @@ impl Ui {
         self.archive.zoom = Some(Zoom {
             slot,
             saving: false,
-            from: self.archive.picture_rect((slot - 1) % SLOTS_PER_PAGE),
+            from,
             picture,
             lines,
             phase: ZoomPhase::Out,
@@ -1730,119 +1795,27 @@ impl Ui {
         }
     }
 
-    /// The saved scene, its line and the bottom bar, painted over the archive grid and
-    /// under the growing thumbnail so the grid cannot stay beside the picture.
-    pub(super) fn paint_load_destination(&mut self, f: &mut Frame) {
-        let Some(zoom) = self.archive.zoom.as_ref() else {
-            return;
-        };
-        if zoom.saving {
-            return;
-        }
-        let picture = zoom.picture.clone();
-        let lines = zoom.lines.clone();
-        place_picture(f, &picture, SCREEN);
-        for mut line in lines {
-            line.id = format!("dest:{}", line.id);
-            f.text.push(line);
-        }
-        let labels = [
-            ("history", "历史", Action::Open(View::History)),
-            ("timeline", "时间线", Action::Open(View::Timeline)),
-            ("replay", "重听", Action::Replay),
-            ("auto", "自动", Action::Auto),
-            ("skip", "快进", Action::Skip),
-            ("save", "存档", Action::Open(View::Save)),
-            ("load", "读取", Action::Open(View::Load)),
-            ("preferences", "设置", Action::Open(View::Settings)),
-            ("menu", "菜单", Action::Open(View::Pause)),
-        ];
-        let (y, h, width, gap) = if cfg!(target_os = "horizon") {
-            (664., 52., 100., 4.)
-        } else {
-            (689., 31., 83., 1.)
-        };
-        f.rect([0., y, 1280., h], [0.025, 0.065, 0.14, 0.92]);
-        let step = width + gap;
-        let left = 1248. - (step * labels.len() as f32 - gap);
-        let kept = self.buttons.len();
-        for (i, (id, label, action)) in labels.into_iter().enumerate() {
-            self.reading_button(
-                f,
-                &format!("dest_{id}"),
-                label,
-                [left + i as f32 * step, y, width, h],
-                action,
-            );
-        }
-        // The zoom owns the screen until it finishes; these hits would load the slot twice.
-        self.buttons.truncate(kept);
-    }
-
-    /// Slot zoom, drawn after the menu layer so the page's text cannot cover the picture.
-    /// A load keeps the full-screen picture as a cover over the game, then fades it.
+    /// Slot zoom, drawn after the menu layer so the page title, side labels and page
+    /// numbers stay around the picture and never cover it. The dialogue is already
+    /// inside the picture. When the rect fills the screen the zoom ends and the live
+    /// scene is what the next frame draws — no dim, rim, or fade after it.
     pub(super) fn draw_archive_zoom(&mut self, f: &mut Frame) {
         let Some(zoom) = self.archive.zoom.as_ref() else {
             return;
         };
         let from = zoom.from;
         let elapsed = zoom.elapsed;
-        let phase = zoom.phase;
-        let (amount, cover_alpha) = match phase {
-            ZoomPhase::Out => (super::motion::ease_in_out(elapsed / zoom_out_ms()), 1.),
-            ZoomPhase::Back => (
-                1. - super::motion::ease_in_out(elapsed / zoom_back_ms()),
-                1.,
-            ),
-            ZoomPhase::Reveal => {
-                let fade = super::motion::ease_in_out((elapsed / reveal_ms()).min(1.));
-                (1., 1. - fade)
-            }
+        let amount = match zoom.phase {
+            ZoomPhase::Out => super::motion::ease_in_out(elapsed / zoom_out_ms()),
+            ZoomPhase::Back => 1. - super::motion::ease_in_out(elapsed / zoom_back_ms()),
         };
         let rect = lerp_rect(from, SCREEN, amount);
-        // The menu layer has already been painted. A new overlay is above its text,
-        // so the page chrome stays behind the growing picture. The dialogue box is
-        // part of that picture and scales with it. A light rim keeps the growing
-        // edge readable; the reveal then dissolves that cover onto the live scene.
         self.buttons.clear();
         f.begin_overlay();
-        f.rect(SCREEN, [0.0, 0.0, 0.0, 0.45 * amount * cover_alpha]);
-        if phase == ZoomPhase::Reveal {
-            f.rect(SCREEN, [1., 1., 1., 0.28 * cover_alpha]);
-        }
-        let shadow = 18. * (1. - amount);
-        if shadow > 0.5 {
-            f.rect(
-                [
-                    rect[0] - shadow * 0.5,
-                    rect[1] - shadow * 0.2,
-                    rect[2] + shadow,
-                    rect[3] + shadow,
-                ],
-                [0.0, 0.0, 0.0, 0.28 * cover_alpha],
-            );
-            f.quads.last_mut().unwrap().rounding = [shadow, 0.];
-        }
-        let frame_pad = 3. * amount.max(0.15);
-        f.rect(
-            [
-                rect[0] - frame_pad,
-                rect[1] - frame_pad,
-                rect[2] + frame_pad * 2.,
-                rect[3] + frame_pad * 2.,
-            ],
-            [0.93, 0.97, 0.95, 0.95 * cover_alpha],
-        );
-        f.quads.last_mut().unwrap().rounding = [frame_pad.max(2.), 0.];
-        f.rect(rect, [0.0, 0.0, 0.0, cover_alpha]);
+        f.rect(rect, [0.0, 0.0, 0.0, 1.]);
         let picture = self.archive.zoom.as_ref().unwrap().picture.clone();
         let lines = self.archive.zoom.as_ref().unwrap().lines.clone();
-        let picture_start = f.quads.len();
         place_picture(f, &picture, rect);
-        for quad in &mut f.quads[picture_start..] {
-            quad.tint[3] *= cover_alpha;
-            quad.bottom_tint[3] *= cover_alpha;
-        }
         let (sx, sy) = (rect[2] / 1280., rect[3] / 720.);
         let scale = sx.min(sy);
         for line in lines {
@@ -1854,7 +1827,6 @@ impl Ui {
                 line.rect[3] * sy,
             ];
             line.presentation_scale *= scale;
-            line.color[3] = (line.color[3] as f32 * cover_alpha) as u8;
             line.id = format!("zoom:{}", line.id);
             f.text.push(line);
         }
@@ -2269,10 +2241,18 @@ mod tests {
             "the dialogue box scales inside the picture"
         );
         assert!(quads < growing.quads.len());
+        assert!(
+            growing.quads[quads..]
+                .iter()
+                .all(|quad| quad.rect != SCREEN),
+            "the load page stays around the picture; it is not dimmed or flashed"
+        );
         ui.tick_archive(zoom_out_ms() as u64);
         assert_eq!(ui.view, View::Play);
-        // The slot has filled the screen. The cover stays and fades, instead of cutting.
-        assert!(ui.archive_zooming());
+        assert!(
+            !ui.archive_zooming(),
+            "filling the screen enters the game; no cover stays up"
+        );
         assert_eq!(ui.director.state.window.opacity(ui.director.now_ms), 1.);
         let arrived = ui.frame();
         assert!(
@@ -2283,17 +2263,16 @@ mod tests {
             "the game dialogue is already up when the picture fills the screen"
         );
         assert!(
-            arrived.overlay_start.is_some(),
-            "the cover fades over the live scene"
+            arrived.overlay_start.is_none(),
+            "nothing fades over the live scene"
         );
-        ui.tick_archive(reveal_ms() as u64 + 1);
-        assert!(!ui.archive_zooming());
         std::fs::remove_dir_all(path).unwrap();
     }
 
     #[test]
-    fn load_cover_keeps_fading_after_the_view_returns_to_play() {
-        let (mut ui, path) = super::super::tests::temporary_ui("archive-reveal-clock");
+    fn load_zoom_is_300ms_and_does_not_stick_after_the_game_appears() {
+        assert_eq!(zoom_out_ms(), 300.);
+        let (mut ui, path) = super::super::tests::temporary_ui("archive-zoom-clock");
         ui.archive.fullscreen = true;
         ui.perform(Action::Jump("hill.question".into()));
         ui.save(3);
@@ -2303,18 +2282,58 @@ mod tests {
         ui.perform(Action::PickArchive(3));
         assert_eq!(ui.view, View::Load);
         assert!(ui.archive.zoom.is_some());
-        // The grow finishes while the page is still open, and the view becomes Play
-        // with the cover still up. The frame loop used to stop ticking here.
         std::thread::sleep(std::time::Duration::from_millis(zoom_out_ms() as u64 + 40));
         ui.update();
         assert_eq!(ui.view, View::Play);
-        assert!(ui.archive_zooming(), "the cover is still dissolving");
-        std::thread::sleep(std::time::Duration::from_millis(reveal_ms() as u64 + 40));
-        ui.update();
         assert!(
             !ui.archive_zooming(),
-            "the cover must finish after the game is already showing"
+            "the cover must not stay after the game is showing"
         );
+        ui.update();
+        assert!(!ui.archive_zooming());
+        std::fs::remove_dir_all(path).ok();
+    }
+
+    #[test]
+    fn quick_load_from_pause_grows_over_the_load_page() {
+        let (mut ui, path) = super::super::tests::temporary_ui("archive-quick-zoom");
+        ui.archive.fullscreen = true;
+        ui.perform(Action::Jump("hill.question".into()));
+        ui.save(0);
+        ui.perform(Action::Jump("chapter1.01100".into()));
+        ui.perform(Action::Open(View::Pause));
+        ui.perform(Action::Load(0));
+        assert_eq!(ui.view, View::Load);
+        assert!(ui.archive.zoom.is_some(), "quick load uses the slot zoom");
+        assert_eq!(ui.engine.node().id, "chapter1.01100");
+        let growing = ui.frame();
+        let (_, text) = growing
+            .overlay_start
+            .expect("the picture is an overlay on the load page");
+        let heading = growing
+            .text
+            .iter()
+            .position(|item| item.id == "panel_heading")
+            .expect("load page title");
+        assert!(heading < text);
+        assert!(
+            growing
+                .text
+                .iter()
+                .any(|item| item.id.starts_with("archive_page_")),
+            "page numbers stay on the page"
+        );
+        let overlay_quads = growing.overlay_start.unwrap().0;
+        assert!(
+            growing.quads[overlay_quads..]
+                .iter()
+                .all(|quad| quad.rect != SCREEN),
+            "the page around the picture is not covered"
+        );
+        ui.tick_archive(zoom_out_ms() as u64 + 1);
+        assert_eq!(ui.view, View::Play);
+        assert_eq!(ui.engine.node().id, "hill.question");
+        assert!(!ui.archive_zooming());
         std::fs::remove_dir_all(path).ok();
     }
 }

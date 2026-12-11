@@ -1424,7 +1424,11 @@ impl Ui {
             Action::PickArchive(slot) => self.pick_archive(slot),
             Action::Save(slot) => self.archive_save(slot),
             Action::ConfirmArchiveSave => self.confirm_archive_save(),
-            Action::Load(slot) => self.load(slot),
+            Action::Load(slot) => {
+                if !self.try_begin_zoom_load(slot) {
+                    self.load(slot);
+                }
+            }
             Action::Auto => {
                 self.automatic = !self.automatic;
                 self.notify(if self.automatic {
@@ -2212,7 +2216,12 @@ impl Ui {
         let sharp_sheet = cfg!(target_os = "horizon")
             && matches!(
                 self.view,
-                View::Pause | View::History | View::Settings | View::Fonts | View::Save | View::Load
+                View::Pause
+                    | View::History
+                    | View::Settings
+                    | View::Fonts
+                    | View::Save
+                    | View::Load
             );
         if (menu::is_menu(self.view) || self.menu.closing())
             && !covered
@@ -2337,10 +2346,27 @@ impl Ui {
                 };
                 // Desktop draws a hairline at y=688 and 31 px labels just under it.
                 // Switch uses the whole bottom band as the touch target.
-                let button_y = if cfg!(target_os = "horizon") { bar_y } else { 689. };
-                let button_h = if cfg!(target_os = "horizon") { bar_h } else { 31. };
+                let button_y = if cfg!(target_os = "horizon") {
+                    bar_y
+                } else {
+                    689.
+                };
+                let button_h = if cfg!(target_os = "horizon") {
+                    bar_h
+                } else {
+                    31.
+                };
                 f.rect(
-                    [80., if cfg!(target_os = "horizon") { bar_y - 1. } else { bar_y }, 1120., 1.],
+                    [
+                        80.,
+                        if cfg!(target_os = "horizon") {
+                            bar_y - 1.
+                        } else {
+                            bar_y
+                        },
+                        1120.,
+                        1.,
+                    ],
                     [0.68, 0.79, 0.96, 0.28],
                 );
                 let step = button_width + gap;
@@ -2544,7 +2570,6 @@ impl Ui {
             extras::fade_contents(&mut f, start, page, -10. * (1. - page));
             self.buttons.clear();
         }
-        self.paint_load_destination(&mut f);
         self.draw_archive_zoom(&mut f);
         self.paint_panel_follow(&mut f);
         if let Some((message, started)) = &self.toast {

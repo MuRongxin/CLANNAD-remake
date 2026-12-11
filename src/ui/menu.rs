@@ -6,7 +6,16 @@ use std::collections::HashMap;
 use winit::keyboard::{Key, NamedKey};
 
 pub(super) fn is_menu(view: View) -> bool {
-    !matches!(view, View::Play | View::Title | View::Extras | View::MusicRoom | View::CgGallery | View::Achievements | View::Timeline)
+    !matches!(
+        view,
+        View::Play
+            | View::Title
+            | View::Extras
+            | View::MusicRoom
+            | View::CgGallery
+            | View::Achievements
+            | View::Timeline
+    )
 }
 const PANEL: Rect = [26., 30., 330., 660.];
 const SHEET: Rect = [70., 55., 1140., 610.];
@@ -282,7 +291,11 @@ impl Default for MenuState {
 impl MenuState {
     pub(super) fn hold_surface(&mut self, pause: bool, shown: f32) {
         let shown = shown.clamp(0., 1.);
-        let motion = if pause { &mut self.drawer } else { &mut self.sheet };
+        let motion = if pause {
+            &mut self.drawer
+        } else {
+            &mut self.sheet
+        };
         motion.amount = shown;
         motion.from = shown;
         motion.target = shown;
@@ -292,7 +305,11 @@ impl MenuState {
     }
     /// Aim the surface at `goal` from wherever the finger released it.
     pub(super) fn release_surface(&mut self, pause: bool, goal: f32) {
-        let motion = if pause { &mut self.drawer } else { &mut self.sheet };
+        let motion = if pause {
+            &mut self.drawer
+        } else {
+            &mut self.sheet
+        };
         motion.from = motion.amount;
         motion.target = goal.clamp(0., 1.);
         motion.elapsed = 0.;
@@ -315,8 +332,7 @@ impl MenuState {
         // open over them can finish closing. The other full-screen pages paint themselves and
         // would never show that departure; drop it instead of leaving a stuck layer.
         let departing = !self.drawer.hidden() || !self.sheet.hidden();
-        let keeps_departure =
-            animate && departing && matches!(view, View::Title | View::Extras);
+        let keeps_departure = animate && departing && matches!(view, View::Title | View::Extras);
         if !keeps_departure
             && matches!(
                 view,
@@ -576,7 +592,12 @@ impl MenuState {
 fn source(ui: &Ui) -> (usize, Option<&'static [u8]>, [f32; 2], [u8; 3]) {
     if ui.title_background() {
         let art = ui.title_art();
-        return (art.texture, Some(clannad_remake::asset_data::resolve(art.bytes)), art.size, [230, 240, 235]);
+        return (
+            art.texture,
+            Some(clannad_remake::asset_data::resolve(art.bytes)),
+            art.size,
+            [230, 240, 235],
+        );
     }
     let resource = ui
         .director
@@ -586,7 +607,12 @@ fn source(ui: &Ui) -> (usize, Option<&'static [u8]>, [f32; 2], [u8; 3]) {
         .filter(|t| t.progress(ui.director.now_ms) < 0.5)
         .map_or(ui.director.state.resource.as_str(), |t| t.from.as_str());
     if let Some(art) = clannad_remake::assets::art(resource) {
-        return (art.texture, Some(clannad_remake::asset_data::resolve(art.bytes)), art.size, [128, 128, 128]);
+        return (
+            art.texture,
+            Some(clannad_remake::asset_data::resolve(art.bytes)),
+            art.size,
+            [128, 128, 128],
+        );
     }
     if resource == "AKA" {
         return (0, None, [1280., 720.], [255, 0, 0]);
@@ -796,8 +822,12 @@ impl Ui {
             self.load_note = false;
             return;
         }
+        let snap = self.archive.take_snap_open();
         self.menu
-            .change(self.view, !self.settings.no_window_animation);
+            .change(self.view, !self.settings.no_window_animation && !snap);
+        if let Some(slot) = self.archive.take_pending_zoom() {
+            self.archive_load(slot);
+        }
         if self.menu.closing() {
             self.audio.pause_scene_audio();
         }
@@ -982,8 +1012,9 @@ impl Ui {
         );
     }
     /// Pause sheet in the quit-dialog's paper, accent and portrait, pushed up over the scene.
-    /// Tiles stay a filled green or white control so a selection is still obvious on a TV.
-    /// The dialogue band stays visible. Desktop keeps the text drawer.
+    /// Eight equal actions: the one in focus uses the dialog's green accept style, the
+    /// others its white cancel style. The story line is not drawn on this sheet.
+    /// Desktop keeps the text drawer.
     fn switch_pause_grid(&mut self, f: &mut Frame) {
         use super::settings_design::color;
         // The sheet carries its own scene, so pushing the live stage off does not
@@ -1004,25 +1035,29 @@ impl Ui {
             );
         }
         f.rect([0., 0., 1280., 720.], [0.016, 0.035, 0.049, 0.62]);
-        // Same card as the quit dialog: paper body, footer band, accent rule, portrait
-        // standing on the right. The eight actions are that dialog's buttons, in a grid.
-        let card = [28., 36., 792., 548.];
+        // Same card as the quit dialog: paper body, a short header, a footer for the
+        // hint, and the portrait standing clear of the card on the right.
+        let card = [36., 148., 868., 424.];
         let [x, y, width, height] = card;
+        let footer = 52.;
         f.rect([x, y + 7., width, height], [0.004, 0.016, 0.022, 0.21]);
         f.quads.last_mut().unwrap().rounding = [24., 0.];
         f.rect(card, color([237, 244, 239], 1.));
         f.quads.last_mut().unwrap().rounding = [24., 0.];
-        f.rect([x, y, width, 200.], color([243, 248, 244], 1.));
+        f.rect([x, y, width, height - footer], color([243, 248, 244], 1.));
         f.quads.last_mut().unwrap().rounding = [24., 0.];
-        f.rect([x, y + 200., width, 1.], color([173, 190, 181], 0.72));
-        f.rect([x + 28., y + 36., 4., 34.], color([40, 94, 78], 1.));
+        f.rect(
+            [x, y + height - footer, width, 1.],
+            color([173, 190, 181], 0.72),
+        );
+        f.rect([x + 28., y + 24., 4., 32.], color([40, 94, 78], 1.));
         f.rect(card, color([173, 190, 181], 0.9));
         f.quads.last_mut().unwrap().rounding = [24., 1.];
         f.styled_text(
             "panel_heading",
             "暂停片刻",
-            [x + 44., y + 28., 360., 48.],
-            32.,
+            [x + 44., y + 18., 280., 44.],
+            30.,
             [25, 45, 39, 255],
             TextStyle {
                 weight: Weight::SEMIBOLD,
@@ -1033,35 +1068,35 @@ impl Ui {
             (self.director.state.date.as_str(), ""),
             |(date, chapter)| (date.trim(), chapter.trim()),
         );
-        if !date.is_empty() {
+        let when = match (date.is_empty(), chapter.is_empty()) {
+            (true, true) => String::new(),
+            (false, true) => date.to_string(),
+            (true, false) => chapter.to_string(),
+            (false, false) => format!("{date} · {chapter}"),
+        };
+        if !when.is_empty() {
             f.text(
                 "pause_scene_date",
-                date,
-                [x + 420., y + 30., 360., 32.],
-                20.,
-                [76, 96, 87, 255],
-            );
-            f.text.last_mut().unwrap().style.right_aligned = true;
-        }
-        if !chapter.is_empty() {
-            f.text(
-                "pause_scene_chapter",
-                chapter,
-                [x + 420., y + 62., 360., 28.],
-                16.,
+                when,
+                [x + 340., y + 26., width - 368., 32.],
+                18.,
                 [76, 96, 87, 255],
             );
             f.text.last_mut().unwrap().style.right_aligned = true;
         }
         f.image(
-            [x + 44., y + 92., 168., 36.],
+            [x + 44., y + 68., 168., 36.],
             crate::render::TITLE_WORDMARK_TEXTURE,
             0.85,
         );
         f.image(
-            [x + 220., y + 100., 120., 24.],
+            [x + 220., y + 76., 120., 24.],
             crate::render::TITLE_RUBY_TEXTURE,
             0.8,
+        );
+        f.rect(
+            [x + 28., y + 116., width - 56., 1.],
+            color([173, 190, 181], 0.72),
         );
         let items: [(&str, Action, usize); 8] = [
             ("继续阅读", Action::Back, 0),
@@ -1077,13 +1112,16 @@ impl Ui {
         for (i, (label, action, glyph)) in items.into_iter().enumerate() {
             let tile = switch_pause_tile(i);
             let [tx, ty, tw, th] = tile;
-            // Selected matches the quit dialog's accept button. The rest match Cancel:
-            // white fill, hairline frame. The fill rect is the hit target.
-            let fill = if selected == i {
-                color([40, 94, 78], 1.)
-            } else {
-                [1., 1., 1., 1.]
-            };
+            // Selected matches the quit dialog's accept button, plus a ring so the
+            // choice is not carried by color alone. The rest match Cancel: white
+            // fill, hairline frame. The fill rect is the hit target.
+            if selected == i {
+                f.rect(
+                    [tx - 5., ty - 5., tw + 10., th + 10.],
+                    color([255, 214, 120], 1.),
+                );
+                f.quads.last_mut().unwrap().rounding = [16., 3.];
+            }
             f.rect(
                 [tx - 1., ty - 1., tw + 2., th + 2.],
                 color(
@@ -1095,20 +1133,27 @@ impl Ui {
                     1.,
                 ),
             );
-            f.quads.last_mut().unwrap().rounding = [3., 1.];
-            f.rect(tile, fill);
-            f.quads.last_mut().unwrap().rounding = [3., 0.];
+            f.quads.last_mut().unwrap().rounding = [12., 1.];
+            f.rect(
+                tile,
+                if selected == i {
+                    color([40, 94, 78], 1.)
+                } else {
+                    [1., 1., 1., 1.]
+                },
+            );
+            f.quads.last_mut().unwrap().rounding = [12., 0.];
             let ink = if selected == i {
                 [1., 1., 1., 1.]
             } else {
                 [0.08, 0.14, 0.18, 1.]
             };
-            icon_scaled(f, glyph, tx + 16., ty + th * 0.5 - 14., 1.8, ink);
+            icon_scaled(f, glyph, tx + 18., ty + th * 0.5 - 18., 2.2, ink);
             f.styled_text(
                 format!("pause_grid{i}"),
                 label,
-                [tx + 48., ty + (th - 36.) * 0.5, tw - 60., 36.],
-                20.,
+                [tx + 62., ty + (th - 36.) * 0.5, tw - 78., 36.],
+                22.,
                 if selected == i {
                     [255, 255, 255, 255]
                 } else {
@@ -1123,61 +1168,14 @@ impl Ui {
         }
         f.text(
             "pause_hint",
-            "方向键选择",
-            [x + 36., y + height - 42., 240., 28.],
-            16.,
+            "方向键移动 · A 确认 · B 返回",
+            [x + 28., y + height - 40., width - 56., 28.],
+            17.,
             [76, 96, 87, 255],
         );
         self.arm_sheet_portrait();
-        // Same anchor as the quit dialog's portrait: feet on the bottom, standing to the right.
-        self.paint_sheet_portrait(f, 992., 720., 440., 620.);
-        if !self.hidden && self.director.state.window.opacity(self.director.now_ms) > 0. {
-            self.paint_pause_dialogue(f);
-        }
-    }
-
-    fn paint_pause_dialogue(&mut self, f: &mut Frame) {
-        let blocks = self.dialogue_blocks();
-        if blocks.is_empty() {
-            return;
-        }
-        let opacity = self.director.state.window.opacity(self.director.now_ms);
-        let body_top = blocks[0].rect[1];
-        let band_top = body_top - 16.;
-        f.vertical_gradient(
-            [0., band_top - 36., 1280., 36.],
-            [0.025, 0.065, 0.14, 0.],
-            [0.025, 0.065, 0.14, self.settings.window_opacity * opacity],
-        );
-        f.rect(
-            [0., band_top, 1280., 720. - band_top],
-            [0.025, 0.065, 0.14, self.settings.window_opacity * opacity],
-        );
-        let node = self.engine.node();
-        let speaker = self.dialogue_speaker(node);
-        if !speaker.is_empty() {
-            f.text(
-                "pause_speaker",
-                speaker,
-                [92., band_top - 42., 280., 36.],
-                22.,
-                [223, 235, 255, (255. * opacity) as u8],
-            );
-        }
-        let visible = if self.director.state.effects.message_clear {
-            Some(0)
-        } else if self.complete() {
-            None
-        } else {
-            Some((self.message_seconds() * self.speed) as usize)
-        };
-        text::draw_blocks(
-            f,
-            "pause_dialogue",
-            &blocks,
-            visible,
-            [242, 246, 254, (255. * opacity) as u8],
-        );
+        // Feet on the bottom, to the right of the card, so the portrait is not covered by it.
+        self.paint_sheet_portrait(f, 1104., 700., 300., 560.);
     }
 
     pub(super) fn pause_pointer_moved(&mut self, pointer: (f32, f32)) {
@@ -1217,8 +1215,13 @@ enum GridDir {
 fn switch_pause_tile(index: usize) -> Rect {
     let col = (index % 4) as f32;
     let row = (index / 4) as f32;
-    // Four columns, so Down still steps to the tile below. Each cell is a quit-dialog button.
-    [48. + col * 190., 248. + row * 108., 176., 88.]
+    // Four columns, so Down still steps to the tile below. Equal size; the focused
+    // one is distinguished by fill, not by being larger.
+    let gap_x = 14.;
+    let gap_y = 14.;
+    let bw = (868. - 56. - 3. * gap_x) / 4.;
+    let bh = 104.;
+    [64. + col * (bw + gap_x), 276. + row * (bh + gap_y), bw, bh]
 }
 
 fn pause_grid_step(selection: usize, count: usize, columns: usize, dir: GridDir) -> usize {
@@ -1612,9 +1615,8 @@ mod tests {
                 for px in x0..x1.min(1280) {
                     let dst = image.get_pixel(px, py).0;
                     let a = color[3] as f32 / 255.;
-                    let mix = |i: usize| {
-                        (color[i] as f32 * a + dst[i] as f32 * (1. - a)).round() as u8
-                    };
+                    let mix =
+                        |i: usize| (color[i] as f32 * a + dst[i] as f32 * (1. - a)).round() as u8;
                     image.put_pixel(px, py, image::Rgba([mix(0), mix(1), mix(2), 255]));
                 }
             }
@@ -1650,7 +1652,23 @@ mod tests {
                     assert_eq!(&tile.tint[..3], &[1., 1., 1.]);
                     assert!(label.color[0] < 90);
                 }
+                assert!(button.rect[3] >= 96., "pause actions are large buttons");
+                assert!(label.size >= 22.);
             }
+            let hint = frame
+                .text
+                .iter()
+                .find(|text| text.id == "pause_hint")
+                .unwrap();
+            assert!(hint.value.contains('A') && hint.value.contains('B'));
+            assert!(hint.size >= 17.);
+            assert!(
+                frame
+                    .text
+                    .iter()
+                    .all(|text| !text.id.contains("dialogue") && text.id != "pause_speaker"),
+                "the story line is not drawn on the pause sheet"
+            );
         }
         std::fs::remove_dir_all(path).ok();
     }
