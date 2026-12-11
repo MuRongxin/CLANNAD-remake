@@ -603,14 +603,17 @@ impl Ui {
                 self.perform_inner(Action::Open(View::QuitConfirm));
                 return;
             }
-            // Load used to wait out the whole title sting, and then the story parse, before
-            // the save page existed at all. Open it now; the sting still plays over the slide.
+            // Load and settings used to wait out the whole 2 s title sting before the
+            // page existed. Open them now; the sting still plays over the slide.
             if cfg!(target_os = "horizon")
-                && matches!(MENU_ITEMS[index].1, Action::Open(View::Load))
+                && matches!(
+                    MENU_ITEMS[index].1,
+                    Action::Open(View::Load | View::Settings)
+                )
             {
                 self.title.has_focus = true;
                 self.audio.play_title_select();
-                self.perform_inner(Action::Open(View::Load));
+                self.perform_inner(MENU_ITEMS[index].1.clone());
                 return;
             }
             self.audio.play_title_select();
@@ -835,7 +838,6 @@ impl Ui {
             crate::render::TITLE_COPYRIGHT_TEXTURE,
             logo,
         );
-        super::settings_design::life_line(frame, [280., 680., 220., 30.], logo * 0.85);
         for (center, width, turn) in [([620., 340.], 22., 0.4), ([560., 430.], 16., -0.7), ([640., 530.], 18., 1.0), ([500., 250.], 14., 0.2)] {
             super::settings_design::cherry_petal(frame, center, width, turn, logo * 0.75);
         }

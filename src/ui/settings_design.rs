@@ -6,10 +6,11 @@ use super::{Action, Button, Frame, Rect, Ui, View, contains};
 use crate::audio::{PreviewMix, VOICE_CHARACTERS};
 use crate::bindings::{self, Shortcut};
 use crate::render::{
-    Quad, STAFF_DEDICATION_TEXTURE, STAFF_ORNAMENTS_TEXTURE, TITLE_LIGHTS_TEXTURE,
+    Quad, STAFF_ORNAMENTS_TEXTURE, TITLE_LIGHTS_TEXTURE,
     TITLE_WORDMARK_TEXTURE, Text, TextStyle,
 };
 use glyphon::Weight;
+use std::collections::HashMap;
 
 pub(super) const INK: [u8; 4] = [36, 75, 64, 255];
 pub(super) const MUTED: [u8; 4] = [46, 80, 66, 255];
@@ -49,11 +50,6 @@ pub(super) fn cherry_petal(f: &mut Frame, center: [f32; 2], width: f32, rotation
     petal.uv = [2. / 1032., 515. / 576., 96. / 1032., 60. / 576.];
     petal.rotation = rotation;
     petal.pivot = center;
-}
-
-/// "Please enjoy your life", dark script on a transparent ground.
-pub(super) fn life_line(f: &mut Frame, rect: Rect, alpha: f32) {
-    f.image(rect, STAFF_DEDICATION_TEXTURE, alpha);
 }
 
 /// One cell of the title-screen light atlas, drawn additively. Already resident.
@@ -594,6 +590,10 @@ pub(super) struct State {
     time: f32,
     voice_scroll: f32,
     voice_scroll_target: f32,
+    /// Presented switch-knob offset, then the offset it is sliding toward.
+    knobs: HashMap<String, [f32; 2]>,
+    /// Presented slider-thumb growth (0 at rest, 1 while dragging).
+    thumbs: HashMap<String, [f32; 2]>,
 }
 impl Default for State {
     fn default() -> Self {
@@ -614,6 +614,8 @@ impl Default for State {
             time: 0.,
             voice_scroll: 0.,
             voice_scroll_target: 0.,
+            knobs: HashMap::new(),
+            thumbs: HashMap::new(),
         }
     }
 }
@@ -641,6 +643,24 @@ impl State {
     pub fn voice_scroll_value(&self) -> f32 {
         self.voice_scroll
     }
+
+    /// Knob offset, sliding toward `target` (-8 or 8). The first frame snaps.
+    pub(super) fn presented_knob(&mut self, id: &str, target: f32, animated: bool) -> f32 {
+        let entry = self.knobs.entry(id.to_string()).or_insert([target, target]);
+        entry[1] = target;
+        if !animated {
+            entry[0] = target;
+        }
+        entry[0]
+    }
+
+    /// 0 at rest, 1 while the thumb is dragged. Approaches across ticks.
+    pub(super) fn presented_thumb(&mut self, id: &str, dragging: bool) -> f32 {
+        let target = if dragging { 1. } else { 0. };
+        let entry = self.thumbs.entry(id.to_string()).or_insert([target, target]);
+        entry[1] = target;
+        entry[0]
+    }
     pub fn tick(&mut self, delta: u64, animated: bool) {
         self.voice_scroll += (self.voice_scroll_target - self.voice_scroll)
             * if animated {
@@ -661,6 +681,17 @@ impl State {
         self.transition_selection.tick(delta, animated);
         self.reading_wait_selection.tick(delta, animated);
         self.tabs.tick(delta, animated);
+        let blend = if animated {
+            1. - (-(delta as f32) / 70.).exp()
+        } else {
+            1.
+        };
+        for presented in self.knobs.values_mut().chain(self.thumbs.values_mut()) {
+            presented[0] += (presented[1] - presented[0]) * blend;
+            if (presented[0] - presented[1]).abs() < 0.04 {
+                presented[0] = presented[1];
+            }
+        }
         if animated {
             self.time += delta as f32 / 1000.;
         }
@@ -702,7 +733,7 @@ impl Ui {
             });
     }
 
-    fn settings_hover_amount(&mut self, rect: Rect) -> f32 {
+    pub(super) fn settings_hover_amount(&mut self, rect: Rect) -> f32 {
         let hovered = self
             .settings_hover_pointer()
             .is_some_and(|point| contains(rect, point));
@@ -1168,6 +1199,7 @@ impl Ui {
         enabled: bool,
         large: bool,
     ) {
+        let drawn_at = (f.quads.len(), f.text.len());
         let hover = enabled && contains(rect, self.menu.local_point(false, self.cursor));
         rounded(
             f,
@@ -1208,7 +1240,17 @@ impl Ui {
             },
         );
         if enabled {
-            self.buttons.push(Button { rect, action });
+            self.buttons.push(Button {
+                rect,
+                action: action.clone(),
+            });
+            let scale = self.touch_press_scale(&action, rect[2]);
+            super::touch::shrink_drawn(
+                f,
+                drawn_at,
+                [rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.5],
+                scale,
+            );
         }
     }
     pub(super) fn settings_slider_presented(
@@ -1273,10 +1315,11 @@ impl Ui {
                 0.,
             );
         }
-        let radius = if dragging && !self.settings.no_window_animation {
-            9.
+        let radius = if self.settings.no_window_animation {
+            if dragging { 9. } else { 7.5 }
         } else {
-            7.5
+            let grow = self.settings_design.presented_thumb(&format!("{target:?}"), dragging);
+            7.5 + 1.5 * grow
         };
         if active {
             let halo = radius + 3.5;
@@ -1577,6 +1620,7 @@ impl Ui {
             // 48 px tall, ending at y=662. The Switch "返回游戏" control is
             // [968, 608, 232, 52] (through x=1200, y=660); these end at x=680.
             let rect = [x, 614., 168., 48.];
+            let drawn_at = (f.quads.len(), f.text.len());
             let hover = contains(rect, pointer);
             rounded_all_corners(
                 f,
@@ -1607,9 +1651,14 @@ impl Ui {
                 rect: settings_hit_rect(rect, 12., 12.),
                 action: Action::RequestReset(scope),
             });
+            let scale = self.touch_press_scale(&Action::RequestReset(scope), rect[2]);
+            super::touch::shrink_drawn(
+                f,
+                drawn_at,
+                [rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.5],
+                scale,
+            );
         }
-        // Between the reset buttons (they end at x=680) and 返回游戏 at x=968.
-        life_line(f, [704., 620., 240., 36.], 1.);
         if cfg!(target_os = "horizon") {
             self.draw_switch_return_button(f);
             return;
@@ -1713,6 +1762,7 @@ impl Ui {
             "返回游戏"
         };
         let rect = [968., 608., 232., 52.];
+        let drawn_at = (f.quads.len(), f.text.len());
         let rendered = self
             .font_preferences
             .text_color(super::FontTarget::Ui)
@@ -1761,6 +1811,13 @@ impl Ui {
             rect,
             action: Action::ReturnFromSettings,
         });
+        let scale = self.touch_press_scale(&Action::ReturnFromSettings, rect[2]);
+        super::touch::shrink_drawn(
+            f,
+            drawn_at,
+            [rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.5],
+            scale,
+        );
     }
     pub(super) fn settings_content_start(&self, f: &Frame) -> (usize, usize, usize, usize) {
         (

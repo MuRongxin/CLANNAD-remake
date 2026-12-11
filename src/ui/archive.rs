@@ -1482,7 +1482,6 @@ impl Ui {
             super::settings_design::cherry_petal(f, [548., 42.], 18., 0.5, 0.8);
             super::settings_design::cherry_petal(f, [610., 58.], 14., -0.8, 0.7);
             super::settings_design::title_light(f, [1236., 8., 40., 40.], 1, 0.35);
-            super::settings_design::life_line(f, [360., 684., 260., 28.], 0.9);
         }
         let page_rail = rail(full);
         let baseline = page_rail[1] + page_rail[3] - 1.;
@@ -1545,6 +1544,7 @@ impl Ui {
             .enumerate()
         {
             let rect = self.archive.card_rect(index);
+            let drawn_at = (f.quads.len(), f.text.len());
             let [x, y, w, h] = rect;
             let filled = matches!(entry, Slot::Saved(_));
             let enabled = saving || filled;
@@ -1697,14 +1697,17 @@ impl Ui {
                 }
             }
             if enabled {
+                let action = if saving {
+                    Action::Save(slot)
+                } else {
+                    Action::PickArchive(slot)
+                };
                 self.buttons.push(Button {
                     rect,
-                    action: if saving {
-                        Action::Save(slot)
-                    } else {
-                        Action::PickArchive(slot)
-                    },
+                    action: action.clone(),
                 });
+                let scale = self.touch_press_scale(&action, w);
+                super::touch::shrink_drawn(f, drawn_at, [x + w * 0.5, y + h * 0.5], scale);
             }
         }
         let used = self
@@ -1812,12 +1815,20 @@ impl Ui {
                 } else {
                     [24, 48, 40, 255]
                 };
+                let drawn_at = (f.quads.len(), f.text.len());
                 f.rect(rect, super::settings_design::color(fill, 1.));
                 f.quads.last_mut().unwrap().rounding = [12., 0.];
                 f.rect(rect, super::settings_design::color(rim, 1.));
                 f.quads.last_mut().unwrap().rounding = [12., if selected { 2.5 } else { 1.5 }];
-                self.button(f, id, label, rect, action, true, true);
+                self.button(f, id, label, rect, action.clone(), true, true);
                 f.text.last_mut().unwrap().color = ink;
+                let scale = self.touch_press_scale(&action, rect[2]);
+                super::touch::shrink_drawn(
+                    f,
+                    drawn_at,
+                    [rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.5],
+                    scale,
+                );
             }
         }
         if timing_frame {
@@ -1856,7 +1867,18 @@ impl Ui {
         f.rect(rect, [0.0, 0.0, 0.0, 1.]);
         let picture = self.archive.zoom.as_ref().unwrap().picture.clone();
         let lines = self.archive.zoom.as_ref().unwrap().lines.clone();
+        let picture_at = f.quads.len();
         place_picture(f, &picture, rect);
+        // The quick-load control is rounded. The corner eases out as the 16:9
+        // picture fills the screen. The shader rounds the quad in place.
+        let radius = 12. * (1. - amount);
+        if radius > 0.4 {
+            for quad in &mut f.quads[picture_at - 1..] {
+                if quad.rect[2] > rect[2] * 0.85 && quad.rect[3] > rect[3] * 0.85 {
+                    quad.rounding[0] = radius.max(quad.rounding[0]);
+                }
+            }
+        }
         let (sx, sy) = (rect[2] / 1280., rect[3] / 720.);
         let scale = sx.min(sy);
         for line in lines {

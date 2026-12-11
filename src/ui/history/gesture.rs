@@ -118,10 +118,35 @@ pub(super) struct Follow {
     pub shown: f32,
     pub opening: bool,
     pub settle: Option<f32>,
+    /// Change in `shown` per millisecond. Positive reveals more of the panel.
+    pub rate: f32,
 }
 
 /// A drag this far (as a fraction of the axis) finishes instead of springing back.
 const FOLLOW_COMMIT: f32 = 0.22;
+/// How far a list drag may pull past the first or last line before the rubber stops it.
+const OVERSCROLL: f32 = 72.;
+
+fn rubber_scroll(raw: f32, max: f32) -> f32 {
+    if raw < 0. {
+        -OVERSCROLL * (1. - (raw / OVERSCROLL).exp())
+    } else if raw > max {
+        let over = raw - max;
+        max + OVERSCROLL * (1. - (-over / OVERSCROLL).exp())
+    } else {
+        raw
+    }
+}
+
+/// One step of the panel spring. `rate` is shown-amount per millisecond.
+pub(super) fn spring_panel(shown: f32, rate: f32, goal: f32, dt: f32) -> (f32, f32) {
+    let dt = dt.min(32.);
+    let stiffness = 0.00048;
+    let damp = 0.016;
+    let rate = rate + (stiffness * (goal - shown) - damp * rate) * dt;
+    let shown = (shown + rate * dt).clamp(0., 1.);
+    (shown, rate)
+}
 
 /// The swipe a finger stroke of `(dx, dy)` canvas pixels over `ms` milliseconds makes, if any.
 pub(in crate::ui) fn classify(dx: f32, dy: f32, ms: u128) -> Option<Swipe> {
@@ -171,6 +196,10 @@ struct Press {
     last: (f32, Instant),
     /// Scroll velocity in canvas pixels per millisecond (positive towards later lines).
     velocity: f32,
+    /// Last panel `shown` sample, for the release-velocity estimate.
+    panel_shown: f32,
+    panel_at: Instant,
+    panel_rate: f32,
     /// The finger went down on a button or other control.
     on_control: bool,
     /// It has since drifted past the touch-cancel distance. Sticky, matching `touch_moved`.
@@ -209,7 +238,7 @@ impl Touch {
 impl History {
     /// Continue a fling. Called every frame from `tick_navigation`.
     pub(super) fn tick_glide(&mut self, delta: u64) {
-        if self.touch.press.is_some() || self.touch.velocity == 0. {
+        if self.touch.press.is_some() {
             return;
         }
         if self.languages_open {
@@ -218,12 +247,38 @@ impl History {
         }
         let dt = delta.min(50) as f32;
         let max = self.max_scroll();
-        self.scroll_y += self.touch.velocity * dt;
-        if self.scroll_y <= 0. || self.scroll_y >= max {
-            self.scroll_y = self.scroll_y.clamp(0., max);
-            self.touch.velocity = 0.;
+        let outside = self.scroll_y < -0.4 || self.scroll_y > max + 0.4;
+        if !outside && self.touch.velocity == 0. {
             return;
         }
+        if outside {
+            let target = self.scroll_y.clamp(0., max);
+            let pull = 1. - (-dt / 70.).exp();
+            self.scroll_y += (target - self.scroll_y) * pull;
+            self.touch.velocity *= (-dt / 50.).exp();
+            if (self.scroll_y - target).abs() < 0.4 {
+                self.scroll_y = target;
+                self.touch.velocity = 0.;
+            }
+            return;
+        }
+        if self.touch.velocity == 0. {
+            return;
+        }
+        let next = self.scroll_y + self.touch.velocity * dt;
+        if next < 0. || next > max {
+            // A short, damped pull past the end. The branch above springs back.
+            let over = if next < 0. {
+                next
+            } else {
+                next - max
+            };
+            let limited = over.clamp(-OVERSCROLL, OVERSCROLL);
+            self.scroll_y = if next < 0. { limited } else { max + limited };
+            self.touch.velocity *= 0.25;
+            return;
+        }
+        self.scroll_y = next;
         self.touch.velocity *= (-dt / GLIDE_DECAY_MS).exp();
         if self.touch.velocity.abs() < GLIDE_STOP {
             self.touch.velocity = 0.;
@@ -271,6 +326,9 @@ impl Ui {
             caught,
             last: (origin.1, now),
             velocity: 0.,
+            panel_shown: 0.,
+            panel_at: now,
+            panel_rate: 0.,
             on_control,
             cancelled_control: false,
             from_bottom,
@@ -359,7 +417,8 @@ impl Ui {
             p.velocity = sample * (1. - keep) + p.velocity * keep;
             p.last = (pointer.1, now);
         }
-        self.history.scroll_y = (from - (pointer.1 - p.anchor)).clamp(0., max);
+        let raw = from - (pointer.1 - p.anchor);
+        self.history.scroll_y = rubber_scroll(raw, max);
     }
 
     /// Left release. `Some(None)` swallows the release (a drag, a caught glide, a slow stroke
@@ -463,6 +522,7 @@ impl Ui {
         if !self.history.touch.enabled || self.inputs.edit.is_some() {
             return;
         }
+        let previous = self.history.follow;
         let follow = if self.view == View::Play && self.menu.pointer_ready() {
             if dy > 18. && dy >= dx.abs() * 1.2 {
                 Some(Follow {
@@ -470,6 +530,7 @@ impl Ui {
                     shown: (dy / 720.).clamp(0., 1.),
                     opening: true,
                     settle: None,
+                    rate: 0.,
                 })
             } else if -dy > 18. && -dy >= dx.abs() * 1.2 {
                 Some(Follow {
@@ -477,6 +538,7 @@ impl Ui {
                     shown: (-dy / 720.).clamp(0., 1.),
                     opening: true,
                     settle: None,
+                    rate: 0.,
                 })
             } else {
                 None
@@ -489,6 +551,7 @@ impl Ui {
                     shown: (1. - up / 720.).clamp(0., 1.),
                     opening: false,
                     settle: None,
+                    rate: 0.,
                 })
             } else {
                 None
@@ -500,6 +563,7 @@ impl Ui {
                     shown: (1. - dy / 720.).clamp(0., 1.),
                     opening: false,
                     settle: None,
+                    rate: 0.,
                 })
             } else {
                 None
@@ -510,10 +574,32 @@ impl Ui {
                 shown: (1. - dx / 1280.).clamp(0., 1.),
                 opening: false,
                 settle: None,
+                rate: 0.,
             })
         } else {
             None
         };
+        let follow = follow.map(|mut follow| {
+            if let Some(prev) = previous.filter(|prev| {
+                prev.edge == follow.edge && prev.opening == follow.opening && prev.settle.is_none()
+            }) {
+                if let Some(press) = self.history.touch.press.as_mut() {
+                    let now = Instant::now();
+                    let ms = now.duration_since(press.panel_at).as_secs_f32() * 1000.;
+                    if ms > 0.5 {
+                        let sample = (follow.shown - press.panel_shown) / ms;
+                        let keep = if ms > 80. { 0. } else { (-ms / 36.).exp() };
+                        follow.rate = sample * (1. - keep) + press.panel_rate * keep;
+                        press.panel_shown = follow.shown;
+                        press.panel_at = now;
+                        press.panel_rate = follow.rate;
+                    } else {
+                        follow.rate = prev.rate;
+                    }
+                }
+            }
+            follow
+        });
         self.history.follow = follow;
     }
 
@@ -583,9 +669,10 @@ impl Ui {
             if follow.opening {
                 // The open animation continues from the finger instead of restarting at the edge.
                 self.menu.seed_amount = Some(follow.shown);
+                self.menu.seed_rate = follow.rate;
             } else {
                 let pause = follow.edge == FollowEdge::Bottom;
-                self.menu.release_surface(pause, 0.);
+                self.menu.release_surface(pause, 0., follow.rate);
                 if follow.edge == FollowEdge::Right {
                     self.hold_page(follow.shown);
                 }
@@ -607,9 +694,9 @@ impl Ui {
                     ..follow
                 });
             } else {
-                self.menu.release_surface(pause, goal);
+                self.menu.release_surface(pause, goal, follow.rate);
                 if follow.edge == FollowEdge::Right {
-                    self.release_page(goal);
+                    self.release_page(goal, follow.rate);
                 }
                 self.history.follow = None;
             }
@@ -625,9 +712,17 @@ impl Ui {
         let Some(goal) = follow.settle else {
             return;
         };
-        let step = (delta as f32 / 170.).clamp(0.08, 1.);
-        follow.shown += (goal - follow.shown) * step;
-        if (follow.shown - goal).abs() < 0.02 {
+        let mut left = delta as f32;
+        let mut shown = follow.shown;
+        let mut rate = follow.rate;
+        while left > 0. {
+            let step = left.min(16.);
+            (shown, rate) = spring_panel(shown, rate, goal, step);
+            left -= step;
+        }
+        follow.shown = shown;
+        follow.rate = rate;
+        if (follow.shown - goal).abs() < 0.015 && follow.rate.abs() < 0.00035 {
             self.history.follow = None;
         }
     }
@@ -1124,5 +1219,34 @@ mod tests {
             h.tick_glide(16);
         }
         assert!(h.scroll_y >= 0. && h.scroll_y < resting);
+
+        // A fling into the top edge pulls past it, then springs back to rest.
+        h.scroll_y = 4.;
+        h.touch.velocity = -1.5;
+        h.tick_glide(16);
+        assert!(h.scroll_y < 0., "overscroll {}", h.scroll_y);
+        for _ in 0..120 {
+            h.tick_glide(16);
+        }
+        assert!(h.scroll_y.abs() < 0.5, "rest {}", h.scroll_y);
+        assert!(!h.gliding());
+    }
+
+    #[test]
+    fn a_flick_toward_the_goal_covers_more_ground_than_a_still_release() {
+        let (still, _) = {
+            let mut shown = 0.18;
+            let mut rate = 0.;
+            for _ in 0..3 {
+                (shown, rate) = spring_panel(shown, rate, 0., 16.);
+            }
+            (shown, rate)
+        };
+        let mut shown = 0.18;
+        let mut rate = -0.003;
+        for _ in 0..3 {
+            (shown, rate) = spring_panel(shown, rate, 0., 16.);
+        }
+        assert!(shown < still, "flick {shown} still {still}");
     }
 }

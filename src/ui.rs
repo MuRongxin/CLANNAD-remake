@@ -1876,6 +1876,7 @@ impl Ui {
         }
     }
     fn reading_button(&mut self, f: &mut Frame, id: &str, label: &str, rect: Rect, action: Action) {
+        let drawn_at = (f.quads.len(), f.text.len());
         let hover = contains(rect, self.cursor);
         if hover {
             f.rect(rect, [0.56, 0.71, 0.92, 0.16]);
@@ -1914,7 +1915,17 @@ impl Ui {
         } else {
             [x, y - 16., width, height + 16.]
         };
-        self.buttons.push(Button { rect, action });
+        self.buttons.push(Button {
+            rect,
+            action: action.clone(),
+        });
+        let scale = self.touch_press_scale(&action, rect[2]);
+        touch::shrink_drawn(
+            f,
+            drawn_at,
+            [rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.5],
+            scale,
+        );
     }
 
     fn draw_direction_layers(&self, f: &mut Frame, state: &StageState, now: u64, text_fade: f32) {

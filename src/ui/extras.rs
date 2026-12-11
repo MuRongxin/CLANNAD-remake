@@ -1,6 +1,6 @@
 //! The title and the collection share one grove throughout the paper transition.
 use super::settings_design::{
-    cherry_petal, color, dandelion_seal, life_line, line, ornament_ring, rounded_all_corners,
+    cherry_petal, color, dandelion_seal, line, ornament_ring, rounded_all_corners,
     title_light,
 };
 use super::*;
@@ -63,6 +63,8 @@ pub(super) struct PageMotion {
     elapsed: f32,
     pending: Option<Action>,
     pub skip_defer: bool,
+    /// Finger-release settle length. 0 uses the nominal clock.
+    coast: f32,
 }
 impl Default for PageMotion {
     fn default() -> Self {
@@ -74,6 +76,7 @@ impl Default for PageMotion {
             elapsed: 0.,
             pending: None,
             skip_defer: false,
+            coast: 0.,
         }
     }
 }
@@ -83,11 +86,12 @@ impl PageMotion {
             self.amount = self.target;
             return self.pending.take();
         }
-        let duration = if self.target >= self.from {
+        let nominal = if self.target >= self.from {
             super::motion::paced(PAGE_OPEN_MS, 400.)
         } else {
             super::motion::paced(PAGE_CLOSE_MS, 360.)
         };
+        let duration = if self.coast > 0. { self.coast } else { nominal };
         self.elapsed += delta;
         let t = (self.elapsed / duration).min(1.);
         let ease = if super::motion::console_motion() {
@@ -99,6 +103,7 @@ impl PageMotion {
         };
         self.amount = self.from + (self.target - self.from) * ease;
         if t >= 1. {
+            self.coast = 0.;
             self.amount = self.target;
             self.pending.take()
         } else {
@@ -325,10 +330,16 @@ impl Ui {
         self.page.target = shown;
         self.page.elapsed = 0.;
     }
-    pub(super) fn release_page(&mut self, goal: f32) {
+    pub(super) fn release_page(&mut self, goal: f32, rate: f32) {
         self.page.from = self.page.amount;
         self.page.target = goal.clamp(0., 1.);
         self.page.elapsed = 0.;
+        let nominal = if self.page.target >= self.page.from {
+            super::motion::paced(PAGE_OPEN_MS, 400.)
+        } else {
+            super::motion::paced(PAGE_CLOSE_MS, 360.)
+        };
+        self.page.coast = super::motion::settle_ms(nominal, self.page.from, self.page.target, rate);
     }
     pub(super) fn tick_page(&mut self, delta: u64) {
         self.sync_page_motion();
@@ -615,7 +626,6 @@ impl Ui {
         dandelion_seal(f, [968. + dx, 284., 44., 44.], ink);
         title_light(f, [1032. + dx, 276., 56., 56.], 0, 0.35 * ink);
         title_light(f, [1188. + dx, 250., 40., 40.], 4, 0.28 * ink);
-        life_line(f, [48., 588., 240., 34.], pan * ink);
         for (center, width, turn) in [
             ([120., 560.], 22., 0.4),
             ([210., 610.], 16., -0.9),

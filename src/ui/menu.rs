@@ -155,6 +155,8 @@ struct SurfaceMotion {
     elapsed: f32,
     scale: f32,
     from_scale: f32,
+    /// Finger-release settle length. 0 uses the nominal clock.
+    coast: f32,
 }
 impl Default for SurfaceMotion {
     fn default() -> Self {
@@ -165,6 +167,7 @@ impl Default for SurfaceMotion {
             elapsed: 0.,
             scale: 1.,
             from_scale: 1.,
+            coast: 0.,
         }
     }
 }
@@ -179,10 +182,12 @@ impl SurfaceMotion {
                 self.scale = if pause { 0.94 } else { 0.92 };
             }
             self.from_scale = self.scale;
+            self.coast = 0.;
         }
         if !animate {
             self.amount = target;
             self.scale = 1.;
+            self.coast = 0.;
         }
     }
     /// Return unused time so the next surface can start in the same frame.
@@ -196,7 +201,8 @@ impl SurfaceMotion {
             return delta;
         }
         let entering = self.target > 0.;
-        let duration = super::motion::surface_ms(entering, pause);
+        let nominal = super::motion::surface_ms(entering, pause);
+        let duration = if self.coast > 0. { self.coast } else { nominal };
         let used = delta.min((duration - self.elapsed).max(0.));
         self.elapsed += used;
         if super::motion::console_motion() {
@@ -210,6 +216,9 @@ impl SurfaceMotion {
             } else {
                 self.scale = self.from_scale + (0.96 - self.from_scale) * ease;
                 self.amount = self.from * (1. - ease);
+            }
+            if t >= 1. {
+                self.coast = 0.;
             }
         } else if entering {
             let t = (self.elapsed / duration).min(1.);
@@ -253,6 +262,8 @@ pub(super) struct MenuState {
     sheet_slide: PanelSlide,
     /// An open that already followed the finger starts the rest of the slide here.
     pub(super) seed_amount: Option<f32>,
+    /// Shown-amount per millisecond at that release. Positive opens the panel.
+    pub(super) seed_rate: f32,
 }
 struct Reveal {
     layer: Layer,
@@ -285,6 +296,7 @@ impl Default for MenuState {
             arm_reveal: false,
             sheet_slide: PanelSlide::Soft,
             seed_amount: None,
+            seed_rate: 0.,
         }
     }
 }
@@ -304,7 +316,8 @@ impl MenuState {
         motion.elapsed = 0.;
     }
     /// Aim the surface at `goal` from wherever the finger released it.
-    pub(super) fn release_surface(&mut self, pause: bool, goal: f32) {
+    /// `rate` is the shown-amount per millisecond at release (positive opens).
+    pub(super) fn release_surface(&mut self, pause: bool, goal: f32, rate: f32) {
         let motion = if pause {
             &mut self.drawer
         } else {
@@ -314,6 +327,12 @@ impl MenuState {
         motion.target = goal.clamp(0., 1.);
         motion.elapsed = 0.;
         motion.from_scale = motion.scale;
+        motion.coast = super::motion::settle_ms(
+            super::motion::surface_ms(motion.target > 0., pause),
+            motion.from,
+            motion.target,
+            rate,
+        );
     }
     pub fn needs_sync(&self, view: View) -> bool {
         self.view != view
@@ -404,18 +423,28 @@ impl MenuState {
         }
         if let Some(shown) = self.seed_amount.take() {
             let shown = shown.clamp(0., 1.);
+            let rate = self.seed_rate;
+            self.seed_rate = 0.;
+            let coast = super::motion::settle_ms(
+                super::motion::surface_ms(true, view == View::Pause),
+                shown,
+                1.,
+                rate,
+            );
             if view == View::Pause {
                 self.drawer.amount = shown;
                 self.drawer.from = shown;
                 self.drawer.scale = 1.;
                 self.drawer.from_scale = 1.;
                 self.drawer.elapsed = 0.;
+                self.drawer.coast = coast;
             } else if is_menu(view) && view != View::Pause {
                 self.sheet.amount = shown;
                 self.sheet.from = shown;
                 self.sheet.scale = 1.;
                 self.sheet.from_scale = 1.;
                 self.sheet.elapsed = 0.;
+                self.sheet.coast = coast;
             }
         }
     }
@@ -529,11 +558,20 @@ impl MenuState {
             return match self.sheet_slide {
                 PanelSlide::FromTop => (0., (t - 1.) * 720.),
                 PanelSlide::FromRight => ((1. - t) * 1280., 0.),
-                PanelSlide::Soft => (24. * (1. - t), 0.),
+                // Confirm sheets keep the scale-and-fade and no longer slide sideways.
+                PanelSlide::Soft => {
+                    if matches!(self.view, View::TitleConfirm | View::QuitConfirm) {
+                        (0., 0.)
+                    } else {
+                        (24. * (1. - t), 0.)
+                    }
+                }
             };
         }
         let dx = if pause {
             -(PANEL[0] + PANEL[2] + 20.) * (1. - self.drawer.amount)
+        } else if matches!(self.view, View::TitleConfirm | View::QuitConfirm) {
+            0.
         } else {
             24. * (1. - self.sheet.amount)
         };
@@ -1132,6 +1170,7 @@ impl Ui {
         f.rect([cont[0], cont[1] - 8., 88., 4.], color([40, 94, 78], 1.));
         for (i, (label, action, glyph)) in items.into_iter().enumerate() {
             let tile = switch_pause_tile(i);
+            let drawn_at = (f.quads.len(), f.text.len());
             let [tx, ty, tw, th] = tile;
             // Selected matches the quit dialog's accept button, plus a ring so the
             // choice is not carried by color alone. The rest match Cancel: white
@@ -1213,7 +1252,17 @@ impl Ui {
                     ..Default::default()
                 },
             );
-            self.buttons.push(Button { rect: tile, action });
+            self.buttons.push(Button {
+                rect: tile,
+                action: action.clone(),
+            });
+            let scale = self.touch_press_scale(&action, tw);
+            super::touch::shrink_drawn(
+                f,
+                drawn_at,
+                [tx + tw * 0.5, ty + th * 0.5],
+                scale,
+            );
         }
         f.text(
             "pause_hint",
@@ -1222,13 +1271,13 @@ impl Ui {
             17.,
             [76, 96, 87, 255],
         );
-        super::settings_design::life_line(f, [x + 500., y + height - 46., 280., 36.], 1.);
         self.arm_sheet_portrait();
         // Ring first, so the portrait covers its middle and the gold line frames her.
         super::settings_design::ornament_ring(f, [940., 150., 320., 320.], 0.55);
-        // Feet on the bottom, to the right of the card. 360×620 is larger than the
-        // 300×560 bust and stays 32 px clear of the card's right edge.
-        self.paint_sheet_portrait(f, 1072., 700., 360., 620.);
+        // Visible bottom on the screen edge, to the right of the card. The sheet
+        // slides this quad with the rest of the pause layer, so the feet travel
+        // up and rest flush once the sheet is open. 360×620 stays clear of the card.
+        self.paint_sheet_portrait(f, 1072., 720., 360., 620.);
         for (rect, cell, alpha) in [
             ([1188., 24., 84., 84.], 1usize, 0.62),
             ([900., 80., 56., 56.], 4, 0.45),
@@ -1789,11 +1838,25 @@ mod tests {
                 );
                 assert!(lights >= 4, "pause sheet uses the title lights ({lights})");
                 assert!(
-                    frame
-                        .quads
-                        .iter()
-                        .any(|quad| { quad.texture == crate::render::STAFF_DEDICATION_TEXTURE })
+                    frame.quads.iter().all(|quad| {
+                        quad.texture != crate::render::STAFF_DEDICATION_TEXTURE
+                    }),
+                    "the dedication line is not drawn on the pause sheet"
                 );
+                for quad in frame.quads.iter().filter(|quad| {
+                    quad.rect[2] < 500.
+                        && quad.rect[3] > 400.
+                        && quad.texture != 0
+                        && quad.texture != crate::render::STAFF_ORNAMENTS_TEXTURE
+                        && quad.texture != crate::render::TITLE_LIGHTS_TEXTURE
+                        && quad.texture != crate::render::ACHIEVEMENT_ICONS_TEXTURE
+                }) {
+                    let bottom = quad.rect[1] + quad.rect[3];
+                    assert!(
+                        (bottom - 720.).abs() < 1.,
+                        "portrait bottom {bottom} meets the screen"
+                    );
+                }
                 assert!(
                     frame
                         .quads
