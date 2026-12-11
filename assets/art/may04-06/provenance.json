@@ -3183,31 +3183,37 @@
       "output": "assets/art/may04-06/CGTM19S.png",
       "reference": "reference/original/images/cgtm19s/cgtm19s.png",
       "references": [
-        "reference/original/images/cgtm19s/cgtm19s.png"
+        "reference/original/images/cgtm19s/cgtm19s.png",
+        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm19s/cgtm19s.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
+          "role": "原版底图，保留表情、姿势与着装",
           "sha256": "cc4464ac12e673bb8ee2d9a21deb218d9f6ecfa3cdd4989f1806e7a53cdcfab1"
+        },
+        {
+          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
+          "role": "银灰发束、片状高光与肩颈线的画法基准",
+          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, long straight silver-gray hair, dark headband and blue eyes. Black ribbed long-sleeve turtleneck casual top. Preserve original three-quarter body angle, head tilt and exact quiet or troubled eyes, brow and mouth; no added hands or school uniform.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGTM19S. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Tomoyo Sakagami, long straight silver-gray hair, dark headband and blue eyes. Black ribbed long-sleeve turtleneck casual top. Preserve original three-quarter body angle, head tilt and exact quiet or troubled eyes, brow and mouth; no added hands or school uniform. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "beebe49f25f1e9198436c1f226819f332d84f48e440af34755b67eead6089360",
+      "sha256": "183d7b95c5f17be9c3f5b3d32838d1e173fbf8fd78585d98d389b75ae97ef6df",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-83acbe09-da86-4bfb-9285-35ae886692ee.png",
+      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM19S.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
-        333,
-        82,
-        1229,
+        324,
+        78,
+        1238,
         1086
       ],
       "source_opaque_bounds": [
@@ -3215,38 +3221,47 @@
         79,
         1076,
         960
-      ]
+      ],
+      "previous_sha256": "beebe49f25f1e9198436c1f226819f332d84f48e440af34755b67eead6089360",
+      "revision": "tomoyo-turtleneck-original-reference",
+      "status": "adopted"
     },
     {
       "resource": "CGTM32S",
       "output": "assets/art/may04-06/CGTM32S.png",
       "reference": "reference/original/images/cgtm32s/cgtm32s.png",
       "references": [
-        "reference/original/images/cgtm32s/cgtm32s.png"
+        "reference/original/images/cgtm32s/cgtm32s.png",
+        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm32s/cgtm32s.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
+          "role": "原版底图，保留表情、姿势与着装",
           "sha256": "e76e07c59b286ee7c0345c9b492c8916d887f26ba0c5c2a9c2ed63800f095f92"
+        },
+        {
+          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
+          "role": "银灰发束、片状高光与肩颈线的画法基准",
+          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, long straight silver-gray hair, dark headband and blue eyes. Black ribbed long-sleeve turtleneck casual top. Preserve original three-quarter body angle, head tilt and exact quiet or troubled eyes, brow and mouth; no added hands or school uniform.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGTM32S. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Tomoyo Sakagami, long straight silver-gray hair, dark headband and blue eyes. Black ribbed long-sleeve turtleneck casual top. Preserve original three-quarter body angle, head tilt and exact quiet or troubled eyes, brow and mouth; no added hands or school uniform. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "b519d3fb3ce7cb02425a0fe0fce5e84dda5fc48f1751b80eed346647dbfbfaaf",
+      "sha256": "e2f5757eb3635a0bb494df40e76f8963c33a0309b81b24737d3172e78201b1ca",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-91d8a18a-3e94-486e-8ae1-644b93203f03.png",
+      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM32S.png",
       "storage": "One canonical project PNG; generator location is a symbolic link to it.",
       "opaque_bounds": [
-        302,
-        85,
-        1169,
+        309,
+        83,
+        1160,
         1086
       ],
       "source_opaque_bounds": [
@@ -3254,7 +3269,10 @@
         83,
         1024,
         960
-      ]
+      ],
+      "previous_sha256": "b519d3fb3ce7cb02425a0fe0fce5e84dda5fc48f1751b80eed346647dbfbfaaf",
+      "revision": "tomoyo-turtleneck-original-reference",
+      "status": "adopted"
     },
     {
       "resource": "FGFU10",
