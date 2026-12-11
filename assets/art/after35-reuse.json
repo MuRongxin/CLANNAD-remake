@@ -201,19 +201,19 @@
     {
       "resource": "CGNY10",
       "output": "assets/art/april16-18/CGNY10.png",
-      "sha256": "475e0a1975d2ac9631992d58dc5ea644f0fd5bbc771b5c67e855b3a3c0910296",
+      "sha256": "c155c2a4d32602760e2512a4a0234c17c799db64cd93c71418c93c4f1b8e5548",
       "new": false
     },
     {
       "resource": "CGNY11",
       "output": "assets/art/april16-18/CGNY11.png",
-      "sha256": "1b94cea686db1eaf3d45d76d80fd00a8caba2db34715d91153569d5d8a2f5096",
+      "sha256": "cf014ea91e23b577b1735d78c975ccaef86dd232b97d4617105eb28c7da6e7b2",
       "new": false
     },
     {
       "resource": "CGNY12",
       "output": "assets/art/may01-02/CGNY12.png",
-      "sha256": "ae50bb62ba92efc82490c367eb97948e0095e4ea1cb8f19a399d9cfab928b236",
+      "sha256": "f864466ac23baa00667d41200d38601d4a66cfdaf51ee71f3b3fc165c8b3b4ad",
       "new": false
     }
   ]
