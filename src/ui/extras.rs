@@ -1,5 +1,8 @@
 //! The title and the collection share one grove throughout the paper transition.
-use super::settings_design::{color, line, rounded_all_corners};
+use super::settings_design::{
+    cherry_petal, color, dandelion_seal, life_line, line, ornament_ring, rounded_all_corners,
+    title_light,
+};
 use super::*;
 use crate::{
     fonts::TITLE_MENU_FACE,
@@ -13,7 +16,10 @@ pub(super) const GREEN: [u8; 3] = [38, 72, 62];
 pub(super) const MUTED_GREEN: [u8; 3] = [85, 108, 93];
 const EDGE: f32 = 716.8;
 const ROW_HEIGHT: f32 = 68.;
-const ROW_TOP: f32 = 324.;
+/// Paper spacing step between rows. The old list stacked 68 px rows with no gap.
+const ROW_GAP: f32 = 8.;
+/// Clears the "特别收录" line, which ends at y=328.
+const ROW_TOP: f32 = 336.;
 const ENTRIES: [(View, &str, &str, &str); 5] = [
     (View::MusicRoom, "音乐鉴赏", "Music Room", "BG303"),
     (View::CgGallery, "CG 鉴赏", "CG Gallery", "FGKT01A"),
@@ -23,7 +29,12 @@ const ENTRIES: [(View, &str, &str, &str); 5] = [
 ];
 
 fn row(index: usize) -> Rect {
-    [782., ROW_TOP + index as f32 * ROW_HEIGHT, 432., ROW_HEIGHT]
+    [
+        782.,
+        ROW_TOP + index as f32 * (ROW_HEIGHT + ROW_GAP),
+        432.,
+        ROW_HEIGHT,
+    ]
 }
 
 #[derive(Default)]
@@ -188,7 +199,11 @@ impl Fit {
     }
     /// The fit on the Switch, the authored layout elsewhere.
     pub(super) fn console(self) -> Self {
-        if cfg!(target_os = "horizon") { self } else { Self::NONE }
+        if cfg!(target_os = "horizon") {
+            self
+        } else {
+            Self::NONE
+        }
     }
     pub(super) fn point(self, p: [f32; 2]) -> [f32; 2] {
         [
@@ -336,13 +351,7 @@ impl Ui {
                 self.buttons.clear();
             }
             View::Play | View::Pause | View::End => {
-                self.draw_story_stage(
-                    f,
-                    &self.director.state,
-                    self.director.now_ms,
-                    false,
-                    false,
-                );
+                self.draw_story_stage(f, &self.director.state, self.director.now_ms, false, false);
             }
             _ => self.draw_title_background(f),
         }
@@ -428,7 +437,8 @@ impl Ui {
     }
     pub(super) fn tick_collection(&mut self, elapsed: u64) {
         if self.view == View::CgGallery {
-            self.cg_gallery.tick(elapsed, !self.settings.no_window_animation);
+            self.cg_gallery
+                .tick(elapsed, !self.settings.no_window_animation);
             return;
         }
         if self.view == View::MusicRoom {
@@ -443,7 +453,10 @@ impl Ui {
             1.
         } else {
             elapsed as f32
-                / super::motion::paced(if opening { 600. } else { 350. }, if opening { 720. } else { 480. })
+                / super::motion::paced(
+                    if opening { 600. } else { 350. },
+                    if opening { 720. } else { 480. },
+                )
         };
         self.extras.progress =
             (self.extras.progress + if opening { step } else { -step }).clamp(0., 1.);
@@ -577,6 +590,7 @@ impl Ui {
             MUTED_GREEN,
             ink,
         );
+        ornament_ring(f, [760. + dx, 120., 220., 220.], 0.22 * ink);
         label(
             f,
             "extras.heading",
@@ -598,11 +612,29 @@ impl Ui {
             ink,
         );
         f.rect([902. + dx, 302., 45., 1.], color([155, 129, 76], ink));
+        dandelion_seal(f, [968. + dx, 284., 44., 44.], ink);
+        title_light(f, [1032. + dx, 276., 56., 56.], 0, 0.35 * ink);
+        title_light(f, [1188. + dx, 250., 40., 40.], 4, 0.28 * ink);
+        life_line(f, [48., 588., 240., 34.], pan * ink);
+        for (center, width, turn) in [
+            ([120., 560.], 22., 0.4),
+            ([210., 610.], 16., -0.9),
+            ([760. + dx, 250.], 18., 0.7),
+            ([760. + dx, 430.], 20., -0.5),
+            ([760. + dx, 620.], 16., 1.1),
+        ] {
+            cherry_petal(f, center, width, turn, 0.8 * ink);
+        }
         for (i, (view, cn, en, _)) in ENTRIES.into_iter().enumerate() {
             let r = row(i);
             let y = r[1] - 4.;
             let tint = color(MUTED_GREEN, ink);
+            // Top and bottom rules, with ROW_GAP of the panel showing between rows.
             f.rect([r[0] + dx, r[1], r[2], 1.], color([197, 207, 185], ink));
+            f.rect(
+                [r[0] + dx, r[1] + r[3] - 1., r[2], 1.],
+                color([197, 207, 185], ink),
+            );
             if i == 0 {
                 for diameter in [31., 12., 3.] {
                     rounded_all_corners(
@@ -620,12 +652,12 @@ impl Ui {
                 }
             } else if view == View::CgGallery {
                 let x = 786. + dx;
-                f.rect([x, y+27., 32., 1.], tint);
-                f.rect([x, y+27., 1., 23.], tint);
-                f.rect([x, y+50., 32., 1.], tint);
-                f.rect([x+32., y+27., 1., 24.], tint);
-                line(f, [x+3.,y+46.], [x+13.,y+36.], tint);
-                line(f, [x+13.,y+36.], [x+22.,y+45.], tint);
+                f.rect([x, y + 27., 32., 1.], tint);
+                f.rect([x, y + 27., 1., 23.], tint);
+                f.rect([x, y + 50., 32., 1.], tint);
+                f.rect([x + 32., y + 27., 1., 24.], tint);
+                line(f, [x + 3., y + 46.], [x + 13., y + 36.], tint);
+                line(f, [x + 13., y + 36.], [x + 22., y + 45.], tint);
             } else if view == View::Timeline {
                 let x = 786. + dx;
                 line(f, [x + 4., y + 44.], [x + 28., y + 44.], tint);
@@ -679,7 +711,6 @@ impl Ui {
                 });
             }
         }
-        f.rect([782. + dx, ROW_TOP + ENTRIES.len() as f32 * ROW_HEIGHT, 432., 1.], color([197, 207, 185], ink));
         if opening && t >= 1. {
             self.buttons.push(Button {
                 rect: [1112., 25., 149., 55.],

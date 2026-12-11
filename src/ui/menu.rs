@@ -1012,8 +1012,9 @@ impl Ui {
         );
     }
     /// Pause sheet in the quit-dialog's paper, accent and portrait, pushed up over the scene.
-    /// Eight equal actions: the one in focus uses the dialog's green accept style, the
-    /// others its white cancel style. The story line is not drawn on this sheet.
+    /// 继续阅读 is the wide primary row. The other seven actions sit in groups: save/load,
+    /// history/settings, quick save/quick load, then return to title. Focus still fills
+    /// the chosen row green with white type. The story line is not drawn on this sheet.
     /// Desktop keeps the text drawer.
     fn switch_pause_grid(&mut self, f: &mut Frame) {
         use super::settings_design::color;
@@ -1037,7 +1038,7 @@ impl Ui {
         f.rect([0., 0., 1280., 720.], [0.016, 0.035, 0.049, 0.62]);
         // Same card as the quit dialog: paper body, a short header, a footer for the
         // hint, and the portrait standing clear of the card on the right.
-        let card = [36., 148., 868., 424.];
+        let card = SWITCH_PAUSE_CARD;
         let [x, y, width, height] = card;
         let footer = 52.;
         f.rect([x, y + 7., width, height], [0.004, 0.016, 0.022, 0.21]);
@@ -1050,6 +1051,10 @@ impl Ui {
             [x, y + height - footer, width, 1.],
             color([173, 190, 181], 0.72),
         );
+        // Warm disc and ring sit under the type. Buttons drawn later stay solid.
+        super::settings_design::dandelion_seal(f, [-36., -28., 220., 220.], 0.42);
+        super::settings_design::ornament_ring(f, [x + width - 210., y - 36., 250., 250.], 0.28);
+        super::settings_design::ornament_ring(f, [x - 30., y + height - 170., 160., 160.], 0.22);
         f.rect([x + 28., y + 24., 4., 32.], color([40, 94, 78], 1.));
         f.rect(card, color([173, 190, 181], 0.9));
         f.quads.last_mut().unwrap().rounding = [24., 1.];
@@ -1078,7 +1083,7 @@ impl Ui {
             f.text(
                 "pause_scene_date",
                 when,
-                [x + 340., y + 26., width - 368., 32.],
+                [x + 340., y + 22., width - 436., 36.],
                 18.,
                 [76, 96, 87, 255],
             );
@@ -1094,27 +1099,44 @@ impl Ui {
             crate::render::TITLE_RUBY_TEXTURE,
             0.8,
         );
+        // Dandelion from the staff sheet, in the header, clear of the date and the wordmark.
+        super::settings_design::dandelion_seal(f, [x + width - 84., y + 16., 48., 48.], 0.92);
         f.rect(
             [x + 28., y + 116., width - 56., 1.],
             color([173, 190, 181], 0.72),
         );
-        let items: [(&str, Action, usize); 8] = [
-            ("继续阅读", Action::Back, 0),
-            ("保存", Action::Open(View::Save), 1),
-            ("读取", Action::Open(View::Load), 2),
-            ("历史记录", Action::Open(View::History), 3),
-            ("环境设置", Action::Open(View::Settings), 4),
-            ("快速保存", Action::Save(0), 1),
-            ("快速读取", Action::Load(0), 2),
-            ("标题画面", Action::Open(View::TitleConfirm), 5),
+        let items: [(&str, Action, &str); 8] = [
+            ("继续阅读", Action::Back, "flower"),
+            ("保存", Action::Open(View::Save), "book"),
+            ("读取", Action::Open(View::Load), "ribbon"),
+            ("历史记录", Action::Open(View::History), "star"),
+            ("环境设置", Action::Open(View::Settings), "leaf"),
+            ("快速保存", Action::Save(0), "book"),
+            ("快速读取", Action::Load(0), "ribbon"),
+            ("标题画面", Action::Open(View::TitleConfirm), "home"),
         ];
         let selected = self.menu.selection.min(items.len() - 1);
+        // The six paired actions share one tray so save/load, history/settings
+        // and the quick slots read as groups. Continue and title stay outside it.
+        let top = switch_pause_tile(1);
+        let bottom = switch_pause_tile(6);
+        let well = [
+            top[0] - 8.,
+            top[1] - 8.,
+            bottom[0] + bottom[2] + 8. - (top[0] - 8.),
+            bottom[1] + bottom[3] + 8. - (top[1] - 8.),
+        ];
+        f.rect(well, color([226, 236, 230], 1.));
+        f.quads.last_mut().unwrap().rounding = [16., 0.];
+        let cont = switch_pause_tile(0);
+        f.rect([cont[0], cont[1] - 8., 88., 4.], color([40, 94, 78], 1.));
         for (i, (label, action, glyph)) in items.into_iter().enumerate() {
             let tile = switch_pause_tile(i);
             let [tx, ty, tw, th] = tile;
             // Selected matches the quit dialog's accept button, plus a ring so the
             // choice is not carried by color alone. The rest match Cancel: white
-            // fill, hairline frame. The fill rect is the hit target.
+            // fill, hairline frame. The fill rect is the hit target, drawn before
+            // any other quad that could share its rect.
             if selected == i {
                 f.rect(
                     [tx - 5., ty - 5., tw + 10., th + 10.],
@@ -1133,7 +1155,7 @@ impl Ui {
                     1.,
                 ),
             );
-            f.quads.last_mut().unwrap().rounding = [12., 1.];
+            f.quads.last_mut().unwrap().rounding = [14., 1.];
             f.rect(
                 tile,
                 if selected == i {
@@ -1148,18 +1170,45 @@ impl Ui {
             } else {
                 [0.08, 0.14, 0.18, 1.]
             };
-            icon_scaled(f, glyph, tx + 18., ty + th * 0.5 - 18., 2.2, ink);
+            let wide = tw > 500.;
+            if i == 0 {
+                f.rect(
+                    [tx + 16., ty + 22., 5., th - 44.],
+                    if selected == i {
+                        color([255, 214, 120], 1.)
+                    } else {
+                        color([40, 94, 78], 1.)
+                    },
+                );
+            }
+            super::achievements::icon(
+                f,
+                glyph,
+                [
+                    tx + if wide { 28. } else { 16. },
+                    ty + th * 0.5 - 18.,
+                    36.,
+                    36.,
+                ],
+                ink,
+            );
+            let text_rect = if wide {
+                [tx, ty + (th - 40.) * 0.5, tw, 40.]
+            } else {
+                [tx + 76., ty + (th - 40.) * 0.5, tw - 96., 40.]
+            };
             f.styled_text(
                 format!("pause_grid{i}"),
                 label,
-                [tx + 62., ty + (th - 36.) * 0.5, tw - 78., 36.],
-                22.,
+                text_rect,
+                if wide { 26. } else { 22. },
                 if selected == i {
                     [255, 255, 255, 255]
                 } else {
                     [25, 45, 39, 255]
                 },
                 TextStyle {
+                    centered: wide,
                     weight: Weight::SEMIBOLD,
                     ..Default::default()
                 },
@@ -1169,13 +1218,38 @@ impl Ui {
         f.text(
             "pause_hint",
             "方向键移动 · A 确认 · B 返回",
-            [x + 28., y + height - 40., width - 56., 28.],
+            [x + 28., y + height - 40., 460., 28.],
             17.,
             [76, 96, 87, 255],
         );
+        super::settings_design::life_line(f, [x + 500., y + height - 46., 280., 36.], 1.);
         self.arm_sheet_portrait();
-        // Feet on the bottom, to the right of the card, so the portrait is not covered by it.
-        self.paint_sheet_portrait(f, 1104., 700., 300., 560.);
+        // Ring first, so the portrait covers its middle and the gold line frames her.
+        super::settings_design::ornament_ring(f, [940., 150., 320., 320.], 0.55);
+        // Feet on the bottom, to the right of the card. 360×620 is larger than the
+        // 300×560 bust and stays 32 px clear of the card's right edge.
+        self.paint_sheet_portrait(f, 1072., 700., 360., 620.);
+        for (rect, cell, alpha) in [
+            ([1188., 24., 84., 84.], 1usize, 0.62),
+            ([900., 80., 56., 56.], 4, 0.45),
+            ([1236., 220., 48., 48.], 6, 0.4),
+            ([880., 420., 70., 70.], 9, 0.38),
+            ([1180., 560., 60., 60.], 2, 0.42),
+            ([980., 640., 44., 44.], 11, 0.3),
+        ] {
+            super::settings_design::title_light(f, rect, cell, alpha);
+        }
+        for (center, width, turn, alpha) in [
+            ([12., 180.], 26., 0.5, 0.85),
+            ([18., 460.], 20., -0.7, 0.75),
+            ([872., 200.], 24., 0.9, 0.8),
+            ([876., 540.], 18., -1.1, 0.7),
+            ([1248., 96.], 22., 0.3, 0.72),
+            ([1210., 680.], 16., -0.4, 0.65),
+            ([14., 690.], 14., 1.2, 0.55),
+        ] {
+            super::settings_design::cherry_petal(f, center, width, turn, alpha);
+        }
     }
 
     pub(super) fn pause_pointer_moved(&mut self, pointer: (f32, f32)) {
@@ -1212,38 +1286,67 @@ enum GridDir {
     Right,
 }
 
-fn switch_pause_tile(index: usize) -> Rect {
-    let col = (index % 4) as f32;
-    let row = (index / 4) as f32;
-    // Four columns, so Down still steps to the tile below. Equal size; the focused
-    // one is distinguished by fill, not by being larger.
-    let gap_x = 14.;
-    let gap_y = 14.;
-    let bw = (868. - 56. - 3. * gap_x) / 4.;
-    let bh = 104.;
-    [64. + col * (bw + gap_x), 276. + row * (bh + gap_y), bw, bh]
+const SWITCH_PAUSE_CARD: Rect = [24., 8., 836., 704.];
+
+struct SwitchPauseSlot {
+    rect: Rect,
+    up: usize,
+    down: usize,
+    left: usize,
+    right: usize,
 }
 
-fn pause_grid_step(selection: usize, count: usize, columns: usize, dir: GridDir) -> usize {
-    if count == 0 || columns == 0 {
-        return 0;
+fn slot(rect: Rect, up: usize, down: usize, left: usize, right: usize) -> SwitchPauseSlot {
+    SwitchPauseSlot {
+        rect,
+        up,
+        down,
+        left,
+        right,
     }
-    let columns = columns.min(count);
-    let selection = selection % count;
-    let row = selection / columns;
-    let col = selection % columns;
-    let rows = count.div_ceil(columns);
-    let (row, col) = match dir {
-        GridDir::Left => (row, (col + columns - 1) % columns),
-        GridDir::Right => (row, (col + 1) % columns),
-        GridDir::Up => ((row + rows - 1) % rows, col),
-        GridDir::Down => ((row + 1) % rows, col),
-    };
-    let index = row * columns + col;
-    if index < count {
-        index
-    } else {
-        col.min(count - 1)
+}
+
+/// Continue is a full-width row. Three pairs follow (save/load, history/settings,
+/// quick save/quick load), then return-to-title on its own row. Down steps to the
+/// next row, never along the row.
+fn switch_pause_slots() -> [SwitchPauseSlot; 8] {
+    let x = 48.;
+    let full = 788.;
+    let continue_y = 132.;
+    let continue_h = 100.;
+    let h = 96.;
+    let col_gap = 12.;
+    let col = (full - col_gap) / 2.;
+    let row_gap = 8.;
+    let row0 = continue_y + continue_h + 12.;
+    let y = |row: usize| row0 + row as f32 * (h + row_gap);
+    let left = |row: usize| [x, y(row), col, h];
+    let right = |row: usize| [x + col + col_gap, y(row), col, h];
+    let title_y = y(2) + h + 12.;
+    [
+        slot([x, continue_y, full, continue_h], 7, 1, 0, 0),
+        slot(left(0), 0, 3, 2, 2),
+        slot(right(0), 0, 4, 1, 1),
+        slot(left(1), 1, 5, 4, 4),
+        slot(right(1), 2, 6, 3, 3),
+        slot(left(2), 3, 7, 6, 6),
+        slot(right(2), 4, 7, 5, 5),
+        slot([x, title_y, full, h], 5, 0, 7, 7),
+    ]
+}
+
+fn switch_pause_tile(index: usize) -> Rect {
+    switch_pause_slots()[index.min(7)].rect
+}
+
+fn switch_pause_step(selection: usize, dir: GridDir) -> usize {
+    let slots = switch_pause_slots();
+    let slot = &slots[selection % slots.len()];
+    match dir {
+        GridDir::Up => slot.up,
+        GridDir::Down => slot.down,
+        GridDir::Left => slot.left,
+        GridDir::Right => slot.right,
     }
 }
 
@@ -1273,7 +1376,7 @@ impl Ui {
                             Key::Named(NamedKey::ArrowRight) => GridDir::Right,
                             _ => GridDir::Down,
                         };
-                        pause_grid_step(self.menu.selection, 8, 4, dir)
+                        switch_pause_step(self.menu.selection, dir)
                     }
                 } else if matches!(key, Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowRight)) {
                     return None;
@@ -1669,6 +1772,35 @@ mod tests {
                     .all(|text| !text.id.contains("dialogue") && text.id != "pause_speaker"),
                 "the story line is not drawn on the pause sheet"
             );
+            if selection == 0 {
+                let ornaments = frame
+                    .quads
+                    .iter()
+                    .filter(|quad| quad.texture == crate::render::STAFF_ORNAMENTS_TEXTURE)
+                    .count();
+                let lights = frame
+                    .quads
+                    .iter()
+                    .filter(|quad| quad.texture == crate::render::TITLE_LIGHTS_TEXTURE)
+                    .count();
+                assert!(
+                    ornaments >= 6,
+                    "pause sheet uses the ornament atlas ({ornaments})"
+                );
+                assert!(lights >= 4, "pause sheet uses the title lights ({lights})");
+                assert!(
+                    frame
+                        .quads
+                        .iter()
+                        .any(|quad| { quad.texture == crate::render::STAFF_DEDICATION_TEXTURE })
+                );
+                assert!(
+                    frame
+                        .quads
+                        .iter()
+                        .any(|quad| quad.texture == crate::render::ACHIEVEMENT_ICONS_TEXTURE)
+                );
+            }
         }
         std::fs::remove_dir_all(path).ok();
     }
@@ -1722,22 +1854,38 @@ mod tests {
     }
     #[test]
     fn dpad_down_walks_the_pause_grid_by_rows_past_four_presses() {
-        // 0 1 2 3
-        // 4 5 6 7
+        // 0 continue
+        // 1 save    2 load
+        // 3 history 4 settings
+        // 5 quick   6 quick load
+        // 7 title
         let mut selection = 0;
         let mut steps = Vec::new();
         for _ in 0..6 {
-            selection = pause_grid_step(selection, 8, 4, GridDir::Down);
+            selection = switch_pause_step(selection, GridDir::Down);
             steps.push(selection);
             assert!(selection < 8);
         }
-        assert_eq!(steps, vec![4, 0, 4, 0, 4, 0]);
-        assert_ne!(steps[0], 1, "the first down must leave the row");
-        assert_eq!(pause_grid_step(0, 8, 4, GridDir::Right), 1);
-        assert_eq!(pause_grid_step(3, 8, 4, GridDir::Right), 0);
-        assert_eq!(pause_grid_step(0, 8, 4, GridDir::Left), 3);
-        assert_eq!(pause_grid_step(4, 8, 4, GridDir::Up), 0);
-        assert_eq!(pause_grid_step(7, 8, 4, GridDir::Down), 3);
+        assert_eq!(steps, vec![1, 3, 5, 7, 0, 1]);
+        let first = switch_pause_tile(steps[0]);
+        let start = switch_pause_tile(0);
+        assert!(first[1] > start[1], "the first down must leave the row");
+        assert_eq!(switch_pause_step(1, GridDir::Right), 2);
+        assert_eq!(switch_pause_step(2, GridDir::Left), 1);
+        assert_eq!(switch_pause_step(0, GridDir::Right), 0);
+        assert_eq!(switch_pause_step(4, GridDir::Up), 2);
+        assert_eq!(switch_pause_step(7, GridDir::Down), 0);
+        let card = SWITCH_PAUSE_CARD;
+        for index in 0..8 {
+            let tile = switch_pause_tile(index);
+            assert!(tile[3] >= 96., "pause actions are large buttons");
+            assert!(tile[0] >= card[0] && tile[0] + tile[2] <= card[0] + card[2]);
+            assert!(tile[1] >= card[1] && tile[1] + tile[3] <= card[1] + card[3]);
+        }
+        assert!(switch_pause_tile(0)[2] > switch_pause_tile(1)[2]);
+        // Portrait box stays to the right of the card.
+        let portrait_left = 1072. - 360. / 2.;
+        assert!(portrait_left >= card[0] + card[2]);
 
         let (mut ui, path) = super::super::tests::temporary_ui("pause-dpad-down");
         ui.perform(Action::Jump("hill.question".into()));

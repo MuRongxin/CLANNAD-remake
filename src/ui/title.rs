@@ -50,7 +50,9 @@ impl TitleIntro {
 }
 const TITLE_AXIS: f32 = 1000.;
 const MENU_Y: f32 = 293.76;
-const MENU_STEP: f32 = 52.;
+/// 46.85 px rows on a 52 px step left about 5 px between them. 56 px opens that
+/// to 9 px, the next step on the 8 px spacing scale. Hit rows still fill the step.
+const MENU_STEP: f32 = 56.;
 const MENU_WIDTH: f32 = 403.2;
 const MENU_HEIGHT: f32 = 46.85;
 const LIFT_MS: f32 = 260.;
@@ -833,6 +835,10 @@ impl Ui {
             crate::render::TITLE_COPYRIGHT_TEXTURE,
             logo,
         );
+        super::settings_design::life_line(frame, [280., 680., 220., 30.], logo * 0.85);
+        for (center, width, turn) in [([620., 340.], 22., 0.4), ([560., 430.], 16., -0.7), ([640., 530.], 18., 1.0), ([500., 250.], 14., 0.2)] {
+            super::settings_design::cherry_petal(frame, center, width, turn, logo * 0.75);
+        }
         // 菜单文字的淡入跟着按键一起延后，否则字已全亮却点不动，比现在更难受。
         // 淡入起点推后 hold，淡完正好落在 duration+hold，与 menu_live() 对齐。
         let menu = self

@@ -1881,7 +1881,15 @@ impl Ui {
             f.rect(rect, [0.56, 0.71, 0.92, 0.16]);
         }
         let [x, y, width, height] = rect;
-        let size = if height >= 48. { 20. } else { 16. };
+        // 20 px needs about 96 px for a four-character label ("停止自动"). A narrower
+        // Switch target drops to 18 px, still above the 17 pt body default.
+        let size = if height >= 48. && width >= 96. {
+            20.
+        } else if height >= 48. {
+            18.
+        } else {
+            16.
+        };
         let line_height = size * 1.5;
         f.styled_text(
             id,
@@ -2339,11 +2347,8 @@ impl Ui {
                     ("preferences", "设置", Action::Open(View::Settings)),
                     ("menu", "菜单", Action::Open(View::Pause)),
                 ];
-                let (bar_y, bar_h, button_width, gap) = if cfg!(target_os = "horizon") {
-                    (664., 52., 100., 4.)
-                } else {
-                    (688., 1., 83., 1.)
-                };
+                let (bar_y, bar_h, button_width, gap, row_right) =
+                    reading_bar_metrics(cfg!(target_os = "horizon"));
                 // Desktop draws a hairline at y=688 and 31 px labels just under it.
                 // Switch uses the whole bottom band as the touch target.
                 let button_y = if cfg!(target_os = "horizon") {
@@ -2370,7 +2375,7 @@ impl Ui {
                     [0.68, 0.79, 0.96, 0.28],
                 );
                 let step = button_width + gap;
-                let left = 1248. - (step * labels.len() as f32 - gap);
+                let left = reading_row_left(row_right, button_width, gap, labels.len());
                 for (i, (id, label, action)) in labels.into_iter().enumerate() {
                     self.reading_button(
                         &mut f,
@@ -2384,7 +2389,7 @@ impl Ui {
                     f.game_text(
                         "chapter",
                         &self.director.state.date,
-                        [100., 691., 330., 28.],
+                        chapter_date_rect(cfg!(target_os = "horizon"), left),
                         15.,
                         [158, 184, 220, 255],
                     );
@@ -2755,6 +2760,39 @@ fn resource_scene(resource: &str) -> Scene {
     }
 }
 
+/// Bottom reading bar. `(y, height, button width, gap, right edge)`.
+/// Switch keeps a 52 px target and opens the old 4 px gap to 12 px. Button width
+/// drops from 100 to 88 so the chapter date still has a column of its own.
+fn reading_bar_metrics(switch: bool) -> (f32, f32, f32, f32, f32) {
+    if switch {
+        (664., 52., 88., 12., 1232.)
+    } else {
+        (688., 1., 83., 1., 1248.)
+    }
+}
+
+fn reading_row_left(right: f32, button_width: f32, gap: f32, count: usize) -> f32 {
+    let step = button_width + gap;
+    right - (step * count as f32 - gap)
+}
+
+/// Chapter date. On Switch it is centered in the bar and ends 12 px before the
+/// first button, so it cannot sit on 历史 or 时间线. Desktop keeps its old box.
+fn chapter_date_rect(switch: bool, button_left: f32) -> Rect {
+    if !switch {
+        return [100., 691., 330., 28.];
+    }
+    let (y, h, _, _, _) = reading_bar_metrics(true);
+    let date_h = 28.;
+    let x = 88.;
+    let right = button_left - 12.;
+    [x, y + (h - date_h) * 0.5, (right - x).max(0.), date_h]
+}
+
+fn rects_overlap(a: Rect, b: Rect) -> bool {
+    a[0] < b[0] + b[2] && a[0] + a[2] > b[0] && a[1] < b[1] + b[3] && a[1] + a[3] > b[1]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2764,6 +2802,34 @@ mod tests {
             std::env::temp_dir().join(format!("clannad-direction-{label}-{}", std::process::id()));
         (Ui::new(path.clone()).unwrap(), path)
     }
+    #[test]
+    fn switch_reading_bar_opens_the_gap_and_keeps_the_date_off_the_buttons() {
+        let (y, h, w, gap, right) = reading_bar_metrics(true);
+        assert!((gap - 12.).abs() < 0.01, "gap {gap}");
+        assert!(h >= 48.);
+        assert!(w >= 44.);
+        let left = reading_row_left(right, w, gap, 9);
+        let date = chapter_date_rect(true, left);
+        assert!(
+            date[2] >= 200.,
+            "date column {} is too narrow to read",
+            date[2]
+        );
+        let step = w + gap;
+        for i in 0..9 {
+            let button = [left + i as f32 * step, y, w, h];
+            assert!(
+                !rects_overlap(date, button),
+                "date {date:?} overlaps button {i} {button:?}"
+            );
+            assert!(button[0] + button[2] <= right + 0.01);
+        }
+        assert!(date[0] + date[2] <= left - 12. + 0.01);
+        // Desktop geometry stays the pre-Switch box, clear of its own narrower row.
+        let desktop = chapter_date_rect(false, reading_row_left(1248., 83., 1., 9));
+        assert_eq!(desktop, [100., 691., 330., 28.]);
+    }
+
     #[test]
     fn scripted_voice_continuation_overrides_advance_and_restores_the_user_setting() {
         let (mut ui, path) = temporary_ui("scripted-voice");
