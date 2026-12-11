@@ -294,6 +294,7 @@ mod tests {
     fn keyboard_routes_initial_menu_and_return_preserves_story_clock() {
         for (index, view) in [
             (1, View::Load),
+            (2, View::Timeline),
             (3, View::Settings),
             (4, View::Extras),
             (5, View::QuitConfirm),
@@ -303,14 +304,34 @@ mod tests {
             for _ in 0..=index {
                 ui.menu_key(&Key::Named(NamedKey::ArrowDown));
             }
+            if view == View::Timeline {
+                let frame = ui.frame();
+                assert!(Word::Timeline.layout().letters.iter().all(|letter| {
+                    frame.quads.iter().any(|quad| {
+                        quad.texture == crate::render::TITLE_LETTERS_TEXTURE && quad.uv == letter.uv
+                    })
+                }));
+            }
             ui.menu_key(&Key::Named(NamedKey::Enter));
             ui.tick_title(1000);
             assert_eq!(ui.view, view);
             assert!(ui.title_background());
             assert_eq!(ui.director.snapshot(), before);
+            if view == View::Timeline {
+                assert!(ui.frame().text.iter().any(|t| t.value == "← 返回标题"));
+                ui.perform(Action::Timeline(super::timeline::Control::Exit));
+                assert_eq!(ui.view, View::Title);
+                assert_eq!(ui.title.focused(), Some(index));
+                ui.menu_key(&Key::Named(NamedKey::Enter));
+                ui.tick_title(1000);
+                assert_eq!(ui.view, View::Timeline);
+                ui.menu_key(&Key::Named(NamedKey::Escape));
+                assert_eq!(ui.view, View::Title);
+            }
             if view == View::Extras {
                 ui.tick_collection(600);
                 assert!(ui.frame().text.iter().any(|t| t.value == "音乐鉴赏"));
+                ui.menu_key(&Key::Named(NamedKey::ArrowUp));
                 ui.menu_key(&Key::Named(NamedKey::ArrowUp));
                 ui.menu_key(&Key::Named(NamedKey::Enter));
                 assert_eq!(ui.view, View::Achievements);
@@ -325,23 +346,13 @@ mod tests {
                 assert!(credit("Murongxin").size > credit("sanpaji").size);
                 ui.escape();
                 assert_eq!(ui.view, View::Extras);
-                ui.menu_key(&Key::Named(NamedKey::ArrowDown));
-                ui.menu_key(&Key::Named(NamedKey::ArrowDown));
+                for _ in 0..3 {
+                    ui.menu_key(&Key::Named(NamedKey::ArrowDown));
+                }
                 ui.menu_key(&Key::Named(NamedKey::Enter));
                 assert_eq!(ui.view, View::MusicRoom);
                 assert!(ui.frame().text.iter().any(|t| t.value == "音乐鉴赏室"));
                 ui.escape();
-                assert_eq!(ui.view, View::Extras);
-                ui.menu_key(&Key::Named(NamedKey::ArrowDown));
-                ui.menu_key(&Key::Named(NamedKey::ArrowDown));
-                ui.menu_key(&Key::Named(NamedKey::Enter));
-                assert_eq!(ui.view, View::Timeline);
-                assert!(ui.frame().text.iter().any(|t| t.value == "← 返回特别收录"));
-                ui.menu_key(&Key::Named(NamedKey::Escape));
-                assert_eq!(ui.view, View::Extras);
-                ui.menu_key(&Key::Named(NamedKey::Enter));
-                assert_eq!(ui.view, View::Timeline);
-                ui.perform(Action::Timeline(super::timeline::Control::Exit));
                 assert_eq!(ui.view, View::Extras);
             }
             ui.escape();
@@ -416,7 +427,7 @@ impl TitleState {
 const MENU_ITEMS: [(Word, Action); 6] = [
     (Word::NewGame, Action::Start(false)),
     (Word::Load, Action::Open(View::Load)),
-    (Word::AfterStory, Action::StartAfterStory),
+    (Word::Timeline, Action::Open(View::Timeline)),
     (Word::Config, Action::Open(View::Settings)),
     (Word::Extras, Action::Open(View::Extras)),
     (Word::Quit, Action::Open(View::QuitConfirm)),
@@ -675,13 +686,6 @@ impl Ui {
         } else {
             &GROVE
         }
-    }
-
-    #[cfg(test)]
-    pub(super) fn after_story_button(&self) -> Action {
-        self.buttons.iter().find(|button| matches!(button.action,
-            Action::TitleSelect(i) if matches!(MENU_ITEMS[i].1, Action::StartAfterStory)
-        )).expect("After Story title button").action.clone()
     }
 
     pub(super) fn draw_title_background(&self, frame: &mut Frame) {
