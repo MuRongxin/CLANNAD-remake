@@ -629,63 +629,66 @@
       "output": "assets/art/school-routes/CGMS12.png",
       "reference": "reference/original/images/cgms12/cgms12.png",
       "alpha": true,
-      "prompt": "Use case: illustration-story. Resource CGMS12. One isolated transparent adult Misae Sagara sprite CGMS12. Image1 source exact identity/outfit/pose reference. Adult woman with navy-blue hair in an elaborate loosely pinned bun, original swept bangs and long face-framing side locks. BOTH eyes CLOSED and mouth OPEN in a broad joyful laugh, blushing cheeks, original mature face and head tilt. White collared long-sleeve blouse with folded collar, butter-yellow apron with brown straps and edge trim, original body proportions and lower crop. Soft neutral daylight suitable for reuse. Landscape1280x960-equivalent composition, full hair with clear top margin, clean genuine transparent alpha, no specks, shadow or extra accessories. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgms12/cgms12.png",
-          "sha256": "bed97b048d8e5a528b2526309d70b915d0a5c3c4174297eebf2e731748b20c25",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-apron-expression-v2/CGMS12.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "f3bf44f497fae993dc4291dfc114afbbe280ce41515f653a169d61a9845218dd"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-a8558f28-b2b9-4fa1-b3d2-04c999158089.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-apron-expression-v2/CGMS12.png",
       "size": [
-        1448,
-        1086
+        1152,
+        862
       ],
-      "sha256": "edc3ce2f72c228daaeead486e9ad23fc5610c41b5d88e9b892969bf9fe3c4ad2",
+      "sha256": "f3bf44f497fae993dc4291dfc114afbbe280ce41515f653a169d61a9845218dd",
       "opaque_bounds": [
-        281,
-        30,
-        1211,
-        1086
+        287,
+        34,
+        899,
+        862
       ],
       "source_opaque_bounds": [
         250,
         36,
         1070,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-apron-expression-v2/CGMS12.png"
+      ],
+      "generation_reference": "output/imagegen/misae-apron-expression-v2/CGMS12.png",
+      "mode": "RGBA",
+      "previous_sha256": "edc3ce2f72c228daaeead486e9ad23fc5610c41b5d88e9b892969bf9fe3c4ad2",
+      "revision": "misae-apron-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGMS31",
       "output": "assets/art/school-routes/CGMS31.png",
       "reference": "reference/original/images/cgms31/cgms31.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset CGMS31. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Eyes CLOSED in contentment, tiny CLOSED smile, original youthful Misae head tilt and navy hair/burgundy ribbon; arms DOWN. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "assets/art/school-routes/CGMS34.png",
-          "sha256": "a532e68566d96d8dc176bdd1245aefc91d9e50c9c916fff002023f2bf2716cfe",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgms31/cgms31.png",
-          "sha256": "82dbd676c198afdab6bb14f6c3337f2c46ee72f9cb1a9489c71e30cb4f726272",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-school-expression-v1/CGMS31.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "37dfad747fcca8da55332488b7221f10aba7a60b1ac7a4942b9de548d3eab0a9"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2bf5783f-7a6d-49a1-aee1-39388f65b982.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS31.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "7af9cb5fd9f45723722cbb005221f062d4b792338754b65989477067ac1e89d4",
+      "sha256": "37dfad747fcca8da55332488b7221f10aba7a60b1ac7a4942b9de548d3eab0a9",
       "opaque_bounds": [
-        352,
-        89,
-        1195,
+        350,
+        88,
+        1191,
         1086
       ],
       "source_opaque_bounds": [
@@ -693,37 +696,40 @@
         87,
         1045,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-school-expression-v1/CGMS31.png"
+      ],
+      "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS31.png",
+      "mode": "RGBA",
+      "previous_sha256": "7af9cb5fd9f45723722cbb005221f062d4b792338754b65989477067ac1e89d4",
+      "revision": "misae-school-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGMS31H",
       "output": "assets/art/school-routes/CGMS31H.png",
       "reference": "reference/original/images/cgms31h/cgms31h.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset CGMS31H. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Eyes CLOSED, tiny CLOSED happy smile. Preserve raised palm-up right hand at viewer left and exact fingers as master and source2. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "assets/art/school-routes/CGMS34H.png",
-          "sha256": "42d86237b22088a4e747820111f49550200bd4c90493803577e7e0bf379c4fe2",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgms31h/cgms31h.png",
-          "sha256": "8152733fe945b970db412ab39c70bff25e5b826970545bf04cd8a61bb0496efd",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-school-expression-v1/CGMS31H.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "2dd5227b6d7403db71369d1d16fcc86608e2791acb68ff3c563ac0ce6fbfa2f4"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2b1d0661-1e62-4114-9039-2b6a00b7f0f0.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS31H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "3263763e17bdd3049b71126041110a35cf0e332735e3f66a95b6c4d5da34b338",
+      "sha256": "2dd5227b6d7403db71369d1d16fcc86608e2791acb68ff3c563ac0ce6fbfa2f4",
       "opaque_bounds": [
         183,
-        88,
-        1193,
+        86,
+        1202,
         1086
       ],
       "source_opaque_bounds": [
@@ -731,37 +737,40 @@
         87,
         1045,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-school-expression-v1/CGMS31H.png"
+      ],
+      "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS31H.png",
+      "mode": "RGBA",
+      "previous_sha256": "3263763e17bdd3049b71126041110a35cf0e332735e3f66a95b6c4d5da34b338",
+      "revision": "misae-school-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGMS33",
       "output": "assets/art/school-routes/CGMS33.png",
       "reference": "reference/original/images/cgms33/cgms33.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset CGMS33. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Eyes CLOSED, brows relaxed, small OPEN calm speaking mouth; arms DOWN. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "assets/art/school-routes/CGMS34.png",
-          "sha256": "a532e68566d96d8dc176bdd1245aefc91d9e50c9c916fff002023f2bf2716cfe",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgms33/cgms33.png",
-          "sha256": "5f28324b99168a8b8cc19c73d94a3a0cb783d2934b7965d02ce0e31be93024a7",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-school-expression-v1/CGMS33.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "61d65a92e24ed5fa1d12b7377d374c06cd0abcc0d852a386db564b96461f91f1"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-12502a57-bc44-401e-8e07-d31f92635cc5.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS33.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "32e33c174e5fc2975c562ccc26bbdff30e76a814eb4bd2842bd677520d2e6b28",
+      "sha256": "61d65a92e24ed5fa1d12b7377d374c06cd0abcc0d852a386db564b96461f91f1",
       "opaque_bounds": [
         350,
         88,
-        1188,
+        1191,
         1086
       ],
       "source_opaque_bounds": [
@@ -769,37 +778,40 @@
         87,
         1045,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-school-expression-v1/CGMS33.png"
+      ],
+      "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS33.png",
+      "mode": "RGBA",
+      "previous_sha256": "32e33c174e5fc2975c562ccc26bbdff30e76a814eb4bd2842bd677520d2e6b28",
+      "revision": "misae-school-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGMS33H",
       "output": "assets/art/school-routes/CGMS33H.png",
       "reference": "reference/original/images/cgms33h/cgms33h.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset CGMS33H. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Eyes CLOSED, small OPEN speaking mouth; palm-up hand at viewer left unchanged. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "assets/art/school-routes/CGMS34H.png",
-          "sha256": "42d86237b22088a4e747820111f49550200bd4c90493803577e7e0bf379c4fe2",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgms33h/cgms33h.png",
-          "sha256": "2e5ba5cf31bc33ae148b4cb313c66e8c3b34a8aa31f666349eb6bd8cbdcdbdcd",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-school-expression-v1/CGMS33H.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "758cd7026af6bf647ce2b165cf00c51122f1c5fd9f6a69279194e3b6e4f19006"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-9c67cbfe-5652-41b6-8552-1df1564212c4.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS33H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "830887b5dcd44fa8fc556ca7e7e314d8f1bcb59f7fbdb83ebbb6a58fe1f164d1",
+      "sha256": "758cd7026af6bf647ce2b165cf00c51122f1c5fd9f6a69279194e3b6e4f19006",
       "opaque_bounds": [
-        174,
-        90,
-        1194,
+        183,
+        86,
+        1202,
         1086
       ],
       "source_opaque_bounds": [
@@ -807,32 +819,40 @@
         87,
         1045,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-school-expression-v1/CGMS33H.png"
+      ],
+      "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS33H.png",
+      "mode": "RGBA",
+      "previous_sha256": "830887b5dcd44fa8fc556ca7e7e314d8f1bcb59f7fbdb83ebbb6a58fe1f164d1",
+      "revision": "misae-school-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGMS34",
       "output": "assets/art/school-routes/CGMS34.png",
       "reference": "reference/original/images/cgms34/cgms34.png",
       "alpha": true,
-      "prompt": "Use case: illustration-story. Resource CGMS34. One isolated transparent teenage Misae Sagara sprite, CGMS34. Image1 original exact variant reference. Long layered navy-blue hair tied back with burgundy ribbon and long ribbon ends, heavy swept bangs, golden-green eyes both open with gently concerned drooping brows, small OPEN thoughtful speaking mouth, subtle blush, head tilted as source, arms DOWN. Cream school sailor jacket, white collar with burgundy double stripes, navy soft high-neck layer, green/yellow school badge. Preserve youthful original face proportions and original torso crop. Soft neutral light. Landscape1280x960 equivalent centered framing, full crown/ribbon margin and natural connected hair roots, genuine clean transparent alpha, no floating specks, background, shadow or added accessories. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgms34/cgms34.png",
-          "sha256": "45c692bb7e916cd949dd0b18ca496888a8522c7595852826c489972d3f56e96c",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-school-expression-v1/CGMS34.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "c06037a5c6134b1c331870315257be3cb8849d363dfc2b0f947b1c1c6c3097e6"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e04805e9-6484-46b6-bcf1-0122575284fa.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS34.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "a532e68566d96d8dc176bdd1245aefc91d9e50c9c916fff002023f2bf2716cfe",
+      "sha256": "c06037a5c6134b1c331870315257be3cb8849d363dfc2b0f947b1c1c6c3097e6",
       "opaque_bounds": [
-        354,
-        94,
-        1190,
+        350,
+        88,
+        1191,
         1086
       ],
       "source_opaque_bounds": [
@@ -840,37 +860,40 @@
         87,
         1045,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-school-expression-v1/CGMS34.png"
+      ],
+      "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS34.png",
+      "mode": "RGBA",
+      "previous_sha256": "a532e68566d96d8dc176bdd1245aefc91d9e50c9c916fff002023f2bf2716cfe",
+      "revision": "misae-school-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGMS34H",
       "output": "assets/art/school-routes/CGMS34H.png",
       "reference": "reference/original/images/cgms34h/cgms34h.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset CGMS34H. Image1 is the approved same-batch identity/pose/style master, Image2 is the original exact variant reference. Teenage Misae, same original thoughtful open golden-green eyes and small open mouth as master. Change ONLY pose to Image2: raise her RIGHT hand (on viewer left) palm up at chest level, slightly spread natural fingers, correct sleeve and shoulder connections. Same sailor uniform, navy hair and burgundy ribbon. Preserve hand scale and shoulder tilt, no props. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Output one isolated character on genuine transparent alpha, landscape1280x960-equivalent original framing, complete top of hair/accessories with margin and lower torso crop. No floating specks, colored fringe, haze or shadow outside the silhouette.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "assets/art/school-routes/CGMS34.png",
-          "sha256": "a532e68566d96d8dc176bdd1245aefc91d9e50c9c916fff002023f2bf2716cfe",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgms34h/cgms34h.png",
-          "sha256": "e2291a4f898843065f2d3bff93df13afbee1b15e0fbd8e13e5e4b7cf7b659316",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-school-expression-v1/CGMS34H.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "a1bbf658f5d31cd9d632e6a6ae8edce81975d2698c549d95ef8fb598709216bc"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-c6736023-d6f4-4d76-aa8b-ebabc2b61804.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS34H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "42d86237b22088a4e747820111f49550200bd4c90493803577e7e0bf379c4fe2",
+      "sha256": "a1bbf658f5d31cd9d632e6a6ae8edce81975d2698c549d95ef8fb598709216bc",
       "opaque_bounds": [
-        186,
-        91,
-        1191,
+        183,
+        86,
+        1202,
         1086
       ],
       "source_opaque_bounds": [
@@ -878,37 +901,40 @@
         87,
         1045,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-school-expression-v1/CGMS34H.png"
+      ],
+      "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS34H.png",
+      "mode": "RGBA",
+      "previous_sha256": "42d86237b22088a4e747820111f49550200bd4c90493803577e7e0bf379c4fe2",
+      "revision": "misae-school-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGMS35",
       "output": "assets/art/school-routes/CGMS35.png",
       "reference": "reference/original/images/cgms35/cgms35.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset CGMS35. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Golden-green eyes OPEN and brows raised, slightly larger OPEN surprised talking mouth; arms DOWN. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "assets/art/school-routes/CGMS34.png",
-          "sha256": "a532e68566d96d8dc176bdd1245aefc91d9e50c9c916fff002023f2bf2716cfe",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgms35/cgms35.png",
-          "sha256": "a261a909bfb8f3493986e5b1204aaed592eebdc42bd1a954e8ec471c3036fa0b",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-school-expression-v1/CGMS35.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "2274e192c47315e75f0ee606f3300bf94a1f5dcafc3eba3b57c3cf5f22360114"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-223ba59c-d038-43cb-9316-47abcece60c4.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS35.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "ba19e32f896cffe9d193dd67cf6ad7d4e4a8c5e6980013a126bdf883a9613367",
+      "sha256": "2274e192c47315e75f0ee606f3300bf94a1f5dcafc3eba3b57c3cf5f22360114",
       "opaque_bounds": [
-        352,
-        91,
-        1193,
+        350,
+        88,
+        1191,
         1086
       ],
       "source_opaque_bounds": [
@@ -916,36 +942,39 @@
         87,
         1045,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-school-expression-v1/CGMS35.png"
+      ],
+      "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS35.png",
+      "mode": "RGBA",
+      "previous_sha256": "ba19e32f896cffe9d193dd67cf6ad7d4e4a8c5e6980013a126bdf883a9613367",
+      "revision": "misae-school-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGMS36",
       "output": "assets/art/school-routes/CGMS36.png",
       "reference": "reference/original/images/cgms36/cgms36.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset CGMS36. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Golden-green eyes OPEN, gentle inward brows, tiny CLOSED shy mouth; arms DOWN. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "assets/art/school-routes/CGMS34.png",
-          "sha256": "a532e68566d96d8dc176bdd1245aefc91d9e50c9c916fff002023f2bf2716cfe",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgms36/cgms36.png",
-          "sha256": "72231c966d8ec2caead18b36f8ce276ce403e69cde72546a45a16f5b2731c0cc",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-school-expression-v1/CGMS36.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "ea25b21995734ccc4e0da3ed3932772427301ad873ab0b4a2f047968b0e0b476"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-56bbf124-f93b-488c-90ee-256a7476dc18.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS36.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "df5a43f36bc7c455f36a757005b4abf96836b24ecdf8a926975e1f1176785242",
+      "sha256": "ea25b21995734ccc4e0da3ed3932772427301ad873ab0b4a2f047968b0e0b476",
       "opaque_bounds": [
-        352,
-        87,
+        350,
+        88,
         1191,
         1086
       ],
@@ -954,37 +983,40 @@
         87,
         1045,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-school-expression-v1/CGMS36.png"
+      ],
+      "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS36.png",
+      "mode": "RGBA",
+      "previous_sha256": "df5a43f36bc7c455f36a757005b4abf96836b24ecdf8a926975e1f1176785242",
+      "revision": "misae-school-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGMS37",
       "output": "assets/art/school-routes/CGMS37.png",
       "reference": "reference/original/images/cgms37/cgms37.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset CGMS37. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Golden-green eyes OPEN, mildly stern brows and tiny CLOSED serious mouth; arms DOWN. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "assets/art/school-routes/CGMS34.png",
-          "sha256": "a532e68566d96d8dc176bdd1245aefc91d9e50c9c916fff002023f2bf2716cfe",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgms37/cgms37.png",
-          "sha256": "2d5f5aeb8a42b329698ac52c6e573275c52a0d8604ed30d2554f054631d4b634",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-school-expression-v1/CGMS37.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "e4dbb7390f67247a7ef4ef43a241d36682043eb3cab6ff0a788c2c907fdd3ba6"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-3059a1ce-4ff9-4144-8301-2f8d8af4cf90.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS37.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "4d77bd80363ebc600c255173887ae5d4913a17a3c8bec1e9f5a3eea735e3cac4",
+      "sha256": "e4dbb7390f67247a7ef4ef43a241d36682043eb3cab6ff0a788c2c907fdd3ba6",
       "opaque_bounds": [
-        353,
-        90,
-        1193,
+        350,
+        88,
+        1191,
         1086
       ],
       "source_opaque_bounds": [
@@ -992,37 +1024,40 @@
         87,
         1045,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-school-expression-v1/CGMS37.png"
+      ],
+      "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS37.png",
+      "mode": "RGBA",
+      "previous_sha256": "4d77bd80363ebc600c255173887ae5d4913a17a3c8bec1e9f5a3eea735e3cac4",
+      "revision": "misae-school-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGMS38",
       "output": "assets/art/school-routes/CGMS38.png",
       "reference": "reference/original/images/cgms38/cgms38.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset CGMS38. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Eyes CLOSED with cheerful arched brows, mouth widely OPEN in bright joyful laugh, blush; arms DOWN. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "assets/art/school-routes/CGMS34.png",
-          "sha256": "a532e68566d96d8dc176bdd1245aefc91d9e50c9c916fff002023f2bf2716cfe",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgms38/cgms38.png",
-          "sha256": "7a239e752a4d452673ca038dece7eac3d817c4c97d8ead3559c00989f4ac74ec",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-school-expression-v1/CGMS38.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "dd92f3bf12e44345d5dd1f9d0c9a5ef913e670c805894d34c32a09ddb4b18f8d"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-70638585-c082-45a2-ae05-369cecf834ef.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS38.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "8ab21df60ad7e8cf146d78c01b9f5e8d4f837b6ff74b617dc18437830e2f604a",
+      "sha256": "dd92f3bf12e44345d5dd1f9d0c9a5ef913e670c805894d34c32a09ddb4b18f8d",
       "opaque_bounds": [
-        351,
+        350,
         88,
-        1192,
+        1191,
         1086
       ],
       "source_opaque_bounds": [
@@ -1030,37 +1065,40 @@
         87,
         1045,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-school-expression-v1/CGMS38.png"
+      ],
+      "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS38.png",
+      "mode": "RGBA",
+      "previous_sha256": "8ab21df60ad7e8cf146d78c01b9f5e8d4f837b6ff74b617dc18437830e2f604a",
+      "revision": "misae-school-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGMS38H",
       "output": "assets/art/school-routes/CGMS38H.png",
       "reference": "reference/original/images/cgms38h/cgms38h.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset CGMS38H. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Eyes CLOSED and mouth widely OPEN laughing joyfully, blush; keep raised palm-up hand at viewer left. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "assets/art/school-routes/CGMS34H.png",
-          "sha256": "42d86237b22088a4e747820111f49550200bd4c90493803577e7e0bf379c4fe2",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgms38h/cgms38h.png",
-          "sha256": "77aa8bb7f740f35610f9b944b7f4ff306f3c5672b1f221f3a527369dd436628d",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-school-expression-v1/CGMS38H.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "f10ebbaeda4bfc78fdf36fefb29f5f0c57054b24d2eba991d682123c9fe5eca3"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-54753a55-b1c8-497d-acb3-8d9baaa08c7e.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS38H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "9fc55712d51dc266a48cfc17e80dd77752cda68faf989e3419ef096cdc6cfa87",
+      "sha256": "f10ebbaeda4bfc78fdf36fefb29f5f0c57054b24d2eba991d682123c9fe5eca3",
       "opaque_bounds": [
         183,
-        88,
-        1191,
+        86,
+        1202,
         1086
       ],
       "source_opaque_bounds": [
@@ -1068,37 +1106,40 @@
         87,
         1045,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-school-expression-v1/CGMS38H.png"
+      ],
+      "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS38H.png",
+      "mode": "RGBA",
+      "previous_sha256": "9fc55712d51dc266a48cfc17e80dd77752cda68faf989e3419ef096cdc6cfa87",
+      "revision": "misae-school-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGMS39",
       "output": "assets/art/school-routes/CGMS39.png",
       "reference": "reference/original/images/cgms39/cgms39.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset CGMS39. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Golden-green eyes OPEN, clearly worried inward brows, small CLOSED restrained mouth and light blush; arms DOWN. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "assets/art/school-routes/CGMS34.png",
-          "sha256": "a532e68566d96d8dc176bdd1245aefc91d9e50c9c916fff002023f2bf2716cfe",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgms39/cgms39.png",
-          "sha256": "9af47d4a6bc625fe676bb896b1919b076607bb92f15acf240b08e6053a961adc",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-school-expression-v1/CGMS39.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "b5980ac5057a53521745b7202a8b6bbfe23a5dfa92f0fd5a031be7d05199ba51"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-8c298724-c523-44bc-b200-e909b3e9581f.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS39.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "0cf68f4e595d35a835f40d1fbd203f91fb552f8e53eaefcc1fe9ac306dd91a89",
+      "sha256": "b5980ac5057a53521745b7202a8b6bbfe23a5dfa92f0fd5a031be7d05199ba51",
       "opaque_bounds": [
-        351,
-        90,
-        1189,
+        350,
+        88,
+        1191,
         1086
       ],
       "source_opaque_bounds": [
@@ -1106,37 +1147,40 @@
         87,
         1045,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-school-expression-v1/CGMS39.png"
+      ],
+      "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS39.png",
+      "mode": "RGBA",
+      "previous_sha256": "0cf68f4e595d35a835f40d1fbd203f91fb552f8e53eaefcc1fe9ac306dd91a89",
+      "revision": "misae-school-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGMS39H",
       "output": "assets/art/school-routes/CGMS39H.png",
       "reference": "reference/original/images/cgms39h/cgms39h.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset CGMS39H. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Golden-green eyes OPEN and worried brows, small CLOSED restrained mouth; keep palm-up hand at viewer left. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "assets/art/school-routes/CGMS34H.png",
-          "sha256": "42d86237b22088a4e747820111f49550200bd4c90493803577e7e0bf379c4fe2",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgms39h/cgms39h.png",
-          "sha256": "c454b1726452cd90d4dbaf28c47a2d855a4876207c6d84287b1d3ab5b5d56dbf",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-school-cheek-fixes-v1/CGMS39H.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "3ada420032f24c84d1d45b1298262eff0ce85950565e28becf87ee319097de65"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-791d03cf-1313-42bc-a707-3990f960ef9b.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-school-cheek-fixes-v1/CGMS39H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "697c9eeb027db9d73b55353e37fba3e82d49c7fca567249ba3b87a4c6867969e",
+      "sha256": "3ada420032f24c84d1d45b1298262eff0ce85950565e28becf87ee319097de65",
       "opaque_bounds": [
-        187,
-        89,
-        1191,
+        183,
+        86,
+        1202,
         1086
       ],
       "source_opaque_bounds": [
@@ -1144,37 +1188,40 @@
         87,
         1045,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-school-cheek-fixes-v1/CGMS39H.png"
+      ],
+      "generation_reference": "output/imagegen/misae-school-cheek-fixes-v1/CGMS39H.png",
+      "mode": "RGBA",
+      "previous_sha256": "697c9eeb027db9d73b55353e37fba3e82d49c7fca567249ba3b87a4c6867969e",
+      "revision": "misae-school-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGMS40",
       "output": "assets/art/school-routes/CGMS40.png",
       "reference": "reference/original/images/cgms40/cgms40.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset CGMS40. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Eyes CLOSED, tiny CLOSED content smile with subtle blush, slight head tilt; arms DOWN. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "assets/art/school-routes/CGMS34.png",
-          "sha256": "a532e68566d96d8dc176bdd1245aefc91d9e50c9c916fff002023f2bf2716cfe",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgms40/cgms40.png",
-          "sha256": "b8916dff2f951fccda4aad07f4dd30ef7b118b50a1ab42ff4d008eb1a70d1c4a",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-school-expression-v1/CGMS40.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "6c5f8068c1e9334ead70d491941dcff4a393b7f7c4bc1364223e38a08b635ad4"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-38cd2e6a-e48a-4213-b780-714c949990eb.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS40.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "0ffec912b4108f373f5f71a369b63f0dd35ee3673f800e8541e04bf8c7dc5496",
+      "sha256": "6c5f8068c1e9334ead70d491941dcff4a393b7f7c4bc1364223e38a08b635ad4",
       "opaque_bounds": [
-        356,
-        89,
-        1193,
+        350,
+        88,
+        1191,
         1086
       ],
       "source_opaque_bounds": [
@@ -1182,37 +1229,40 @@
         87,
         1045,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-school-expression-v1/CGMS40.png"
+      ],
+      "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS40.png",
+      "mode": "RGBA",
+      "previous_sha256": "0ffec912b4108f373f5f71a369b63f0dd35ee3673f800e8541e04bf8c7dc5496",
+      "revision": "misae-school-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGMS40H",
       "output": "assets/art/school-routes/CGMS40H.png",
       "reference": "reference/original/images/cgms40h/cgms40h.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset CGMS40H. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Eyes CLOSED, tiny CLOSED content smile, original2 tilt; preserve raised palm-up hand and fingers. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "assets/art/school-routes/CGMS34H.png",
-          "sha256": "42d86237b22088a4e747820111f49550200bd4c90493803577e7e0bf379c4fe2",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgms40h/cgms40h.png",
-          "sha256": "543719c15d7bd649dbae7d39c1aab2e108e0eae9839955f0b8adc9c18fa2cc4f",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-school-cheek-fixes-v1/CGMS40H.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "12af3d7c771d365994ad6172e0a10122813d2240dfe86b83389ac4f61e9a5188"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-53b315bf-f735-42e6-b892-c0d6e0232ac4.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-school-cheek-fixes-v1/CGMS40H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "a7d5510401e028b31181285080f675a1a865ed2c25a2440e2062c3dc53948fc3",
+      "sha256": "12af3d7c771d365994ad6172e0a10122813d2240dfe86b83389ac4f61e9a5188",
       "opaque_bounds": [
         183,
-        88,
-        1193,
+        86,
+        1202,
         1086
       ],
       "source_opaque_bounds": [
@@ -1220,37 +1270,40 @@
         87,
         1045,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-school-cheek-fixes-v1/CGMS40H.png"
+      ],
+      "generation_reference": "output/imagegen/misae-school-cheek-fixes-v1/CGMS40H.png",
+      "mode": "RGBA",
+      "previous_sha256": "a7d5510401e028b31181285080f675a1a865ed2c25a2440e2062c3dc53948fc3",
+      "revision": "misae-school-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGMS41",
       "output": "assets/art/school-routes/CGMS41.png",
       "reference": "reference/original/images/cgms41/cgms41.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset CGMS41. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Golden-green eyes WIDE OPEN, lifted brows and large OPEN alarmed exclamation mouth; arms DOWN. Preserve original surprise without changing identity. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "assets/art/school-routes/CGMS34.png",
-          "sha256": "a532e68566d96d8dc176bdd1245aefc91d9e50c9c916fff002023f2bf2716cfe",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgms41/cgms41.png",
-          "sha256": "b85fca7521fd670538b7edaf921c4136958fa4c3b0880cba2d79664ae1578411",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-school-cheek-fixes-v1/CGMS41.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "9b37c5448ab449140892313c814f83cfb5587b9598529f4564cdd4f650d6c0cc"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ff37b8d5-a087-4a82-9649-c2d37792a550.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-school-cheek-fixes-v1/CGMS41.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "a3d10d4c8df0fe1e8712a780bef4c5461dc4670febca4cb25169d7b2d6b1fd6c",
+      "sha256": "9b37c5448ab449140892313c814f83cfb5587b9598529f4564cdd4f650d6c0cc",
       "opaque_bounds": [
-        351,
-        90,
-        1190,
+        350,
+        88,
+        1191,
         1086
       ],
       "source_opaque_bounds": [
@@ -1258,37 +1311,40 @@
         87,
         1045,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-school-cheek-fixes-v1/CGMS41.png"
+      ],
+      "generation_reference": "output/imagegen/misae-school-cheek-fixes-v1/CGMS41.png",
+      "mode": "RGBA",
+      "previous_sha256": "a3d10d4c8df0fe1e8712a780bef4c5461dc4670febca4cb25169d7b2d6b1fd6c",
+      "revision": "misae-school-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGMS42",
       "output": "assets/art/school-routes/CGMS42.png",
       "reference": "reference/original/images/cgms42/cgms42.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset CGMS42. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Golden-green eyes OPEN, small CLOSED sly smile and slightly confident brows; arms DOWN. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "assets/art/school-routes/CGMS34.png",
-          "sha256": "a532e68566d96d8dc176bdd1245aefc91d9e50c9c916fff002023f2bf2716cfe",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgms42/cgms42.png",
-          "sha256": "edf7dc41a9244b752e364456c1e25652501fbfd5746c1df3eb3573b9c2234f88",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-school-expression-v1/CGMS42.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "02d87012d2d436663d80e14deee386b84aa3b17f571df3f5abe16acbb1c1ead9"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-02bb1e4b-ec89-46d9-896e-d19b9ceb57f5.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS42.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "e05ce62feb423fb892111677f909afdf765515f215e2df559f4af4d1b0ac94ee",
+      "sha256": "02d87012d2d436663d80e14deee386b84aa3b17f571df3f5abe16acbb1c1ead9",
       "opaque_bounds": [
-        352,
+        350,
         88,
-        1190,
+        1191,
         1086
       ],
       "source_opaque_bounds": [
@@ -1296,37 +1352,40 @@
         87,
         1045,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-school-expression-v1/CGMS42.png"
+      ],
+      "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS42.png",
+      "mode": "RGBA",
+      "previous_sha256": "e05ce62feb423fb892111677f909afdf765515f215e2df559f4af4d1b0ac94ee",
+      "revision": "misae-school-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGMS42H",
       "output": "assets/art/school-routes/CGMS42H.png",
       "reference": "reference/original/images/cgms42h/cgms42h.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset CGMS42H. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Golden-green eyes OPEN, tiny CLOSED confident smile and relaxed brows; preserve palm-up hand at viewer left. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+      "prompt": "制作要求摘要：统一美佐枝的发束、头顶、眼距与高光，保留各立绘的表情和动作。白衬衫组沿用审定版型，校服组保留长发、发带及校服。",
       "reference_inputs": [
         {
-          "path": "assets/art/school-routes/CGMS34H.png",
-          "sha256": "42d86237b22088a4e747820111f49550200bd4c90493803577e7e0bf379c4fe2",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgms42h/cgms42h.png",
-          "sha256": "b2faa759d083916be7d07e1b681e9d8f6626ca74c6735ae2f8a78ed5682cfbb1",
-          "role": "original-game identity, variant and composition reference"
+          "path": "output/imagegen/misae-school-expression-v1/CGMS42H.png",
+          "role": "用户确认的透明立绘成图",
+          "sha256": "f392287f14a98526475fac1aab98c11c270c3d2de2c461e54da8f76b046b2dcb"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2909dc57-9335-495e-9ab7-009bd3962023.png",
+      "generator": "built-in image_gen with localized compositing",
+      "generated_source": "output/imagegen/misae-school-expression-v1/CGMS42H.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "caa93d5cdaae23616872703e0e1706680db3336e8a75f455115f4471dcb4d4b1",
+      "sha256": "f392287f14a98526475fac1aab98c11c270c3d2de2c461e54da8f76b046b2dcb",
       "opaque_bounds": [
-        187,
-        87,
-        1191,
+        183,
+        86,
+        1202,
         1086
       ],
       "source_opaque_bounds": [
@@ -1334,7 +1393,15 @@
         87,
         1045,
         960
-      ]
+      ],
+      "references": [
+        "output/imagegen/misae-school-expression-v1/CGMS42H.png"
+      ],
+      "generation_reference": "output/imagegen/misae-school-expression-v1/CGMS42H.png",
+      "mode": "RGBA",
+      "previous_sha256": "caa93d5cdaae23616872703e0e1706680db3336e8a75f455115f4471dcb4d4b1",
+      "revision": "misae-school-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGRY11H",
