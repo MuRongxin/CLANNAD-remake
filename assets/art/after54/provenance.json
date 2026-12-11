@@ -128,19 +128,19 @@
       "people": [
         "Sanae Furukawa"
       ],
-      "prompt": "Use case: identity-preserve. Asset type: one transparent CLANNAD Sanae Furukawa sprite CGSN10AH, 4:3 canvas1448x1086. Image1 is the existing remake Sanae identity/costume/canvas reference, image2 is the exact original target POSE reference. Preserve image1 adult Sanae face, amber brown OPEN eyes, gentle small closed smile, original mild head tilt and eyebrows, long chestnut hair, two cowlicks and lavender blue bow, mint sleeveless blouse with white collar and white central button placket. Change arms/hands to image2's hands lightly clasped together in front of upper chest, with exact wrist/palm contact and correct visible fingers, modest relaxed shoulders, hair layered behind/in front as original. Keep full head/hair, torso and bottom crop, same portrait scale as image1; hands clearly visible above lower crop. Refined clean anime contours and soft cel shading, broad/medium hair locks with restrained tapered accents and soft broad highlights, low-gloss fabric, neutral diffuse light. No new props, no dramatic light, no expression change, no closed eyes, no redesign, no extra fingers. Output one PNG with real transparent alpha, no matte or colored fringe.",
+      "prompt": "维持原图的薄荷绿无袖衫、表情和手势，统一浅栗棕发色、平顺色块和片状高光。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e63fa551-ef32-40c8-8df1-8d4d96851356.png",
+      "generated_source": "assets/art/after54/CGSN10AH.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after37/CGSN10A.png",
-          "role": "Existing open-eye smiling Sanae identity and mint summer blouse",
-          "sha256": "3d21a537550c32195104a460a036c6df953a97e34ba247f0e2231edc66258eb3"
+          "path": "reference/original/images/cgsn10ah/cgsn10ah.png",
+          "sha256": "e3fef98735b90198062c2e4274d4fe07aa6e6fca9a3b910dfadcc3ef41dc768f",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn10ah/cgsn10ah.png",
-          "role": "Original chest-clasped hands pose and smiling expression",
-          "sha256": "e3fef98735b90198062c2e4274d4fe07aa6e6fca9a3b910dfadcc3ef41dc768f"
+          "path": "assets/art/after37/CGSN10A.png",
+          "sha256": "89a0a9563c87496cf2ade4a94c51a7d40579cda6db57e1e590dff3486dfed3b9",
+          "role": "同角色发色、线条或服装画法参考"
         }
       ],
       "size": [
@@ -148,14 +148,14 @@
         1086
       ],
       "opaque_bounds": [
-        328,
-        10,
-        1074,
+        319,
+        23,
+        1105,
         1086
       ],
-      "sha256": "0a4c07fdc93d35e6a03010eb38ce842a29ceeeb0f32775b0c40196f6971a23a5",
+      "sha256": "3c6764046a4236b1c7c9bab727c75f4e0faedd676ae5e438d904ab1a8730538d",
       "raw_generated_png_preserved": true,
-      "visual_review": "Raw output individually viewed before adoption. BG keeps table/cushion, closed lavender curtains, original summer fan and two stacked dango with indoor lights on. Akio preserves original closed-eye open laugh and white shirt without cigarette or smoke. Sanae preserves open eyes/small smile, mint blouse and original chest-clasped hands. No PNG resizing, color or alpha modification.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -164,7 +164,15 @@
       ],
       "layout_reference": "CGSN10A",
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "0a4c07fdc93d35e6a03010eb38ce842a29ceeeb0f32775b0c40196f6971a23a5",
+      "revision": "sanae-cgsn10ah-mint-reduced-streaks",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn10ah/cgsn10ah.png",
+        "assets/art/after37/CGSN10A.png"
+      ]
     }
   ],
   "verification": "assets/art/after54-verification.json"
