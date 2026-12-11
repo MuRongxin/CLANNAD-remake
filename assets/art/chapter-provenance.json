@@ -16165,613 +16165,549 @@
   },
   {
     "resource": "CGYS10",
+    "output": "assets/art/april19-21/CGYS10.png",
     "reference": "reference/original/images/cgys10/cgys10.png",
     "alpha": true,
-    "output": "assets/art/april19-21/CGYS10.png",
     "source_opaque_bounds": [
       245,
       0,
       1096,
       960
     ],
+    "prompt": "补全发顶，保留原版发型、表情和姿态，减少过密发丝并增加错落的银蓝片状高光。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys10/cgys10.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "aa9148f9b0e2ffca54c33f4ac6c62c689478ec74423b73b7bf14aa44343f8ec4"
+      }
+    ],
     "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGYS10.png",
-    "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGYS10.png",
-    "size": [
-      1323,
-      1189
-    ],
+    "generated_source": "output/imagegen/cgys10-original-hairstyle-highlights-v1.png",
     "mode": "RGBA",
-    "sha256": "040b959da30d5a5ce67486ecdbc215655acf5fd9a9005599d2215dc2755954b4",
-    "opaque_bounds": [
-      224,
-      9,
-      1157,
-      1189
+    "size": [
+      1448,
+      1086
     ],
-    "revision": "head-completion-v1",
-    "integration_status": "integrated",
-    "review_status": "approved",
-    "platform": "android",
-    "previous_sha256": "69ebfbd9e338a4d34f77937b35fef7ae6d0758824cfee53909591750cc850b64",
-    "raw_generated_bytes_preserved": true,
-    "runtime_output": "assets/art/april19-21/CGYS10.png",
-    "runtime_sha256": "040b959da30d5a5ce67486ecdbc215655acf5fd9a9005599d2215dc2755954b4",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
+    "opaque_bounds": [
+      329,
+      23,
+      1197,
+      1086
+    ],
+    "sha256": "5e8bdec7945bc2a83d2cf9f6ddc6cc0ca49191127bb741cd47b4f158bf260ffd",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-cgys10-original-hairstyle-highlights-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGYS10H",
+    "output": "assets/art/april19-21/CGYS10H.png",
     "reference": "reference/original/images/cgys10h/cgys10h.png",
     "alpha": true,
-    "output": "assets/art/april19-21/CGYS10H.png",
     "source_opaque_bounds": [
       245,
       0,
       1096,
       960
     ],
+    "prompt": "补全安全帽顶，保留帽檐遮挡、原版表情和动作，调整露出的发束高光和肩颈衔接。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys10h/cgys10h.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "46b1b69a83fd327ec4ead9779a1cbe8edc761c9a741d96be30ff75f66ad6c6c9"
+      }
+    ],
     "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGYS10H.png",
-    "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGYS10H.png",
-    "size": [
-      1299,
-      1211
-    ],
+    "generated_source": "output/imagegen/cgys10h-helmet-neck-correction-v2.png",
     "mode": "RGBA",
-    "sha256": "8737a2688b069bc5824545735ce08d9858454b84edc1337f8c31d9de6ca272e2",
-    "opaque_bounds": [
-      232,
-      34,
-      1138,
-      1211
+    "size": [
+      1448,
+      1086
     ],
-    "revision": "head-completion-v1",
-    "integration_status": "integrated",
-    "review_status": "approved",
-    "platform": "android",
-    "previous_sha256": "0d722a44d1ce128b26eba3c4792c4a863276932d278b9cd9085bbd61f87b8e87",
-    "raw_generated_bytes_preserved": true,
-    "runtime_output": "assets/art/april19-21/CGYS10H.png",
-    "runtime_sha256": "8737a2688b069bc5824545735ce08d9858454b84edc1337f8c31d9de6ca272e2",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
+    "opaque_bounds": [
+      342,
+      20,
+      1187,
+      1086
+    ],
+    "sha256": "262fdb65f90e0f7b0c2f9080d98bac93d01b0fc11edf4889ab4e630adce0d612",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-cgys10h-helmet-neck-correction-v2",
+    "status": "adopted"
   },
   {
     "resource": "CGYS11",
+    "output": "assets/art/april19-21/CGYS11.png",
     "reference": "reference/original/images/cgys11/cgys11.png",
     "alpha": true,
-    "output": "assets/art/april19-21/CGYS11.png",
     "source_opaque_bounds": [
       245,
       0,
       1096,
       960
     ],
-    "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGYS11.png",
-    "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGYS11.png",
-    "size": [
-      1323,
-      1189
-    ],
-    "mode": "RGBA",
-    "sha256": "66a6f029377c5f8897586f16bcc576d76f1187c50c5d04e58ae9a0b70873bec9",
-    "opaque_bounds": [
-      222,
-      8,
-      1174,
-      1189
-    ],
-    "revision": "head-completion-v1",
-    "integration_status": "integrated",
-    "review_status": "approved",
-    "platform": "android",
-    "previous_sha256": "41797b7290515881146742748e660e0397b3bc8a675186ccd39a5104a26b282d",
-    "raw_generated_bytes_preserved": true,
-    "runtime_output": "assets/art/april19-21/CGYS11.png",
-    "runtime_sha256": "66a6f029377c5f8897586f16bcc576d76f1187c50c5d04e58ae9a0b70873bec9",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
-  },
-  {
-    "resource": "CGYS11H",
-    "reference": "reference/original/images/cgys11h/cgys11h.png",
-    "alpha": true,
-    "output": "assets/art/april19-21/CGYS11H.png",
-    "source_opaque_bounds": [
-      245,
-      0,
-      1096,
-      960
-    ],
-    "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGYS11H.png",
-    "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGYS11H.png",
-    "size": [
-      1323,
-      1189
-    ],
-    "mode": "RGBA",
-    "sha256": "5aaf368349a0bdecb663cc86e6a71d8399fda51c643aef326a6aa706433cf937",
-    "opaque_bounds": [
-      233,
-      10,
-      1167,
-      1189
-    ],
-    "revision": "head-completion-v1",
-    "integration_status": "integrated",
-    "review_status": "approved",
-    "platform": "android",
-    "previous_sha256": "181dec8f16451a83753420fcd52a6078348dbb61ff32b32a7a1ca647e8acee4c",
-    "raw_generated_bytes_preserved": true,
-    "runtime_output": "assets/art/april19-21/CGYS11H.png",
-    "runtime_sha256": "5aaf368349a0bdecb663cc86e6a71d8399fda51c643aef326a6aa706433cf937",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
-  },
-  {
-    "resource": "CGYS12",
-    "reference": "reference/original/images/cgys12/cgys12.png",
-    "references": [
-      "reference/original/images/cgys12/cgys12.png"
-    ],
-    "input_images": [
+    "prompt": "补全发顶，保留原版发型、表情和姿态，减少过密发丝并增加错落的银蓝片状高光。",
+    "reference_inputs": [
       {
-        "role": "exact edit target: first CGYS12 hair test; restore visible lustre and separated locks while retaining acting, clothing and framing",
-        "path": "assets/art/style-trials/yoshino-hair-balanced-v1/CGYS12.png",
-        "sha256": "616700db3e6e479332b8165b6f659f633eabef26c6cfb3c54b17f351b95d50c8"
+        "path": "reference/original/images/cgys11/cgys11.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "4502236c11e3ab0d3cdba6ccb7cc98049b1686261c411269eff0abfcbf08332f"
       }
     ],
-    "prompt": "Use case: identity-preserve.\nAsset: CGYS12, Yusuke Yoshino, adult male, transparent visual-novel sprite.\nImage 1 is the exact EDIT TARGET: the first hair test. Its hair has become dull, blurry and pasted-on. Correct ONLY the hair rendering. Preserve the same recognizable swept short hairstyle and dark slate-blue base color.\n\nHAIR REVISION 2 — CLEAR STRUCTURE AND NATURAL LUSTRE:\nMake the large and medium locks individually readable through confident thin-to-thick contours, crisp selected overlap edges and deeper localized occlusion shadows. Distinguish crown, side hair and fringe as overlapping volumes. Keep natural continuous roots and an asymmetrical flow around the skull. Fine tapered strand accents should clarify selected edges and interior transitions; retain a moderate amount of precise detail.\nRestore healthy, clearly visible hair shine. Hair is a lustrous material, not matte cloth. Use a coherent broad curved sheen following the head and lock curvature, nuanced blue reflections, and a few narrower clean bright accents within that broad sheen. Give highlights enough contrast against the midtones to read at game display size. Retain deep blue-black recesses between overlapping locks. Use both controlled sharper accents and softer falloff; do not soften every edge equally.\nKeep smooth gradients WITHIN each lock while preserving the separation BETWEEN locks. No gray haze, muddy smearing, blurry airbrushing across the whole head, flat pasted-on masses, or low-detail plastic panels. Also avoid a return to dense parallel white streaks, metallic bands, repetitive comb teeth or hair made entirely of thin shiny wires. The goal is precise layered anime hair with natural lustre, depth and selective fine detail.\nSoft neutral reusable-sprite illumination; do not introduce hard side lighting or a dramatic rim light.\n\nLOCK EVERYTHING ELSE:\nThe face, apparent age, jaw, nose, ears, BOTH OPEN blue eyes, eyebrows, gaze and calm closed mouth stay as supplied. Same head angle, silhouette, body proportions, crossed arms and hands.\nKeep the light blue-gray work jacket, collar, black undershirt, chest flap pockets, gold-toned buttons, left-sleeve zipper pocket, seams, existing fabric shading and all clothing details as supplied. No clothes repaint or expression change.\nSame 1448x1086 canvas, placement, source scale and crop, complete currently visible hair and body. Genuine transparent RGBA PNG, clean antialiased edges, no painted background/checkerboard, floating specks, colored fringe, haze, external shadow, text, UI or watermark.\n\n中文：修正第一版头发过哑、发糊、像贴上去的问题。恢复清楚的大中发束边界和前后遮挡，局部叠压阴影要明确；发束内部渐变柔和，但不同发束之间不能糊成一片。头发需要健康、可见的光泽：顺着头骨和发束曲率的连贯宽高光，少量较清楚的亮部点缀，亮部、中间色、暗部层次分明，保留适量精细发丝。不是继续压暗、去光泽，也不是恢复成密集油亮白条。仅调整头发，保持睁眼、原脸型、抱臂、工作服与构图。",
-    "alpha": true,
-    "output": "assets/art/april19-21/CGYS12.png",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e330-7a42-7b42-8ad2-2c24a3eae09e/exec-6e2ab022-bbd7-4888-9753-e92ea4d59cee.png",
+    "generated_source": "output/imagegen/yoshino-work-original-hairstyle-highlights-v1/CGYS11.png",
+    "mode": "RGBA",
     "size": [
       1448,
       1086
     ],
-    "sha256": "c56b1db36e7073b931860446313db08ca0e097a8d7416ff0240b53f83c71decc",
-    "mode": "RGBA",
-    "source_opaque_bounds": [
-      245,
-      0,
-      1096,
-      960
-    ],
     "opaque_bounds": [
-      284,
-      2,
-      1184,
-      1086
-    ],
-    "revision": "yoshino-hair-balanced-v2",
-    "integration_status": "integrated",
-    "review_status": "user_selected",
-    "prompt_file": "assets/art/style-trials/yoshino-hair-balanced-v2/CGYS12.prompt.txt",
-    "prompt_sha256": "b10c4c484843dba68698031c7e4a03d148dbe3af8019d996e24fc012e810cd34",
-    "runtime_output": "assets/art/april19-21/CGYS12.png",
-    "runtime_sha256": "c56b1db36e7073b931860446313db08ca0e097a8d7416ff0240b53f83c71decc",
-    "raw_generated_bytes_preserved": true,
-    "retained_comparison_versions": [
-      {
-        "path": "art-review/images/before-hair-test/CGYS12.png",
-        "sha256": "750f2ee08c54d95cc53c29f296b491097a89a6a18ed6da09d12283e61b669f1c",
-        "purpose": "User-requested before/after comparison; frozen pre-test remake, not an automatic generation reference"
-      },
-      {
-        "path": "assets/art/style-trials/yoshino-hair-balanced-v1/CGYS12.png",
-        "sha256": "616700db3e6e479332b8165b6f659f633eabef26c6cfb3c54b17f351b95d50c8",
-        "purpose": "Retained v1 for direct user comparison"
-      }
-    ],
-    "user_feedback_addressed": "First test lacks necessary hair shine and layering and looks blurry/pasted-on.",
-    "checks": {
-      "raw_png": "selected raw PNG SHA-256 verified, embedded unchanged in release binary",
-      "native_render": "passed",
-      "expression_pose_clothing": "visually checked in native screenshot",
-      "verification": "assets/art/style-trials/yoshino-hair-batch-v1/verification.json",
-      "reading_screenshot": "artifacts/yoshino-selected-v1/native/CGYS12-reading.png",
-      "hidden_dialogue_screenshot": "artifacts/yoshino-selected-v1/native/CGYS12-art.png"
-    },
-    "generation_provenance": "assets/art/style-trials/yoshino-hair-balanced-v2/provenance.json",
-    "selected_generated_copy": "assets/art/style-trials/yoshino-hair-balanced-v2/CGYS12.png",
-    "previous_sha256": "750f2ee08c54d95cc53c29f296b491097a89a6a18ed6da09d12283e61b669f1c",
-    "retained_previous_remake": {
-      "path": "art-review/images/before-hair-test/CGYS12.png",
-      "sha256": "750f2ee08c54d95cc53c29f296b491097a89a6a18ed6da09d12283e61b669f1c"
-    }
-  },
-  {
-    "resource": "CGYS12H",
-    "reference": "reference/original/images/cgys12h/cgys12h.png",
-    "alpha": true,
-    "output": "assets/art/april19-21/CGYS12H.png",
-    "source_opaque_bounds": [
-      245,
-      0,
-      1096,
-      960
-    ],
-    "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGYS12H.png",
-    "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGYS12H.png",
-    "size": [
-      1324,
-      1188
-    ],
-    "mode": "RGBA",
-    "sha256": "97606e290ef8672506134ff1515695d0eda2cdb024d68c8ea217470b2e10b736",
-    "opaque_bounds": [
-      229,
-      6,
-      1153,
-      1188
-    ],
-    "revision": "head-completion-v1",
-    "integration_status": "integrated",
-    "review_status": "approved",
-    "platform": "android",
-    "previous_sha256": "81c30dfc25d62efe5e72906d1f80e4599f59012b9733aa336f72c5a074956509",
-    "raw_generated_bytes_preserved": true,
-    "runtime_output": "assets/art/april19-21/CGYS12H.png",
-    "runtime_sha256": "97606e290ef8672506134ff1515695d0eda2cdb024d68c8ea217470b2e10b736",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
-  },
-  {
-    "resource": "CGYS13H",
-    "reference": "reference/original/images/cgys13h/cgys13h.png",
-    "alpha": true,
-    "output": "assets/art/april19-21/CGYS13H.png",
-    "source_opaque_bounds": [
-      245,
-      0,
-      1096,
-      960
-    ],
-    "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGYS13H.png",
-    "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGYS13H.png",
-    "size": [
-      1323,
-      1189
-    ],
-    "mode": "RGBA",
-    "sha256": "8c4bfa4ed464dc8a84b6c3a8ecdbcb1fad15b36ebbc5a84d6f6f8f7a88b71643",
-    "opaque_bounds": [
-      237,
-      9,
-      1150,
-      1189
-    ],
-    "revision": "head-completion-v1",
-    "integration_status": "integrated",
-    "review_status": "approved",
-    "platform": "android",
-    "previous_sha256": "5512b8166d20ab14b63f974295486414175f3025801bc6093f881ae3ecb8deb4",
-    "raw_generated_bytes_preserved": true,
-    "runtime_output": "assets/art/april19-21/CGYS13H.png",
-    "runtime_sha256": "8c4bfa4ed464dc8a84b6c3a8ecdbcb1fad15b36ebbc5a84d6f6f8f7a88b71643",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
-  },
-  {
-    "resource": "CGYS14",
-    "reference": "reference/original/images/cgys14/cgys14.png",
-    "alpha": true,
-    "output": "assets/art/april19-21/CGYS14.png",
-    "source_opaque_bounds": [
-      245,
-      0,
-      1096,
-      960
-    ],
-    "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGYS14.png",
-    "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGYS14.png",
-    "size": [
-      1323,
-      1189
-    ],
-    "mode": "RGBA",
-    "sha256": "913badd489e100233484c9f7a8752e6f5e97712dc9a939f17e0ee0c2809f3496",
-    "opaque_bounds": [
-      225,
-      9,
-      1168,
-      1189
-    ],
-    "revision": "head-completion-v1",
-    "integration_status": "integrated",
-    "review_status": "approved",
-    "platform": "android",
-    "previous_sha256": "b1d30a71b83f73ca6dc3b60e6c04e7f75d60f60cf96185a3f2499b4fcb782deb",
-    "raw_generated_bytes_preserved": true,
-    "runtime_output": "assets/art/april19-21/CGYS14.png",
-    "runtime_sha256": "913badd489e100233484c9f7a8752e6f5e97712dc9a939f17e0ee0c2809f3496",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
-  },
-  {
-    "resource": "CGYS15",
-    "reference": "reference/original/images/cgys15/cgys15.png",
-    "references": [
-      "assets/art/april19-21/CGYS15.png",
-      "assets/art/style-trials/yoshino-hair-balanced-v2/CGYS12.png"
-    ],
-    "input_images": [
-      {
-        "role": "exact edit target; preserve this variant acting, pose and clothing",
-        "path_at_generation": "assets/art/april19-21/CGYS15.png",
-        "sha256": "e8f5d5a754ad775d081ec181649e3ada812065a91f815299b840bea6b832b17e",
-        "retained_copy": "art-review/images/before-hair-test/CGYS15.png"
-      },
-      {
-        "role": "user-selected hair design reference only; never transfer face/expression or clothes",
-        "path": "assets/art/style-trials/yoshino-hair-balanced-v2/CGYS12.png",
-        "sha256": "c56b1db36e7073b931860446313db08ca0e097a8d7416ff0240b53f83c71decc"
-      }
-    ],
-    "prompt": "Use case: identity-preserve / targeted hair rendering.\nCharacter: Yusuke Yoshino (芳野祐介), adult male, CLANNAD remake.\nImage 1 is the EXACT EDIT TARGET for this resource. It locks face, acting, costume, pose, scale and composition.\nImage 2 is the user-selected CGYS12 second hair test. Use Image 2 ONLY for the approved HAIR DRAWING FINISH: coherent large/medium locks, clear overlapping depth, visible natural lustre and selected fine accents. Do not copy Image 2's facial expression, eye openness, gaze, mouth, head angle, pose or clothing onto Image 1.\n\nREQUEST — CHANGE ONLY IMAGE 1'S HAIR:\nApply the same design balance as Image 2 to this exact variant's own hair. Coherent swept short dark slate-blue/blue-black hair, natural roots and flow around the skull, clear crown/side/fringe overlap. Keep Image 1's recognizable silhouette, fringe coverage, length, part position and head angle.\nMake large and medium locks readable through confident variable-weight contours, selected crisp overlap edges and darker localized occlusion shadows. Retain a moderate amount of precise tapered fine strands. Preserve distinct locks instead of smearing the entire head or replacing it with flat blobs.\nMatch Image 2's healthy visible lustre: a coherent broad curved blue sheen following head and lock curvature, a few clean brighter accents, clear highlight/midtone/shadow separation, deeper blue-black recesses. Smooth gradients inside locks, clear separation between locks. Do not make matte, gray-hazy, dull or blurry hair; also avoid dense parallel white scratches, metallic bands, repetitive comb teeth or a mass of identical shiny wires.\nSoft neutral reusable-sprite illumination. No new dramatic rim light, colored lighting or hard window-side illumination.\n\nLOCK ALL NON-HAIR CONTENT TO IMAGE 1:\nExact adult male face shape, age, blue eyes when visible, eye size/openness, gaze, eyebrows, nose, jaw, ears, skin and mouth. Do not beautify the face again or standardize expressions.\nExact crossed arms, hands, body proportions, head/body angle and framing. Preserve the light blue-gray work jacket, upright folded collar, black crew-neck undershirt, chest flap pockets with gold-toned buttons, left-sleeve zip pocket and zipper pull, seams, cuffs and existing fabric shading. Do not repaint clothes or change folds, pose or props.\n\nOUTPUT:\nSame 1448x1086 canvas, character scale, placement and crop as Image 1, with all currently visible hair and body preserved. One isolated character on genuine transparent RGBA PNG. Clean antialiased alpha, no painted backdrop/checkerboard, specks, colored matte fringe, external shadow, haze, text, UI or watermark.\n中文：以图1为本张唯一的人物、表情、动作和服装依据；图2仅采用用户选择的头发设计，即清楚的大中发束、叠压层次、必要光泽与适量精细发丝。只调整头发，不能把图2的睁眼表情复制给闭眼差分。不要再次过度哑光和模糊，也不要恢复成密集油亮亮条。保持图1的五官、嘴形、双臂交抱、工作服细节与构图。\n\nRESOURCE: CGYS15\nEXACT ACTING LOCK FOR IMAGE 1: BOTH eyes OPEN, raised inner brows and worried/somewhat unhappy expression, small CLOSED downturned mouth. Preserve the worry and existing gaze; do not turn this into a calm smile.",
-    "alpha": true,
-    "output": "assets/art/april19-21/CGYS15.png",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e330-7a42-7b42-8ad2-2c24a3eae09e/exec-c00b4518-0aa7-4d36-873c-e91696228e47.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "af327ad7124f323991b6956c952f44a173d51bd23d2346b88cdefeb850158efe",
-    "mode": "RGBA",
-    "source_opaque_bounds": [
-      245,
-      0,
-      1096,
-      960
-    ],
-    "opaque_bounds": [
-      298,
-      2,
+      324,
+      20,
       1185,
       1086
     ],
-    "prompt_file": "assets/art/style-trials/yoshino-hair-batch-v1/CGYS15.prompt.txt",
-    "prompt_sha256": "dc32a30df46c081253c75784b2af7ed630dc4214353e692676e0fdf60324d979",
-    "generation_reference": "assets/art/april19-21/CGYS15.png",
-    "generation_reference_sha256": "e8f5d5a754ad775d081ec181649e3ada812065a91f815299b840bea6b832b17e",
-    "selected_generated_copy": "assets/art/style-trials/yoshino-hair-batch-v1/CGYS15.png",
-    "previous_sha256": "e8f5d5a754ad775d081ec181649e3ada812065a91f815299b840bea6b832b17e",
-    "revision": "yoshino-hair-batch-v1",
-    "generation_provenance": "assets/art/style-trials/yoshino-hair-batch-v1/provenance.json",
-    "integration_status": "integrated",
-    "review_status": "user_selected",
-    "retained_previous_remake": {
-      "path": "art-review/images/before-hair-test/CGYS15.png",
-      "sha256": "e8f5d5a754ad775d081ec181649e3ada812065a91f815299b840bea6b832b17e"
-    },
-    "raw_generated_bytes_preserved": true,
-    "runtime_output": "assets/art/april19-21/CGYS15.png",
-    "runtime_sha256": "af327ad7124f323991b6956c952f44a173d51bd23d2346b88cdefeb850158efe",
-    "user_feedback": "发顶收束位置与头骨弧面衔接生硬；保留光泽并单独修正发根结构。",
-    "next_preview": "assets/art/style-trials/yoshino-crown-fix-v1/CGYS15.png",
-    "checks": {
-      "raw_png": "selected raw PNG SHA-256 verified, embedded unchanged in release binary",
-      "native_render": "passed",
-      "expression_pose_clothing": "visually checked in native screenshot",
-      "verification": "assets/art/style-trials/yoshino-hair-batch-v1/verification.json",
-      "reading_screenshot": "artifacts/yoshino-selected-v1/native/CGYS15-reading.png",
-      "hidden_dialogue_screenshot": "artifacts/yoshino-selected-v1/native/CGYS15-art.png"
-    }
+    "sha256": "13cda656bbce582199f3cace2438a041b69c3fcf7a77f65d75148992a0174341",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-work-original-hairstyle-highlights-v1",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGYS11H",
+    "output": "assets/art/april19-21/CGYS11H.png",
+    "reference": "reference/original/images/cgys11h/cgys11h.png",
+    "alpha": true,
+    "source_opaque_bounds": [
+      245,
+      0,
+      1096,
+      960
+    ],
+    "prompt": "补全安全帽顶，保留帽檐遮挡、原版表情和动作，调整露出的发束高光和肩颈衔接。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys11h/cgys11h.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "a833846b420a913479794096bfa1726b32a776e0a0f4e013cb4e48b5778bd535"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/yoshino-helmet-neck-correction-group-v1/CGYS11H.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      332,
+      16,
+      1193,
+      1086
+    ],
+    "sha256": "3187f9dd6959865a7470e93fe5d36970a2c8e26348212ba49340e373cd3c5c83",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-helmet-neck-correction-group-v1",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGYS12",
+    "output": "assets/art/april19-21/CGYS12.png",
+    "reference": "reference/original/images/cgys12/cgys12.png",
+    "alpha": true,
+    "source_opaque_bounds": [
+      245,
+      0,
+      1096,
+      960
+    ],
+    "prompt": "补全发顶，保留原版发型、表情和姿态，减少过密发丝并增加错落的银蓝片状高光。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys12/cgys12.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "bd5bb578feec520678ecdb789822b96f7c9fe5d4ffa31ab0966a2788d7061e2c"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/yoshino-work-original-hairstyle-highlights-v1/CGYS12.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      327,
+      24,
+      1179,
+      1086
+    ],
+    "sha256": "407dff207e98f86f7abb51dfa1151e5a8d4c0f94ab8903a1398be31a3b518176",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-work-original-hairstyle-highlights-v1",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGYS12H",
+    "output": "assets/art/april19-21/CGYS12H.png",
+    "reference": "reference/original/images/cgys12h/cgys12h.png",
+    "alpha": true,
+    "source_opaque_bounds": [
+      245,
+      0,
+      1096,
+      960
+    ],
+    "prompt": "补全安全帽顶，保留帽檐遮挡、原版表情和动作，调整露出的发束高光和肩颈衔接。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys12h/cgys12h.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "6e24894111f74b64c18316cabd06f304b30600000293b3bd3d324cb455e98476"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/yoshino-helmet-neck-correction-group-v1/CGYS12H.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      320,
+      10,
+      1206,
+      1086
+    ],
+    "sha256": "40ddc2da7db40530130cf28fd9b5c3deebe2b93ed7e38bf56012cec8b4aed64c",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-helmet-neck-correction-group-v1",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGYS13H",
+    "output": "assets/art/april19-21/CGYS13H.png",
+    "reference": "reference/original/images/cgys13h/cgys13h.png",
+    "alpha": true,
+    "source_opaque_bounds": [
+      245,
+      0,
+      1096,
+      960
+    ],
+    "prompt": "补全安全帽顶，保留帽檐遮挡、原版表情和动作，调整露出的发束高光和肩颈衔接。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys13h/cgys13h.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "893a5bb321e839599552e8857a467e72f2cf07b211aac52801e85c3f60ce17dd"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/yoshino-helmet-neck-correction-group-v1/CGYS13H.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      337,
+      16,
+      1205,
+      1086
+    ],
+    "sha256": "ed0a496dabe76ac9fb202a634f09114e04bcc02703da67930b9fedbec4fc4681",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-helmet-neck-correction-group-v1",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGYS14",
+    "output": "assets/art/april19-21/CGYS14.png",
+    "reference": "reference/original/images/cgys14/cgys14.png",
+    "alpha": true,
+    "source_opaque_bounds": [
+      245,
+      0,
+      1096,
+      960
+    ],
+    "prompt": "补全发顶，保留原版发型、表情和姿态，减少过密发丝并增加错落的银蓝片状高光。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys14/cgys14.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "021ede042e42bf7015ce50ce68167beb44a432ab58982510de20ba2434e5287a"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/cgys14-original-hairstyle-highlights-v4.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      326,
+      8,
+      1185,
+      1086
+    ],
+    "sha256": "60f535b3e61acb24f6873d074828ef5ba2233b122998ab322aa759592df9ea53",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-cgys14-original-hairstyle-highlights-v4",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGYS15",
+    "output": "assets/art/april19-21/CGYS15.png",
+    "reference": "reference/original/images/cgys15/cgys15.png",
+    "alpha": true,
+    "source_opaque_bounds": [
+      245,
+      0,
+      1096,
+      960
+    ],
+    "prompt": "补全发顶，保留原版发型、表情和姿态，减少过密发丝并增加错落的银蓝片状高光。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys15/cgys15.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "9ef24a71d394dee0d14ad613bd06ccd06907b8e9650949c5b1672580917aeaf5"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/yoshino-work-original-hairstyle-highlights-v1/CGYS15.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
+      1086
+    ],
+    "opaque_bounds": [
+      323,
+      22,
+      1197,
+      1086
+    ],
+    "sha256": "c485f70bd2d8cd88aa5c21f5882ce66b29850de6f1f55e78b66eb196030c1f1f",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-work-original-hairstyle-highlights-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGYS15H",
+    "output": "assets/art/april19-21/CGYS15H.png",
     "reference": "reference/original/images/cgys15h/cgys15h.png",
     "alpha": true,
-    "output": "assets/art/april19-21/CGYS15H.png",
     "source_opaque_bounds": [
       245,
       0,
       1096,
       960
     ],
+    "prompt": "补全安全帽顶，保留帽檐遮挡、原版表情和动作，调整露出的发束高光和肩颈衔接。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys15h/cgys15h.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "b7360966efb947c38525b63705d60bcda2b4d0a5adf9cb9ad48cf130db1a034d"
+      }
+    ],
     "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGYS15H.png",
-    "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGYS15H.png",
-    "size": [
-      1326,
-      1187
-    ],
+    "generated_source": "output/imagegen/yoshino-helmet-neck-correction-group-v1/CGYS15H.png",
     "mode": "RGBA",
-    "sha256": "80a596d286f3d6645947bc497242a721ff193b180c9c11bb161cd3787f2b9d2a",
-    "opaque_bounds": [
-      234,
-      14,
-      1153,
-      1187
+    "size": [
+      1448,
+      1086
     ],
-    "revision": "head-completion-v1",
-    "integration_status": "integrated",
-    "review_status": "approved",
-    "platform": "android",
-    "previous_sha256": "446faedb78c1230ce968180e419322d60145a68a0b9be3212ce6cb39cdc18019",
-    "raw_generated_bytes_preserved": true,
-    "runtime_output": "assets/art/april19-21/CGYS15H.png",
-    "runtime_sha256": "80a596d286f3d6645947bc497242a721ff193b180c9c11bb161cd3787f2b9d2a",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
+    "opaque_bounds": [
+      338,
+      13,
+      1209,
+      1086
+    ],
+    "sha256": "b29018169bd98ce5e1cfeee67b3c5783a5f57fc576549046f31e43efa174085b",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-helmet-neck-correction-group-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGYS16",
-    "reference": "reference/original/images/cgys16/cgys16.png",
-    "references": [
-      "assets/art/april19-21/CGYS16.png",
-      "assets/art/style-trials/yoshino-hair-balanced-v2/CGYS12.png"
-    ],
-    "input_images": [
-      {
-        "role": "exact edit target; preserve this variant acting, pose and clothing",
-        "path_at_generation": "assets/art/april19-21/CGYS16.png",
-        "sha256": "f2d2d6de5d77af86a0c46c6d7d781c4f370d2e5adbbc4ecadf96edb0d26ad214",
-        "retained_copy": "art-review/images/before-hair-test/CGYS16.png"
-      },
-      {
-        "role": "user-selected hair design reference only; never transfer face/expression or clothes",
-        "path": "assets/art/style-trials/yoshino-hair-balanced-v2/CGYS12.png",
-        "sha256": "c56b1db36e7073b931860446313db08ca0e097a8d7416ff0240b53f83c71decc"
-      }
-    ],
-    "prompt": "Use case: identity-preserve / targeted hair rendering.\nCharacter: Yusuke Yoshino (芳野祐介), adult male, CLANNAD remake.\nImage 1 is the EXACT EDIT TARGET for this resource. It locks face, acting, costume, pose, scale and composition.\nImage 2 is the user-selected CGYS12 second hair test. Use Image 2 ONLY for the approved HAIR DRAWING FINISH: coherent large/medium locks, clear overlapping depth, visible natural lustre and selected fine accents. Do not copy Image 2's facial expression, eye openness, gaze, mouth, head angle, pose or clothing onto Image 1.\n\nREQUEST — CHANGE ONLY IMAGE 1'S HAIR:\nApply the same design balance as Image 2 to this exact variant's own hair. Coherent swept short dark slate-blue/blue-black hair, natural roots and flow around the skull, clear crown/side/fringe overlap. Keep Image 1's recognizable silhouette, fringe coverage, length, part position and head angle.\nMake large and medium locks readable through confident variable-weight contours, selected crisp overlap edges and darker localized occlusion shadows. Retain a moderate amount of precise tapered fine strands. Preserve distinct locks instead of smearing the entire head or replacing it with flat blobs.\nMatch Image 2's healthy visible lustre: a coherent broad curved blue sheen following head and lock curvature, a few clean brighter accents, clear highlight/midtone/shadow separation, deeper blue-black recesses. Smooth gradients inside locks, clear separation between locks. Do not make matte, gray-hazy, dull or blurry hair; also avoid dense parallel white scratches, metallic bands, repetitive comb teeth or a mass of identical shiny wires.\nSoft neutral reusable-sprite illumination. No new dramatic rim light, colored lighting or hard window-side illumination.\n\nLOCK ALL NON-HAIR CONTENT TO IMAGE 1:\nExact adult male face shape, age, blue eyes when visible, eye size/openness, gaze, eyebrows, nose, jaw, ears, skin and mouth. Do not beautify the face again or standardize expressions.\nExact crossed arms, hands, body proportions, head/body angle and framing. Preserve the light blue-gray work jacket, upright folded collar, black crew-neck undershirt, chest flap pockets with gold-toned buttons, left-sleeve zip pocket and zipper pull, seams, cuffs and existing fabric shading. Do not repaint clothes or change folds, pose or props.\n\nOUTPUT:\nSame 1448x1086 canvas, character scale, placement and crop as Image 1, with all currently visible hair and body preserved. One isolated character on genuine transparent RGBA PNG. Clean antialiased alpha, no painted backdrop/checkerboard, specks, colored matte fringe, external shadow, haze, text, UI or watermark.\n中文：以图1为本张唯一的人物、表情、动作和服装依据；图2仅采用用户选择的头发设计，即清楚的大中发束、叠压层次、必要光泽与适量精细发丝。只调整头发，不能把图2的睁眼表情复制给闭眼差分。不要再次过度哑光和模糊，也不要恢复成密集油亮亮条。保持图1的五官、嘴形、双臂交抱、工作服细节与构图。\n\nRESOURCE: CGYS16\nEXACT ACTING LOCK FOR IMAGE 1: BOTH eyes fully CLOSED, serious speaking expression, small PARTED/OPEN mouth showing its narrow pale interior and original corners, same eyebrow angles. Preserve the mouth's exact opening; do not close it, smile or open the eyes.",
-    "alpha": true,
     "output": "assets/art/april19-21/CGYS16.png",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e330-7a42-7b42-8ad2-2c24a3eae09e/exec-c9706bde-4dcc-46af-913b-b1c3783493fc.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "90c1b8401ffef4b65cb8d032b74f14f7eba60795e8cc1f5a789e04ea81d9ade3",
-    "mode": "RGBA",
+    "reference": "reference/original/images/cgys16/cgys16.png",
+    "alpha": true,
     "source_opaque_bounds": [
       245,
       0,
       1096,
       960
     ],
-    "opaque_bounds": [
-      300,
-      0,
-      1178,
+    "prompt": "补全发顶，保留原版发型、表情和姿态，减少过密发丝并增加错落的银蓝片状高光。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys16/cgys16.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "5eee51030eb3a6e6cb25feb94042e4ce82626a42f65c7407f1049519e8ec8f0a"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/yoshino-work-original-hairstyle-highlights-v1/CGYS16.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
       1086
     ],
-    "prompt_file": "assets/art/style-trials/yoshino-hair-batch-v1/CGYS16.prompt.txt",
-    "prompt_sha256": "0fe469d8394c8afaed0478690b4183c1d2ffe8962060557e161db5c6e375a13f",
-    "generation_reference": "assets/art/april19-21/CGYS16.png",
-    "generation_reference_sha256": "f2d2d6de5d77af86a0c46c6d7d781c4f370d2e5adbbc4ecadf96edb0d26ad214",
-    "selected_generated_copy": "assets/art/style-trials/yoshino-hair-batch-v1/CGYS16.png",
-    "previous_sha256": "f2d2d6de5d77af86a0c46c6d7d781c4f370d2e5adbbc4ecadf96edb0d26ad214",
-    "revision": "yoshino-hair-batch-v1",
-    "generation_provenance": "assets/art/style-trials/yoshino-hair-batch-v1/provenance.json",
-    "integration_status": "integrated",
-    "review_status": "applied_requested_batch",
-    "retained_previous_remake": {
-      "path": "art-review/images/before-hair-test/CGYS16.png",
-      "sha256": "f2d2d6de5d77af86a0c46c6d7d781c4f370d2e5adbbc4ecadf96edb0d26ad214"
-    },
-    "raw_generated_bytes_preserved": true,
-    "runtime_output": "assets/art/april19-21/CGYS16.png",
-    "runtime_sha256": "90c1b8401ffef4b65cb8d032b74f14f7eba60795e8cc1f5a789e04ea81d9ade3",
-    "checks": {
-      "raw_png": "selected raw PNG SHA-256 verified, embedded unchanged in release binary",
-      "native_render": "passed",
-      "expression_pose_clothing": "visually checked in native screenshot",
-      "verification": "assets/art/style-trials/yoshino-hair-batch-v1/verification.json",
-      "reading_screenshot": "artifacts/yoshino-selected-v1/native/CGYS16-reading.png",
-      "hidden_dialogue_screenshot": "artifacts/yoshino-selected-v1/native/CGYS16-art.png"
-    }
+    "opaque_bounds": [
+      322,
+      23,
+      1193,
+      1086
+    ],
+    "sha256": "5dfc640f49bb3a6211b79f5dc7e73a92d25c3dfaa3651d4545616bf3a47754d8",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-work-original-hairstyle-highlights-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGYS16H",
+    "output": "assets/art/april19-21/CGYS16H.png",
     "reference": "reference/original/images/cgys16h/cgys16h.png",
-    "references": [
-      "reference/original/images/cgys16h/cgys16h.png"
+    "alpha": true,
+    "source_opaque_bounds": [
+      245,
+      0,
+      1096,
+      960
     ],
-    "input_images": [
+    "prompt": "补全安全帽顶，保留帽檐遮挡、原版表情和动作，调整露出的发束高光和肩颈衔接。",
+    "reference_inputs": [
       {
         "path": "reference/original/images/cgys16h/cgys16h.png",
-        "role": "original identity/expression/pose/scene reference",
+        "role": "原版表情、姿态和服装核对",
         "sha256": "0b894906734b49433d3b1d3d5b0caf4b4a17ef8820d0ccc108838ddb6f3f757b"
       }
     ],
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD visual-novel sprite CGYS16H, Yusuke Yoshino, adult male. Image 1 is the corresponding original variant: identity, exact expression, pose, costume and framing reference. Develop the rendering from the written principles below. Clean confident thick-to-thin contours, refined but uncluttered interior lines and coherent soft cel shading. Layered large and medium hair locks with clear overlap shadows, selected tapered strands and broad soft low-contrast highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, featureless flat hair or blurry painting. Matte fabric with restrained coherent folds, clean seams and collar thickness. Preserve face proportions and identity; never enlarge eyes or beautify again. Preserve this exact variant’s face geometry, eye shape/size/openness, gaze, pupils, brows, mouth shape and openness, blush/tears/sweat and emotional meaning. Preserve head angle, pose, complete visible arms/hands/fingers, accessories, costume and crop. Do not turn closed eyes into open eyes or replace emotions with a generic smile. No new garments, props or effects. Output one isolated character on genuine transparent RGBA PNG, 1448x1086 4:3 canvas. Keep the same source framing and complete visible body with a clear margin above the hair; do not magnify or chop head, arms or hands. No backdrop, checkerboard, specks, haze, colored matte fringe, external shadow, bloom, text, UI, logo, watermark or collage.",
-    "alpha": true,
-    "output": "assets/art/april19-21/CGYS16H.png",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-1ce4c875-f270-4beb-b3d1-34255b1eba59.png",
+    "generated_source": "output/imagegen/yoshino-helmet-neck-correction-group-v1/CGYS16H.png",
+    "mode": "RGBA",
     "size": [
       1448,
       1086
     ],
-    "sha256": "3e544c4df016e526088988614503b0935381732ab0ebb483d74afbbd15510a6e",
-    "mode": "RGBA",
-    "source_opaque_bounds": [
-      245,
-      0,
-      1096,
-      960
-    ],
     "opaque_bounds": [
-      314,
-      4,
-      1176,
+      320,
+      9,
+      1208,
       1086
-    ]
+    ],
+    "sha256": "f6d378645683ce8d50412b9d26f09f344546d6f17709b1dfe601099266a5e3c3",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-helmet-neck-correction-group-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGYS17H",
+    "output": "assets/art/april19-21/CGYS17H.png",
     "reference": "reference/original/images/cgys17h/cgys17h.png",
     "alpha": true,
-    "output": "assets/art/april19-21/CGYS17H.png",
     "source_opaque_bounds": [
       245,
       0,
       1096,
       960
     ],
+    "prompt": "补全安全帽顶，保留帽檐遮挡、原版表情和动作，调整露出的发束高光和肩颈衔接。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys17h/cgys17h.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "8bab33acd3821cc0326a84c72c8227da16d97a27569065884070e285d377c5fe"
+      }
+    ],
     "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGYS17H.png",
-    "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGYS17H.png",
-    "size": [
-      1323,
-      1189
-    ],
+    "generated_source": "output/imagegen/yoshino-helmet-neck-correction-group-v1/CGYS17H.png",
     "mode": "RGBA",
-    "sha256": "723a370ab2a0ea29e18ce1c474dbdd4e5186aa062f5d69222356a658fbb47d9a",
-    "opaque_bounds": [
-      231,
-      23,
-      1170,
-      1189
+    "size": [
+      1448,
+      1086
     ],
-    "revision": "head-completion-v1",
-    "integration_status": "integrated",
-    "review_status": "approved",
-    "platform": "android",
-    "previous_sha256": "20f491d7f3ad537319da1db85808e102341131307ff8f4e9fa7ef207f5c9e016",
-    "raw_generated_bytes_preserved": true,
-    "runtime_output": "assets/art/april19-21/CGYS17H.png",
-    "runtime_sha256": "723a370ab2a0ea29e18ce1c474dbdd4e5186aa062f5d69222356a658fbb47d9a",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
+    "opaque_bounds": [
+      328,
+      9,
+      1201,
+      1086
+    ],
+    "sha256": "924e725207518449f7d2f2ad3e363e2630d01af21e4c5b14eb1324507a56ee6d",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-helmet-neck-correction-group-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGYS18H",
+    "output": "assets/art/april19-21/CGYS18H.png",
     "reference": "reference/original/images/cgys18h/cgys18h.png",
     "alpha": true,
-    "output": "assets/art/april19-21/CGYS18H.png",
     "source_opaque_bounds": [
       252,
       0,
       1073,
       960
     ],
+    "prompt": "补全安全帽顶，保留帽檐遮挡、原版表情和动作，调整露出的发束高光和肩颈衔接。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys18h/cgys18h.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "1f41564c880ebc0be97dc9c85ac649173073a8b0c4d0836af3d579676c9fb3b8"
+      }
+    ],
     "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGYS18H.png",
-    "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGYS18H.png",
-    "size": [
-      1323,
-      1189
-    ],
+    "generated_source": "output/imagegen/yoshino-helmet-neck-correction-group-v1/CGYS18H.png",
     "mode": "RGBA",
-    "sha256": "3130db7b2076b32fd89b615399a4fff821082af8a6c1cf871b393055f157694e",
-    "opaque_bounds": [
-      242,
-      18,
-      1132,
-      1189
+    "size": [
+      1448,
+      1086
     ],
-    "revision": "head-completion-v1",
-    "integration_status": "integrated",
-    "review_status": "approved",
-    "platform": "android",
-    "previous_sha256": "23d04bea0682e516a4753d9e558fd0ae128b2bba1cea38c9a1be146d8fe53bf2",
-    "raw_generated_bytes_preserved": true,
-    "runtime_output": "assets/art/april19-21/CGYS18H.png",
-    "runtime_sha256": "3130db7b2076b32fd89b615399a4fff821082af8a6c1cf871b393055f157694e",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
+    "opaque_bounds": [
+      312,
+      6,
+      1169,
+      1086
+    ],
+    "sha256": "cea9eae705f90836f9dd0ac961390a750f25cb25801117c38a8041262038f9f4",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-helmet-neck-correction-group-v1",
+    "status": "adopted"
   },
   {
     "resource": "FGKT02A",
@@ -30376,144 +30312,156 @@
       1091,
       960
     ],
+    "prompt": "补全发顶，整理发束和银蓝片状高光，修正肩颈比例。服装色泽与布纹参照项目在用版本。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys10a/cgys10a.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "9574115471a2bf7945287f3a3ea9c0ee6a22bff84e2fa20cab9cb5530dfddcff"
+      }
+    ],
     "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGYS10A.png",
-    "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGYS10A.png",
-    "size": [
-      1323,
-      1189
-    ],
+    "generated_source": "output/imagegen/cgys10a-project-denim-v3.png",
     "mode": "RGBA",
-    "sha256": "c82e930f5750be6ec5f1cb129125e4a10089d1bc8a5fca41f6481720ef46339f",
-    "opaque_bounds": [
-      221,
-      6,
-      1157,
-      1189
+    "size": [
+      1448,
+      1086
     ],
-    "revision": "head-completion-v1",
-    "integration_status": "integrated",
-    "review_status": "approved",
-    "platform": "android",
-    "previous_sha256": "f4ac88423f04ee7f25cd2bb4c92aafeaa4adc0b5eab2544dce49a77fd0645ffb",
-    "raw_generated_bytes_preserved": true,
-    "runtime_output": "assets/art/april29/CGYS10A.png",
-    "runtime_sha256": "c82e930f5750be6ec5f1cb129125e4a10089d1bc8a5fca41f6481720ef46339f",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
+    "opaque_bounds": [
+      287,
+      1,
+      1215,
+      1086
+    ],
+    "sha256": "6e97d2ef4ae9f9a1e36328d0d32e74788bd5b197926fb2cdd11ae29b3191f8f5",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-cgys10a-project-denim-v3",
+    "status": "adopted"
   },
   {
     "resource": "CGYS11A",
     "output": "assets/art/april29/CGYS11A.png",
     "reference": "reference/original/images/cgys11a/cgys11a.png",
-    "references": [
-      "reference/original/images/cgys11a/cgys11a.png"
-    ],
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgys11a/cgys11a.png",
-        "role": "exact original: identity, variant, composition, outfit, props and light",
-        "sha256": "33456aa8fd4914cc320b453c765fa8341289cbc4f7014d45dfae6ba05c3dd5eb"
-      }
-    ],
     "alpha": true,
     "character": "Yusuke Yoshino",
     "variant": "Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.",
-    "prompt": "Use case: identity-preserve / style-transfer. One production transparent CLANNAD remake sprite CGYS11A, Yusuke Yoshino. IMAGE 1 is the exact ORIGINAL variant, used only for identity, exact expression, pose, clothing and props. Rebuild as a refined contemporary anime visual novel sprite. Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.\nLock this exact variant: preserve original eye openness, gaze, face proportions, brows, exact mouth shape/opening, blush, tears, sweat and emotional acting. Closed eyes remain closed; small pupils remain small; never replace with a generic smile or beautify again. Preserve head tilt, arms, fingers, hand gesture, original visible crop and all actual props. Single person, original composition centered on a 1448x1086 transparent canvas; full original visible head/hair, shoulders and torso, no extra unseen limbs. Clean thick-to-thin outlines, precise restrained internal lines, layered broad/medium hair locks with clear overlaps, moderate selected tapered strands, soft coherent cel shading and controlled non-metallic highlights. Matte clothing with natural cloth folds and accurate seams. Soft neutral diffuse lighting for reuse indoors and outdoors; no fixed sunset rim or dramatic directional light. Genuine alpha outside silhouette, no shadow plane, no background, text, logo, collage, border or watermark. Do not copy original low-resolution raster texture or dense shiny hair hatching. FRAMING PRIORITY: include the COMPLETE top of all hair with at least 40 pixels of transparent space above it; no head cropping. Preserve original bust framing rather than zooming into the face.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-4183cbcc-3c5b-4ea9-bceb-c78fe5ed70ed.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "398ab19ec3cabdbfbef74947e7ae48a2df2e10b64470a9312b44a2070e60486b",
     "source_opaque_bounds": [
       243,
       0,
       1091,
       960
     ],
-    "opaque_bounds": [
-      303,
-      7,
-      1174,
+    "prompt": "补全发顶，整理发束和银蓝片状高光，修正肩颈比例。服装色泽与布纹参照项目在用版本。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys11a/cgys11a.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "33456aa8fd4914cc320b453c765fa8341289cbc4f7014d45dfae6ba05c3dd5eb"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/yoshino-denim-project-clothing-v2/CGYS11A.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
       1086
-    ]
+    ],
+    "opaque_bounds": [
+      296,
+      11,
+      1212,
+      1086
+    ],
+    "sha256": "e987d3ca9821f1f7214051ea9c85cf14ffe524f85edebb6f385c42b3381c4680",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-denim-project-clothing-v2",
+    "status": "adopted"
   },
   {
     "resource": "CGYS12A",
     "output": "assets/art/april29/CGYS12A.png",
     "reference": "reference/original/images/cgys12a/cgys12a.png",
-    "references": [
-      "reference/original/images/cgys12a/cgys12a.png"
-    ],
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgys12a/cgys12a.png",
-        "role": "exact original: identity, variant, composition, outfit, props and light",
-        "sha256": "dbf014ba395c05194ae341108295caa5f1104ab5f3cab3e01b731838a2a9f6d1"
-      }
-    ],
     "alpha": true,
     "character": "Yusuke Yoshino",
     "variant": "Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.",
-    "prompt": "Use case: identity-preserve / style-transfer. One production transparent CLANNAD remake sprite CGYS12A, Yusuke Yoshino. IMAGE 1 is the exact ORIGINAL variant, used only for identity, exact expression, pose, clothing and props. Rebuild as a refined contemporary anime visual novel sprite. Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.\nLock this exact variant: preserve original eye openness, gaze, face proportions, brows, exact mouth shape/opening, blush, tears, sweat and emotional acting. Closed eyes remain closed; small pupils remain small; never replace with a generic smile or beautify again. Preserve head tilt, arms, fingers, hand gesture, original visible crop and all actual props. Single person, original composition centered on a 1448x1086 transparent canvas; full original visible head/hair, shoulders and torso, no extra unseen limbs. Clean thick-to-thin outlines, precise restrained internal lines, layered broad/medium hair locks with clear overlaps, moderate selected tapered strands, soft coherent cel shading and controlled non-metallic highlights. Matte clothing with natural cloth folds and accurate seams. Soft neutral diffuse lighting for reuse indoors and outdoors; no fixed sunset rim or dramatic directional light. Genuine alpha outside silhouette, no shadow plane, no background, text, logo, collage, border or watermark. Do not copy original low-resolution raster texture or dense shiny hair hatching. FRAMING PRIORITY: include the COMPLETE top of all hair with at least 40 pixels of transparent space above it; no head cropping. Preserve original bust framing rather than zooming into the face.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-1d438c7e-f0b3-4e31-b5ac-0cb9329ad73a.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "e4d43e3a4ea96fadda1483d3018c099ec35abe2b4ac633ef41b1a52170ed1412",
     "source_opaque_bounds": [
       243,
       0,
       1091,
       960
     ],
-    "opaque_bounds": [
-      297,
-      7,
-      1166,
+    "prompt": "补全发顶，整理发束和银蓝片状高光，修正肩颈比例。服装色泽与布纹参照项目在用版本。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys12a/cgys12a.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "dbf014ba395c05194ae341108295caa5f1104ab5f3cab3e01b731838a2a9f6d1"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/yoshino-denim-project-clothing-v2/CGYS12A.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
       1086
-    ]
+    ],
+    "opaque_bounds": [
+      288,
+      14,
+      1218,
+      1086
+    ],
+    "sha256": "5a3fcfeac5370b0e2d791931027c93ef1502f88a603281d4d4ac23573d72d3b2",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-denim-project-clothing-v2",
+    "status": "adopted"
   },
   {
     "resource": "CGYS13",
     "output": "assets/art/april29/CGYS13.png",
     "reference": "reference/original/images/cgys13/cgys13.png",
-    "references": [
-      "reference/original/images/cgys13/cgys13.png"
-    ],
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgys13/cgys13.png",
-        "role": "exact original: identity, variant, composition, outfit, props and light",
-        "sha256": "986ac67104f2bf149aa292b31fe847e7e5494e37d79bf23dc9fb345b9289215f"
-      }
-    ],
     "alpha": true,
     "character": "Yusuke Yoshino",
     "variant": "Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.",
-    "prompt": "Use case: identity-preserve / style-transfer. One production transparent CLANNAD remake sprite CGYS13, Yusuke Yoshino. IMAGE 1 is the exact ORIGINAL variant, used only for identity, exact expression, pose, clothing and props. Rebuild as a refined contemporary anime visual novel sprite. Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.\nLock this exact variant: preserve original eye openness, gaze, face proportions, brows, exact mouth shape/opening, blush, tears, sweat and emotional acting. Closed eyes remain closed; small pupils remain small; never replace with a generic smile or beautify again. Preserve head tilt, arms, fingers, hand gesture, original visible crop and all actual props. Single person, original composition centered on a 1448x1086 transparent canvas; full original visible head/hair, shoulders and torso, no extra unseen limbs. Clean thick-to-thin outlines, precise restrained internal lines, layered broad/medium hair locks with clear overlaps, moderate selected tapered strands, soft coherent cel shading and controlled non-metallic highlights. Matte clothing with natural cloth folds and accurate seams. Soft neutral diffuse lighting for reuse indoors and outdoors; no fixed sunset rim or dramatic directional light. Genuine alpha outside silhouette, no shadow plane, no background, text, logo, collage, border or watermark. Do not copy original low-resolution raster texture or dense shiny hair hatching. FRAMING PRIORITY: include the COMPLETE top of all hair with at least 40 pixels of transparent space above it; no head cropping. Preserve original bust framing rather than zooming into the face.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-b7fa2108-a620-4e1d-835c-f961a2ad295f.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "be739027a7357527144f0ca446f20556a0a6a81647ae0d4e32522751d53e3271",
     "source_opaque_bounds": [
       245,
       0,
       1096,
       960
     ],
-    "opaque_bounds": [
-      299,
-      8,
-      1158,
+    "prompt": "补全发顶，保留原版发型、表情和姿态，减少过密发丝并增加错落的银蓝片状高光。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys13/cgys13.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "986ac67104f2bf149aa292b31fe847e7e5494e37d79bf23dc9fb345b9289215f"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/yoshino-work-original-hairstyle-highlights-v1/CGYS13.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
       1086
-    ]
+    ],
+    "opaque_bounds": [
+      317,
+      7,
+      1192,
+      1086
+    ],
+    "sha256": "a6d7226e0f7ea38b0d99c20887ee953bdc9365a817b590300a7af82e5ada0717",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-work-original-hairstyle-highlights-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGYS13A",
@@ -30528,258 +30476,279 @@
       1091,
       960
     ],
+    "prompt": "补全发顶，整理发束和银蓝片状高光，修正肩颈比例。服装色泽与布纹参照项目在用版本。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys13a/cgys13a.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "2882b1a4b690760fe0512a6e1fedb2b1bfca6da32926d81da690382a02d02ac4"
+      }
+    ],
     "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGYS13A.png",
-    "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGYS13A.png",
-    "size": [
-      1323,
-      1189
-    ],
+    "generated_source": "output/imagegen/yoshino-denim-project-clothing-v2/CGYS13A.png",
     "mode": "RGBA",
-    "sha256": "ce19ccfa9d343529a7a5e6404ad79c021d8fc9864f7d070fd4252d60fb46b6c2",
-    "opaque_bounds": [
-      229,
-      9,
-      1159,
-      1189
+    "size": [
+      1448,
+      1086
     ],
-    "revision": "head-completion-v1",
-    "integration_status": "integrated",
-    "review_status": "approved",
-    "platform": "android",
-    "previous_sha256": "d426f371b33b996c49e18849992d41f58b9ef7aa25e696d0803585194f1ef325",
-    "raw_generated_bytes_preserved": true,
-    "runtime_output": "assets/art/april29/CGYS13A.png",
-    "runtime_sha256": "ce19ccfa9d343529a7a5e6404ad79c021d8fc9864f7d070fd4252d60fb46b6c2",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
+    "opaque_bounds": [
+      286,
+      8,
+      1218,
+      1086
+    ],
+    "sha256": "c03e46a1d024d3c04b919796f1192e09b242be8aee765baf7e380feb47dba65f",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-denim-project-clothing-v2",
+    "status": "adopted"
   },
   {
     "resource": "CGYS15A",
     "output": "assets/art/april29/CGYS15A.png",
     "reference": "reference/original/images/cgys15a/cgys15a.png",
-    "references": [
-      "reference/original/images/cgys15a/cgys15a.png"
-    ],
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgys15a/cgys15a.png",
-        "role": "exact original: identity, variant, composition, outfit, props and light",
-        "sha256": "76bea9982d2b1acabf5d52882a9cea49301a730427beb3c20606358f8a01f869"
-      }
-    ],
     "alpha": true,
     "character": "Yusuke Yoshino",
     "variant": "Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.",
-    "prompt": "Use case: identity-preserve / style-transfer. One production transparent CLANNAD remake sprite CGYS15A, Yusuke Yoshino. IMAGE 1 is the exact ORIGINAL variant, used only for identity, exact expression, pose, clothing and props. Rebuild as a refined contemporary anime visual novel sprite. Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.\nLock this exact variant: preserve original eye openness, gaze, face proportions, brows, exact mouth shape/opening, blush, tears, sweat and emotional acting. Closed eyes remain closed; small pupils remain small; never replace with a generic smile or beautify again. Preserve head tilt, arms, fingers, hand gesture, original visible crop and all actual props. Single person, original composition centered on a 1448x1086 transparent canvas; full original visible head/hair, shoulders and torso, no extra unseen limbs. Clean thick-to-thin outlines, precise restrained internal lines, layered broad/medium hair locks with clear overlaps, moderate selected tapered strands, soft coherent cel shading and controlled non-metallic highlights. Matte clothing with natural cloth folds and accurate seams. Soft neutral diffuse lighting for reuse indoors and outdoors; no fixed sunset rim or dramatic directional light. Genuine alpha outside silhouette, no shadow plane, no background, text, logo, collage, border or watermark. Do not copy original low-resolution raster texture or dense shiny hair hatching. FRAMING PRIORITY: include the COMPLETE top of all hair with at least 40 pixels of transparent space above it; no head cropping. Preserve original bust framing rather than zooming into the face.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-a822dd0a-4700-4d97-9eef-b9ba5615865a.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "5af75688a9b84fdbac16722f74c2c466ecb463efabe41f61bfc90cf308eeb551",
     "source_opaque_bounds": [
       243,
       0,
       1091,
       960
     ],
-    "opaque_bounds": [
-      299,
-      9,
-      1173,
+    "prompt": "补全发顶，整理发束和银蓝片状高光，修正肩颈比例。服装色泽与布纹参照项目在用版本。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys15a/cgys15a.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "76bea9982d2b1acabf5d52882a9cea49301a730427beb3c20606358f8a01f869"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/yoshino-denim-project-clothing-v2/CGYS15A.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
       1086
-    ]
+    ],
+    "opaque_bounds": [
+      288,
+      10,
+      1215,
+      1086
+    ],
+    "sha256": "3f629a7da70749be05653fd1230257f5064a331f188eaac5546af21fc917ccf1",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-denim-project-clothing-v2",
+    "status": "adopted"
   },
   {
     "resource": "CGYS16A",
     "output": "assets/art/april29/CGYS16A.png",
     "reference": "reference/original/images/cgys16a/cgys16a.png",
-    "references": [
-      "reference/original/images/cgys16a/cgys16a.png"
-    ],
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgys16a/cgys16a.png",
-        "role": "exact original: identity, variant, composition, outfit, props and light",
-        "sha256": "86499a241e0f7bc984d573097938bc855cc9691ebc3165480c1223d80855e50d"
-      }
-    ],
     "alpha": true,
     "character": "Yusuke Yoshino",
     "variant": "Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.",
-    "prompt": "Use case: identity-preserve / style-transfer. One production transparent CLANNAD remake sprite CGYS16A, Yusuke Yoshino. IMAGE 1 is the exact ORIGINAL variant, used only for identity, exact expression, pose, clothing and props. Rebuild as a refined contemporary anime visual novel sprite. Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.\nLock this exact variant: preserve original eye openness, gaze, face proportions, brows, exact mouth shape/opening, blush, tears, sweat and emotional acting. Closed eyes remain closed; small pupils remain small; never replace with a generic smile or beautify again. Preserve head tilt, arms, fingers, hand gesture, original visible crop and all actual props. Single person, original composition centered on a 1448x1086 transparent canvas; full original visible head/hair, shoulders and torso, no extra unseen limbs. Clean thick-to-thin outlines, precise restrained internal lines, layered broad/medium hair locks with clear overlaps, moderate selected tapered strands, soft coherent cel shading and controlled non-metallic highlights. Matte clothing with natural cloth folds and accurate seams. Soft neutral diffuse lighting for reuse indoors and outdoors; no fixed sunset rim or dramatic directional light. Genuine alpha outside silhouette, no shadow plane, no background, text, logo, collage, border or watermark. Do not copy original low-resolution raster texture or dense shiny hair hatching. FRAMING PRIORITY: include the COMPLETE top of all hair with at least 40 pixels of transparent space above it; no head cropping. Preserve original bust framing rather than zooming into the face.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-5dcf50ce-4e33-44d4-a9bb-3f2cd4dbd87d.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "4e678634d3515217fc8f3e41979c2da51b5a14640185ac427de555a2171a702d",
     "source_opaque_bounds": [
       243,
       0,
       1091,
       960
     ],
-    "opaque_bounds": [
-      307,
-      8,
-      1159,
+    "prompt": "补全发顶，整理发束和银蓝片状高光，修正肩颈比例。服装色泽与布纹参照项目在用版本。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys16a/cgys16a.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "86499a241e0f7bc984d573097938bc855cc9691ebc3165480c1223d80855e50d"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/yoshino-denim-project-clothing-v2/CGYS16A.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
       1086
-    ]
+    ],
+    "opaque_bounds": [
+      292,
+      7,
+      1218,
+      1086
+    ],
+    "sha256": "14531ce07584ef13ff869cd0915c57b2b428a2588adbeb7c6a9bb461bd0ddced",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-denim-project-clothing-v2",
+    "status": "adopted"
   },
   {
     "resource": "CGYS17",
     "output": "assets/art/april29/CGYS17.png",
     "reference": "reference/original/images/cgys17/cgys17.png",
-    "references": [
-      "reference/original/images/cgys17/cgys17.png"
-    ],
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgys17/cgys17.png",
-        "role": "exact original: identity, variant, composition, outfit, props and light",
-        "sha256": "b28ce3eb2552f562393152f7e36c683e25e3e6d7bbdacfc0c37aada02b35e69b"
-      }
-    ],
     "alpha": true,
     "character": "Yusuke Yoshino",
     "variant": "Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.",
-    "prompt": "Use case: identity-preserve / style-transfer. One production transparent CLANNAD remake sprite CGYS17, Yusuke Yoshino. IMAGE 1 is the exact ORIGINAL variant, used only for identity, exact expression, pose, clothing and props. Rebuild as a refined contemporary anime visual novel sprite. Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.\nLock this exact variant: preserve original eye openness, gaze, face proportions, brows, exact mouth shape/opening, blush, tears, sweat and emotional acting. Closed eyes remain closed; small pupils remain small; never replace with a generic smile or beautify again. Preserve head tilt, arms, fingers, hand gesture, original visible crop and all actual props. Single person, original composition centered on a 1448x1086 transparent canvas; full original visible head/hair, shoulders and torso, no extra unseen limbs. Clean thick-to-thin outlines, precise restrained internal lines, layered broad/medium hair locks with clear overlaps, moderate selected tapered strands, soft coherent cel shading and controlled non-metallic highlights. Matte clothing with natural cloth folds and accurate seams. Soft neutral diffuse lighting for reuse indoors and outdoors; no fixed sunset rim or dramatic directional light. Genuine alpha outside silhouette, no shadow plane, no background, text, logo, collage, border or watermark. Do not copy original low-resolution raster texture or dense shiny hair hatching. FRAMING PRIORITY: include the COMPLETE top of all hair with at least 40 pixels of transparent space above it; no head cropping. Preserve original bust framing rather than zooming into the face.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-391cba36-2a53-4098-bb3b-0ce5738b5b26.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "2f16c0b0c434a52d9317e0ecf38457b2a73beaacf25da8333126f5359246da99",
     "source_opaque_bounds": [
       245,
       0,
       1096,
       960
     ],
-    "opaque_bounds": [
-      294,
-      6,
-      1158,
+    "prompt": "补全发顶，保留原版发型、表情和姿态，减少过密发丝并增加错落的银蓝片状高光。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys17/cgys17.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "b28ce3eb2552f562393152f7e36c683e25e3e6d7bbdacfc0c37aada02b35e69b"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/yoshino-work-original-hairstyle-highlights-v1/CGYS17.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
       1086
-    ]
+    ],
+    "opaque_bounds": [
+      322,
+      15,
+      1197,
+      1086
+    ],
+    "sha256": "53944966695ce5d5d064fb02299395039a4e8f1c97325c69961b81159f339d96",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-work-original-hairstyle-highlights-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGYS17A",
     "output": "assets/art/april29/CGYS17A.png",
     "reference": "reference/original/images/cgys17a/cgys17a.png",
-    "references": [
-      "reference/original/images/cgys17a/cgys17a.png"
-    ],
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgys17a/cgys17a.png",
-        "role": "exact original: identity, variant, composition, outfit, props and light",
-        "sha256": "f39764bfc82ba0a91d835628ea41952e83953462efaf6fe61febe1de7701d88c"
-      }
-    ],
     "alpha": true,
     "character": "Yusuke Yoshino",
     "variant": "Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.",
-    "prompt": "Use case: identity-preserve / style-transfer. One production transparent CLANNAD remake sprite CGYS17A, Yusuke Yoshino. IMAGE 1 is the exact ORIGINAL variant, used only for identity, exact expression, pose, clothing and props. Rebuild as a refined contemporary anime visual novel sprite. Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.\nLock this exact variant: preserve original eye openness, gaze, face proportions, brows, exact mouth shape/opening, blush, tears, sweat and emotional acting. Closed eyes remain closed; small pupils remain small; never replace with a generic smile or beautify again. Preserve head tilt, arms, fingers, hand gesture, original visible crop and all actual props. Single person, original composition centered on a 1448x1086 transparent canvas; full original visible head/hair, shoulders and torso, no extra unseen limbs. Clean thick-to-thin outlines, precise restrained internal lines, layered broad/medium hair locks with clear overlaps, moderate selected tapered strands, soft coherent cel shading and controlled non-metallic highlights. Matte clothing with natural cloth folds and accurate seams. Soft neutral diffuse lighting for reuse indoors and outdoors; no fixed sunset rim or dramatic directional light. Genuine alpha outside silhouette, no shadow plane, no background, text, logo, collage, border or watermark. Do not copy original low-resolution raster texture or dense shiny hair hatching. FRAMING PRIORITY: include the COMPLETE top of all hair with at least 40 pixels of transparent space above it; no head cropping. Preserve original bust framing rather than zooming into the face.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-50c0f8d8-0423-4cb2-aeaa-b626ca6c2e7b.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "fb7771c8a8ceb200f1329bde8f1d9acab55a3d42724828cebff10508c4f2ee6c",
     "source_opaque_bounds": [
       243,
       0,
       1091,
       960
     ],
-    "opaque_bounds": [
-      287,
-      3,
-      1186,
+    "prompt": "补全发顶，整理发束和银蓝片状高光，修正肩颈比例。服装色泽与布纹参照项目在用版本。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys17a/cgys17a.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "f39764bfc82ba0a91d835628ea41952e83953462efaf6fe61febe1de7701d88c"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/yoshino-denim-project-clothing-v2/CGYS17A.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
       1086
-    ]
+    ],
+    "opaque_bounds": [
+      286,
+      14,
+      1224,
+      1086
+    ],
+    "sha256": "edd58b99dbcbcc61a3014f6097126c46a48b924461ce4b780906e4ddf116139f",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-denim-project-clothing-v2",
+    "status": "adopted"
   },
   {
     "resource": "CGYS18",
     "output": "assets/art/april29/CGYS18.png",
     "reference": "reference/original/images/cgys18/cgys18.png",
-    "references": [
-      "reference/original/images/cgys18/cgys18.png"
-    ],
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgys18/cgys18.png",
-        "role": "exact original: identity, variant, composition, outfit, props and light",
-        "sha256": "a15e83f1b2f537bb683e42f083faf0d8e695d49c953e395345fb7d80136fb75a"
-      }
-    ],
     "alpha": true,
     "character": "Yusuke Yoshino",
     "variant": "Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.",
-    "prompt": "Use case: identity-preserve / style-transfer. One production transparent CLANNAD remake sprite CGYS18, Yusuke Yoshino. IMAGE 1 is the exact ORIGINAL variant, used only for identity, exact expression, pose, clothing and props. Rebuild as a refined contemporary anime visual novel sprite. Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.\nLock this exact variant: preserve original eye openness, gaze, face proportions, brows, exact mouth shape/opening, blush, tears, sweat and emotional acting. Closed eyes remain closed; small pupils remain small; never replace with a generic smile or beautify again. Preserve head tilt, arms, fingers, hand gesture, original visible crop and all actual props. Single person, original composition centered on a 1448x1086 transparent canvas; full original visible head/hair, shoulders and torso, no extra unseen limbs. Clean thick-to-thin outlines, precise restrained internal lines, layered broad/medium hair locks with clear overlaps, moderate selected tapered strands, soft coherent cel shading and controlled non-metallic highlights. Matte clothing with natural cloth folds and accurate seams. Soft neutral diffuse lighting for reuse indoors and outdoors; no fixed sunset rim or dramatic directional light. Genuine alpha outside silhouette, no shadow plane, no background, text, logo, collage, border or watermark. Do not copy original low-resolution raster texture or dense shiny hair hatching. FRAMING PRIORITY: include the COMPLETE top of all hair with at least 40 pixels of transparent space above it; no head cropping. Preserve original bust framing rather than zooming into the face.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-d10e35f1-06fa-4686-a183-345d7beb0045.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "e0431efcaa3ad4f07fe0f8eeb7521451d5be2fb4227a591562e019a7039ab03b",
     "source_opaque_bounds": [
       252,
       0,
       1073,
       960
     ],
-    "opaque_bounds": [
-      320,
-      16,
-      1146,
+    "prompt": "补全发顶，保留原版发型、表情和姿态，减少过密发丝并增加错落的银蓝片状高光。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys18/cgys18.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "a15e83f1b2f537bb683e42f083faf0d8e695d49c953e395345fb7d80136fb75a"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/yoshino-work-original-hairstyle-highlights-v1/CGYS18.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
       1086
-    ]
+    ],
+    "opaque_bounds": [
+      312,
+      8,
+      1186,
+      1086
+    ],
+    "sha256": "c3d48c50d6d60a31aac6e4c6938035c876666d36e91a0c3cb252830485dc8cc3",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-work-original-hairstyle-highlights-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGYS18A",
     "output": "assets/art/april29/CGYS18A.png",
     "reference": "reference/original/images/cgys18a/cgys18a.png",
-    "references": [
-      "reference/original/images/cgys18a/cgys18a.png"
-    ],
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgys18a/cgys18a.png",
-        "role": "exact original: identity, variant, composition, outfit, props and light",
-        "sha256": "c9ab9327e732834cf6dd534613f159f67db1ad6ae0d06f0e0b1f489cf67f7ce8"
-      }
-    ],
     "alpha": true,
     "character": "Yusuke Yoshino",
     "variant": "Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.",
-    "prompt": "Use case: identity-preserve / style-transfer. One production transparent CLANNAD remake sprite CGYS18A, Yusuke Yoshino. IMAGE 1 is the exact ORIGINAL variant, used only for identity, exact expression, pose, clothing and props. Rebuild as a refined contemporary anime visual novel sprite. Yoshino: adult man, layered blue-black side-parted hair, preserve exact eye openness, brow and mouth shape, arm crossing and any raised hand over face. A variants wear a textured blue denim jacket with dark collar over pale blue gray T-shirt. Unsuffixed variants wear the gray blue work jacket, dark T-shirt, flap pockets, brass buttons, sleeve zipper. Follow exact visible outfit. Hair must retain visible silver blue lustre in varied broad/medium locks, overlap shadows and selected tapering lines. No single black radial root, artificial ring of highlights, oily parallel white threads, blurry matte mass. Denim and workwear are soft matte fabrics, coherent folds. Keep adult masculine face; do not turn into a teenager.\nLock this exact variant: preserve original eye openness, gaze, face proportions, brows, exact mouth shape/opening, blush, tears, sweat and emotional acting. Closed eyes remain closed; small pupils remain small; never replace with a generic smile or beautify again. Preserve head tilt, arms, fingers, hand gesture, original visible crop and all actual props. Single person, original composition centered on a 1448x1086 transparent canvas; full original visible head/hair, shoulders and torso, no extra unseen limbs. Clean thick-to-thin outlines, precise restrained internal lines, layered broad/medium hair locks with clear overlaps, moderate selected tapered strands, soft coherent cel shading and controlled non-metallic highlights. Matte clothing with natural cloth folds and accurate seams. Soft neutral diffuse lighting for reuse indoors and outdoors; no fixed sunset rim or dramatic directional light. Genuine alpha outside silhouette, no shadow plane, no background, text, logo, collage, border or watermark. Do not copy original low-resolution raster texture or dense shiny hair hatching. FRAMING PRIORITY: include the COMPLETE top of all hair with at least 40 pixels of transparent space above it; no head cropping. Preserve original bust framing rather than zooming into the face.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-35c954a3-680a-431d-961c-624ac3dbb98c.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "1a56810785ad6b1be2cecf0c99a49b49bd9f1a234303a67ee8546a45d7b82196",
     "source_opaque_bounds": [
       251,
       0,
       1072,
       960
     ],
-    "opaque_bounds": [
-      309,
-      8,
-      1155,
+    "prompt": "补全发顶，整理发束和银蓝片状高光，修正肩颈比例。服装色泽与布纹参照项目在用版本。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys18a/cgys18a.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "c9ab9327e732834cf6dd534613f159f67db1ad6ae0d06f0e0b1f489cf67f7ce8"
+      }
+    ],
+    "generator": "built-in image_gen",
+    "generated_source": "output/imagegen/yoshino-denim-project-clothing-v2/CGYS18A.png",
+    "mode": "RGBA",
+    "size": [
+      1448,
       1086
-    ]
+    ],
+    "opaque_bounds": [
+      296,
+      2,
+      1170,
+      1086
+    ],
+    "sha256": "e03e4ce1d7dcfc88a06eeb2a89d71a9239499a4076f5cabbaaed4d3eb01c5d87",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-denim-project-clothing-v2",
+    "status": "adopted"
   },
   {
     "resource": "FGSB09",
@@ -50923,32 +50892,33 @@
       1092,
       960
     ],
-    "screen_top": 0,
-    "screen_bottom": 720,
+    "prompt": "补全发顶，整理发束和银蓝片状高光，修正肩颈比例。服装色泽与布纹参照项目在用版本。",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgys14a/cgys14a.png",
+        "role": "原版表情、姿态和服装核对",
+        "sha256": "16b9caeeb0c8b8886d353db086962bf904e9e6d5d8fbf34f46bfd52a10529acc"
+      }
+    ],
     "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGYS14A.png",
-    "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGYS14A.png",
-    "size": [
-      1323,
-      1189
-    ],
+    "generated_source": "output/imagegen/yoshino-denim-project-clothing-v2/CGYS14A.png",
     "mode": "RGBA",
-    "sha256": "5b0fd1b1e19e0d8a6ce4e110376ee1aece7a57f5c98b3dd4dc45d58d2463bf08",
-    "opaque_bounds": [
-      230,
-      5,
-      1142,
-      1189
+    "size": [
+      1448,
+      1086
     ],
-    "revision": "head-completion-v1",
-    "integration_status": "integrated",
-    "review_status": "approved",
-    "platform": "android",
-    "previous_sha256": "97c53cfbea25357621084bba1bfe180f063ab66a5b95ae5d2502ee1bf6e67f0a",
-    "raw_generated_bytes_preserved": true,
-    "runtime_output": "assets/art/after36/CGYS14A.png",
-    "runtime_sha256": "5b0fd1b1e19e0d8a6ce4e110376ee1aece7a57f5c98b3dd4dc45d58d2463bf08",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
+    "opaque_bounds": [
+      288,
+      6,
+      1214,
+      1086
+    ],
+    "sha256": "636b45fe0e0946babafa591efe471f88644fde94077fef152de3c37766118d09",
+    "raw_generated_png_preserved": true,
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "revision": "yoshino-denim-project-clothing-v2",
+    "status": "adopted"
   },
   {
     "resource": "BG141",
