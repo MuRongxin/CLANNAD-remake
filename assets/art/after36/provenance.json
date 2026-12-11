@@ -65,38 +65,40 @@
       "actual_people": [
         "芳野祐介"
       ],
-      "prompt": "Use case: identity-preserve / style-transfer. One transparent CLANNAD visual novel sprite CGYS14A of adult Yusuke Yoshino. IMAGE1 is ONLY the original exact variant: preserve adult masculine face proportions and head tilt, BOTH EYES FULLY CLOSED in relaxed upward smile arcs, tiny CLOSED gentle smile, exact side-parted blue-black layered short hair and original bangs/ear coverage, shoulders and CROSSED ARMS with visible hands/sleeve overlaps. Clothing is the original blue denim casual jacket with open pointed collar, chest flap pockets, metal buttons and visible seams over a pale blue-gray round-neck T-shirt; NOT his gray work uniform. Refined clean varied contour drawing and restrained interior lines, coherent soft cel shading, matte flexible denim. Organize broad and medium hair locks following head curvature with overlap shadows, moderate selected tapering strands and visible varied silver-blue lustre; retain light/midtone/deep shade. No single black radial root, artificial ring, dense parallel shiny white threads, metallic plastic hair, blurry matte mass or generic youthful smiling face. Keep this exact closed-eye closed-mouth expression, head angle, pose and clothes without beautifying again. Soft diffuse neutral lighting for reuse indoors/outdoors, no baked sunset rim. Centered upper-body sprite on4:3 canvas approximately1448x1086, original visible crop including crossed forearms, no zoom-out to legs, no cutting off hands, no extra limbs. Genuine transparent alpha outside silhouette, antialiased clean edges, no background, external shadow, halo, text, logo, watermark or collage.",
       "layout_reference": "CGYS13A",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-1e39b128-9488-48f1-97f9-96b76bbe0261.png",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgys14a/cgys14a.png",
-          "role": "Original exact resource: identity, acting, clothing, geometry and authored variant reference only.",
-          "sha256": "16b9caeeb0c8b8886d353db086962bf904e9e6d5d8fbf34f46bfd52a10529acc"
-        }
-      ],
-      "size": [
-        1448,
-        1086
-      ],
-      "opaque_bounds": [
-        272,
-        0,
-        1232,
-        1086
-      ],
-      "sha256": "97c53cfbea25357621084bba1bfe180f063ab66a5b95ae5d2502ee1bf6e67f0a",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
       "source_opaque_bounds": [
         242,
         0,
         1092,
         960
       ],
-      "screen_top": 0.0,
-      "screen_bottom": 720.0
+      "prompt": "补全发顶，整理发束和银蓝片状高光，修正肩颈比例。服装色泽与布纹参照项目在用版本。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgys14a/cgys14a.png",
+          "role": "原版表情、姿态和服装核对",
+          "sha256": "16b9caeeb0c8b8886d353db086962bf904e9e6d5d8fbf34f46bfd52a10529acc"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/yoshino-denim-project-clothing-v2/CGYS14A.png",
+      "mode": "RGBA",
+      "size": [
+        1448,
+        1086
+      ],
+      "opaque_bounds": [
+        288,
+        6,
+        1214,
+        1086
+      ],
+      "sha256": "636b45fe0e0946babafa591efe471f88644fde94077fef152de3c37766118d09",
+      "raw_generated_png_preserved": true,
+      "screen_top": 12.0,
+      "screen_bottom": 720.0,
+      "revision": "yoshino-denim-project-clothing-v2",
+      "status": "adopted"
     },
     {
       "resource": "BG141",
