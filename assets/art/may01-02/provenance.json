@@ -772,24 +772,24 @@
       "reference_inputs": [
         {
           "path": "reference/original/images/cgsn15he/cgsn15he.png",
-          "role": "exact original: identity, expression, pose, props and composition",
-          "sha256": "af5d70e14156e09070d650b9b98f3411d844b0c8d12da1a6ed4f4eb4a1354ea1"
+          "sha256": "af5d70e14156e09070d650b9b98f3411d844b0c8d12da1a6ed4f4eb4a1354ea1",
+          "role": "原图表情、姿势、着装与取景"
         }
       ],
       "alpha": true,
       "variant": "Sanae Furukawa, long warm brown hair with two curved antenna locks and lavender side bow, brown eyes OPEN, small OPEN speaking mouth, shy concerned brows; fingers softly joined at chest. Soft pink apron over beige argyle high-neck top with cream sleeves.",
-      "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGSN15HE. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Sanae Furukawa, long warm brown hair with two curved antenna locks and lavender side bow, brown eyes OPEN, small OPEN speaking mouth, shy concerned brows; fingers softly joined at chest. Soft pink apron over beige argyle high-neck top with cream sleeves. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
+      "prompt": "保持粉色围裙、菱格高领衫和原图表情，统一浅栗棕发色、细发束、片状高光和呆毛线宽。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-abc32791-2c24-4d2a-b1b5-1a53019e51c6.png",
+      "generated_source": "assets/art/may01-02/CGSN15HE.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "ff7d95e18eee3a3874eff723f7bd82cb34afbd9371ec7e2ef1c4670896764fdb",
+      "sha256": "79b478500b7576819150dc2a96dcde8a62a6036dc3965434455e1135bb7de7af",
       "opaque_bounds": [
-        341,
-        18,
-        1088,
+        319,
+        20,
+        1107,
         1086
       ],
       "source_opaque_bounds": [
@@ -797,7 +797,14 @@
         35,
         963,
         960
-      ]
+      ],
+      "mode": "RGBA",
+      "previous_sha256": "ff7d95e18eee3a3874eff723f7bd82cb34afbd9371ec7e2ef1c4670896764fdb",
+      "screen_top": 26.25,
+      "screen_bottom": 720.0,
+      "revision": "sanae-argyle-apron-linework-batch-v1",
+      "status": "adopted",
+      "raw_generated_png_preserved": true
     },
     {
       "resource": "CGYK16A",
