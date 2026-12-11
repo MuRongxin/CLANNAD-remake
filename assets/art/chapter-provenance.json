@@ -5307,21 +5307,21 @@
   },
   {
     "resource": "CGYK10",
-    "prompt": "Production asset for the existing CLANNAD remake. Image 1 is the EXACT ORIGINAL scene/pose/expression/clothes reference. Image 2 is the APPROVED remake style and continuity reference. Paint a fresh image, preserve original story content and character identity; do not redesign. No UI, dialogue, captions, text, logos, watermark, montage, panels or extra people. Single isolated transparent-background character sprite, target 1448x1086. Preserve EXACT original pose, hands, facial expression, hair silhouette/accessories, eye shape and color, apparent age, costume/collar and framing. Keep original CLANNAD proportions. Image 2 sets only the approved rendering detail; do not copy the other character's identity from image 2. Whole source-visible upper body and hair must fit inside canvas with transparent margins. Crisp clean alpha; no scene, colored backing, fake checkerboard, ground shadow, frame or text. Refined restrained highlights and clear cel/painterly shadows, no excessive bloom. 沿用项目已批准的画风，提升构图清晰度、细节完成度和自然光影层次。严格符合原场景的时间、天气、空间、物理光线和剧情气氛，不做梦幻化处理，不额外添加樱花、花瓣、散景光斑或柔光滤镜。人物头发和眼睛更加细致，但严格保留原角色的脸型、眼睛比例、发型、服装与年龄，不能改成另一个人。视觉冲击来自准确的明暗、线条与构图，而非夸张发光或饱和度。",
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
     "reference": "reference/original/images/cgyk10/cgyk10.png",
     "references": [
       "reference/original/images/cgyk10/cgyk10.png",
-      "assets/art/chapter-two/CGRY15.png"
+      "assets/art/april16-18/CGYK11.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGYK10.png",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-4677c72e-c0e2-4b8e-984d-d04bd785dea6.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-821256dd-b8cd-4f63-8fbf-82dbea425523.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "f0dd8a50b7c5f772aa0b151c465a1cbf291463b78e2c964411fd8acdcfd7a16e",
+    "sha256": "33409c1f7d2e84d825a235d484c5ff830f7196077649556800ace6418eacab62",
     "source_opaque_bounds": [
       363,
       114,
@@ -5329,11 +5329,29 @@
       960
     ],
     "opaque_bounds": [
-      409,
-      103,
-      1045,
+      402,
+      108,
+      1067,
       1086
-    ]
+    ],
+    "previous_sha256": "f0dd8a50b7c5f772aa0b151c465a1cbf291463b78e2c964411fd8acdcfd7a16e",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgyk10/cgyk10.png",
+        "role": "各自原版的姿势、表情及服装",
+        "sha256": "99dbc5c73d32ee197c806c93bf6eac9820db2746ad095144e00afc216d1c4292"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK11.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "fc8fc3d6e7882fa9f22d767e55b753c3018f20a156d9e454e166a4bad88968fa"
+      }
+    ],
+    "generation_reference": "reference/original/images/cgyk10/cgyk10.png",
+    "mode": "RGBA",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "SCLAP02",
@@ -10736,21 +10754,21 @@
   },
   {
     "resource": "CGYK10A",
-    "prompt": "Production asset CGYK10A for the existing CLANNAD remake. Image 1 is the EXACT original expression, pose, costume and composition. Image 2 is the approved painting and CHARACTER IDENTITY master. Paint a new production image with the SAME character as both references. Preserve original face proportions, age, hair silhouette and accessories, eye shape/color, unique costume details. Change expression, hands and pose to match image 1 EXACTLY. The original outfit in image 1 takes precedence if it differs from image 2. 沿用项目已批准的画风，提升构图清晰度、细节完成度和自然光影层次。严格符合原场景的时间、天气、空间、物理光线和剧情气氛，不做梦幻化处理，不额外添加樱花、花瓣、散景光斑或柔光滤镜。人物头发和眼睛更加细致，但严格保留原角色的脸型、眼睛比例、发型、服装与年龄，不能改成另一个人。 Single isolated upper-body character sprite, target 1448x1086, true transparent background with clear margins, all source-visible head/hair/hands/clothes intact. NO background, baked rectangle, checkerboard, cast shadow, text, UI, logo, watermark, panels or collage. High quality crisp alpha edges.",
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
     "reference": "reference/original/images/cgyk10a/cgyk10a.png",
     "references": [
       "reference/original/images/cgyk10a/cgyk10a.png",
-      "assets/art/april16-18/CGYK10.png"
+      "assets/art/april16-18/CGYK11.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGYK10A.png",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-14767830-30a7-4c11-8935-01a4ba83cdfa.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-3b7ba086-d700-4a3f-ae96-06d0ab52a878.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "a7c244066dfc8716f8083b5de7f95b46b4fac572869c27652394bd34bf384f0c",
+    "sha256": "489544bb649c8a4a99cf053de5bde9dc12a553364c59a20955706d0e2535c841",
     "source_opaque_bounds": [
       363,
       114,
@@ -10758,29 +10776,47 @@
       960
     ],
     "opaque_bounds": [
-      405,
-      99,
-      1047,
+      403,
+      112,
+      1070,
       1086
-    ]
+    ],
+    "previous_sha256": "a7c244066dfc8716f8083b5de7f95b46b4fac572869c27652394bd34bf384f0c",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgyk10a/cgyk10a.png",
+        "role": "各自原版的姿势、表情及服装",
+        "sha256": "407808be0ae4a0e531c3cd0268b29a295660a725640b098268782468f97b192c"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK11.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "fc8fc3d6e7882fa9f22d767e55b753c3018f20a156d9e454e166a4bad88968fa"
+      }
+    ],
+    "generation_reference": "reference/original/images/cgyk10a/cgyk10a.png",
+    "mode": "RGBA",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "CGYK11",
-    "prompt": "Production asset CGYK11 for the existing CLANNAD remake. Image 1 is the EXACT original expression, pose, costume and composition. Image 2 is the approved painting and CHARACTER IDENTITY master. Paint a new production image with the SAME character as both references. Preserve original face proportions, age, hair silhouette and accessories, eye shape/color, unique costume details. Change expression, hands and pose to match image 1 EXACTLY. The original outfit in image 1 takes precedence if it differs from image 2. 沿用项目已批准的画风，提升构图清晰度、细节完成度和自然光影层次。严格符合原场景的时间、天气、空间、物理光线和剧情气氛，不做梦幻化处理，不额外添加樱花、花瓣、散景光斑或柔光滤镜。人物头发和眼睛更加细致，但严格保留原角色的脸型、眼睛比例、发型、服装与年龄，不能改成另一个人。 Single isolated upper-body character sprite, target 1448x1086, true transparent background with clear margins, all source-visible head/hair/hands/clothes intact. NO background, baked rectangle, checkerboard, cast shadow, text, UI, logo, watermark, panels or collage. High quality crisp alpha edges.",
+    "prompt": "以闭眼微笑审阅稿为底图，参照原版校服设计收顺肩袖、调整袖窿与水手领的贴肩过渡。",
     "reference": "reference/original/images/cgyk11/cgyk11.png",
     "references": [
-      "reference/original/images/cgyk11/cgyk11.png",
-      "assets/art/april16-18/CGYK10.png"
+      "output/imagegen/cgyk11-hair-and-smile.png",
+      "reference/original/images/cgyk11/cgyk11.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGYK11.png",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-41a79399-d66f-4478-9d35-ceb8e9af5532.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-1ae1ddf0-4ea8-4402-ad84-1cb2e00f4940.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "1fb592b86ecc12cca5e16398dab1e65827f3b40e1e78e71185f04a07e1e17cc7",
+    "sha256": "fc8fc3d6e7882fa9f22d767e55b753c3018f20a156d9e454e166a4bad88968fa",
     "source_opaque_bounds": [
       363,
       114,
@@ -10788,29 +10824,47 @@
       960
     ],
     "opaque_bounds": [
-      404,
-      104,
-      1058,
+      400,
+      112,
+      1074,
       1086
-    ]
+    ],
+    "previous_sha256": "1fb592b86ecc12cca5e16398dab1e65827f3b40e1e78e71185f04a07e1e17cc7",
+    "reference_inputs": [
+      {
+        "path": "output/imagegen/cgyk11-hair-and-smile.png",
+        "role": "已审阅的闭眼微笑立绘，作为校服局部调整的底图",
+        "sha256": "a8624d9d191042c73ddfc66f7ef86690e61846b4038247f08a0a0bbbcb1b3638"
+      },
+      {
+        "path": "reference/original/images/cgyk11/cgyk11.png",
+        "role": "各自原版的姿势、表情及服装",
+        "sha256": "27e396ffff10918e51576412c79de566380307d3d1694fe8e749edded62944d8"
+      }
+    ],
+    "generation_reference": "output/imagegen/cgyk11-hair-and-smile.png",
+    "mode": "RGBA",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "CGYK11A",
-    "prompt": "Production asset CGYK11A for the existing CLANNAD remake. Image 1 is the EXACT original expression, pose, costume and composition. Image 2 is the approved painting and CHARACTER IDENTITY master. Paint a new production image with the SAME character as both references. Preserve original face proportions, age, hair silhouette and accessories, eye shape/color, unique costume details. Change expression, hands and pose to match image 1 EXACTLY. The original outfit in image 1 takes precedence if it differs from image 2. 沿用项目已批准的画风，提升构图清晰度、细节完成度和自然光影层次。严格符合原场景的时间、天气、空间、物理光线和剧情气氛，不做梦幻化处理，不额外添加樱花、花瓣、散景光斑或柔光滤镜。人物头发和眼睛更加细致，但严格保留原角色的脸型、眼睛比例、发型、服装与年龄，不能改成另一个人。 Single isolated upper-body character sprite, target 1448x1086, true transparent background with clear margins, all source-visible head/hair/hands/clothes intact. NO background, baked rectangle, checkerboard, cast shadow, text, UI, logo, watermark, panels or collage. High quality crisp alpha edges.",
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
     "reference": "reference/original/images/cgyk11a/cgyk11a.png",
     "references": [
       "reference/original/images/cgyk11a/cgyk11a.png",
-      "assets/art/april16-18/CGYK10.png"
+      "assets/art/april16-18/CGYK11.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGYK11A.png",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-c87fa49f-20d4-4754-b5e1-9a49c3cd83b6.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-ab1bc6f9-243a-414d-b47b-fc0ca514838f.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "4848168e135633854fdbbbfa9334ae203b1aa432a5f9789b526ea9a9c64dce48",
+    "sha256": "4c6a22d5c6f42c431d2ffdb6b3af6875996fffcd8ce5d2b07b0081058d3525e1",
     "source_opaque_bounds": [
       363,
       114,
@@ -10818,59 +10872,47 @@
       960
     ],
     "opaque_bounds": [
-      404,
-      108,
-      1055,
+      403,
+      113,
+      1066,
       1086
-    ]
+    ],
+    "previous_sha256": "4848168e135633854fdbbbfa9334ae203b1aa432a5f9789b526ea9a9c64dce48",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgyk11a/cgyk11a.png",
+        "role": "各自原版的姿势、表情及服装",
+        "sha256": "4cb43dbab1f42071e3ded238fc5c602e7eb0aa568a5f1671a222e274d4614d7f"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK11.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "fc8fc3d6e7882fa9f22d767e55b753c3018f20a156d9e454e166a4bad88968fa"
+      }
+    ],
+    "generation_reference": "reference/original/images/cgyk11a/cgyk11a.png",
+    "mode": "RGBA",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "CGYK12",
-    "prompt": "Production asset CGYK12 for the existing CLANNAD remake. Image 1 is the EXACT original expression, pose, costume and composition. Image 2 is the approved painting and CHARACTER IDENTITY master. Paint a new production image with the SAME character as both references. Preserve original face proportions, age, hair silhouette and accessories, eye shape/color, unique costume details. Change expression, hands and pose to match image 1 EXACTLY. The original outfit in image 1 takes precedence if it differs from image 2. 沿用项目已批准的画风，提升构图清晰度、细节完成度和自然光影层次。严格符合原场景的时间、天气、空间、物理光线和剧情气氛，不做梦幻化处理，不额外添加樱花、花瓣、散景光斑或柔光滤镜。人物头发和眼睛更加细致，但严格保留原角色的脸型、眼睛比例、发型、服装与年龄，不能改成另一个人。 Single isolated upper-body character sprite, target 1448x1086, true transparent background with clear margins, all source-visible head/hair/hands/clothes intact. NO background, baked rectangle, checkerboard, cast shadow, text, UI, logo, watermark, panels or collage. High quality crisp alpha edges.",
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
     "reference": "reference/original/images/cgyk12/cgyk12.png",
     "references": [
       "reference/original/images/cgyk12/cgyk12.png",
-      "assets/art/april16-18/CGYK10.png"
+      "assets/art/april16-18/CGYK11.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGYK12.png",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-085a81f8-7862-4cae-952c-81ecc6172fde.png",
-    "size": [
-      1450,
-      1085
-    ],
-    "sha256": "0a50c3a34ae81812e1aadaf3950d11cd580b7714146dfce9cd6c7ee644395443",
-    "source_opaque_bounds": [
-      363,
-      114,
-      926,
-      960
-    ],
-    "opaque_bounds": [
-      402,
-      101,
-      1053,
-      1085
-    ]
-  },
-  {
-    "resource": "CGYK12A",
-    "prompt": "Production asset CGYK12A for the existing CLANNAD remake. Image 1 is the EXACT original expression, pose, costume and composition. Image 2 is the approved painting and CHARACTER IDENTITY master. Paint a new production image with the SAME character as both references. Preserve original face proportions, age, hair silhouette and accessories, eye shape/color, unique costume details. Change expression, hands and pose to match image 1 EXACTLY. The original outfit in image 1 takes precedence if it differs from image 2. 沿用项目已批准的画风，提升构图清晰度、细节完成度和自然光影层次。严格符合原场景的时间、天气、空间、物理光线和剧情气氛，不做梦幻化处理，不额外添加樱花、花瓣、散景光斑或柔光滤镜。人物头发和眼睛更加细致，但严格保留原角色的脸型、眼睛比例、发型、服装与年龄，不能改成另一个人。 Single isolated upper-body character sprite, target 1448x1086, true transparent background with clear margins, all source-visible head/hair/hands/clothes intact. NO background, baked rectangle, checkerboard, cast shadow, text, UI, logo, watermark, panels or collage. High quality crisp alpha edges.",
-    "reference": "reference/original/images/cgyk12a/cgyk12a.png",
-    "references": [
-      "reference/original/images/cgyk12a/cgyk12a.png",
-      "assets/art/april16-18/CGYK10.png"
-    ],
-    "alpha": true,
-    "output": "assets/art/april16-18/CGYK12A.png",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-e299f355-ac3a-4a11-b78f-9c2475310f40.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-712c8b27-18a0-437e-9b8b-efb9dc6b0a17.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "2dd9512938920b8332408e047540d8d94ef6541f4c4101c9b45fc7d5e4d3f039",
+    "sha256": "d340d04b2e93882b00d920c21b00ba3fb70564e35a87e8de5966bb05ffd2e293",
     "source_opaque_bounds": [
       363,
       114,
@@ -10879,58 +10921,46 @@
     ],
     "opaque_bounds": [
       409,
-      100,
-      1046,
+      108,
+      1054,
       1086
-    ]
+    ],
+    "previous_sha256": "0a50c3a34ae81812e1aadaf3950d11cd580b7714146dfce9cd6c7ee644395443",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgyk12/cgyk12.png",
+        "role": "各自原版的姿势、表情及服装",
+        "sha256": "b3429c19e17527ef9245d23a5e37e11c69acf75036ea17a30efb74bc1d5af820"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK11.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "fc8fc3d6e7882fa9f22d767e55b753c3018f20a156d9e454e166a4bad88968fa"
+      }
+    ],
+    "generation_reference": "reference/original/images/cgyk12/cgyk12.png",
+    "mode": "RGBA",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
-    "resource": "CGYK15",
-    "prompt": "Production asset CGYK15 for the existing CLANNAD remake. Image 1 is the EXACT original expression, pose, costume and composition. Image 2 is the approved painting and CHARACTER IDENTITY master. Paint a new production image with the SAME character as both references. Preserve original face proportions, age, hair silhouette and accessories, eye shape/color, unique costume details. Change expression, hands and pose to match image 1 EXACTLY. The original outfit in image 1 takes precedence if it differs from image 2. 沿用项目已批准的画风，提升构图清晰度、细节完成度和自然光影层次。严格符合原场景的时间、天气、空间、物理光线和剧情气氛，不做梦幻化处理，不额外添加樱花、花瓣、散景光斑或柔光滤镜。人物头发和眼睛更加细致，但严格保留原角色的脸型、眼睛比例、发型、服装与年龄，不能改成另一个人。 Single isolated upper-body character sprite, target 1448x1086, true transparent background with clear margins, all source-visible head/hair/hands/clothes intact. NO background, baked rectangle, checkerboard, cast shadow, text, UI, logo, watermark, panels or collage. High quality crisp alpha edges.",
-    "reference": "reference/original/images/cgyk15/cgyk15.png",
+    "resource": "CGYK12A",
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
+    "reference": "reference/original/images/cgyk12a/cgyk12a.png",
     "references": [
-      "reference/original/images/cgyk15/cgyk15.png",
-      "assets/art/april16-18/CGYK10.png"
+      "reference/original/images/cgyk12a/cgyk12a.png",
+      "assets/art/april16-18/CGYK11.png"
     ],
     "alpha": true,
-    "output": "assets/art/april16-18/CGYK15.png",
+    "output": "assets/art/april16-18/CGYK12A.png",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-dee0967d-d026-44d7-a737-7127272b36fd.png",
-    "size": [
-      1447,
-      1087
-    ],
-    "sha256": "28928dc99e8015bbbddd521a8a21a9bd707a9aef859b696df830d0dad4e0059d",
-    "source_opaque_bounds": [
-      363,
-      114,
-      926,
-      960
-    ],
-    "opaque_bounds": [
-      402,
-      93,
-      1067,
-      1087
-    ]
-  },
-  {
-    "resource": "CGYK15A",
-    "prompt": "Production asset CGYK15A for the existing CLANNAD remake. Image 1 is the EXACT original expression, pose, costume and composition. Image 2 is the approved painting and CHARACTER IDENTITY master. Paint a new production image with the SAME character as both references. Preserve original face proportions, age, hair silhouette and accessories, eye shape/color, unique costume details. Change expression, hands and pose to match image 1 EXACTLY. The original outfit in image 1 takes precedence if it differs from image 2. 沿用项目已批准的画风，提升构图清晰度、细节完成度和自然光影层次。严格符合原场景的时间、天气、空间、物理光线和剧情气氛，不做梦幻化处理，不额外添加樱花、花瓣、散景光斑或柔光滤镜。人物头发和眼睛更加细致，但严格保留原角色的脸型、眼睛比例、发型、服装与年龄，不能改成另一个人。 Single isolated upper-body character sprite, target 1448x1086, true transparent background with clear margins, all source-visible head/hair/hands/clothes intact. NO background, baked rectangle, checkerboard, cast shadow, text, UI, logo, watermark, panels or collage. High quality crisp alpha edges.",
-    "reference": "reference/original/images/cgyk15a/cgyk15a.png",
-    "references": [
-      "reference/original/images/cgyk15a/cgyk15a.png",
-      "assets/art/april16-18/CGYK10.png"
-    ],
-    "alpha": true,
-    "output": "assets/art/april16-18/CGYK15A.png",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-baa35530-ff12-44c4-bcd6-db2e0f967498.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-61c5d4b6-a7b8-43b3-88c6-8c2d060ac57e.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "fbef40242c30d54d4ae9317dfbb41435b020da67e1a8c274c85840297295f4d4",
+    "sha256": "4ee0afb729962b0251ba37e06bdbb96298a3c13f51ae3ac79d7616e61412b24b",
     "source_opaque_bounds": [
       363,
       114,
@@ -10938,15 +10968,129 @@
       960
     ],
     "opaque_bounds": [
-      399,
-      105,
-      1055,
+      404,
+      112,
+      1069,
       1086
-    ]
+    ],
+    "previous_sha256": "2dd9512938920b8332408e047540d8d94ef6541f4c4101c9b45fc7d5e4d3f039",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgyk12a/cgyk12a.png",
+        "role": "各自原版的姿势、表情及服装",
+        "sha256": "05e911b44e832c3631d63fabea2211659a5bc3bc14a0c46d23561e0bd836988e"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK11.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "fc8fc3d6e7882fa9f22d767e55b753c3018f20a156d9e454e166a4bad88968fa"
+      }
+    ],
+    "generation_reference": "reference/original/images/cgyk12a/cgyk12a.png",
+    "mode": "RGBA",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
+  },
+  {
+    "resource": "CGYK15",
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
+    "reference": "reference/original/images/cgyk15/cgyk15.png",
+    "references": [
+      "reference/original/images/cgyk15/cgyk15.png",
+      "assets/art/april16-18/CGYK11.png"
+    ],
+    "alpha": true,
+    "output": "assets/art/april16-18/CGYK15.png",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-9e5af9ba-56ae-42fe-b27e-1715faa4f582.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "c5e52e12a3ef49356da9804ab2b58a76bef49ea3694ac23949b498278aa4f73c",
+    "source_opaque_bounds": [
+      363,
+      114,
+      926,
+      960
+    ],
+    "opaque_bounds": [
+      400,
+      109,
+      1056,
+      1086
+    ],
+    "previous_sha256": "28928dc99e8015bbbddd521a8a21a9bd707a9aef859b696df830d0dad4e0059d",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgyk15/cgyk15.png",
+        "role": "各自原版的姿势、表情及服装",
+        "sha256": "fdf61157a081970fa0aa7c5b5229905afb81053eba3a43521e4e08f46f005db7"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK11.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "fc8fc3d6e7882fa9f22d767e55b753c3018f20a156d9e454e166a4bad88968fa"
+      }
+    ],
+    "generation_reference": "reference/original/images/cgyk15/cgyk15.png",
+    "mode": "RGBA",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
+  },
+  {
+    "resource": "CGYK15A",
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
+    "reference": "reference/original/images/cgyk15a/cgyk15a.png",
+    "references": [
+      "reference/original/images/cgyk15a/cgyk15a.png",
+      "assets/art/april16-18/CGYK11.png"
+    ],
+    "alpha": true,
+    "output": "assets/art/april16-18/CGYK15A.png",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-f2e10a45-4c61-4c03-8f24-153f0852f7b8.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "7bcadb8a16b81cf7c51cd46864995e5e9ae8a841ae11a8d378df787cbfab54d9",
+    "source_opaque_bounds": [
+      363,
+      114,
+      926,
+      960
+    ],
+    "opaque_bounds": [
+      412,
+      117,
+      1058,
+      1086
+    ],
+    "previous_sha256": "fbef40242c30d54d4ae9317dfbb41435b020da67e1a8c274c85840297295f4d4",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgyk15a/cgyk15a.png",
+        "role": "各自原版的姿势、表情及服装",
+        "sha256": "d408a34cb5499e4d573724b0023cd4cd311862a938dadb87f88a9fa3282bbde7"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK11.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "fc8fc3d6e7882fa9f22d767e55b753c3018f20a156d9e454e166a4bad88968fa"
+      }
+    ],
+    "generation_reference": "reference/original/images/cgyk15a/cgyk15a.png",
+    "mode": "RGBA",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "CGYK16",
-    "prompt": "Production asset CGYK16 for the existing CLANNAD remake. Image 1 is the EXACT original expression, pose, costume and composition. Image 2 is the approved painting and CHARACTER IDENTITY master. Paint a new production image with the SAME character as both references. Preserve original face proportions, age, hair silhouette and accessories, eye shape/color, unique costume details. Change expression, hands and pose to match image 1 EXACTLY. The original outfit in image 1 takes precedence if it differs from image 2. 沿用项目已批准的画风，提升构图清晰度、细节完成度和自然光影层次。严格符合原场景的时间、天气、空间、物理光线和剧情气氛，不做梦幻化处理，不额外添加樱花、花瓣、散景光斑或柔光滤镜。人物头发和眼睛更加细致，但严格保留原角色的脸型、眼睛比例、发型、服装与年龄，不能改成另一个人。 Single isolated upper-body character sprite, target 1448x1086, true transparent background with clear margins, all source-visible head/hair/hands/clothes intact. NO background, baked rectangle, checkerboard, cast shadow, text, UI, logo, watermark, panels or collage. High quality crisp alpha edges.",
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
     "reference": "reference/original/images/cgyk16/cgyk16.png",
     "references": [
       "reference/original/images/cgyk16/cgyk16.png",
@@ -10955,12 +11099,12 @@
     "alpha": true,
     "output": "assets/art/april16-18/CGYK16.png",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-3702d5fb-e74f-4ace-8df1-f5ac0a5ed27d.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-73787763-b391-4681-ab22-13437e1510fd.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "e61dbd648ed22c3ce65c05aef1f0fe5866c663e7a96fcba6ccd63b65fe096f13",
+    "sha256": "62999ad57134dc0b0f53fde7c440baab54199db71d625875dcfd04832ed404e6",
     "source_opaque_bounds": [
       363,
       114,
@@ -10968,29 +11112,47 @@
       960
     ],
     "opaque_bounds": [
-      401,
-      103,
-      1059,
+      405,
+      108,
+      1068,
       1086
-    ]
+    ],
+    "previous_sha256": "e61dbd648ed22c3ce65c05aef1f0fe5866c663e7a96fcba6ccd63b65fe096f13",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgyk16/cgyk16.png",
+        "role": "各自原版的姿势、表情及服装",
+        "sha256": "7c5b1483196b14dba573faf023f4241a7fe1c3bcc32f43edf7bfcc1afee1bf50"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK10.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "33409c1f7d2e84d825a235d484c5ff830f7196077649556800ace6418eacab62"
+      }
+    ],
+    "generation_reference": "reference/original/images/cgyk16/cgyk16.png",
+    "mode": "RGBA",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "CGYK20A",
-    "prompt": "Production asset CGYK20A for the existing CLANNAD remake. Image 1 is the EXACT original expression, pose, costume and composition. Image 2 is the approved painting and CHARACTER IDENTITY master. Paint a new production image with the SAME character as both references. Preserve original face proportions, age, hair silhouette and accessories, eye shape/color, unique costume details. Change expression, hands and pose to match image 1 EXACTLY. The original outfit in image 1 takes precedence if it differs from image 2. 沿用项目已批准的画风，提升构图清晰度、细节完成度和自然光影层次。严格符合原场景的时间、天气、空间、物理光线和剧情气氛，不做梦幻化处理，不额外添加樱花、花瓣、散景光斑或柔光滤镜。人物头发和眼睛更加细致，但严格保留原角色的脸型、眼睛比例、发型、服装与年龄，不能改成另一个人。 Single isolated upper-body character sprite, target 1448x1086, true transparent background with clear margins, all source-visible head/hair/hands/clothes intact. NO background, baked rectangle, checkerboard, cast shadow, text, UI, logo, watermark, panels or collage. High quality crisp alpha edges.",
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
     "reference": "reference/original/images/cgyk20a/cgyk20a.png",
     "references": [
       "reference/original/images/cgyk20a/cgyk20a.png",
-      "assets/art/april16-18/CGYK10.png"
+      "assets/art/april16-18/CGYK11.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGYK20A.png",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-0418d5d6-84a4-4a2e-ad1d-c3e6fee86320.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-db33c046-de8e-4236-9126-080f855b4b29.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "538700b03447a6fe043058ac614fbecac920390998c6a2086f3ad5a8973b005e",
+    "sha256": "f66cdc175ef42a82fcdca9d63b26afb6d2aa429b589fa8713fb3aec86e8ffb4e",
     "source_opaque_bounds": [
       363,
       114,
@@ -10998,11 +11160,29 @@
       960
     ],
     "opaque_bounds": [
-      392,
-      108,
-      1057,
+      400,
+      113,
+      1064,
       1086
-    ]
+    ],
+    "previous_sha256": "538700b03447a6fe043058ac614fbecac920390998c6a2086f3ad5a8973b005e",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgyk20a/cgyk20a.png",
+        "role": "各自原版的姿势、表情及服装",
+        "sha256": "4b7ee87bf832ced865940512099dbf11dbe44f60aed582f3629242f829e59058"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK11.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "fc8fc3d6e7882fa9f22d767e55b753c3018f20a156d9e454e166a4bad88968fa"
+      }
+    ],
+    "generation_reference": "reference/original/images/cgyk20a/cgyk20a.png",
+    "mode": "RGBA",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "FGFU01A",
@@ -15098,73 +15278,30 @@
     "reference": "reference/original/images/cgyk14a/cgyk14a.png",
     "references": [
       "reference/original/images/cgyk14a/cgyk14a.png",
-      "assets/art/april16-18/CGYK10.png"
+      "assets/art/april16-18/CGYK11.png"
     ],
     "input_images": [
       {
         "path": "reference/original/images/cgyk14a/cgyk14a.png",
-        "role": "original identity/expression/pose/scene reference",
+        "role": "各自原版的姿势、表情及服装",
         "sha256": "5117cbd05c9ce446de2dc2045eb7b0b9fa00c4934292364cc698a72c9085253e"
       },
       {
-        "path": "assets/art/april16-18/CGYK10.png",
-        "role": "approved remake rendering reference",
-        "sha256": "f0dd8a50b7c5f772aa0b151c465a1cbf291463b78e2c964411fd8acdcfd7a16e"
+        "path": "assets/art/april16-18/CGYK11.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "fc8fc3d6e7882fa9f22d767e55b753c3018f20a156d9e454e166a4bad88968fa"
       }
     ],
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD visual-novel sprite CGYK14A, Yukine Miyazawa. Image 1 is the corresponding original variant: identity, exact expression, pose, costume and framing reference. Develop the rendering from the written principles below. Clean confident thick-to-thin contours, refined but uncluttered interior lines and coherent soft cel shading. Layered large and medium hair locks with clear overlap shadows, selected tapered strands and broad soft low-contrast highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, featureless flat hair or blurry painting. Matte fabric with restrained coherent folds, clean seams and collar thickness. Preserve face proportions and identity; never enlarge eyes or beautify again. Preserve this exact variant’s face geometry, eye shape/size/openness, gaze, pupils, brows, mouth shape and openness, blush/tears/sweat and emotional meaning. Preserve head angle, pose, complete visible arms/hands/fingers, accessories, costume and crop. Do not turn closed eyes into open eyes or replace emotions with a generic smile. No new garments, props or effects. Image 2 is the approved remake painting reference for the SAME character; use its rendering only, while Image 1 controls expression, pose and outfit. Output one isolated character on genuine transparent RGBA PNG, 1448x1086 4:3 canvas. Keep the same source framing and complete visible body with a clear margin above the hair; do not magnify or chop head, arms or hands. No backdrop, checkerboard, specks, haze, colored matte fringe, external shadow, bloom, text, UI, logo, watermark or collage. Exact visible variant: Keep CLOSED eyes, gentle slightly open smiling mouth and hands joined/clasped in front of the chest with all visible fingers.",
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
     "alpha": true,
     "output": "assets/art/april19-21/CGYK14A.png",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-8421690f-905a-4bd9-8eca-e20a0e598ca1.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-6bacfce2-b8cd-46e1-a05e-30bb4afd63b0.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "ee3a04973079520e9d4e704bceb36dc7d41c8c9d864d08d4388ba31e319253be",
-    "mode": "RGBA",
-    "source_opaque_bounds": [
-      363,
-      114,
-      926,
-      960
-    ],
-    "opaque_bounds": [
-      411,
-      110,
-      1053,
-      1086
-    ]
-  },
-  {
-    "resource": "CGYK20",
-    "reference": "reference/original/images/cgyk20/cgyk20.png",
-    "references": [
-      "reference/original/images/cgyk20/cgyk20.png",
-      "assets/art/april16-18/CGYK10.png"
-    ],
-    "input_images": [
-      {
-        "path": "reference/original/images/cgyk20/cgyk20.png",
-        "role": "original identity/expression/pose/scene reference",
-        "sha256": "9decf45d8391eff76c1944ed8210033e8b997971b5ce2766f347035a71e69690"
-      },
-      {
-        "path": "assets/art/april16-18/CGYK10.png",
-        "role": "approved remake rendering reference",
-        "sha256": "f0dd8a50b7c5f772aa0b151c465a1cbf291463b78e2c964411fd8acdcfd7a16e"
-      }
-    ],
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD visual-novel sprite CGYK20, Yukine Miyazawa. Image 1 is the corresponding original variant: identity, exact expression, pose, costume and framing reference. Develop the rendering from the written principles below. Clean confident thick-to-thin contours, refined but uncluttered interior lines and coherent soft cel shading. Layered large and medium hair locks with clear overlap shadows, selected tapered strands and broad soft low-contrast highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, featureless flat hair or blurry painting. Matte fabric with restrained coherent folds, clean seams and collar thickness. Preserve face proportions and identity; never enlarge eyes or beautify again. Preserve this exact variant’s face geometry, eye shape/size/openness, gaze, pupils, brows, mouth shape and openness, blush/tears/sweat and emotional meaning. Preserve head angle, pose, complete visible arms/hands/fingers, accessories, costume and crop. Do not turn closed eyes into open eyes or replace emotions with a generic smile. No new garments, props or effects. Image 2 is the approved remake painting reference for the SAME character; use its rendering only, while Image 1 controls expression, pose and outfit. Output one isolated character on genuine transparent RGBA PNG, 1448x1086 4:3 canvas. Keep the same source framing and complete visible body with a clear margin above the hair; do not magnify or chop head, arms or hands. No backdrop, checkerboard, specks, haze, colored matte fringe, external shadow, bloom, text, UI, logo, watermark or collage. Exact visible variant: Keep CLOSED eyes, tiny round open speaking mouth; arms lowered out of view, no hands clasped on the chest.",
-    "alpha": true,
-    "output": "assets/art/april19-21/CGYK20.png",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-022f1d14-e826-46cf-93a5-a5b0b95b870f.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "c92b4c88695a5a2e2a5320c8cca0b7a425a5d4e173b7daef0e29dcb50b9fe383",
+    "sha256": "cc2afc5405eebd202f7818d42471512ffa8a9d18a52378716c749c9f8d4b565d",
     "mode": "RGBA",
     "source_opaque_bounds": [
       363,
@@ -15174,10 +15311,87 @@
     ],
     "opaque_bounds": [
       404,
-      110,
-      1053,
+      111,
+      1062,
       1086
-    ]
+    ],
+    "previous_sha256": "ee3a04973079520e9d4e704bceb36dc7d41c8c9d864d08d4388ba31e319253be",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgyk14a/cgyk14a.png",
+        "role": "各自原版的姿势、表情及服装",
+        "sha256": "5117cbd05c9ce446de2dc2045eb7b0b9fa00c4934292364cc698a72c9085253e"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK11.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "fc8fc3d6e7882fa9f22d767e55b753c3018f20a156d9e454e166a4bad88968fa"
+      }
+    ],
+    "generation_reference": "reference/original/images/cgyk14a/cgyk14a.png",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
+  },
+  {
+    "resource": "CGYK20",
+    "reference": "reference/original/images/cgyk20/cgyk20.png",
+    "references": [
+      "reference/original/images/cgyk20/cgyk20.png",
+      "assets/art/april16-18/CGYK11.png"
+    ],
+    "input_images": [
+      {
+        "path": "reference/original/images/cgyk20/cgyk20.png",
+        "role": "各自原版的姿势、表情及服装",
+        "sha256": "9decf45d8391eff76c1944ed8210033e8b997971b5ce2766f347035a71e69690"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK11.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "fc8fc3d6e7882fa9f22d767e55b753c3018f20a156d9e454e166a4bad88968fa"
+      }
+    ],
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
+    "alpha": true,
+    "output": "assets/art/april19-21/CGYK20.png",
+    "generator": "built-in image_gen",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-9ae5df84-1967-4515-8610-7cbecb336dc5.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "f77057d15ad9cd2587c716daf043492eaafe2893383d45d75d95e8afaa61e2f0",
+    "mode": "RGBA",
+    "source_opaque_bounds": [
+      363,
+      114,
+      926,
+      960
+    ],
+    "opaque_bounds": [
+      398,
+      114,
+      1059,
+      1086
+    ],
+    "previous_sha256": "c92b4c88695a5a2e2a5320c8cca0b7a425a5d4e173b7daef0e29dcb50b9fe383",
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgyk20/cgyk20.png",
+        "role": "各自原版的姿势、表情及服装",
+        "sha256": "9decf45d8391eff76c1944ed8210033e8b997971b5ce2766f347035a71e69690"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK11.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "fc8fc3d6e7882fa9f22d767e55b753c3018f20a156d9e454e166a4bad88968fa"
+      }
+    ],
+    "generation_reference": "reference/original/images/cgyk20/cgyk20.png",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "CGYS10",
@@ -17987,26 +18201,32 @@
     "output": "assets/art/april22/CGYK14.png",
     "reference": "reference/original/images/cgyk14/cgyk14.png",
     "references": [
-      "reference/original/images/cgyk14/cgyk14.png"
+      "reference/original/images/cgyk14/cgyk14.png",
+      "assets/art/april16-18/CGYK11.png"
     ],
     "alpha": true,
     "characters": [
       "Yukine Miyazawa"
     ],
     "variant": "Medium-long brown hair with tiny upward cowlick, eyes closed in the original soft smile and small open speaking mouth, relaxed shoulders and original torso pose. Cream school sailor uniform, white burgundy trim and navy turtleneck.",
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD sprite CGYK14, Yukine Miyazawa. IMAGE ROLE: supplied original is for this exact character identity, pose, expression, costume and prop; freshly redraw in established polished Japanese anime remake art, not an upscale and not a new character. Medium-long brown hair with tiny upward cowlick, eyes closed in the original soft smile and small open speaking mouth, relaxed shoulders and original torso pose. Cream school sailor uniform, white burgundy trim and navy turtleneck. Clean confident thick-to-thin contours, refined uncluttered internal lines, layered broad and medium hair locks with selected fine tapered accents, balanced hair detail and soft low-contrast highlights following the hair volume. No dense parallel scratches, narrow oily white highlight ribbons, metallic shine, rigid plastic hair or flat featureless hair mass. Matte cloth appropriate to each garment with restrained coherent folds and collar thickness. Preserve the exact face, age, eye openness, gaze, brows, mouth, comedy marks, pose, hands, costume and props of this individual variant; no extra smile, no enlarged eyes or smaller chin. Soft restrained broadly neutral illumination for reuse across backgrounds, no baked sunset rim or directional colored light. OUTPUT: one isolated character on genuinely transparent alpha PNG, target 1448x1086 landscape 4:3 canvas, preserve reference framing and complete visible body parts with clear margin above head. No background, white card, painted checkerboard, colored matte fringe, floating specks, haze, external shadow, bloom, text, UI, logos, watermark or collage.",
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-0806a647-25a8-4a73-af6f-7c4d1c5aad79.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-81506117-3bd2-4cf9-b0d4-ba550d00aaea.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "4f3e14663a72ae1fd15dd44b30075470043d775580849763e7bb44b2a963cc02",
+    "sha256": "fc6707855d31ae04b615d643c6c199fbfb8ecb7fad73fa462e042764a039e7e1",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgyk14/cgyk14.png",
-        "sha256": "2bcd70edd1e520807286686ef131509274a2663e5fe65071fffb59fc73ad3ebc",
-        "role": "original identity, variant and scene reference"
+        "role": "各自原版的姿势、表情及服装",
+        "sha256": "2bcd70edd1e520807286686ef131509274a2663e5fe65071fffb59fc73ad3ebc"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK11.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "fc8fc3d6e7882fa9f22d767e55b753c3018f20a156d9e454e166a4bad88968fa"
       }
     ],
     "source_opaque_bounds": [
@@ -18016,11 +18236,17 @@
       960
     ],
     "opaque_bounds": [
-      401,
-      114,
+      400,
+      113,
       1059,
       1086
-    ]
+    ],
+    "previous_sha256": "4f3e14663a72ae1fd15dd44b30075470043d775580849763e7bb44b2a963cc02",
+    "generation_reference": "reference/original/images/cgyk14/cgyk14.png",
+    "mode": "RGBA",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "BG001N1",
@@ -20992,13 +21218,19 @@
     "output": "assets/art/april23-25/CGYK13.png",
     "reference": "reference/original/images/cgyk13/cgyk13.png",
     "references": [
-      "reference/original/images/cgyk13/cgyk13.png"
+      "reference/original/images/cgyk13/cgyk13.png",
+      "assets/art/april16-18/CGYK11.png"
     ],
     "reference_inputs": [
       {
         "path": "reference/original/images/cgyk13/cgyk13.png",
-        "sha256": "9c25a1795cbbdd79dc5ce5daab1bffe191ffc6648c35fa61b03cc9b3f4278f07",
-        "role": "original identity, expression, pose and environment reference"
+        "role": "各自原版的姿势、表情及服装",
+        "sha256": "9c25a1795cbbdd79dc5ce5daab1bffe191ffc6648c35fa61b03cc9b3f4278f07"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK11.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "fc8fc3d6e7882fa9f22d767e55b753c3018f20a156d9e454e166a4bad88968fa"
       }
     ],
     "alpha": true,
@@ -21006,14 +21238,14 @@
       "Yukine Miyazawa"
     ],
     "variant": "front both eyes closed, quiet tiny speaking mouth, no generic big smile",
-    "prompt": "Use case: identity-preserve. Production CLANNAD remake transparent sprite CGYK13. IMAGE ROLE: this resource original verifies its exact identity, age, facial geometry, expression, pose, clothing and props. Freshly redraw as polished Japanese anime visual novel art. CHARACTER: Yukine Miyazawa, brown hair with small top tuft, cream sailor school uniform, both eyes closed and quiet restrained speaking mouth. Preserve original pose and hands. VARIANT LOCK: front both eyes closed, quiet tiny speaking mouth, no generic big smile. Preserve exact reference eye openness, gaze, brows, mouth shape and size, blush/tears/comedic marks, body proportions, head angle, visible ears, hands, fingers and all props. Do not turn closed eyes into open eyes, neutral/sad faces into smiles, enlarge eyes or shrink chin. Clean confident thick-to-thin contour, refined restrained interior lines, layered large and medium hair locks with moderate selected tapered strands, soft broad low-contrast curved highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, rigid plastic hair or blurry flat hair mass. Matte clothing with coherent restrained folds and collar thickness. Soft broadly neutral reusable lighting, no baked sunset rims or colored light. OUTPUT one isolated character on genuinely transparent RGBA PNG, target 1448x1086 landscape 4:3 canvas; preserve original crop and full visible body, margin above hair. No background, painted checkerboard, white rectangle, halo, floating specks, text, UI, watermark or collage.",
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-7b6e3faf-0f6b-4203-b20f-2ea8d7c251aa.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-0e25b4c3-bac7-4752-8841-305614d66678.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "2a270773b74d884dfb08bd495e78e94cd8eb535b08630f437d6355dce8fe9d60",
+    "sha256": "de63272e25cd5728126c4dbf8a74a3a8795e03f994827d9999800c40c0a00104",
     "source_opaque_bounds": [
       363,
       114,
@@ -21021,11 +21253,17 @@
       960
     ],
     "opaque_bounds": [
-      403,
-      117,
-      1072,
+      407,
+      112,
+      1066,
       1086
-    ]
+    ],
+    "previous_sha256": "2a270773b74d884dfb08bd495e78e94cd8eb535b08630f437d6355dce8fe9d60",
+    "generation_reference": "reference/original/images/cgyk13/cgyk13.png",
+    "mode": "RGBA",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "FGKY02D",
@@ -23444,21 +23682,26 @@
     "reference_inputs": [
       {
         "path": "reference/original/images/cgyk13a/cgyk13a.png",
-        "role": "original identity, exact variant, costume, pose and framing",
+        "role": "各自原版的姿势、表情及服装",
         "sha256": "5e530c8080a80b6b476a8637f73c48db7d34aff9f3b911c814ff6d90343dc6e6"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK11.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "fc8fc3d6e7882fa9f22d767e55b753c3018f20a156d9e454e166a4bad88968fa"
       }
     ],
     "output": "assets/art/april26/CGYK13A.png",
     "alpha": true,
     "variant": "both eyes fully closed, calm gentle closed-mouth smile, both hands loosely clasped over chest; preserve fingers and red cuff trim",
-    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGYK13A, Yukine Miyazawa.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: teenage girl with long smooth ash-brown hair, straight bangs, one thin crown tuft and blue-violet eyes; preserve the original serene face and proportions. Cream sailor uniform, white collar with burgundy trim, dark navy high-neck knit, red trimmed cuffs and buttons.\nEXACT VARIANT: both eyes fully closed, calm gentle closed-mouth smile, both hands loosely clasped over chest; preserve fingers and red cuff trim. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-8b7cfa37-9a81-469d-ad0b-14a9e89cc662.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-d883f0a8-7701-46b3-ab57-d036b6dc2570.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "2c1412f0e87ab0a0f0f3289e517aad2343c407ff42cb994184fd9156458a55a7",
+    "sha256": "2374d1122adf31404ad64169a9eb42e8190899d06cd94e16bdb54c339d313fcd",
     "source_opaque_bounds": [
       363,
       114,
@@ -23466,14 +23709,21 @@
       960
     ],
     "opaque_bounds": [
-      411,
-      120,
-      1055,
+      398,
+      110,
+      1062,
       1086
     ],
     "references": [
-      "reference/original/images/cgyk13a/cgyk13a.png"
-    ]
+      "reference/original/images/cgyk13a/cgyk13a.png",
+      "assets/art/april16-18/CGYK11.png"
+    ],
+    "previous_sha256": "2c1412f0e87ab0a0f0f3289e517aad2343c407ff42cb994184fd9156458a55a7",
+    "generation_reference": "reference/original/images/cgyk13a/cgyk13a.png",
+    "mode": "RGBA",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "CGYK17",
@@ -23482,21 +23732,26 @@
     "reference_inputs": [
       {
         "path": "reference/original/images/cgyk17/cgyk17.png",
-        "role": "original identity, exact variant, costume, pose and framing",
+        "role": "各自原版的姿势、表情及服装",
         "sha256": "af1526628ee31257a783a41511a36d21241ea6fb3cdd6232c70a8bdc12969d9f"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK11.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "fc8fc3d6e7882fa9f22d767e55b753c3018f20a156d9e454e166a4bad88968fa"
       }
     ],
     "output": "assets/art/april26/CGYK17.png",
     "alpha": true,
     "variant": "both eyes fully closed, slightly worried inward eyebrows, tiny rounded open speaking mouth, arms lowered",
-    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGYK17, Yukine Miyazawa.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: teenage girl with long smooth ash-brown hair, straight bangs, one thin crown tuft and blue-violet eyes; preserve the original serene face and proportions. Cream sailor uniform, white collar with burgundy trim, dark navy high-neck knit, red trimmed cuffs and buttons.\nEXACT VARIANT: both eyes fully closed, slightly worried inward eyebrows, tiny rounded open speaking mouth, arms lowered. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-5fdda5e6-6852-4a08-919b-cd909def439c.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-0dbdd507-07af-4882-bccf-46c4fdae8f63.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "154af5758cb52b08c143a491da5a50fd59fe391a11bd78001f1b2e4b6161c885",
+    "sha256": "3414b95430468d8b59f91b37afd3d37ba9050cff3570719a0a2bd36ea40ede3f",
     "source_opaque_bounds": [
       363,
       114,
@@ -23504,14 +23759,21 @@
       960
     ],
     "opaque_bounds": [
-      409,
-      123,
-      1055,
+      402,
+      111,
+      1061,
       1086
     ],
     "references": [
-      "reference/original/images/cgyk17/cgyk17.png"
-    ]
+      "reference/original/images/cgyk17/cgyk17.png",
+      "assets/art/april16-18/CGYK11.png"
+    ],
+    "previous_sha256": "154af5758cb52b08c143a491da5a50fd59fe391a11bd78001f1b2e4b6161c885",
+    "generation_reference": "reference/original/images/cgyk17/cgyk17.png",
+    "mode": "RGBA",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "CGYK21",
@@ -23520,21 +23782,26 @@
     "reference_inputs": [
       {
         "path": "reference/original/images/cgyk21/cgyk21.png",
-        "role": "original identity, exact variant, costume, pose and framing",
+        "role": "各自原版的姿势、表情及服装",
         "sha256": "fb5e409b3aee073b639479fff1beee88e05fb7b8538c066384a6abea3621deeb"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK10.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "33409c1f7d2e84d825a235d484c5ff830f7196077649556800ace6418eacab62"
       }
     ],
     "output": "assets/art/april26/CGYK21.png",
     "alpha": true,
     "variant": "open blue-purple eyes with sad slightly raised inner brows, tiny pensive closed mouth, arms lowered",
-    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGYK21, Yukine Miyazawa.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: teenage girl with long smooth ash-brown hair, straight bangs, one thin crown tuft and blue-violet eyes; preserve the original serene face and proportions. Cream sailor uniform, white collar with burgundy trim, dark navy high-neck knit, red trimmed cuffs and buttons.\nEXACT VARIANT: open blue-purple eyes with sad slightly raised inner brows, tiny pensive closed mouth, arms lowered. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-1a2d2e11-348a-4c6c-8e72-2408cf586075.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-0624359c-732f-4368-bdf1-29215ce2593e.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "8a1b353ea9f009db00c9060085ff202cfac9fb40e70cc3f98861eb9126eaa898",
+    "sha256": "9d8d195f5ed915ccb653ed0318240dbd12bfe9a42be095706c9d5a686789c1f5",
     "source_opaque_bounds": [
       363,
       114,
@@ -23542,14 +23809,21 @@
       960
     ],
     "opaque_bounds": [
-      409,
-      121,
-      1053,
+      403,
+      110,
+      1063,
       1086
     ],
     "references": [
-      "reference/original/images/cgyk21/cgyk21.png"
-    ]
+      "reference/original/images/cgyk21/cgyk21.png",
+      "assets/art/april16-18/CGYK10.png"
+    ],
+    "previous_sha256": "8a1b353ea9f009db00c9060085ff202cfac9fb40e70cc3f98861eb9126eaa898",
+    "generation_reference": "reference/original/images/cgyk21/cgyk21.png",
+    "mode": "RGBA",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "BG020Y",
@@ -24956,21 +25230,27 @@
     "resource": "CGYK18A",
     "output": "assets/art/april28/CGYK18A.png",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-4f4fce85-1387-4e83-8866-2fcee320f807.png",
-    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake sprite CGYK18A, Yukine Miyazawa. IMAGE 1 is the exact original resource, controlling only identity, facial acting, costume, pose, proportions and visible crop. Do not copy low resolution or oily material highlights. EXACT VARIANT: long straight brown hair and single long upright curved crown strand, large open muted violet-blue eyes, raised concerned brows, tiny slightly OPEN lips in worried questioning expression. Both hands overlap/clasp in front of chest, shoulders drawn in slightly. Cream sailor uniform, white collar with wine-red stripes, navy high-neck undershirt. Preserve exact upper-body crop, original face and fingers. Keep every variant-specific eye openness, gaze, brows, mouth opening, blush, head angle and hand gesture. Refined contemporary Japanese anime visual novel rendering, clean confident thick-to-thin contours, restrained fine interior linework and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strand accents, broad soft low-contrast highlights. Natural continuous crown roots and fringe, no horizontal cap seam, dense parallel scratches, oily white ribbons, metallic panels, blurry paint or flat featureless hair mass. Matte soft cloth, exact seams/collar/cuffs, restrained natural folds. Reusable soft neutral illumination, no baked directional sunset rim or hard window light. Output landscape 1448x1086, one centered isolated character on genuine transparent alpha PNG, original character proportions and crop, whole hair/ribbons with clear upper margin. No added body parts, costume, jewelry, props, background, checkerboard, matte fringe, haze, specks, external shadow, UI, text, watermark or collage.\nHAIR SURFACE PRIORITY: use clearly separated broad/medium locks with soft low-contrast cel-shaded highlights and only selected short tapered strands; replace the reference's dense parallel shiny streak texture rather than copying it. Keep the original acting and all hands, clothing and objects.",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-63f0c1f8-5a5b-49f1-8185-d4bc000d833d.png",
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
     "reference": "reference/original/images/cgyk18a/cgyk18a.png",
     "alpha": true,
     "character": "Yukine Miyazawa",
     "variant": "long straight brown hair and single long upright curved crown strand, large open muted violet-blue eyes, raised concerned brows, tiny slightly OPEN lips in worried questioning expression. Both hands overlap/clasp in front of chest, shoulders drawn in slightly. Cream sailor uniform, white collar with wine-red stripes, navy high-neck undershirt. Preserve exact upper-body crop, original face and fingers.",
-    "sha256": "f146cc021970bb4df4b22b94a8b54df74eeb98219291b9364e1b5116b0a45a86",
+    "sha256": "55134fd7790d4594cd089cf426cba6dc754d8428720fe31b11dcc5e08f06ab21",
     "references": [
-      "reference/original/images/cgyk18a/cgyk18a.png"
+      "reference/original/images/cgyk18a/cgyk18a.png",
+      "assets/art/april16-18/CGYK10A.png"
     ],
     "reference_inputs": [
       {
         "path": "reference/original/images/cgyk18a/cgyk18a.png",
-        "role": "original resource; identity, expression, pose, outfit, props and crop",
+        "role": "各自原版的姿势、表情及服装",
         "sha256": "ed1ee66105978a425c70a891b5d3f03a6e92555ad991c7582ba1f616c26fd6a7"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK10A.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "489544bb649c8a4a99cf053de5bde9dc12a553364c59a20955706d0e2535c841"
       }
     ],
     "size": [
@@ -24978,9 +25258,9 @@
       1086
     ],
     "opaque_bounds": [
-      411,
-      114,
-      1058,
+      403,
+      116,
+      1068,
       1086
     ],
     "source_opaque_bounds": [
@@ -24988,7 +25268,13 @@
       114,
       926,
       960
-    ]
+    ],
+    "previous_sha256": "f146cc021970bb4df4b22b94a8b54df74eeb98219291b9364e1b5116b0a45a86",
+    "generation_reference": "reference/original/images/cgyk18a/cgyk18a.png",
+    "mode": "RGBA",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "FGKT03A",
@@ -29527,25 +29813,31 @@
     "output": "assets/art/april30/CGYK17A.png",
     "reference": "reference/original/images/cgyk17a/cgyk17a.png",
     "references": [
-      "reference/original/images/cgyk17a/cgyk17a.png"
+      "reference/original/images/cgyk17a/cgyk17a.png",
+      "assets/art/april16-18/CGYK11.png"
     ],
     "reference_inputs": [
       {
         "path": "reference/original/images/cgyk17a/cgyk17a.png",
-        "role": "exact original: identity, expression, pose, clothing, props and composition",
+        "role": "各自原版的姿势、表情及服装",
         "sha256": "7192ff347470e830856c306d2c0711fce56ecd566d65e9e4b80f660b8be8d34a"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK11.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "fc8fc3d6e7882fa9f22d767e55b753c3018f20a156d9e454e166a4bad88968fa"
       }
     ],
     "alpha": true,
     "variant": "Yukine Miyazawa, long light brown hair, one antenna lock, both eyes CLOSED, small downturned closed mouth and sorrowful brows, sweat mark. Both hands clasped together on chest. Cream sailor uniform, burgundy trim and soft navy highneck.",
-    "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake transparent sprite CGYK17A. IMAGE 1 is the exact original for identity, original expression, pose, clothing, props and framing. Yukine Miyazawa, long light brown hair, one antenna lock, both eyes CLOSED, small downturned closed mouth and sorrowful brows, sweat mark. Both hands clasped together on chest. Cream sailor uniform, burgundy trim and soft navy highneck.\nRefined contemporary anime visual-novel art. Preserve eye openness, pupils, gaze, brow and mouth shape/opening, blush/sweat, head tilt, original facial proportions, hands/fingers, costume seams and every actual prop. Single character on a 1448x1086 genuinely transparent canvas; keep full original visible silhouette and crop. Use clean thick-to-thin contours, precise restrained internal lines, broad and medium overlapping hair locks with a few tapered accents and soft varied highlights. No dense parallel shiny strands or scratchy hair, no oily plastic sheen, no flat featureless hair. Soft matte cloth with natural folds. Soft neutral diffuse lighting suitable for reuse indoors and outdoors. No background, ground shadow, text, watermark, collage or extra limbs. Do not copy original low resolution artifacts.",
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-676b6ded-3240-4587-a05e-d48e51f7abde.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-cb14a187-b7c0-42cb-b11f-83af56e61f74.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "35f166cf3e9d2a9a1d432cc7ac52d85d1e2c7db09fc6eb43586191054e3db970",
+    "sha256": "2d3ebb59a1e6283f5070c4692503de1eed30a0f29d7c6e2fd75db2ad097e2df4",
     "source_opaque_bounds": [
       363,
       114,
@@ -29553,11 +29845,17 @@
       960
     ],
     "opaque_bounds": [
-      374,
-      9,
-      1101,
+      399,
+      111,
+      1060,
       1086
-    ]
+    ],
+    "previous_sha256": "35f166cf3e9d2a9a1d432cc7ac52d85d1e2c7db09fc6eb43586191054e3db970",
+    "generation_reference": "reference/original/images/cgyk17a/cgyk17a.png",
+    "mode": "RGBA",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "FGKY04A",
@@ -30515,29 +30813,35 @@
     "output": "assets/art/may01-02/CGYK16A.png",
     "reference": "reference/original/images/cgyk16a/cgyk16a.png",
     "references": [
-      "reference/original/images/cgyk16a/cgyk16a.png"
+      "reference/original/images/cgyk16a/cgyk16a.png",
+      "assets/art/april16-18/CGYK10A.png"
     ],
     "reference_inputs": [
       {
         "path": "reference/original/images/cgyk16a/cgyk16a.png",
-        "role": "exact original: identity, expression, pose, props and composition",
+        "role": "各自原版的姿势、表情及服装",
         "sha256": "24bdbe26e35c61bf48c24b8c0afd1319d82ba04632ccf486bc1a75832200808a"
+      },
+      {
+        "path": "assets/art/april16-18/CGYK10A.png",
+        "role": "已审阅的同组立绘，用于统一发色、片状高光及校服版型",
+        "sha256": "489544bb649c8a4a99cf053de5bde9dc12a553364c59a20955706d0e2535c841"
       }
     ],
     "alpha": true,
     "variant": "Yukine Miyazawa, long light brown hair with single antenna lock, blue-grey eyes OPEN and sorrowful brows, tiny round slightly OPEN worried mouth and small sweat bead; hands clasped at chest. Cream sailor uniform, burgundy trim and navy highneck.",
-    "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGYK16A. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Yukine Miyazawa, long light brown hair with single antenna lock, blue-grey eyes OPEN and sorrowful brows, tiny round slightly OPEN worried mouth and small sweat bead; hands clasped at chest. Cream sailor uniform, burgundy trim and navy highneck. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
+    "prompt": "从各自原版统一浅灰棕发色、分层发束和柔和片状高光，微调双眼与肩颈，沿用合身校服版型及原来的表情、手势。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-c735e150-227f-45ba-96d3-46fd8ca79f85.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-4b32be26-dd8d-4185-b710-88bc25c2f300.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "bbc336391451c346707da51ad9908237c3204167737114b7e06cbf3082dc400a",
+    "sha256": "fc6ebf66369bd26b622c28b2b9404da25b0d6bdb6e5f8d8cbf2fdefbede155df",
     "opaque_bounds": [
-      407,
-      109,
-      1067,
+      399,
+      112,
+      1065,
       1086
     ],
     "source_opaque_bounds": [
@@ -30545,7 +30849,13 @@
       114,
       926,
       960
-    ]
+    ],
+    "previous_sha256": "bbc336391451c346707da51ad9908237c3204167737114b7e06cbf3082dc400a",
+    "generation_reference": "reference/original/images/cgyk16a/cgyk16a.png",
+    "mode": "RGBA",
+    "revision": "yukine-hair-eyes-uniform-fit-v1",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "FGKT03A2",
