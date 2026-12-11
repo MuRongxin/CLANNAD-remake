@@ -120,18 +120,23 @@
       "alpha": true,
       "output": "assets/art/after44/CGSH10E.png",
       "reference": "reference/original/images/cgsh10e/cgsh10e.png",
-      "prompt": "Use case: illustration-story. One transparent Sunohara Youhei graduation-day sprite CGSH10E, precisely based on the attached ORIGINAL reference. This scene explicitly shows his natural dark hair after starting work: retain BLUE-BLACK / dark charcoal hair as in this exact image, NOT his earlier dyed blond. Keep his recognizable young adult MALE face, blue eyes OPEN with gentle gaze and small CLOSED-LIP smile, asymmetrical deep side-parted bangs sweeping across viewer-left brow, visible right ear and original slight body/head lean. Same cream school blazer with broad lapels, blue/gold shield crest, silver buttons, white shirt with thin pale blue vertical stripes, wine-red tie; both arms lowered in exact original pose, left sleeve extends diagonally to bottom-left. Render refined confident varied-weight anime contours, natural layered large/medium hair clumps and selective fine strands; moderate hair density and soft controlled sheen, NO dense parallel white bands, metallic hair, flat helmet hair or oily cloth. Blue eyes expressive but not enlarged or feminized. Matte soft blazer, natural folds and soft NEUTRAL DIFFUSE reusable portrait lighting, no fixed sunbeam/sunset rim. Preserve original4:3 UPPER-BODY composition and normalized head scale/location, target1448x1086, all hair inside frame, no zoom-out/legs/full body. One person on genuine clean transparent alpha, no background, checkerboard/black or white rectangle, external glow/shadow, text/UI/watermark, other people or collage.",
+      "prompt": "制作要求摘要：保持毕业时的蓝黑发色，减少亮丝并重整发束和肩线，保留校服及各自表情。",
       "people": [
         "春原阳平"
       ],
       "layout_reference": "CGSH10",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-8991d890-e03b-4935-a446-177e730c5f1b.png",
+      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e3014890-8e93-4b8c-961c-630c5d0e3548.png",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgsh10e/cgsh10e.png",
-          "role": "original identity, natural dark hair, pose, uniform and exact expression; no prior redraw used as style template",
+          "role": "原版姿态、五官、服装与构图",
           "sha256": "ea97523b2f99b702939d15f5e3d76b7d2f05d444619b9ce7880d1de6862af893"
+        },
+        {
+          "path": "assets/art/after44/CGSH16E.png",
+          "role": "本轮确认的组内画法基准",
+          "sha256": "1882d86172dd52c29d6250d608f698558ae9f93dce510d6c2a2e6d91669d645b"
         }
       ],
       "size": [
@@ -140,21 +145,29 @@
       ],
       "opaque_bounds": [
         127,
-        22,
-        1151,
+        17,
+        1153,
         1086
       ],
-      "sha256": "a9eed45fa72a0163a22d99a214ba1094ec36a338129a588e44a285adc7bcbf5f",
+      "sha256": "c6d37f943363d46633ad165e72b4cb7789429f67db106f1d52de44cb73b738af",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
       "source_opaque_bounds": [
         110,
         43,
         1019,
         960
       ],
-      "screen_top": 32.0,
-      "screen_bottom": 720.0
+      "screen_top": 32,
+      "screen_bottom": 720,
+      "references": [
+        "reference/original/images/cgsh10e/cgsh10e.png",
+        "assets/art/after44/CGSH16E.png"
+      ],
+      "generation_reference": "reference/original/images/cgsh10e/cgsh10e.png",
+      "previous_sha256": "a9eed45fa72a0163a22d99a214ba1094ec36a338129a588e44a285adc7bcbf5f",
+      "revision": "sunohara-graduation-black-hair-v1",
+      "status": "adopted",
+      "mode": "RGBA"
     },
     {
       "resource": "FGNG10A",
@@ -290,22 +303,17 @@
       "alpha": true,
       "output": "assets/art/after44/CGSH16E.png",
       "reference": "reference/original/images/cgsh16e/cgsh16e.png",
-      "prompt": "Use case: identity-preserve. One transparent graduation-day Sunohara Youhei expression CGSH16E. IMAGE1 is newly adopted SAME-POSE/SAME-UNIFORM EDIT TARGET; IMAGE2 is ONLY original exact facial acting. Change ONLY expression: BOTH EYES FULLY CLOSED, softly lowered/angled brows, a tiny CLOSED downturned mouth with restrained tired/exasperated expression; no smile, open mouth, tears or blush increase. Preserve IMAGE1's recognizable male face and BLUE-BLACK NATURAL HAIR for this scene, original asymmetric side part/bangs/ear, exact head/body angle and lowered arms, cream school blazer with lapels/silver buttons/blue-gold crest, white thin-striped shirt and wine-red tie. Preserve refined varied-weight contours, layered coherent hair clumps/selective fine strands, moderate density and soft controlled sheen, NO dense metallic parallel white hair bands, flat helmet hair, oily cloth or feminized face. Matte soft cloth, same neutral diffuse reusable portrait light, exact4:3 upper-body1448x1086 framing/head scale/location/crop, no zoom-out/legs or new gesture/prop. Genuine clean transparent alpha with zero background outside silhouette, no halo/fog/external shadow, black/white rectangle, checkerboard, text/UI/logo/watermark or collage.",
+      "prompt": "制作要求摘要：保持毕业时的蓝黑发色，减少亮丝并重整发束和肩线，保留校服及各自表情。",
       "people": [
         "春原阳平"
       ],
       "layout_reference": "CGSH10",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-8dca35c2-5bc3-4afd-9150-7125c604627f.png",
+      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-84b8eeae-c855-4afa-b699-aea34c7a1b95.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after44/CGSH10E.png",
-          "role": "adopted identical character/room mother EDIT TARGET; preserve unchanged composition and design",
-          "sha256": "a9eed45fa72a0163a22d99a214ba1094ec36a338129a588e44a285adc7bcbf5f"
-        },
-        {
           "path": "reference/original/images/cgsh16e/cgsh16e.png",
-          "role": "original exact expression, curtain or pose reference",
+          "role": "原版姿态、五官、服装与构图",
           "sha256": "8d9edf79760815ac4c5b739a05a2fda5afe1021bf07ff6e6d9ded3176733c4d8"
         }
       ],
@@ -314,22 +322,29 @@
         1086
       ],
       "opaque_bounds": [
-        128,
-        18,
-        1152,
+        120,
+        47,
+        1153,
         1086
       ],
-      "sha256": "5f97b56e7b77a384b5fcaecf7c28ba29cf0fdbdfd97d3a50d6bea83764c7b401",
+      "sha256": "1882d86172dd52c29d6250d608f698558ae9f93dce510d6c2a2e6d91669d645b",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
       "source_opaque_bounds": [
         110,
         43,
         1019,
         960
       ],
-      "screen_top": 32.0,
-      "screen_bottom": 720.0
+      "screen_top": 32,
+      "screen_bottom": 720,
+      "references": [
+        "reference/original/images/cgsh16e/cgsh16e.png"
+      ],
+      "generation_reference": "reference/original/images/cgsh16e/cgsh16e.png",
+      "previous_sha256": "5f97b56e7b77a384b5fcaecf7c28ba29cf0fdbdfd97d3a50d6bea83764c7b401",
+      "revision": "sunohara-cgsh16e-original-black-hair-shoulders-v1",
+      "status": "adopted",
+      "mode": "RGBA"
     },
     {
       "resource": "CGSH23E",
@@ -337,23 +352,23 @@
       "alpha": true,
       "output": "assets/art/after44/CGSH23E.png",
       "reference": "reference/original/images/cgsh23e/cgsh23e.png",
-      "prompt": "Use case: identity-preserve. One transparent graduation-day Sunohara Youhei expression CGSH23E. IMAGE1 is newly adopted SAME-POSE/SAME-UNIFORM EDIT TARGET; IMAGE2 is ONLY original exact facial acting. Change ONLY expression: both eyes WIDE ROUND OPEN with small blue irises/pupils and visible sclera, sharply lifted/angled alarmed brows, comically angry/startled face with a broad rectangular CLOSED-GRITTED WHITE TEETH bar, clear rosy cheeks like original; no open red yelling mouth or relaxed smile. Preserve IMAGE1's recognizable male face and BLUE-BLACK NATURAL HAIR for this scene, original asymmetric side part/bangs/ear, exact head/body angle and lowered arms, cream school blazer with lapels/silver buttons/blue-gold crest, white thin-striped shirt and wine-red tie. Preserve refined varied-weight contours, layered coherent hair clumps/selective fine strands, moderate density and soft controlled sheen, NO dense metallic parallel white hair bands, flat helmet hair, oily cloth or feminized face. Matte soft cloth, same neutral diffuse reusable portrait light, exact4:3 upper-body1448x1086 framing/head scale/location/crop, no zoom-out/legs or new gesture/prop. Genuine clean transparent alpha with zero background outside silhouette, no halo/fog/external shadow, black/white rectangle, checkerboard, text/UI/logo/watermark or collage.",
+      "prompt": "制作要求摘要：保持毕业时的蓝黑发色，减少亮丝并重整发束和肩线，保留校服及各自表情。",
       "people": [
         "春原阳平"
       ],
       "layout_reference": "CGSH10",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f4a89c7d-9a0e-4826-a913-423ffc494570.png",
+      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6f51eb45-8327-49ec-a3dd-0e06b26f26ba.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after44/CGSH10E.png",
-          "role": "adopted identical character/room mother EDIT TARGET; preserve unchanged composition and design",
-          "sha256": "a9eed45fa72a0163a22d99a214ba1094ec36a338129a588e44a285adc7bcbf5f"
+          "path": "reference/original/images/cgsh23e/cgsh23e.png",
+          "role": "原版姿态、五官、服装与构图",
+          "sha256": "a9aad3a5f5c9221b34aec88807d312e4ac65e7f95ebf8b0b8de9e085bc22e5ef"
         },
         {
-          "path": "reference/original/images/cgsh23e/cgsh23e.png",
-          "role": "original exact expression, curtain or pose reference",
-          "sha256": "a9aad3a5f5c9221b34aec88807d312e4ac65e7f95ebf8b0b8de9e085bc22e5ef"
+          "path": "assets/art/after44/CGSH16E.png",
+          "role": "本轮确认的组内画法基准",
+          "sha256": "1882d86172dd52c29d6250d608f698558ae9f93dce510d6c2a2e6d91669d645b"
         }
       ],
       "size": [
@@ -361,22 +376,30 @@
         1086
       ],
       "opaque_bounds": [
-        129,
-        19,
-        1150,
+        127,
+        13,
+        1154,
         1086
       ],
-      "sha256": "7bee429137f9cb3e46a4a157a6c270a025f8ac1a3f2aa4ff3f84ed962ed6833f",
+      "sha256": "1a00fe60b343a4d3b713ba85a50c6362d3e527f5183ed00e93968d24e3411bc5",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
       "source_opaque_bounds": [
         110,
         43,
         1019,
         960
       ],
-      "screen_top": 32.0,
-      "screen_bottom": 720.0
+      "screen_top": 32,
+      "screen_bottom": 720,
+      "references": [
+        "reference/original/images/cgsh23e/cgsh23e.png",
+        "assets/art/after44/CGSH16E.png"
+      ],
+      "generation_reference": "reference/original/images/cgsh23e/cgsh23e.png",
+      "previous_sha256": "7bee429137f9cb3e46a4a157a6c270a025f8ac1a3f2aa4ff3f84ed962ed6833f",
+      "revision": "sunohara-graduation-black-hair-v1",
+      "status": "adopted",
+      "mode": "RGBA"
     },
     {
       "resource": "FGNG10B",
