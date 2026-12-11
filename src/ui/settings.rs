@@ -185,18 +185,29 @@ impl Ui {
         let q = f.quads.last_mut().unwrap();
         q.rounding = [10. * scale, 0.];
         q.shape = 4.;
-        let knob_offset = if value { 8. } else { -8. };
+        let target_offset = if value { 8. } else { -8. };
+        let knob_offset = self.settings_design.presented_knob(
+            id,
+            target_offset,
+            !self.settings.no_window_animation,
+        );
+        let bulge = 1.
+            + 0.14
+                * self
+                    .touch_emphasis(&action)
+                    .max(self.settings_hover_amount(rect));
+        let knob = 14. * scale * bulge;
         f.rect(
             [
-                track_center[0] + (knob_offset - 7.) * scale,
-                track_center[1] - 7. * scale,
-                14. * scale,
-                14. * scale,
+                track_center[0] + knob_offset * scale - knob * 0.5,
+                track_center[1] - knob * 0.5,
+                knob,
+                knob,
             ],
             color([255, 252, 233], 1.),
         );
         let q = f.quads.last_mut().unwrap();
-        q.rounding = [7. * scale, 0.];
+        q.rounding = [knob * 0.5, 0.];
         q.shape = 4.;
         let text_width = 58.;
         let text_x = if cfg!(target_os = "horizon") { 62. } else { 50. };

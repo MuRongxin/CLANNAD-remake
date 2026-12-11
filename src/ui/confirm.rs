@@ -683,6 +683,7 @@ impl Ui {
                 "confirm_accept",
             ),
         ] {
+            let drawn_at = (frame.quads.len(), frame.text.len());
             // A finger on the button shows the same accent border as controller focus.
             let pressed = self.touch_emphasis(&action);
             let hover = contains(rect, cursor) || pressed > 0.5;
@@ -719,8 +720,15 @@ impl Ui {
             // target does not need to grow, and the 12 px gap between the buttons stays clear.
             self.buttons.push(Button {
                 rect: super::touch::touch_target(rect, 4.),
-                action,
+                action: action.clone(),
             });
+            let scale = self.touch_press_scale(&action, rect[2]);
+            super::touch::shrink_drawn(
+                frame,
+                drawn_at,
+                [rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.5],
+                scale,
+            );
         }
     }
 }

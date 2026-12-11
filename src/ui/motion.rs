@@ -37,6 +37,23 @@ pub(super) fn surface_ms(entering: bool, pause: bool) -> f32 {
     }
 }
 
+/// How long a finger-released panel should take to finish.
+/// `rate` is the change in shown-amount per millisecond at release (positive opens
+/// the panel). A flick toward the goal finishes sooner than the nominal clock; a
+/// release with no speed in that direction takes a little longer than the clock.
+pub(super) fn settle_ms(nominal: f32, from: f32, target: f32, rate: f32) -> f32 {
+    let distance = (target - from).abs();
+    if distance < 0.001 {
+        return 120.;
+    }
+    let toward = if target >= from { rate } else { -rate };
+    if toward > 0.0005 {
+        (distance / toward).clamp(150., nominal)
+    } else {
+        (nominal * 1.12).min(560.)
+    }
+}
+
 pub(super) fn menu_fade_ms(opening: bool) -> f32 {
     if console_motion() {
         if opening { 460. } else { 400. }
@@ -93,5 +110,15 @@ mod tests {
         assert_eq!(title_depart_ms_for(true, false), 320);
         assert_eq!(title_depart_ms_for(false, true), 1000);
         assert_eq!(title_depart_ms_for(false, false), 1000);
+    }
+
+    #[test]
+    fn a_flick_settles_sooner_than_a_slow_release() {
+        let fast = settle_ms(460., 0.3, 1., 0.004);
+        let slow = settle_ms(460., 0.3, 1., 0.);
+        assert!(fast < 460., "flick took {fast}");
+        assert!(fast >= 150.);
+        assert!(slow > 460., "slow release took {slow}");
+        assert!(slow <= 560.);
     }
 }

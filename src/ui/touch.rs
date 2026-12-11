@@ -19,8 +19,9 @@ pub(super) const CANCEL_DISTANCE: f32 = 20.;
 /// Smallest comfortable finger target, in canvas pixels.
 pub(super) const MIN_TARGET: f32 = 48.;
 /// How long a navigation tap waits so its release flash is visible before the action.
-const DEFER: Duration = Duration::from_millis(90);
-const PRESS_MS: f32 = 90.;
+/// Long enough that a button which changes page is seen pressed, short of feeling late.
+const DEFER: Duration = Duration::from_millis(140);
+const PRESS_MS: f32 = 110.;
 const RIPPLE_MS: f32 = 280.;
 const RELEASE_MS: f32 = 170.;
 const CANCEL_MS: f32 = 120.;
@@ -95,6 +96,31 @@ pub(super) fn touch_target(rect: Rect, max_pad: f32) -> Rect {
         rect[2] + pad_x * 2.,
         rect[3] + pad_y * 2.,
     ]
+}
+
+/// Scale quads and text drawn since `start` about `center`. A scale of 1 leaves them.
+pub(super) fn shrink_drawn(f: &mut Frame, start: (usize, usize), center: [f32; 2], scale: f32) {
+    if (scale - 1.).abs() < 0.001 {
+        return;
+    }
+    for quad in &mut f.quads[start.0..] {
+        let [x, y, w, h] = quad.rect;
+        quad.rect = [
+            center[0] + (x - center[0]) * scale,
+            center[1] + (y - center[1]) * scale,
+            w * scale,
+            h * scale,
+        ];
+        quad.pivot = [
+            center[0] + (quad.pivot[0] - center[0]) * scale,
+            center[1] + (quad.pivot[1] - center[1]) * scale,
+        ];
+    }
+    for text in &mut f.text[start.1..] {
+        text.rect[0] = center[0] + (text.rect[0] - center[0]) * scale;
+        text.rect[1] = center[1] + (text.rect[1] - center[1]) * scale;
+        text.presentation_scale *= scale;
+    }
 }
 
 /// `rect` scaled about its centre.
@@ -297,22 +323,33 @@ impl Ui {
         0.
     }
 
-    /// Scale for `action`'s control: shrinks to `PRESSED_SCALE` while held and springs
-    /// back on release.
-    pub(super) fn touch_scale(&self, action: &Action) -> f32 {
+    fn press_amount(&self, action: &Action) -> f32 {
         if !ENABLED {
-            return 1.;
+            return 0.;
         }
         let wanted = key(action);
         let touch = &self.inputs.touch;
-        let amount = if let Some(press) = touch.held.as_ref().filter(|p| p.key == wanted && !p.cancelled) {
+        if let Some(press) = touch.held.as_ref().filter(|p| p.key == wanted && !p.cancelled) {
             ease_out(elapsed_ms(press.at) / PRESS_MS)
         } else if let Some(released) = touch.released.as_ref().filter(|r| r.press.key == wanted) {
             1. - ease_out(elapsed_ms(released.at) / RELEASE_MS)
+        } else if touch.deferred.as_ref().is_some_and(|d| key(&d.action) == wanted) {
+            1.
         } else {
             0.
-        };
-        1. - (1. - PRESSED_SCALE) * amount
+        }
+    }
+
+    /// Scale for a story choice: shrinks to `PRESSED_SCALE` while held and springs back.
+    pub(super) fn touch_scale(&self, action: &Action) -> f32 {
+        1. - (1. - PRESSED_SCALE) * self.press_amount(action)
+    }
+
+    /// A lighter shrink for other controls. Wider controls shrink less, so the pause
+    /// menu's full-width row only tightens a little.
+    pub(super) fn touch_press_scale(&self, action: &Action, width: f32) -> f32 {
+        let shrink = (0.04 * (96. / width.max(64.))).clamp(0.012, 0.04);
+        1. - shrink * self.press_amount(action)
     }
 
     /// Where the pressed control is drawn this frame (menus slide, lists scroll).
