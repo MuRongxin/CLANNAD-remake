@@ -404,61 +404,61 @@
       "resource": "CGTM10",
       "kind": "sprite",
       "output": "assets/art/april16-18/CGTM10.png",
-      "sha256": "936bf5a0f8d92b8a90f08da0a4cbab7f7f1ee2db65e34d0ca170fb42045bf891"
+      "sha256": "ac708bbaddb1a10f14a1a690a68cdd09c74a93862acfcb0debc0944b8eb05c14"
     },
     {
       "resource": "CGTM13",
       "kind": "sprite",
       "output": "assets/art/chapter-two/CGTM13.png",
-      "sha256": "5b8b74f4715667525228f43b2b32664aa510139455413ff8fee2a506b871b69a"
+      "sha256": "2b816e5fe6f4c26aae99de7cee4dece6380402bdd92c3170f729ef633fcb8b3b"
     },
     {
       "resource": "CGTM15",
       "kind": "sprite",
       "output": "assets/art/april16-18/CGTM15.png",
-      "sha256": "de8ecc79fcd036cc59f3bfd3b2d12d7dd9bada198bfad96ecb714c3b9852fa56"
+      "sha256": "9b4db62b6462d584519f7566724aabf882b326e08ea510c78d0708d1f86ba906"
     },
     {
       "resource": "CGTM16",
       "kind": "sprite",
       "output": "assets/art/april16-18/CGTM16.png",
-      "sha256": "91491c192e8790b153c081711368483ecebb40bcbca5a034577ec8d18b72300e"
+      "sha256": "dc9e7a88ffd64e2502b533a60c39ed804a89a92c4cc3a715d2154740624e77c3"
     },
     {
       "resource": "CGTM18",
       "kind": "sprite",
       "output": "assets/art/chapter-two/CGTM18.png",
-      "sha256": "505a57a3d88c1beec371c5a6c25e4472c7805d8a6b0df9ca6730e75ee64a34da"
+      "sha256": "c3eef621d958a7707348664e10d04050cc7658e37ec19b0f19e46891bc2ae488"
     },
     {
       "resource": "CGTM19",
       "kind": "sprite",
       "output": "assets/art/april16-18/CGTM19.png",
-      "sha256": "d0dc884765660dae035cd05c498d5bcb4460ecedf66caf8a9cd2babef433bcfd"
+      "sha256": "c6b82245ca47b7a2843851995c7576d004a165725580bb450089c727c3a3d39b"
     },
     {
       "resource": "CGTM20",
       "kind": "sprite",
       "output": "assets/art/april16-18/CGTM20.png",
-      "sha256": "35b2816e68ff8df9c9c96b83ba0ecd523a9f35ca28efc4acd561015dc43efdc5"
+      "sha256": "36f7eee3b60753209b0097f09217c2ba2ab9e306422e71f6c575074147abfcbd"
     },
     {
       "resource": "CGTM22",
       "kind": "sprite",
       "output": "assets/art/april19-21/CGTM22.png",
-      "sha256": "4be23d61c525fed2140f03704a57394a8cc531c84406905ba64958c3d69172fb"
+      "sha256": "504bc5b637041b0c3f5d39fd8f84a63f5bff35f7f2a11b04865a134b2175f131"
     },
     {
       "resource": "CGTM30H",
       "kind": "sprite",
       "output": "assets/art/april23-25/CGTM30H.png",
-      "sha256": "054a8a01548312a6ac7dee581c5cf05d04aa1c3bfd5565c36df0aca88465ca02"
+      "sha256": "2a41887c8bbadaa21b1d826ecc1619e98f534db5f9e8a53bc634d6ae55f988f3"
     },
     {
       "resource": "CGTM31H",
       "kind": "sprite",
       "output": "assets/art/april16-18/CGTM31H.png",
-      "sha256": "74c259fe487ad5e6b311b4bfdfbd2693b49649f97f6e8128ec2cdadbefd1e88f"
+      "sha256": "643eeca914863bad07da2386d0d9c9f7be65011b36a82405b024f65c125148a9"
     },
     {
       "resource": "SCLAP04",
