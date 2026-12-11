@@ -19090,19 +19090,19 @@
       "Toshio Koumura, the elderly male teacher"
     ],
     "variant": "Elderly man with neat side-parted silver hair, white moustache, smiling closed eyes, age lines and warm masculine features. Keep green cardigan over white collared shirt with dark blue tie, his slight forward lean and original visible torso. No schoolgirl features.",
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD sprite CGTS10, Toshio Koumura, the elderly male teacher. IMAGE ROLE: supplied original is for this exact character identity, pose, expression, costume and prop; freshly redraw in established polished Japanese anime remake art, not an upscale and not a new character. Elderly man with neat side-parted silver hair, white moustache, smiling closed eyes, age lines and warm masculine features. Keep green cardigan over white collared shirt with dark blue tie, his slight forward lean and original visible torso. No schoolgirl features. Clean confident thick-to-thin contours, refined uncluttered internal lines, layered broad and medium hair locks with selected fine tapered accents, balanced hair detail and soft low-contrast highlights following the hair volume. No dense parallel scratches, narrow oily white highlight ribbons, metallic shine, rigid plastic hair or flat featureless hair mass. Matte cloth appropriate to each garment with restrained coherent folds and collar thickness. Preserve the exact face, age, eye openness, gaze, brows, mouth, comedy marks, pose, hands, costume and props of this individual variant; no extra smile, no enlarged eyes or smaller chin. Soft restrained broadly neutral illumination for reuse across backgrounds, no baked sunset rim or directional colored light. OUTPUT: one isolated character on genuinely transparent alpha PNG, target 1448x1086 landscape 4:3 canvas, preserve reference framing and complete visible body parts with clear margin above head. No background, white card, painted checkerboard, colored matte fringe, floating specks, haze, external shadow, bloom, text, UI, logos, watermark or collage.",
+    "prompt": "沿用原图闭眼微笑和前倾姿势，调整银发、白须和绿开衫的分束、片状高光及柔和褶皱。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-4149f324-5018-4167-a64c-1aa3adb559be.png",
+    "generated_source": "assets/art/april22/CGTS10.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "87413c37c8317122b9e1f3e648ec3291fac5f72e32ae2135565fbe4283db5293",
+    "sha256": "cd2d5f4127c92bc427bb19ec78755756f6d3f37bf47c365036fe84dab0f97239",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgts10/cgts10.png",
         "sha256": "b0c73214f637b77d6bba0a0f3c49038d7691e29decc3c90795e3bf0921853b3b",
-        "role": "original identity, variant and scene reference"
+        "role": "原图身份、表情、姿态及着装"
       }
     ],
     "source_opaque_bounds": [
@@ -19112,11 +19112,18 @@
       960
     ],
     "opaque_bounds": [
-      341,
-      111,
+      344,
+      117,
       1318,
       1086
-    ]
+    ],
+    "mode": "RGBA",
+    "previous_sha256": "87413c37c8317122b9e1f3e648ec3291fac5f72e32ae2135565fbe4283db5293",
+    "screen_top": 81.75,
+    "screen_bottom": 720.0,
+    "revision": "koumura-cgts10-silver-hair-cardigan",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "CGYK14",
@@ -33832,31 +33839,37 @@
     "output": "assets/art/may03/CGTS11.png",
     "reference": "reference/original/images/cgts11/cgts11.png",
     "references": [
-      "reference/original/images/cgts11/cgts11.png"
+      "reference/original/images/cgts11/cgts11.png",
+      "assets/art/april22/CGTS10.png"
     ],
     "reference_inputs": [
       {
         "path": "reference/original/images/cgts11/cgts11.png",
-        "role": "original identity, facial acting, pose, props and scene reference",
-        "sha256": "b61d34c1d9621bff191d66f52e5a1754ea18f2f4ee3a3c15a1bd3c9a748600fe"
+        "sha256": "b61d34c1d9621bff191d66f52e5a1754ea18f2f4ee3a3c15a1bd3c9a748600fe",
+        "role": "原图身份、表情、姿态及着装"
+      },
+      {
+        "path": "assets/art/april22/CGTS10.png",
+        "sha256": "cd2d5f4127c92bc427bb19ec78755756f6d3f37bf47c365036fe84dab0f97239",
+        "role": "同角色银发、面部和开衫画法参考"
       }
     ],
     "alpha": true,
     "variant": "Toshio Koumura, elderly Japanese male teacher, short side-parted silver hair, kind CLOSED smiling eyes and small CLOSED smiling mouth, bushy white moustache. Green tweed jacket, white shirt and purple tie. His raised right index finger touches the underside of his moustache/chin; preserve that single hand gesture and the exact bent elbow, all visible fingers. Elderly wrinkles and age, not a young man.",
-    "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGTS11. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Toshio Koumura, elderly Japanese male teacher, short side-parted silver hair, kind CLOSED smiling eyes and small CLOSED smiling mouth, bushy white moustache. Green tweed jacket, white shirt and purple tie. His raised right index finger touches the underside of his moustache/chin; preserve that single hand gesture and the exact bent elbow, all visible fingers. Elderly wrinkles and age, not a young man. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+    "prompt": "沿用原图闭眼微笑和前倾姿势，调整银发、白须和绿开衫的分束、片状高光及柔和褶皱。保留胸前抬手、深色袖口和手指动作。",
     "size": [
       1448,
       1086
     ],
     "mode": "RGBA",
-    "sha256": "e1d61342b3cf154cbf5464304481d03fe500f84c55a289e77cf85aa55f59f851",
+    "sha256": "8c4731ff37e9fd2b5eec10e40455e0d3d3815b2f2926568a236531afb64da2e1",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7f88f174-5dcc-4526-bf8c-268d43630398.png",
+    "generated_source": "assets/art/may03/CGTS11.png",
     "storage": "One project source PNG; generator location links to it.",
     "opaque_bounds": [
-      333,
-      121,
-      1327,
+      327,
+      110,
+      1325,
       1086
     ],
     "source_opaque_bounds": [
@@ -33864,7 +33877,13 @@
       109,
       1167,
       960
-    ]
+    ],
+    "previous_sha256": "e1d61342b3cf154cbf5464304481d03fe500f84c55a289e77cf85aa55f59f851",
+    "screen_top": 81.75,
+    "screen_bottom": 720.0,
+    "revision": "koumura-cgts11-silver-hair-cardigan",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "CGTM10S",
