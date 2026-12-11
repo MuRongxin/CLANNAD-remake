@@ -5205,21 +5205,21 @@
   },
   {
     "resource": "CGNY10",
-    "prompt": "Production asset for the existing CLANNAD remake. Image 1 is the EXACT ORIGINAL scene/pose/expression/clothes reference. Image 2 is the APPROVED remake style and continuity reference. Paint a fresh image, preserve original story content and character identity; do not redesign. No UI, dialogue, captions, text, logos, watermark, montage, panels or extra people. Single isolated transparent-background character sprite, target 1448x1086. Preserve EXACT original pose, hands, facial expression, hair silhouette/accessories, eye shape and color, apparent age, costume/collar and framing. Keep original CLANNAD proportions. Image 2 sets only the approved rendering detail; do not copy the other character's identity from image 2. Whole source-visible upper body and hair must fit inside canvas with transparent margins. Crisp clean alpha; no scene, colored backing, fake checkerboard, ground shadow, frame or text. Refined restrained highlights and clear cel/painterly shadows, no excessive bloom. 沿用项目已批准的画风，提升构图清晰度、细节完成度和自然光影层次。严格符合原场景的时间、天气、空间、物理光线和剧情气氛，不做梦幻化处理，不额外添加樱花、花瓣、散景光斑或柔光滤镜。人物头发和眼睛更加细致，但严格保留原角色的脸型、眼睛比例、发型、服装与年龄，不能改成另一个人。视觉冲击来自准确的明暗、线条与构图，而非夸张发光或饱和度。",
+    "prompt": "补全头顶，沿用原立绘的眼镜、表情和姿态，统一炭灰黑发色并减弱零碎亮丝。",
     "reference": "reference/original/images/cgny10/cgny10.png",
     "references": [
-      "reference/original/images/cgny10/cgny10.png",
-      "assets/art/chapter-one/CGSH10B.png"
+      "output/imagegen/cgny10-head-completion-v1.png",
+      "reference/original/images/cgny10/cgny10.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGNY10.png",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-7f682a50-172b-4564-a880-f68692fb63ff.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-1b2641be-2cea-40ed-942a-dfbe34c5bfb9.png",
     "size": [
-      1448,
-      1086
+      1347,
+      1168
     ],
-    "sha256": "475e0a1975d2ac9631992d58dc5ea644f0fd5bbc771b5c67e855b3a3c0910296",
+    "sha256": "c155c2a4d32602760e2512a4a0234c17c799db64cd93c71418c93c4f1b8e5548",
     "source_opaque_bounds": [
       363,
       0,
@@ -5227,11 +5227,30 @@
       960
     ],
     "opaque_bounds": [
-      390,
-      0,
-      1115,
-      1086
-    ]
+      364,
+      93,
+      1046,
+      1168
+    ],
+    "reference_inputs": [
+      {
+        "path": "output/imagegen/cgny10-head-completion-v1.png",
+        "role": "完整头顶的审阅底图，用于局部重整发色",
+        "sha256": "cbd125153058c07db932400e0ddf2ac134f04ae7e4913fc5b9862826d6b9ffbe"
+      },
+      {
+        "path": "reference/original/images/cgny10/cgny10.png",
+        "role": "原版人物姿态、表情与服装",
+        "sha256": "b9a76b63fb89d2438bc0b32b07a83d4c41f58074b1e21c8b74bfd2e04ba89610"
+      }
+    ],
+    "generation_reference": "output/imagegen/cgny10-head-completion-v1.png",
+    "mode": "RGBA",
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "raw_generated_png_preserved": true,
+    "revision": "naoyuki-head-completion-neutral-hair-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGSH30",
@@ -8899,21 +8918,21 @@
   },
   {
     "resource": "CGNY11",
-    "prompt": "Production asset CGNY11 for the existing CLANNAD remake. Image 1 is the EXACT original expression, pose, costume and composition. Image 2 is the approved painting and CHARACTER IDENTITY master. Paint a new production image with the SAME character as both references. Preserve original face proportions, age, hair silhouette and accessories, eye shape/color, unique costume details. Change expression, hands and pose to match image 1 EXACTLY. The original outfit in image 1 takes precedence if it differs from image 2. 沿用项目已批准的画风，提升构图清晰度、细节完成度和自然光影层次。严格符合原场景的时间、天气、空间、物理光线和剧情气氛，不做梦幻化处理，不额外添加樱花、花瓣、散景光斑或柔光滤镜。人物头发和眼睛更加细致，但严格保留原角色的脸型、眼睛比例、发型、服装与年龄，不能改成另一个人。 Single isolated upper-body character sprite, target 1448x1086, true transparent background with clear margins, all source-visible head/hair/hands/clothes intact. NO background, baked rectangle, checkerboard, cast shadow, text, UI, logo, watermark, panels or collage. High quality crisp alpha edges.",
+    "prompt": "补全头顶，沿用原立绘的眼镜、表情和姿态，统一炭灰黑发色并减弱零碎亮丝。",
     "reference": "reference/original/images/cgny11/cgny11.png",
     "references": [
-      "reference/original/images/cgny11/cgny11.png",
-      "assets/art/april16-18/CGNY10.png"
+      "assets/art/april16-18/CGNY10.png",
+      "reference/original/images/cgny11/cgny11.png"
     ],
     "alpha": true,
     "output": "assets/art/april16-18/CGNY11.png",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-3a1bd7f8-9b9e-4731-b897-bca394453bed.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-a4a14851-c084-40d3-9392-38d8dd796a72.png",
     "size": [
-      1448,
-      1086
+      1347,
+      1167
     ],
-    "sha256": "1b94cea686db1eaf3d45d76d80fd00a8caba2db34715d91153569d5d8a2f5096",
+    "sha256": "cf014ea91e23b577b1735d78c975ccaef86dd232b97d4617105eb28c7da6e7b2",
     "source_opaque_bounds": [
       363,
       0,
@@ -8921,11 +8940,29 @@
       960
     ],
     "opaque_bounds": [
-      393,
-      0,
-      1110,
-      1086
-    ]
+      366,
+      82,
+      1038,
+      1167
+    ],
+    "reference_inputs": [
+      {
+        "path": "assets/art/april16-18/CGNY10.png",
+        "role": "已确认的同组头顶轮廓和中性灰发色基准",
+        "sha256": "c155c2a4d32602760e2512a4a0234c17c799db64cd93c71418c93c4f1b8e5548"
+      },
+      {
+        "path": "reference/original/images/cgny11/cgny11.png",
+        "role": "原版人物姿态、表情与服装",
+        "sha256": "4573978cafdb8865953adc9e499bb8fcb379b8ba112ab2ac7f0e57c9304032bc"
+      }
+    ],
+    "mode": "RGBA",
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "raw_generated_png_preserved": true,
+    "revision": "naoyuki-head-completion-neutral-hair-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGRY16",
@@ -30662,37 +30699,56 @@
     "output": "assets/art/may01-02/CGNY12.png",
     "reference": "reference/original/images/cgny12/cgny12.png",
     "references": [
+      "output/imagegen/cgny12-head-and-neutral-hair.png",
+      "assets/art/april16-18/CGNY10.png",
       "reference/original/images/cgny12/cgny12.png"
     ],
     "reference_inputs": [
       {
+        "path": "output/imagegen/cgny12-head-and-neutral-hair.png",
+        "role": "已补齐头顶的底稿，只替换头发区域明暗与发色",
+        "sha256": "3d1d58958a69c92462b927a6eefdf4b7f74b0d9ba6bbc282b6e2f1f87d4ff64a"
+      },
+      {
+        "path": "assets/art/april16-18/CGNY10.png",
+        "role": "已确认的同组头顶轮廓和中性灰发色基准",
+        "sha256": "c155c2a4d32602760e2512a4a0234c17c799db64cd93c71418c93c4f1b8e5548"
+      },
+      {
         "path": "reference/original/images/cgny12/cgny12.png",
-        "role": "exact original: identity, expression, pose, props and composition",
+        "role": "原版人物姿态、表情与服装",
         "sha256": "6339811740e99bb88e0471bc457966f18305937241ac039a234e7810126050b1"
       }
     ],
     "alpha": true,
     "variant": "Naoyuki Okazaki, middle-aged Japanese father, short charcoal hair, rectangular glasses, small jaw stubble. Eyes gently CLOSED behind glasses and tiny almost-closed subdued neutral mouth exactly as original; weary subdued expression and slightly slumped shoulders. White collared shirt, no tie, arms lowered.",
-    "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGNY12. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Naoyuki Okazaki, middle-aged Japanese father, short charcoal hair, rectangular glasses, small jaw stubble. Eyes gently CLOSED behind glasses and tiny almost-closed subdued neutral mouth exactly as original; weary subdued expression and slightly slumped shoulders. White collared shirt, no tie, arms lowered. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-10df1ea1-1df6-4493-8fcf-e8ccdbece924.png",
+    "prompt": "用 MiniMax-H3-Image 对补头稿的头发去杂色，统一中性炭灰黑，局部合成保留底稿发束层次、透明边缘及五官服装。",
+    "generator": "MiniMax-H3-Image with local hair compositing",
+    "generated_source": "/tmp/cgny12-minimax-KoNqY9/cgny12-minimax-h3.png",
     "size": [
-      1448,
-      1086
+      1347,
+      1167
     ],
-    "sha256": "ae50bb62ba92efc82490c367eb97948e0095e4ea1cb8f19a399d9cfab928b236",
+    "sha256": "f864466ac23baa00667d41200d38601d4a66cfdaf51ee71f3b3fc165c8b3b4ad",
     "opaque_bounds": [
-      407,
-      0,
-      1112,
-      1086
+      375,
+      75,
+      1038,
+      1167
     ],
     "source_opaque_bounds": [
       363,
       0,
       981,
       960
-    ]
+    ],
+    "generation_reference": "output/imagegen/cgny12-head-and-neutral-hair.png",
+    "mode": "RGBA",
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "raw_generated_png_preserved": false,
+    "revision": "naoyuki-head-completion-neutral-hair-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGRY22B",
@@ -58409,43 +58465,50 @@
     "people": [
       "Naoyuki Okazaki"
     ],
-    "prompt": "Use case: lighting-weather. Asset type: one transparent Naoyuki Okazaki CGNY12A light variant. Image1 selected CGNY12 is SAME-DRAWING EDIT TARGET; image2 ORIGINAL CGNY12A is exact pale cool A-variant color/light and expression authority. Preserve selected older adult father identity,headtilt,pose,crop,proportions,gray/darkgrayshort layered hair,rectangularglasses,closedeyes,slight worried/neutral brow and tiny CLOSED neutral mouth,agecreases/mustache/chinstubble,white collaredshirt overwhiteundershirt,buttons andbreastpocket. Change ONLY rendering color/light to original A variant: soft pale cool morning fill,slightly lower skin saturation/grayblue hair and gentle whitecloth shading,not harshbluecast or glowingtransparency. Do not change hair roots/head silhouette,face shape,clothes or expression,do not turn into a young smiling man. Hands stay outside crop. Same calm bust with original crop and natural shoulders/neck, moderate refined anime drawing, transparent3:4 RGBA canvas with unchanged visible figure/crop/pose and neutralsoftedges. No background/floorshadow/newgesture/text/UI/collage.",
+    "prompt": "补全头顶，统一头发的中性灰调，保留清晨告别场景原有的偏浅明度与各自表情。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-07db1a4f-f422-4fc4-bc35-6c928b20c3fc.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-7acb9a7b-cf9e-4594-b4d2-6a74848f301b.png",
     "reference_inputs": [
       {
-        "path": "assets/art/may01-02/CGNY12.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "ae50bb62ba92efc82490c367eb97948e0095e4ea1cb8f19a399d9cfab928b236"
+        "path": "assets/art/april16-18/CGNY10.png",
+        "role": "已确认的同组头顶轮廓和中性灰发色基准",
+        "sha256": "c155c2a4d32602760e2512a4a0234c17c799db64cd93c71418c93c4f1b8e5548"
       },
       {
         "path": "reference/original/images/cgny12a/cgny12a.png",
-        "role": "Original exact variant authority",
+        "role": "原版人物姿态、表情与服装",
         "sha256": "c42caee804b170e39cfbd589ba60f3fc2aa07d47c34ea5784f92a839a560368c"
       }
     ],
     "size": [
-      1086,
-      1448
+      1013,
+      1552
     ],
     "opaque_bounds": [
-      160,
-      0,
-      1083,
-      1448
+      147,
+      95,
+      1010,
+      1552
     ],
-    "sha256": "e0dc97acef9a5fd2baf349f3235a1446dca1e8af90500b03629b99550f655850",
+    "sha256": "4388a5fb419ed535176ecd4e4c03ac1c417909b29d4182bbf806efea49f910ee",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption.  Raw bytes unchanged.",
+    "visual_review": "Approved in local art review after completing the crown and matching the scene variant's palette.",
     "source_opaque_bounds": [
       363,
       0,
       981,
       960
     ],
-    "screen_top": 0,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "source_layout": "Completed crown on the 720px design canvas. Keep the bottom at 720 and leave 12px above the visible crown.",
+    "references": [
+      "assets/art/april16-18/CGNY10.png",
+      "reference/original/images/cgny12a/cgny12a.png"
+    ],
+    "mode": "RGBA",
+    "revision": "naoyuki-head-completion-neutral-hair-v1",
+    "status": "adopted"
   },
   {
     "resource": "FGSB11A",
@@ -58542,43 +58605,50 @@
     "people": [
       "Naoyuki Okazaki"
     ],
-    "prompt": "Use case: identity-preserve. Asset type: one transparent3:4 Naoyuki Okazaki expression CGNY10A. Image1 selected CGNY12A is EDIT TARGET; image2 ORIGINAL CGNY10A is exact expression authority. Change ONLY brows/mouth from worried-neutral to source gentle contentment: original BOTH eyes remain CLOSED behind rectangular glasses,soft relaxed brows,tiny CLOSED kind smile line. Preserve selected older male identity/face/headtilt/pose/scale/crop,gray-blue layeredhair and all stubble/agecreases/glasses,whitecollaredshirt/whiteundershirt/pocket/buttons/folds,all soft pale cool A-variant lighting and existing transparency unchanged. No openeyes/pupils/teeth/openmouth/newhands/gesture/props,not youngerface,bigsmile or feminizedfeatures. Rawportrait3:4 truly transparent RGBA; no background/floorshadow/UI/text/collage.",
+    "prompt": "补全头顶，统一头发的中性灰调，保留清晨告别场景原有的偏浅明度与各自表情。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-b829e916-fd73-43ad-8bc5-ff78429f3fc0.png",
+    "generated_source": "~/.codex/generated_images/01a263e3-9818-7762-a260-cee56be01fa7/exec-99fcb5d5-4bf0-45d9-9f04-fb1368df58d3.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after74/CGNY12A.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "e0dc97acef9a5fd2baf349f3235a1446dca1e8af90500b03629b99550f655850"
+        "path": "assets/art/april16-18/CGNY10.png",
+        "role": "已确认的同组头顶轮廓和中性灰发色基准",
+        "sha256": "c155c2a4d32602760e2512a4a0234c17c799db64cd93c71418c93c4f1b8e5548"
       },
       {
         "path": "reference/original/images/cgny10a/cgny10a.png",
-        "role": "Original exact variant authority",
+        "role": "原版人物姿态、表情与服装",
         "sha256": "e049f62f786501e12b0ca4b65a81cf7770c73ba57bee987afc0966ee3f46a40e"
       }
     ],
     "size": [
-      1086,
-      1448
+      984,
+      1599
     ],
     "opaque_bounds": [
-      161,
-      0,
-      1084,
-      1448
+      144,
+      158,
+      984,
+      1599
     ],
-    "sha256": "cdabfc1641ebec61c7030b36e859bfbc4696d30b878da065ea1b54ecbc1f580f",
+    "sha256": "2854e88b4fac49c16620abd8ebcdd95e3430efb4bbee44157efeaefe695a9010",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption.  Raw bytes unchanged.",
+    "visual_review": "Approved in local art review after completing the crown and matching the scene variant's palette.",
     "source_opaque_bounds": [
       363,
       0,
       981,
       960
     ],
-    "screen_top": 0,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_top": 12.0,
+    "screen_bottom": 720.0,
+    "source_layout": "Completed crown on the 720px design canvas. Keep the bottom at 720 and leave 12px above the visible crown.",
+    "references": [
+      "assets/art/april16-18/CGNY10.png",
+      "reference/original/images/cgny10a/cgny10a.png"
+    ],
+    "mode": "RGBA",
+    "revision": "naoyuki-head-completion-neutral-hair-v1",
+    "status": "adopted"
   },
   {
     "resource": "FGSB11B",
