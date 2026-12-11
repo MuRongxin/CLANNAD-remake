@@ -583,37 +583,56 @@
       "output": "assets/art/may01-02/CGNY12.png",
       "reference": "reference/original/images/cgny12/cgny12.png",
       "references": [
+        "output/imagegen/cgny12-head-and-neutral-hair.png",
+        "assets/art/april16-18/CGNY10.png",
         "reference/original/images/cgny12/cgny12.png"
       ],
       "reference_inputs": [
         {
+          "path": "output/imagegen/cgny12-head-and-neutral-hair.png",
+          "role": "已补齐头顶的底稿，只替换头发区域明暗与发色",
+          "sha256": "3d1d58958a69c92462b927a6eefdf4b7f74b0d9ba6bbc282b6e2f1f87d4ff64a"
+        },
+        {
+          "path": "assets/art/april16-18/CGNY10.png",
+          "role": "已确认的同组头顶轮廓和中性灰发色基准",
+          "sha256": "c155c2a4d32602760e2512a4a0234c17c799db64cd93c71418c93c4f1b8e5548"
+        },
+        {
           "path": "reference/original/images/cgny12/cgny12.png",
-          "role": "exact original: identity, expression, pose, props and composition",
+          "role": "原版人物姿态、表情与服装",
           "sha256": "6339811740e99bb88e0471bc457966f18305937241ac039a234e7810126050b1"
         }
       ],
       "alpha": true,
       "variant": "Naoyuki Okazaki, middle-aged Japanese father, short charcoal hair, rectangular glasses, small jaw stubble. Eyes gently CLOSED behind glasses and tiny almost-closed subdued neutral mouth exactly as original; weary subdued expression and slightly slumped shoulders. White collared shirt, no tie, arms lowered.",
-      "prompt": "Use case: identity-preserve / style-transfer. Production CLANNAD remake sprite CGNY12. IMAGE 1 is the exact original identity, facial acting, pose, outfit, props and crop reference. Naoyuki Okazaki, middle-aged Japanese father, short charcoal hair, rectangular glasses, small jaw stubble. Eyes gently CLOSED behind glasses and tiny almost-closed subdued neutral mouth exactly as original; weary subdued expression and slightly slumped shoulders. White collared shirt, no tie, arms lowered. Refined contemporary anime art: clean thick-to-thin contours, precise restrained internal lines, credible head/neck/shoulder and wrist/finger anatomy, soft matte cloth folds. Hair has broad and medium layered locks, a restrained density of tapered fine accents, selective soft highlights and natural root-to-fringe continuity; no dense parallel oily white strands, no helmet seam or radial dark root. Preserve exact eye openness, gaze, brows, mouth shape/opening, head tilt, blush/sweat, hands and costume details; do not convert every expression into a generic smile. One character, same visible silhouette on 1448x1086 genuinely TRANSPARENT canvas, soft neutral diffuse light for indoor/outdoor reuse. No background, ground shadow, text, logo, watermark, extra limbs, collage or legacy low-resolution artifacts.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-10df1ea1-1df6-4493-8fcf-e8ccdbece924.png",
+      "prompt": "用 MiniMax-H3-Image 对补头稿的头发去杂色，统一中性炭灰黑，局部合成保留底稿发束层次、透明边缘及五官服装。",
+      "generator": "MiniMax-H3-Image with local hair compositing",
+      "generated_source": "/tmp/cgny12-minimax-KoNqY9/cgny12-minimax-h3.png",
       "size": [
-        1448,
-        1086
+        1347,
+        1167
       ],
-      "sha256": "ae50bb62ba92efc82490c367eb97948e0095e4ea1cb8f19a399d9cfab928b236",
+      "sha256": "f864466ac23baa00667d41200d38601d4a66cfdaf51ee71f3b3fc165c8b3b4ad",
       "opaque_bounds": [
-        407,
-        0,
-        1112,
-        1086
+        375,
+        75,
+        1038,
+        1167
       ],
       "source_opaque_bounds": [
         363,
         0,
         981,
         960
-      ]
+      ],
+      "generation_reference": "output/imagegen/cgny12-head-and-neutral-hair.png",
+      "mode": "RGBA",
+      "screen_top": 12.0,
+      "screen_bottom": 720.0,
+      "raw_generated_png_preserved": false,
+      "revision": "naoyuki-head-completion-neutral-hair-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGRY22B",
