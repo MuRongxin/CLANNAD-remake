@@ -1,5 +1,5 @@
 //! Dialogue backlog. Lay out the visited lines once per language change.
-mod gesture;
+pub(in crate::ui) mod gesture;
 mod rewind;
 use super::*;
 use gesture::Touch;

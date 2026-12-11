@@ -723,6 +723,34 @@ impl Ui {
         let (texture, bytes, _, fallback) = source(self);
         self.menu.palette(texture, bytes, fallback).dark
     }
+    /// History slides down from the top and the pause sheet rises from the bottom.
+    /// The reading screen moves the other way. Settings, save/load and the collection
+    /// stay on the horizontal push (`PanelSlide::FromRight`).
+    fn vertical_scene_dy(&self) -> f32 {
+        if !cfg!(target_os = "horizon") {
+            return 0.;
+        }
+        if self.menu.sheet_slide == PanelSlide::FromRight && !self.menu.sheet.hidden() {
+            return 0.;
+        }
+        if !self.menu.drawer.hidden() && self.menu.sheet.hidden() && self.menu.drawer.amount < 0.999
+        {
+            return super::history::gesture::scene_push_dy(
+                super::history::gesture::FollowEdge::Bottom,
+                self.menu.drawer.amount,
+            );
+        }
+        if self.menu.sheet_slide == PanelSlide::FromTop
+            && !self.menu.sheet.hidden()
+            && self.menu.sheet.amount < 0.999
+        {
+            return super::history::gesture::scene_push_dy(
+                super::history::gesture::FollowEdge::Top,
+                self.menu.sheet.amount,
+            );
+        }
+        0.
+    }
     pub(super) fn wants_pause_push_underlay(&self) -> bool {
         cfg!(target_os = "horizon")
             && self.menu.sheet_slide == PanelSlide::FromRight
@@ -737,6 +765,10 @@ impl Ui {
         if matches!(self.view, View::TitleConfirm | View::QuitConfirm) {
             self.menu.stationary_start = None;
             self.open_navigation_confirmation();
+        } else if matches!(self.view, View::Pause | View::Settings | View::Fonts) {
+            self.arm_sheet_portrait();
+        } else {
+            self.clear_sheet_portrait();
         }
         if self.view == View::Credits {
             self.credits = super::credits::State::default();
@@ -745,7 +777,13 @@ impl Ui {
             self.menu.stationary_start = None;
         }
         if matches!(self.view, View::Save | View::Load) {
-            self.open_archive();
+            if self.story_loading() {
+                // The page shell slides in now. Cards are filled when the story lands,
+                // instead of holding the title until every save has been parsed.
+                self.note_archive_deferred();
+            } else {
+                self.open_archive();
+            }
         }
         if self.menu.take_archive_reveal() {
             // The slot zoom already showed the destination. Snap the menu away so the
@@ -943,11 +981,86 @@ impl Ui {
             0.9,
         );
     }
-    /// Large icon grid over the scene, in the spirit of the console pause sheet.
+    /// Pause sheet in the quit-dialog's paper, accent and portrait, pushed up over the scene.
+    /// Tiles stay a filled green or white control so a selection is still obvious on a TV.
     /// The dialogue band stays visible. Desktop keeps the text drawer.
     fn switch_pause_grid(&mut self, f: &mut Frame) {
-        // A dark scrim keeps the white tiles readable on a bright corridor.
-        f.rect([0., 0., 1280., 520.], [0.04, 0.07, 0.12, 0.55]);
+        use super::settings_design::color;
+        // The sheet carries its own scene, so pushing the live stage off does not
+        // leave a hole behind the card.
+        let (texture, bytes, size, fallback) = source(self);
+        if bytes.is_some() {
+            f.image([0., 0., 1280., 720.], texture, 1.);
+            f.quads.last_mut().unwrap().uv = cover(size, [0., 0., 1280., 720.]);
+        } else {
+            f.rect(
+                [0., 0., 1280., 720.],
+                [
+                    fallback[0] as f32 / 255.,
+                    fallback[1] as f32 / 255.,
+                    fallback[2] as f32 / 255.,
+                    1.,
+                ],
+            );
+        }
+        f.rect([0., 0., 1280., 720.], [0.016, 0.035, 0.049, 0.62]);
+        let card = [40., 24., 828., 512.];
+        let [x, y, width, height] = card;
+        f.rect([x, y + 7., width, height], [0.004, 0.016, 0.022, 0.21]);
+        f.quads.last_mut().unwrap().rounding = [24., 0.];
+        f.rect(card, color([237, 244, 239], 1.));
+        f.quads.last_mut().unwrap().rounding = [24., 0.];
+        f.rect([x, y, width, 148.], color([243, 248, 244], 1.));
+        f.quads.last_mut().unwrap().rounding = [24., 0.];
+        f.rect([x, y + 148., width, 1.], color([173, 190, 181], 0.72));
+        f.rect([x + 28., y + 36., 4., 34.], color([40, 94, 78], 1.));
+        f.rect(card, color([173, 190, 181], 0.9));
+        f.quads.last_mut().unwrap().rounding = [24., 1.];
+        f.styled_text(
+            "panel_heading",
+            "暂停片刻",
+            [x + 44., y + 28., 360., 48.],
+            32.,
+            [25, 45, 39, 255],
+            TextStyle {
+                weight: Weight::SEMIBOLD,
+                ..Default::default()
+            },
+        );
+        let (date, chapter) = self.director.state.date.split_once('·').map_or(
+            (self.director.state.date.as_str(), ""),
+            |(date, chapter)| (date.trim(), chapter.trim()),
+        );
+        if !date.is_empty() {
+            f.text(
+                "pause_scene_date",
+                date,
+                [x + 420., y + 30., 360., 32.],
+                20.,
+                [76, 96, 87, 255],
+            );
+            f.text.last_mut().unwrap().style.right_aligned = true;
+        }
+        if !chapter.is_empty() {
+            f.text(
+                "pause_scene_chapter",
+                chapter,
+                [x + 420., y + 62., 360., 28.],
+                16.,
+                [76, 96, 87, 255],
+            );
+            f.text.last_mut().unwrap().style.right_aligned = true;
+        }
+        f.image(
+            [x + 44., y + 92., 168., 36.],
+            crate::render::TITLE_WORDMARK_TEXTURE,
+            0.85,
+        );
+        f.image(
+            [x + 220., y + 100., 120., 24.],
+            crate::render::TITLE_RUBY_TEXTURE,
+            0.8,
+        );
         let items: [(&str, Action, usize); 8] = [
             ("继续阅读", Action::Back, 0),
             ("保存", Action::Open(View::Save), 1),
@@ -960,28 +1073,39 @@ impl Ui {
         ];
         let selected = self.menu.selection.min(items.len() - 1);
         for (i, (label, action, glyph)) in items.into_iter().enumerate() {
-            let col = i % 4;
-            let row = i / 4;
-            let tile = [56. + col as f32 * 300., 36. + row as f32 * 230., 276., 210.];
-            let [x, y, w, _] = tile;
+            let tile = switch_pause_tile(i);
+            let [tx, ty, tw, th] = tile;
             let fill = if selected == i {
                 [0.10, 0.42, 0.34, 1.]
             } else {
                 [1., 1., 1., 0.94]
             };
+            f.rect(
+                [tx - 1., ty - 1., tw + 2., th + 2.],
+                color(
+                    if selected == i {
+                        [40, 94, 78]
+                    } else {
+                        [173, 190, 181]
+                    },
+                    0.9,
+                ),
+            );
+            f.quads.last_mut().unwrap().rounding = [18., 1.];
+            // This fill is the hit target. Its rect matches the button exactly.
             f.rect(tile, fill);
-            f.quads.last_mut().unwrap().rounding = [28., 0.];
+            f.quads.last_mut().unwrap().rounding = [16., 0.];
             let ink = if selected == i {
                 [1., 1., 1., 1.]
             } else {
                 [0.08, 0.14, 0.18, 1.]
             };
-            icon_scaled(f, glyph, x + w * 0.5 - 34., y + 48., 4.2, ink);
+            icon_scaled(f, glyph, tx + tw * 0.5 - 22., ty + 28., 2.8, ink);
             f.styled_text(
                 format!("pause_grid{i}"),
                 label,
-                [x + 12., y + 148., w - 24., 40.],
-                26.,
+                [tx + 8., ty + th - 48., tw - 16., 36.],
+                22.,
                 if selected == i {
                     [255, 255, 255, 255]
                 } else {
@@ -995,6 +1119,15 @@ impl Ui {
             );
             self.buttons.push(Button { rect: tile, action });
         }
+        f.text(
+            "pause_hint",
+            "方向键选择",
+            [x + 36., y + height - 42., 240., 28.],
+            16.,
+            [76, 96, 87, 255],
+        );
+        self.arm_sheet_portrait();
+        self.paint_sheet_portrait(f, 1100., 560., 340., 520.);
         if !self.hidden && self.director.state.window.opacity(self.director.now_ms) > 0. {
             self.paint_pause_dialogue(f);
         }
@@ -1035,7 +1168,13 @@ impl Ui {
         } else {
             Some((self.message_seconds() * self.speed) as usize)
         };
-        text::draw_blocks(f, "pause_dialogue", &blocks, visible, [242, 246, 254, (255. * opacity) as u8]);
+        text::draw_blocks(
+            f,
+            "pause_dialogue",
+            &blocks,
+            visible,
+            [242, 246, 254, (255. * opacity) as u8],
+        );
     }
 
     pub(super) fn pause_pointer_moved(&mut self, pointer: (f32, f32)) {
@@ -1043,6 +1182,14 @@ impl Ui {
             return;
         }
         let local = self.menu.local_point(true, pointer);
+        if cfg!(target_os = "horizon") {
+            if let Some(index) = (0..8).find(|&index| contains(switch_pause_tile(index), local)) {
+                if self.menu.select(index) {
+                    self.audio.play_menu_hover();
+                }
+            }
+            return;
+        }
         if let Some(index) = ROWS
             .iter()
             .position(|y| contains([48., *y, 286., 53.], local))
@@ -1064,6 +1211,12 @@ enum GridDir {
     Right,
 }
 
+fn switch_pause_tile(index: usize) -> Rect {
+    let col = (index % 4) as f32;
+    let row = (index / 4) as f32;
+    [68. + col * 196., 188. + row * 152., 180., 136.]
+}
+
 fn pause_grid_step(selection: usize, count: usize, columns: usize, dir: GridDir) -> usize {
     if count == 0 || columns == 0 {
         return 0;
@@ -1080,7 +1233,11 @@ fn pause_grid_step(selection: usize, count: usize, columns: usize, dir: GridDir)
         GridDir::Down => ((row + 1) % rows, col),
     };
     let index = row * columns + col;
-    if index < count { index } else { col.min(count - 1) }
+    if index < count {
+        index
+    } else {
+        col.min(count - 1)
+    }
 }
 
 impl Ui {
@@ -1111,10 +1268,7 @@ impl Ui {
                         };
                         pause_grid_step(self.menu.selection, 8, 4, dir)
                     }
-                } else if matches!(
-                    key,
-                    Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowRight)
-                ) {
+                } else if matches!(key, Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowRight)) {
                     return None;
                 } else {
                     let count = 6;
@@ -1220,12 +1374,16 @@ impl Ui {
         // The destination waits for the outgoing surface to finish. Keep the
         // same stacking while either clock is being reversed.
         let mut painted = false;
+        let push_dy = self.vertical_scene_dy();
         if self.panel_is_closing()
+            || push_dy.abs() > 0.5
             || (cfg!(target_os = "horizon")
                 && self.menu.sheet_slide == PanelSlide::FromRight
                 && !self.menu.sheet.hidden())
         {
             // The page that follows the finger sits above the sharp scene.
+            // A vertical push uses the same split: everything drawn so far is the
+            // page that is leaving.
             f.menu_underlay_end = Some((f.quads.len(), f.text.len()));
         }
         for (layer, motion, current) in [
@@ -1269,6 +1427,20 @@ impl Ui {
                     if let Some(clip) = item.clip.as_mut() {
                         clip[0] += dx;
                     }
+                }
+            }
+        }
+        if push_dy.abs() > 0.5
+            && let Some((quads, text)) = f.menu_underlay_end
+        {
+            for quad in &mut f.quads[..quads] {
+                quad.rect[1] += push_dy;
+                quad.pivot[1] += push_dy;
+            }
+            for item in &mut f.text[..text] {
+                item.rect[1] += push_dy;
+                if let Some(clip) = item.clip.as_mut() {
+                    clip[1] += push_dy;
                 }
             }
         }
@@ -1409,8 +1581,14 @@ mod tests {
             ui.switch_pause_grid(&mut frame);
             assert_eq!(ui.buttons.len(), 8);
             for (index, button) in ui.buttons.iter().enumerate() {
-                let tile = frame.quads.iter().find(|quad| quad.rect == button.rect).unwrap();
-                let label = frame.text.iter()
+                let tile = frame
+                    .quads
+                    .iter()
+                    .find(|quad| quad.rect == button.rect)
+                    .unwrap();
+                let label = frame
+                    .text
+                    .iter()
                     .find(|text| text.id == format!("pause_grid{index}"))
                     .unwrap();
                 assert_eq!(tile.rounding[1], 0., "tile must be filled, not outlined");
@@ -1659,7 +1837,12 @@ mod tests {
             let back = ui
                 .buttons
                 .iter()
-                .find(|b| matches!(b.action, Action::Back | Action::ReturnFromSettings | Action::CloseHistory))
+                .find(|b| {
+                    matches!(
+                        b.action,
+                        Action::Back | Action::ReturnFromSettings | Action::CloseHistory
+                    )
+                })
                 .unwrap();
             let local = ui.menu.local_rect(false, back.rect);
             let screen = ui.menu.transform(false).rect(local);

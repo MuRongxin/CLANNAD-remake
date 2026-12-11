@@ -5,9 +5,11 @@ use chrono::{DateTime, Local};
 use clannad_remake::story::{Node, Snapshot};
 use glyphon::Weight;
 use serde::Deserialize;
+use std::cell::Cell;
 use std::collections::{BTreeMap, HashMap};
+use std::io::{Read, Seek, SeekFrom};
 use std::ops::Range;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use unicode_segmentation::UnicodeSegmentation;
 use winit::keyboard::{Key, NamedKey};
 
@@ -31,6 +33,68 @@ fn zoom_out_ms() -> f32 {
 }
 fn zoom_back_ms() -> f32 {
     super::motion::paced(ZOOM_BACK_MS, 280.)
+}
+/// After the slot fills the screen, the cover fades so the live scene reads as an arrival
+/// instead of a cut from a soft thumbnail.
+fn reveal_ms() -> f32 {
+    super::motion::paced(240., 420.)
+}
+
+fn ms_since(start: Instant) -> f64 {
+    start.elapsed().as_secs_f64() * 1000.
+}
+
+/// Where opening the save page records its stages. On the console this is the SD card
+/// folder next to the other logs (`startup-times.txt`). Account saves themselves are not
+/// a file the player can open, so the log does not live in the save filesystem.
+pub(super) fn save_open_log_path(save_dir: &std::path::Path) -> std::path::PathBuf {
+    if cfg!(target_os = "horizon") {
+        std::path::PathBuf::from("sdmc:/switch/clannad-remake/save-open.txt")
+    } else {
+        save_dir.join("save-open.txt")
+    }
+}
+
+/// `saved_at` sits at the end of the pretty-printed snapshot. Reading that tail avoids
+/// deserialising every save's full history just to decide which page to show.
+fn saved_at_in(buf: &[u8]) -> Option<u64> {
+    let key = b"\"saved_at\"";
+    let pos = buf.windows(key.len()).rposition(|window| window == key)?;
+    let mut rest = &buf[pos + key.len()..];
+    while rest
+        .first()
+        .is_some_and(|byte| byte.is_ascii_whitespace() || *byte == b':')
+    {
+        rest = &rest[1..];
+    }
+    if rest.starts_with(b"null") {
+        return None;
+    }
+    let digits = rest.iter().take_while(|byte| byte.is_ascii_digit()).count();
+    if digits == 0 {
+        return None;
+    }
+    std::str::from_utf8(&rest[..digits]).ok()?.parse().ok()
+}
+
+fn read_saved_at(path: &std::path::Path) -> Option<u64> {
+    let mut file = std::fs::File::open(path).ok()?;
+    let len = file.metadata().ok()?.len();
+    if len == 0 || len > persistence::MAX_SAVE_BYTES {
+        return None;
+    }
+    let window = 64 * 1024;
+    let start = len.saturating_sub(window);
+    file.seek(SeekFrom::Start(start)).ok()?;
+    let mut buf = Vec::new();
+    file.read_to_end(&mut buf).ok()?;
+    if let Some(stamp) = saved_at_in(&buf) {
+        return Some(stamp);
+    }
+    if start == 0 {
+        return None;
+    }
+    saved_at_in(&std::fs::read(path).ok()?)
 }
 
 fn rail(full: bool) -> Rect {
@@ -118,6 +182,8 @@ fn mark_thumbnails(quads: &mut [Quad]) {
 enum ZoomPhase {
     Out,
     Back,
+    /// Full-screen cover dissolving onto the scene that was restored underneath.
+    Reveal,
 }
 
 struct Zoom {
@@ -183,6 +249,12 @@ pub(super) struct Archive {
     /// `saved_at` of each manual slot by (length, modified time): reopening Load no longer
     /// reads and parses all 80 save files to find the newest one.
     stamps: HashMap<usize, (u64, Option<std::time::SystemTime>, Option<u64>)>,
+    /// Stage timings for the open in progress. Flushed on the first drawn frame.
+    tracing: bool,
+    trace: String,
+    trace_origin: Option<Instant>,
+    /// Microseconds spent inside `scene_picture` while building the current card.
+    thumb_us: Cell<u128>,
 }
 
 impl Archive {
@@ -268,7 +340,12 @@ impl Archive {
 
     fn picture_rect(&self, index: usize) -> Rect {
         let [x, y, w, _] = self.card_rect(index);
-        [x + 1., y + 1., w - 2., card_metrics(self.fullscreen).picture]
+        [
+            x + 1.,
+            y + 1.,
+            w - 2.,
+            card_metrics(self.fullscreen).picture,
+        ]
     }
 
     fn tick_zoom(&mut self, delta: u64) -> Option<ZoomDone> {
@@ -282,9 +359,16 @@ impl Archive {
                     zoom.elapsed = 0.;
                     Some(ZoomDone::Save(slot))
                 } else {
-                    self.zoom = None;
+                    // Keep the sharp cover. The load runs now, underneath it, and the
+                    // cover fades on the following frames.
+                    zoom.phase = ZoomPhase::Reveal;
+                    zoom.elapsed = 0.;
                     Some(ZoomDone::Load(slot))
                 }
+            }
+            ZoomPhase::Reveal if elapsed >= reveal_ms() => {
+                self.zoom = None;
+                None
             }
             ZoomPhase::Back if elapsed >= zoom_back_ms() => {
                 self.zoom = None;
@@ -463,6 +547,7 @@ impl Ui {
         let state = &direction.state;
         let index = (slot - 1) % SLOTS_PER_PAGE;
         let [_, _, w, _] = self.archive.card_rect(index);
+        let thumb_started = Instant::now();
         let mut picture = scene_picture(
             node,
             state,
@@ -471,14 +556,16 @@ impl Ui {
             0.5,
         );
         mark_thumbnails(&mut picture);
-        let mut full = if with_full && self.archive.fullscreen {
+        let full = if with_full && self.archive.fullscreen {
             scene_picture(node, state, direction.now_ms, SCREEN, 0.5)
         } else {
             Vec::new()
         };
-        if with_full {
-            mark_thumbnails(&mut full);
-        }
+        // The grid stays on the 384 px thumbnail cache. The picture that grows to the
+        // whole screen uses the scene textures, so the arrival is not a stretched blur.
+        self.archive
+            .thumb_us
+            .set(self.archive.thumb_us.get() + thumb_started.elapsed().as_micros());
         let metrics = card_metrics(self.archive.fullscreen);
         let line = text::source_text(node, primary);
         let line = text::resolve_names(line, primary == FontTarget::Japanese, &state.flags);
@@ -538,18 +625,10 @@ impl Ui {
 
     fn read_archive_slot(&mut self, slot: usize) -> Slot {
         let path = self.slot(slot);
-        // The ranking clock lives in the file. Copying the previous stamp's clock
-        // left a freshly overwritten slot looking older than it is.
-        let recorded = std::fs::read(&path).ok().and_then(|raw| {
-            #[derive(Deserialize)]
-            struct Clock {
-                #[serde(default)]
-                saved_at: Option<u64>,
-            }
-            serde_json::from_slice::<Clock>(&raw)
-                .ok()
-                .and_then(|clock| clock.saved_at)
-        });
+        let started = Instant::now();
+        self.archive.thumb_us.set(0);
+        // The ranking clock lives in the file. The tail read does not parse the history.
+        let recorded = read_saved_at(&path);
         match std::fs::metadata(&path) {
             Ok(meta) if meta.is_file() => {
                 self.archive
@@ -560,7 +639,20 @@ impl Ui {
                 self.archive.stamps.remove(&slot);
             }
         }
-        self.read_archive_slot_inner(slot)
+        let entry = self.read_archive_slot_inner(slot);
+        if self.archive.tracing {
+            let kind = match &entry {
+                Slot::Saved(_) => "saved",
+                Slot::Empty => "empty",
+                Slot::Unavailable => "unavailable",
+            };
+            let thumb = self.archive.thumb_us.get() as f64 / 1000.;
+            self.trace(format!(
+                "  parse slot {slot:02} {kind} {:.1} ms  thumbnails {thumb:.1} ms",
+                ms_since(started)
+            ));
+        }
+        entry
     }
 
     fn read_archive_slot_inner(&self, slot: usize) -> Slot {
@@ -577,17 +669,14 @@ impl Ui {
             .map_or(Slot::Unavailable, Slot::Saved)
     }
 
-    fn newest_archive_slot(&mut self) -> Option<(usize, Slot)> {
+    fn newest_archive_slot(
+        &mut self,
+        present: &std::collections::HashSet<usize>,
+    ) -> Option<(usize, Slot)> {
         // Rank by the clock recorded inside the save, falling back to the file timestamp
         // for saves written before it existed. Account saves report no timestamps, so
         // ranking on mtime alone leaves every slot tied at 1970. Decode newest first so a
         // damaged or incompatible slot cannot hide an older readable save.
-        #[derive(Deserialize)]
-        struct Stamp {
-            #[serde(default)]
-            saved_at: Option<u64>,
-        }
-        let present = self.present_save_slots();
         let mut candidates = Vec::new();
         for slot in MANUAL_SLOTS {
             if !present.contains(&slot) {
@@ -604,18 +693,27 @@ impl Ui {
             }
             let (len, modified) = (meta.len(), meta.modified().ok());
             // Reading and parsing every save (each carries its whole history) on each
-            // visit stalled the Switch for seconds; only changed files are read again.
-            let recorded = match self.archive.stamps.get(&slot) {
-                Some(&(l, m, recorded)) if l == len && m == modified => recorded,
+            // visit stalled the Switch for seconds. A changed file only yields the clock
+            // from its tail; the full snapshot is parsed for the visible page.
+            let stamp_started = Instant::now();
+            let (recorded, cached) = match self.archive.stamps.get(&slot) {
+                Some(&(l, m, recorded)) if l == len && m == modified => (recorded, true),
                 _ => {
-                    let recorded = std::fs::read(&path)
-                        .ok()
-                        .and_then(|raw| serde_json::from_slice::<Stamp>(&raw).ok())
-                        .and_then(|stamp| stamp.saved_at);
+                    let recorded = read_saved_at(&path);
                     self.archive.stamps.insert(slot, (len, modified, recorded));
-                    recorded
+                    (recorded, false)
                 }
             };
+            if self.archive.tracing {
+                self.trace(format!(
+                    "  stamp slot {slot:02} {} {:.1} ms saved_at={}",
+                    if cached { "cached" } else { "read" },
+                    ms_since(stamp_started),
+                    recorded
+                        .map(|secs| secs.to_string())
+                        .unwrap_or_else(|| "none".into())
+                ));
+            }
             candidates.push((std::cmp::Reverse((recorded, modified)), slot));
         }
         candidates.sort_unstable();
@@ -626,29 +724,117 @@ impl Ui {
     }
 
     pub(super) fn open_archive(&mut self) {
+        let started = Instant::now();
+        self.begin_archive_trace(started);
         self.clear_archive_confirm();
         self.archive.zoom = None;
         self.remember_visible_cards();
+        let listed = Instant::now();
+        let present = self.present_save_slots();
+        self.trace(format!(
+            "directory_listing {:.1} ms  files {}",
+            ms_since(listed),
+            present.len()
+        ));
+        let ranked = Instant::now();
         let latest = if self.view == View::Load {
-            self.newest_archive_slot()
+            self.newest_archive_slot(&present)
         } else {
             None
         };
-        let present = self.present_save_slots();
+        self.trace(format!("rank_newest {:.1} ms", ms_since(ranked)));
         let target = if self.view == View::Save {
-            MANUAL_SLOTS.into_iter().find(|slot| !present.contains(slot))
+            MANUAL_SLOTS
+                .into_iter()
+                .find(|slot| !present.contains(slot))
         } else {
             latest.as_ref().map(|(slot, _)| *slot)
         };
         self.archive.page = (target.unwrap_or(1) - 1) / SLOTS_PER_PAGE;
         self.archive.marker.snap(self.archive.page as f32);
         self.archive.page_hover.fill(0.);
+        let built = Instant::now();
         self.refresh_archive(latest);
+        self.trace(format!(
+            "build_visible_page {:.1} ms  page {}",
+            ms_since(built),
+            self.archive.page + 1
+        ));
+        self.trace(format!(
+            "open_archive_total {:.1} ms  (first frame still pending)",
+            ms_since(started)
+        ));
+        self.archive.trace_origin = Some(started);
+    }
+
+    fn begin_archive_trace(&mut self, started: Instant) {
+        let view = match self.view {
+            View::Save => "save",
+            View::Load => "load",
+            _ => "archive",
+        };
+        self.archive.tracing = true;
+        self.archive.trace = format!(
+            "\n== {view} page {} ==\n",
+            chrono::Local::now().format("%Y-%m-%d %H:%M:%S")
+        );
+        self.archive.trace_origin = Some(started);
+    }
+
+    fn trace(&mut self, line: String) {
+        if self.archive.tracing {
+            self.archive.trace.push_str(&line);
+            self.archive.trace.push('\n');
+        }
+    }
+
+    /// The shell is on screen while the story is still parsing, so the page is not
+    /// blank for the whole of start-up. The real open is logged when the story arrives.
+    pub(super) fn note_archive_deferred(&mut self) {
+        let line = format!(
+            "\n== {} page {} ==\ndeferred: story still parsing; the page shell is shown before any save is read\n",
+            if self.view == View::Save {
+                "save"
+            } else {
+                "load"
+            },
+            chrono::Local::now().format("%Y-%m-%d %H:%M:%S")
+        );
+        self.append_save_log(&line);
+    }
+
+    fn append_save_log(&self, text: &str) {
+        let path = save_open_log_path(&self.save_dir);
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let mut file = match std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+        {
+            Ok(file) => file,
+            Err(_) => return,
+        };
+        use std::io::Write;
+        let _ = file.write_all(text.as_bytes());
+    }
+
+    fn flush_archive_trace(&mut self) {
+        if !self.archive.tracing {
+            return;
+        }
+        self.archive.tracing = false;
+        let text = std::mem::take(&mut self.archive.trace);
+        self.append_save_log(&text);
     }
 
     fn remember_visible_cards(&mut self) {
         let first = self.archive.visible_slots().start;
-        for (i, entry) in std::mem::take(&mut self.archive.slots).into_iter().enumerate() {
+        for (i, entry) in std::mem::take(&mut self.archive.slots)
+            .into_iter()
+            .enumerate()
+        {
             self.archive.cards.insert(first + i, entry);
         }
     }
@@ -676,7 +862,9 @@ impl Ui {
             let slot = first + i;
             *entry = match cached.take_if(|(id, _)| *id == slot) {
                 Some((_, entry)) => entry,
-                None => self.cached_slot(slot).unwrap_or_else(|| self.read_archive_slot(slot)),
+                None => self
+                    .cached_slot(slot)
+                    .unwrap_or_else(|| self.read_archive_slot(slot)),
             };
         }
         self.archive.slots = slots;
@@ -788,10 +976,7 @@ impl Ui {
         if self.archive.zoom.is_some() || self.archive.confirm.is_some() {
             return;
         }
-        if self.view == View::Save
-            && slot != 0
-            && self.slot_occupied(slot)
-        {
+        if self.view == View::Save && slot != 0 && self.slot_occupied(slot) {
             self.archive.confirm = Some(slot);
             self.archive.confirm_accept = false;
             self.archive.selection = Some(slot);
@@ -848,7 +1033,8 @@ impl Ui {
             return;
         }
         let index = slot - visible.start;
-        let missing = matches!(&self.archive.slots[index], Slot::Saved(card) if card.full.is_empty());
+        let missing =
+            matches!(&self.archive.slots[index], Slot::Saved(card) if card.full.is_empty());
         if !missing {
             return;
         }
@@ -888,6 +1074,9 @@ impl Ui {
             return;
         };
         let lines = self.saved_dialogue_lines(slot, &mut picture);
+        // Decode voice, music and the scene's loops now, with the picture, so playback
+        // is already running on the first frame of the zoom instead of after it.
+        self.prime_loaded_audio(slot);
         self.archive.selection = Some(slot);
         self.archive.zoom = Some(Zoom {
             slot,
@@ -902,7 +1091,11 @@ impl Ui {
 
     /// The saved line's dialogue box, laid out on the full screen so it scales
     /// inside the growing slot. Page chrome is not part of this picture.
-    fn saved_dialogue_lines(&self, slot: usize, picture: &mut Vec<Quad>) -> Vec<crate::render::Text> {
+    fn saved_dialogue_lines(
+        &self,
+        slot: usize,
+        picture: &mut Vec<Quad>,
+    ) -> Vec<crate::render::Text> {
         let Ok(saved) = persistence::read_snapshot(&self.slot(slot)) else {
             return Vec::new();
         };
@@ -965,7 +1158,11 @@ impl Ui {
                     .size_scale(self.settings.text_mode.primary());
             let name_height = (name_size * 1.5).max(38.);
             let name_top = band_top - name_height - 4.;
-            let name_width = if self.settings.text_mode.bilingual() { 330. } else { 200. };
+            let name_width = if self.settings.text_mode.bilingual() {
+                330.
+            } else {
+                200.
+            };
             frame.rect(
                 [80., name_top, name_width, name_height],
                 [0.04, 0.10, 0.21, opacity],
@@ -1105,6 +1302,8 @@ impl Ui {
     }
 
     pub(super) fn draw_archive(&mut self, f: &mut Frame) {
+        let draw_started = Instant::now();
+        let timing_frame = self.archive.tracing && self.archive.trace_origin.is_some();
         self.archive_surface(f);
         let full = self.archive.fullscreen;
         let saving = self.view == View::Save;
@@ -1152,13 +1351,18 @@ impl Ui {
                 ..Default::default()
             },
         );
+        let waiting = self.story_loading();
         f.text(
             "archive_hint",
-            match (saving, full) {
-                (true, false) => "单击槽位，保存当前画面。",
-                (true, true) => "选择槽位，保存当前画面。",
-                (false, false) => "单击选中，双击读取。",
-                (false, true) => "选中后再按一次读取。",
+            if waiting {
+                "剧本仍在读取，列表马上显示。"
+            } else {
+                match (saving, full) {
+                    (true, false) => "单击槽位，保存当前画面。",
+                    (true, true) => "选择槽位，保存当前画面。",
+                    (false, false) => "单击选中，双击读取。",
+                    (false, true) => "选中后再按一次读取。",
+                }
             },
             hint,
             15.,
@@ -1485,6 +1689,20 @@ impl Ui {
                 };
             }
         }
+        if timing_frame {
+            self.trace(format!("build_ui {:.1} ms", ms_since(draw_started)));
+            if let Some(origin) = self.archive.trace_origin {
+                self.trace(format!(
+                    "first_frame {:.1} ms after open started",
+                    ms_since(origin)
+                ));
+            }
+            self.trace(format!(
+                "log {}",
+                save_open_log_path(&self.save_dir).display()
+            ));
+            self.flush_archive_trace();
+        }
     }
 
     /// The saved scene, its line and the bottom bar, painted over the archive grid and
@@ -1545,17 +1763,28 @@ impl Ui {
         let from = zoom.from;
         let elapsed = zoom.elapsed;
         let phase = zoom.phase;
-        let amount = match phase {
-            ZoomPhase::Out => super::motion::ease_in_out(elapsed / zoom_out_ms()),
-            ZoomPhase::Back => 1. - super::motion::ease_in_out(elapsed / zoom_back_ms()),
+        let (amount, cover_alpha) = match phase {
+            ZoomPhase::Out => (super::motion::ease_in_out(elapsed / zoom_out_ms()), 1.),
+            ZoomPhase::Back => (
+                1. - super::motion::ease_in_out(elapsed / zoom_back_ms()),
+                1.,
+            ),
+            ZoomPhase::Reveal => {
+                let fade = super::motion::ease_in_out((elapsed / reveal_ms()).min(1.));
+                (1., 1. - fade)
+            }
         };
         let rect = lerp_rect(from, SCREEN, amount);
         // The menu layer has already been painted. A new overlay is above its text,
         // so the page chrome stays behind the growing picture. The dialogue box is
-        // part of that picture and scales with it.
+        // part of that picture and scales with it. A light rim keeps the growing
+        // edge readable; the reveal then dissolves that cover onto the live scene.
         self.buttons.clear();
         f.begin_overlay();
-        f.rect(SCREEN, [0.0, 0.0, 0.0, 0.45 * amount]);
+        f.rect(SCREEN, [0.0, 0.0, 0.0, 0.45 * amount * cover_alpha]);
+        if phase == ZoomPhase::Reveal {
+            f.rect(SCREEN, [1., 1., 1., 0.28 * cover_alpha]);
+        }
         let shadow = 18. * (1. - amount);
         if shadow > 0.5 {
             f.rect(
@@ -1565,14 +1794,30 @@ impl Ui {
                     rect[2] + shadow,
                     rect[3] + shadow,
                 ],
-                [0.0, 0.0, 0.0, 0.28],
+                [0.0, 0.0, 0.0, 0.28 * cover_alpha],
             );
             f.quads.last_mut().unwrap().rounding = [shadow, 0.];
         }
-        f.rect(rect, [0.0, 0.0, 0.0, 1.]);
+        let frame_pad = 3. * amount.max(0.15);
+        f.rect(
+            [
+                rect[0] - frame_pad,
+                rect[1] - frame_pad,
+                rect[2] + frame_pad * 2.,
+                rect[3] + frame_pad * 2.,
+            ],
+            [0.93, 0.97, 0.95, 0.95 * cover_alpha],
+        );
+        f.quads.last_mut().unwrap().rounding = [frame_pad.max(2.), 0.];
+        f.rect(rect, [0.0, 0.0, 0.0, cover_alpha]);
         let picture = self.archive.zoom.as_ref().unwrap().picture.clone();
         let lines = self.archive.zoom.as_ref().unwrap().lines.clone();
+        let picture_start = f.quads.len();
         place_picture(f, &picture, rect);
+        for quad in &mut f.quads[picture_start..] {
+            quad.tint[3] *= cover_alpha;
+            quad.bottom_tint[3] *= cover_alpha;
+        }
         let (sx, sy) = (rect[2] / 1280., rect[3] / 720.);
         let scale = sx.min(sy);
         for line in lines {
@@ -1584,6 +1829,7 @@ impl Ui {
                 line.rect[3] * sy,
             ];
             line.presentation_scale *= scale;
+            line.color[3] = (line.color[3] as f32 * cover_alpha) as u8;
             line.id = format!("zoom:{}", line.id);
             f.text.push(line);
         }
@@ -1593,6 +1839,53 @@ impl Ui {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saved_at_is_read_from_the_tail_without_the_history() {
+        let raw = b"{\"history\":[\"saved_at is not this\"],\"saved_at\": 1710001234}\n";
+        assert_eq!(saved_at_in(raw), Some(1_710_001_234));
+        assert_eq!(saved_at_in(br#"{"saved_at": null}"#), None);
+        let directory = std::env::temp_dir().join(format!(
+            "clannad-stamp-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&directory).unwrap();
+        let path = directory.join("slot-1.json");
+        let mut body = vec![b' '; 80_000];
+        body.extend_from_slice(br#"{"node_id":"x","saved_at":42}"#);
+        std::fs::write(&path, &body).unwrap();
+        assert_eq!(read_saved_at(&path), Some(42));
+        std::fs::remove_dir_all(&directory).ok();
+    }
+
+    #[test]
+    fn opening_the_load_page_records_each_stage() {
+        let (mut ui, path) = super::super::tests::temporary_ui("save-open-log");
+        ui.perform(Action::Open(View::Load));
+        let _ = ui.frame();
+        let mut found = None;
+        for entry in std::fs::read_dir(&path).unwrap().flatten() {
+            let log = entry.path().join("save-open.txt");
+            if log.is_file() {
+                found = std::fs::read_to_string(log).ok();
+            }
+        }
+        let log = found.expect("save-open.txt");
+        for stage in [
+            "directory_listing",
+            "rank_newest",
+            "build_visible_page",
+            "build_ui",
+            "first_frame",
+        ] {
+            assert!(log.contains(stage), "{stage} missing from {log}");
+        }
+        std::fs::remove_dir_all(path).ok();
+    }
 
     #[test]
     fn only_two_nearby_clicks_on_the_same_slot_activate_it() {
@@ -1935,7 +2228,9 @@ mod tests {
         assert!(ui.archive.zoom.is_some());
         ui.tick_archive(80);
         let growing = ui.frame();
-        let (quads, text) = growing.overlay_start.expect("zoom picture is its own overlay");
+        let (quads, text) = growing
+            .overlay_start
+            .expect("zoom picture is its own overlay");
         let heading = growing
             .text
             .iter()
@@ -1951,15 +2246,23 @@ mod tests {
         assert!(quads < growing.quads.len());
         ui.tick_archive(zoom_out_ms() as u64);
         assert_eq!(ui.view, View::Play);
-        assert!(!ui.archive_zooming());
+        // The slot has filled the screen. The cover stays and fades, instead of cutting.
+        assert!(ui.archive_zooming());
         assert_eq!(ui.director.state.window.opacity(ui.director.now_ms), 1.);
+        let arrived = ui.frame();
         assert!(
-            ui.frame()
+            arrived
                 .text
                 .iter()
                 .any(|item| item.id == "dialogue" && item.color[3] == 255),
-            "the game dialogue is already up when the zoom finishes"
+            "the game dialogue is already up when the picture fills the screen"
         );
+        assert!(
+            arrived.overlay_start.is_some(),
+            "the cover fades over the live scene"
+        );
+        ui.tick_archive(reveal_ms() as u64 + 1);
+        assert!(!ui.archive_zooming());
         std::fs::remove_dir_all(path).unwrap();
     }
 }

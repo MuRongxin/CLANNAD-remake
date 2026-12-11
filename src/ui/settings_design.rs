@@ -667,9 +667,17 @@ impl Ui {
             );
         }
         if full {
-            // The daylight shader and the white glows photographed as a pale mint
-            // page. A flat paper keeps the type and the selected tab readable.
-            rounded(f, rect, [0.90, 0.94, 0.91, 1.], 0., 0.);
+            // The same paper, footer and accent as the quit confirmation, stretched
+            // to the canvas the horizontal push already fills.
+            let paper = color([243, 248, 244], 1.);
+            let footer = color([237, 244, 239], 1.);
+            let accent = color([40, 94, 78], 1.);
+            let line = color([173, 190, 181], 0.85);
+            rounded(f, rect, paper, 0., 0.);
+            f.rect([0., 0., 1280., 6.], accent);
+            f.rect([0., 0., 6., 720.], accent);
+            f.rect([0., 608., 1280., 112.], footer);
+            f.rect([0., 608., 1280., 1.], line);
             return;
         }
         rounded(f, rect, [1.; 4], radius, 0.);
@@ -727,7 +735,16 @@ impl Ui {
             16.,
             false,
         );
-        f.image([1019., 105., 141., 33.], TITLE_WORDMARK_TEXTURE, 0.64);
+        let wordmark = if cfg!(target_os = "horizon") {
+            [820., 102., 150., 35.]
+        } else {
+            [1019., 105., 141., 33.]
+        };
+        f.image(wordmark, TITLE_WORDMARK_TEXTURE, 0.72);
+        if cfg!(target_os = "horizon") {
+            f.rect([140., 90., 4., 36.], color([40, 94, 78], 1.));
+            self.paint_sheet_portrait(f, 1168., 156., 200., 140.);
+        }
         let tint = color([36, 75, 64], 0.85);
         line(f, [125., 111.], [113., 123.], tint);
         line(f, [113., 123.], [125., 135.], tint);

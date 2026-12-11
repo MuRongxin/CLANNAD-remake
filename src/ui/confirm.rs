@@ -306,6 +306,64 @@ impl Ui {
         cg_character(background).and_then(|index| character_portrait(index, background))
     }
 
+    pub(super) fn clear_sheet_portrait(&mut self) {
+        self.confirmation.portrait = None;
+    }
+
+    /// The character beside the quit card, reused on the pause sheet and in settings.
+    /// Picked once per visit so the portrait does not change every frame.
+    pub(super) fn arm_sheet_portrait(&mut self) {
+        if self.confirmation.portrait.is_some() {
+            return;
+        }
+        let background = self.director.state.resource.clone();
+        let art = self.story_confirmation_portrait();
+        let story = art.and_then(|art| {
+            self.confirmation.check(art).or_else(|| {
+                self.confirmation
+                    .scene_alternative(art, &background, &self.engine, &self.archive)
+            })
+        });
+        self.confirmation.portrait =
+            story.or_else(|| self.confirmation.quit_portrait(self.last_tick));
+    }
+
+    pub(super) fn paint_sheet_portrait(
+        &mut self,
+        frame: &mut Frame,
+        foot_x: f32,
+        foot_y: f32,
+        max_w: f32,
+        max_h: f32,
+    ) {
+        let dark = self.menu_scene_is_dark();
+        let Some(portrait) = self.confirmation.portrait else {
+            return;
+        };
+        let [x, y, w, h] = portrait.bounds;
+        if w < 1. || h < 1. {
+            return;
+        }
+        let scale = (max_w / w).min(max_h / h);
+        let (width, height) = (w * scale, h * scale);
+        frame.image(
+            [foot_x - width / 2., foot_y - height, width, height],
+            portrait.art.texture,
+            1.,
+        );
+        let quad = frame.quads.last_mut().unwrap();
+        quad.uv = [
+            x / portrait.art.size[0],
+            y / portrait.art.size[1],
+            w / portrait.art.size[0],
+            h / portrait.art.size[1],
+        ];
+        if dark {
+            quad.tint = [0.60, 0.63, 0.68, 1.];
+            quad.bottom_tint = quad.tint;
+        }
+    }
+
     pub(super) fn open_navigation_confirmation(&mut self) {
         self.confirmation.portrait = match self.view {
             View::QuitConfirm => self.confirmation.quit_portrait(self.last_tick),

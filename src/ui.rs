@@ -654,6 +654,9 @@ impl Ui {
         self.engine = engine;
         self.director = director;
         self.animations = animations;
+        if matches!(self.view, View::Save | View::Load) {
+            self.open_archive();
+        }
         clannad_remake::startup_mark("进度与校验完成，剧本与演出就绪");
         clannad_remake::startup_flush();
         Ok(())
@@ -698,6 +701,10 @@ impl Ui {
         self.hidden = false;
     }
     fn sync_audio(&mut self, voice: bool) {
+        // The load zoom already started this scene's voice, music and loops with the picture.
+        if self.audio.take_scene_prime() {
+            return;
+        }
         self.audio.stop_effects();
         self.sync_ambience();
         if let Some(resource) = self.director.state.music.resource.as_deref() {
@@ -949,23 +956,80 @@ impl Ui {
                     self.install_story_globals();
                 }
                 self.navigation.clear();
-            self.line_changed();
-            self.last_tick = Instant::now();
-            self.resume_story_view();
-            if from_archive && self.view != View::Title {
-                self.settle_loaded_presentation();
-                if !self.settings.no_window_animation {
-                    self.menu.arm_archive_reveal();
-                    self.load_note = true;
-                } else {
+                self.line_changed();
+                self.last_tick = Instant::now();
+                self.resume_story_view();
+                if from_archive && self.view != View::Title {
+                    self.settle_loaded_presentation();
+                    if !self.settings.no_window_animation {
+                        self.menu.arm_archive_reveal();
+                        self.load_note = true;
+                    } else {
+                        self.notify("已回到存档位置");
+                    }
+                } else if self.view != View::Title {
                     self.notify("已回到存档位置");
                 }
-            } else if self.view != View::Title {
-                self.notify("已回到存档位置");
             }
+            Err(error) => {
+                if self.audio.take_scene_prime() {
+                    self.audio.stop_music();
+                    self.audio.play_voice(None);
+                    self.audio.stop_effects();
+                }
+                self.notify(format!("读取失败：{error}"));
             }
-            Err(error) => self.notify(format!("读取失败：{error}")),
         }
+    }
+    /// Start the saved scene's voice, music and looping effects before the zoom is drawn.
+    fn prime_loaded_audio(&mut self, slot: usize) {
+        let Ok(saved) = persistence::read_snapshot(&self.slot(slot)) else {
+            return;
+        };
+        let Some(node) = self.engine.node_by_id(&saved.node_id) else {
+            return;
+        };
+        let Some(direction) = saved.direction.as_ref() else {
+            return;
+        };
+        let state = &direction.state;
+        let now = direction.now_ms;
+        let ambient = state.effects.ambient.clone();
+        let music = state.music.resource.clone();
+        let music_elapsed = now.saturating_sub(state.music.started_ms);
+        let music_loop = state.music.looping;
+        let music_gain = state.music.gain(now);
+        let caption = state.effects.caption_voice.clone();
+        let message = matches!(direction.gate, clannad_remake::direction::Gate::Message);
+        let voice = if state.effects.message_voice_bound {
+            state.effects.message_voice.clone()
+        } else {
+            node.voice.clone()
+        };
+        drop(saved);
+        self.audio.stop_effects();
+        self.audio.set_outdoor_ambience(false);
+        self.audio.sync_ambient(&ambient, now);
+        if let Some(resource) = music.as_deref() {
+            let theme = music_theme(resource);
+            self.audio.restore_music(theme, music_elapsed, music_loop);
+            if self.audio.available() {
+                self.heard_music(theme);
+            }
+        } else {
+            self.audio.stop_music();
+        }
+        self.audio.set_music_gain(music_gain);
+        if let Some((id, start)) = &caption {
+            self.audio
+                .play_caption_voice_at(id, now.saturating_sub(*start));
+        } else if message {
+            self.audio.play_voice(voice.as_deref());
+        } else {
+            self.audio.play_voice(None);
+        }
+        self.audio.mark_scene_primed();
+        self.audio.resume_scene_audio();
     }
     /// The saved line and its window are at rest before the save page starts to leave,
     /// so the dialogue is not still opening when the game appears.
