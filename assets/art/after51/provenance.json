@@ -109,18 +109,18 @@
       "people": [
         "Akio Furukawa"
       ],
-      "prompt": "Use case: identity-preserve. Asset type: one transparent CLANNAD visual novel sprite, CGAK26A, adult Akio Furukawa.\nIMAGE ROLES: Image1 is the adopted same-pose white T-shirt sprite and exact rendering/scale/crop mother to edit. Image2 is original CGAK26A and controls only the target worried open-eye expression, brows, mouth and original cigarette detail.\nCreate this missing expression variant of Image1. Keep exactly the same adult man's identity, burgundy hair silhouette and layered locks, head angle, muscular neck and shoulder proportions, plain white rolled-short-sleeve crew-neck T-shirt and restrained folds, visible upper arms, body angle and crop. Open his eyes to the original dark brown, slightly lowered uncertain gaze. Preserve original26A raised/knitted inner brows and small asymmetric worried partly open mouth around the cigarette, suggesting concerned uncertainty; do not turn it into anger, a grin or wide-eyed surprise. Keep the same cigarette projecting toward viewer-left with original tip/ash and small white-grey rising smoke; no added sweat, tears, sunglasses or accessories. Neutral diffuse lighting with coherent soft cel shading; clean confident variable-width contours, refined uncluttered details, broad/medium hair locks and restrained highlights. Preserve the mother's 4:3 upper-body canvas, position and extent with complete hair tips and a clear margin above. Do not zoom out or add lower body. Exactly one isolated character, genuine transparent alpha PNG, no painted background/checkerboard, no colored matte fringe or floating specks, no text/UI/watermark. Do not alter the adopted source file; output is a new missing variant.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-a12277ba-f29a-4a68-b164-269fdc490af5.png",
+      "prompt": "沿用同组试画的完整头型、细呆毛、分层红棕发束和服装，按原版核对表情以及道具有无。",
+      "generator": "built-in image_gen, approved review PNG",
+      "generated_source": "output/imagegen/akio-tee-expression-v1/CGAK26A.png",
       "reference_inputs": [
         {
-          "path": "assets/art/april29/CGAK13A.png",
-          "role": "Adopted same-pose white-shirt/cigarette sprite mother; exact crop and rendering",
-          "sha256": "4f251f2488277e433e7b096595ebf1c6ddebfaba4b433d12c2385fa1e15f614c"
+          "path": "assets/art/april29/CGAK10A.png",
+          "role": "本轮获准采用的形象或服装基准",
+          "sha256": "3be7dee2aee8ef4d96e4a29714277f60bd9d859f427b9aca1a2227d29022bffc"
         },
         {
           "path": "reference/original/images/cgak26a/cgak26a.png",
-          "role": "Original worried open-eye face, mouth, brows and cigarette details",
+          "role": "原版服装、道具、姿态与表情核对",
           "sha256": "cfad605673c89c19085744713dcf640beddbc9d96c539060601acf6d7d4fe04d"
         }
       ],
@@ -129,14 +129,15 @@
         1086
       ],
       "opaque_bounds": [
-        333,
-        14,
-        1164,
+        339,
+        31,
+        1153,
         1086
       ],
-      "sha256": "20b29a966686b64f55be72aafb4232a600cf09561a077bbbe24bf2d634a8dfff",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Raw output viewed individually before adoption. Original room/fan, summer sunset, concerned cigarette face, or closed-eye summer blouse and coherent interlaced hands checked; no resize, color or alpha modification.",
+      "sha256": "073af3377c7932d55692676d7e30b89f304f093945c558119e0075d97978365e",
+      "visual_review": [
+        "采用本轮审阅确认的秋生立绘，保留对应服装、表情与道具差分。"
+      ],
       "source_opaque_bounds": [
         266,
         0,
@@ -144,8 +145,18 @@
         960
       ],
       "layout_reference": "CGAK13A",
-      "screen_top": 0.0,
-      "screen_bottom": 720.0
+      "screen_top": 20.5525,
+      "screen_bottom": 720.0,
+      "previous_sha256": "20b29a966686b64f55be72aafb4232a600cf09561a077bbbe24bf2d634a8dfff",
+      "references": [
+        "assets/art/april29/CGAK10A.png",
+        "reference/original/images/cgak26a/cgak26a.png"
+      ],
+      "generation_reference": "assets/art/april29/CGAK10A.png",
+      "generation_reference_sha256": "3be7dee2aee8ef4d96e4a29714277f60bd9d859f427b9aca1a2227d29022bffc",
+      "mode": "RGBA",
+      "revision": "akio-tee-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGSN11AH",
