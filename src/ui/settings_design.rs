@@ -194,16 +194,43 @@ pub(super) fn rounded_all_corners(
     f.quads.last_mut().unwrap().shape = 4.;
 }
 
-/// Cream pill with a green rim. Tabs, segmented choices, and the focused row
-/// share this so a selected control reads the same on the daylight page.
-/// A near-white fill stays obvious; the old dark-green pill photographed as black.
-pub(super) fn selected_chip(f: &mut Frame, rect: Rect, alpha: f32) {
+/// Fill and the authored ink that stay readable together.
+/// `rendered` is the color the label will actually be: the custom UI color when one
+/// is set, otherwise the color this control authors. The renderer replaces UI text
+/// with the custom color, so the fill has to contrast with that color, not with a
+/// color we only hoped to draw.
+pub(super) fn contrasting_selection(rendered: [u8; 3]) -> ([u8; 3], [u8; 4]) {
+    const DARK: [u8; 3] = [40, 94, 78];
+    const CREAM: [u8; 3] = [252, 255, 246];
+    let text = luminance(color(rendered, 1.));
+    let dark = luminance(color(DARK, 1.));
+    let cream = luminance(color(CREAM, 1.));
+    let ratio = |a: f32, b: f32| {
+        let (hi, lo) = if a >= b { (a, b) } else { (b, a) };
+        (hi + 0.05) / (lo + 0.05)
+    };
+    if ratio(text, dark) >= ratio(text, cream) {
+        (DARK, [255, 255, 255, 255])
+    } else {
+        (CREAM, [25, 45, 39, 255])
+    }
+}
+
+/// Selected tab or segment. A dark green fill when the label is light, a cream fill
+/// when the label is dark, and a rim so neither one disappears into the page.
+pub(super) fn selected_chip(f: &mut Frame, rect: Rect, alpha: f32, rendered: [u8; 3]) {
     if alpha <= 0. || rect[2] < 2. || rect[3] < 2. {
         return;
     }
-    let radius = rect[3] * 0.5;
-    rounded_all_corners(f, rect, color([252, 255, 246], 0.98 * alpha), radius, 0.);
-    rounded_all_corners(f, rect, color([16, 140, 104], alpha), radius, 3.2);
+    let (fill, _) = contrasting_selection(rendered);
+    let radius = (rect[3] * 0.5).min(22.);
+    rounded_all_corners(f, rect, color(fill, alpha), radius, 0.);
+    let rim = if fill[0] > 180 {
+        [16, 92, 72]
+    } else {
+        [255, 214, 120]
+    };
+    rounded_all_corners(f, rect, color(rim, alpha), radius, 2.6);
 }
 fn mouse_curve(f: &mut Frame, points: [[f32; 2]; 4], tint: [f32; 4]) {
     let mut previous = points[0];
@@ -772,13 +799,22 @@ impl Ui {
     pub(super) fn paint_switch_settings_marks(&mut self, f: &mut Frame) {
         f.rect([140., 90., 4., 36.], color([40, 94, 78], 1.));
         self.arm_sheet_portrait();
-        self.paint_sheet_portrait(f, 1148., 168., 180., 130.);
+        // Above the tab rail, clear of the wordmark. A bust that shares the rail's
+        // top edge reads as overlapping the tabs.
+        self.paint_sheet_portrait(f, 1136., 148., 160., 100.);
     }
 
     /// The Switch settings sheet as one picture: scene, quit card, heading, tabs.
     pub(super) fn paint_switch_settings_preview(&mut self, f: &mut Frame) {
         self.paint_switch_settings_surface(f);
-        label(f, "panel_heading", "环境设置", [150., 85., 600., 48.], 32., true);
+        label(
+            f,
+            "panel_heading",
+            "环境设置",
+            [150., 85., 600., 48.],
+            32.,
+            true,
+        );
         label(
             f,
             "settings_subtitle",
@@ -794,32 +830,37 @@ impl Ui {
     }
 
     /// Quit-dialog buttons for the six tabs: white with a hairline, accent when chosen.
-    fn draw_switch_tabs(&mut self, f: &mut Frame) {
+    pub(super) fn draw_switch_tabs(&mut self, f: &mut Frame) {
         // The rail stays the first quad so shoulder-button hits keep this geometry.
         f.rect(TAB_RAIL, color([237, 244, 239], 1.));
         f.quads.last_mut().unwrap().rounding = [8., 0.];
+        let custom = self.font_preferences.text_color(super::FontTarget::Ui);
         for (index, title) in SETTINGS_TABS {
             let [x, y, width, height] = Self::settings_tab_rect(index);
             let rect = [x + 6., y + 4., width - 12., height - 8.];
             let selected = self.settings_tab == index;
+            // No custom color: the label is white, so the fill stays the quit-dialog green.
+            // A custom color is what the renderer will paint, so the fill follows that.
+            let rendered = custom.unwrap_or([255, 255, 255]);
+            let (fill, selected_ink) = contrasting_selection(rendered);
             f.rect(
                 [rect[0] - 1., rect[1] - 1., rect[2] + 2., rect[3] + 2.],
-                color(if selected { [40, 94, 78] } else { [173, 190, 181] }, 1.),
+                color(if selected { fill } else { [173, 190, 181] }, 1.),
             );
-            f.quads.last_mut().unwrap().rounding = [3., 1.];
+            f.quads.last_mut().unwrap().rounding = [8., 1.];
             rounded_all_corners(
                 f,
                 rect,
                 if selected {
-                    color([40, 94, 78], 1.)
+                    color(fill, 1.)
                 } else {
                     [1., 1., 1., 1.]
                 },
-                3.,
+                8.,
                 0.,
             );
             let ink = if selected {
-                [255, 255, 255, 255]
+                selected_ink
             } else {
                 [25, 45, 39, 255]
             };
@@ -831,7 +872,11 @@ impl Ui {
                 ink,
                 TextStyle {
                     centered: true,
-                    weight: if selected { Weight::BOLD } else { Weight::SEMIBOLD },
+                    weight: if selected {
+                        Weight::BOLD
+                    } else {
+                        Weight::SEMIBOLD
+                    },
                     ..Default::default()
                 },
             );
@@ -898,7 +943,12 @@ impl Ui {
                 [0.32, direction * 0.23, foreground],
             );
         }
-        selected_chip(f, lens, 1.);
+        let rendered = custom_ink.map(|ink| [ink[0], ink[1], ink[2]]).unwrap_or([
+            GLASS_INK[0],
+            GLASS_INK[1],
+            GLASS_INK[2],
+        ]);
+        selected_chip(f, lens, 1., rendered);
         for (position, (index, title)) in SETTINGS_TABS.into_iter().enumerate() {
             let rect @ [x, y, width, height] = Self::settings_tab_rect(index);
             let selected = self.settings_tab == index;
@@ -907,7 +957,7 @@ impl Ui {
                 f.rect([divider, y + 13., 1., 16.], color([98, 128, 105], 0.33));
             }
             let (ink, lift) = if selected {
-                (custom_ink.unwrap_or(GLASS_INK), 0.)
+                (contrasting_selection(rendered).1, 0.)
             } else {
                 let (ink, _, lift) = self.settings_hover_style(rect);
                 (custom_ink.unwrap_or(ink), lift)
@@ -952,7 +1002,11 @@ impl Ui {
             let middle = TAB_RAIL[1] + TAB_RAIL[3] * 0.5;
             for (id, caption, x) in [
                 ("settings_tab_prev_key", "L", TAB_RAIL[0] - 50.),
-                ("settings_tab_next_key", "R", TAB_RAIL[0] + TAB_RAIL[2] + 22.),
+                (
+                    "settings_tab_next_key",
+                    "R",
+                    TAB_RAIL[0] + TAB_RAIL[2] + 22.,
+                ),
             ] {
                 let key = [x, middle - 11., 28., 22.];
                 rounded_all_corners(f, key, color([246, 250, 240], 0.30), 5., 0.);
@@ -993,11 +1047,16 @@ impl Ui {
         let chip_right = (right + stretch).min(x + w - 3.);
         let inset = 3. + (h - 6.) * 0.04 * pulse;
         let chip = [chip_left, y + inset, chip_right - chip_left, h - 2. * inset];
-        selected_chip(frame, chip, 1.);
+        let rendered = self
+            .font_preferences
+            .text_color(super::FontTarget::Ui)
+            .unwrap_or([INK[0], INK[1], INK[2]]);
+        selected_chip(frame, chip, 1., rendered);
+        let selected_ink = contrasting_selection(rendered).1;
         for (index, (caption, action)) in choices.into_iter().enumerate() {
             let rect = [x + 3. + cell * index as f32, y, cell, h];
             let (ink, scale, lift) = if index == selected {
-                (INK, 1. + 0.04 * pulse, 0.)
+                (selected_ink, 1. + 0.04 * pulse, 0.)
             } else {
                 self.settings_hover_style(rect)
             };
@@ -1019,9 +1078,19 @@ impl Ui {
                 },
             );
             self.buttons.push(Button {
-                rect: settings_hit_rect(rect,
-                    if index == 0 { if id == "transition_speed" { 70. } else { 23. } } else { 0. },
-                    if index + 1 == N { if id == "transition_speed" { 55. } else { 23. } } else { 0. }),
+                rect: settings_hit_rect(
+                    rect,
+                    if index == 0 {
+                        if id == "transition_speed" { 70. } else { 23. }
+                    } else {
+                        0.
+                    },
+                    if index + 1 == N {
+                        if id == "transition_speed" { 55. } else { 23. }
+                    } else {
+                        0.
+                    },
+                ),
                 action,
             });
         }
@@ -1169,7 +1238,11 @@ impl Ui {
         for (suffix, glyph, left, delta, in_range) in [
             (
                 "minus",
-                if cfg!(target_os = "horizon") { "-" } else { "−" },
+                if cfg!(target_os = "horizon") {
+                    "-"
+                } else {
+                    "−"
+                },
                 x,
                 -step,
                 value > min,
@@ -1208,14 +1281,18 @@ impl Ui {
                     rect: if target == SliderTarget::Opacity {
                         let (l, r) = if delta < 0. { (52., 0.) } else { (0., 52.) };
                         settings_hit_rect(hit, l, r)
-                    } else { hit },
+                    } else {
+                        hit
+                    },
                     action: Action::Setting(Self::slider_change(target, delta)),
                 });
             }
         }
         let label = match target {
             SliderTarget::TextSpeed => format!("{}字/秒", displayed.round() as u32),
-            SliderTarget::FontColor(..) | SliderTarget::FontSize(_) => (displayed.round() as u32).to_string(),
+            SliderTarget::FontColor(..) | SliderTarget::FontSize(_) => {
+                (displayed.round() as u32).to_string()
+            }
             _ => format!("{}%", (displayed * 100.).round() as u32),
         };
         f.styled_text(
@@ -1242,7 +1319,11 @@ impl Ui {
                 target,
             });
             self.buttons.push(Button {
-                rect: if target == SliderTarget::Opacity { settings_hit_rect(track, 0., 0.) } else { track },
+                rect: if target == SliderTarget::Opacity {
+                    settings_hit_rect(track, 0., 0.)
+                } else {
+                    track
+                },
                 action: Action::Slider(target),
             });
         }
@@ -1398,7 +1479,11 @@ impl Ui {
             "settings_saved_note",
             "更改自动保存",
             [146., 628., 200., 36.],
-            if cfg!(target_os = "horizon") { 20. } else { 16. },
+            if cfg!(target_os = "horizon") {
+                20.
+            } else {
+                16.
+            },
             true,
         );
         f.rect([317., 635., 1., 19.], color([47, 121, 91], 0.22));
@@ -1406,7 +1491,11 @@ impl Ui {
         for (id, caption, x, scope) in [
             (
                 "settings_page_reset",
-                if cfg!(target_os = "horizon") { "恢复本页默认" } else { "↶  恢复本页默认" },
+                if cfg!(target_os = "horizon") {
+                    "恢复本页默认"
+                } else {
+                    "↶  恢复本页默认"
+                },
                 337.,
                 ResetScope::Page(self.settings_tab),
             ),
@@ -1439,6 +1528,10 @@ impl Ui {
                 rect: settings_hit_rect(rect, 12., 12.),
                 action: Action::RequestReset(scope),
             });
+        }
+        if cfg!(target_os = "horizon") {
+            self.draw_switch_return_button(f);
+            return;
         }
         let rect = [1006., 620., 154., 44.];
         let [x, y, width, height] = rect;
@@ -1480,7 +1573,11 @@ impl Ui {
             "settings_return",
             title,
             [label_x, mid - 13.5, 110., 27.],
-            if cfg!(target_os = "horizon") { 22. } else { 18. },
+            if cfg!(target_os = "horizon") {
+                22.
+            } else {
+                18.
+            },
             if cfg!(target_os = "horizon") {
                 [12, 42, 32, 255]
             } else {
@@ -1507,7 +1604,11 @@ impl Ui {
         rounded_all_corners(f, key, color([65, 102, 84], 0.4), 4., 1.);
         f.styled_text(
             "settings_return_key",
-            if cfg!(target_os = "horizon") { "B" } else { "Esc" },
+            if cfg!(target_os = "horizon") {
+                "B"
+            } else {
+                "Esc"
+            },
             [key[0], mid - 9., key[2], 18.],
             12.,
             [56, 89, 75, 255],
@@ -1518,6 +1619,65 @@ impl Ui {
         );
         self.buttons.push(Button {
             rect: settings_hit_rect(rect, 20., 20.),
+            action: Action::ReturnFromSettings,
+        });
+    }
+
+    /// A real button, the same family as the quit dialog's accept control.
+    /// The old control was a text link with an underline, easy to miss on a TV.
+    pub(super) fn draw_switch_return_button(&mut self, f: &mut Frame) {
+        let title = if self.previous == View::Title {
+            "返回标题"
+        } else {
+            "返回游戏"
+        };
+        let rect = [968., 608., 232., 52.];
+        let rendered = self
+            .font_preferences
+            .text_color(super::FontTarget::Ui)
+            .unwrap_or([255, 255, 255]);
+        let (fill, ink) = contrasting_selection(rendered);
+        let rim = if fill[0] > 180 {
+            [16, 92, 72]
+        } else {
+            [255, 214, 120]
+        };
+        f.rect(
+            [rect[0], rect[1] + 3., rect[2], rect[3]],
+            [0.004, 0.016, 0.022, 0.18],
+        );
+        f.quads.last_mut().unwrap().rounding = [12., 0.];
+        f.rect(rect, color(fill, 1.));
+        f.quads.last_mut().unwrap().rounding = [12., 0.];
+        f.rect(rect, color(rim, 1.));
+        f.quads.last_mut().unwrap().rounding = [12., 2.];
+        f.styled_text(
+            "settings_return",
+            title,
+            [rect[0] + 16., rect[1] + 10., 150., 32.],
+            20.,
+            ink,
+            TextStyle {
+                weight: Weight::SEMIBOLD,
+                ..Default::default()
+            },
+        );
+        let key = [rect[0] + rect[2] - 52., rect[1] + 14., 36., 24.];
+        rounded_all_corners(f, key, color([20, 48, 40], 0.18), 6., 0.);
+        f.styled_text(
+            "settings_return_key",
+            "B",
+            [key[0], key[1] + 2., key[2], 20.],
+            14.,
+            ink,
+            TextStyle {
+                centered: true,
+                weight: Weight::BOLD,
+                ..Default::default()
+            },
+        );
+        self.buttons.push(Button {
+            rect,
             action: Action::ReturnFromSettings,
         });
     }
@@ -1732,10 +1892,11 @@ impl Ui {
         let viewport_bottom = viewport[1] + viewport[3];
         let scrolling =
             self.settings_design.voice_scroll != self.settings_design.voice_scroll_target;
-        let dark_selection = self
+        let voice_rendered = self
             .font_preferences
             .text_color(super::FontTarget::Ui)
-            .is_none_or(|rgb| luminance(color(rgb, 1.)) >= 0.3);
+            .unwrap_or([246, 255, 242]);
+        let (voice_fill, voice_ink) = contrasting_selection(voice_rendered);
         for character in &VOICE_CHARACTERS {
             let i = usize::from(character.code);
             let [x, y, w, h] = [
@@ -1744,7 +1905,11 @@ impl Ui {
                 155.,
                 // The row pitch is 38. On the Switch the whole row is the target; the
                 // drawn chip stays 32 so neighbours do not overlap.
-                if cfg!(target_os = "horizon") { 38. } else { 32. },
+                if cfg!(target_os = "horizon") {
+                    38.
+                } else {
+                    32.
+                },
             ];
             let top = y.max(viewport[1]);
             let bottom = (y + h).min(viewport_bottom);
@@ -1772,20 +1937,11 @@ impl Ui {
                     chip_height,
                 ];
                 if chip_height > 0. {
-                    let fill = if dark_selection {
-                        [12, 108, 84]
-                    } else {
-                        [214, 242, 226]
-                    };
                     let radius = chip_height * 0.5;
-                    rounded_all_corners(f, chip, color(fill, 1.), radius, 0.);
+                    rounded_all_corners(f, chip, color(voice_fill, 1.), radius, 0.);
                     rounded_all_corners(f, chip, color([255, 208, 110], 1.), radius, 2.4);
                 }
-                text_ink = if dark_selection {
-                    [246, 255, 242, 255]
-                } else {
-                    ACCENT
-                };
+                text_ink = voice_ink;
             }
             f.styled_text(
                 format!("voice_select{i}"),
@@ -1838,20 +1994,37 @@ impl Ui {
     /// Switch-only system page: controller reference artwork and default button mappings.
     /// Read-only; rebinding lives in the controller overlay.
     pub(super) fn draw_switch_guide(&mut self, f: &mut Frame) {
-        label(f, "system_heading", "Switch 按键说明", [120., 235., 885., 36.], 24., true);
+        label(
+            f,
+            "system_heading",
+            "Switch 按键说明",
+            [120., 235., 885., 36.],
+            24.,
+            true,
+        );
         f.text.last_mut().unwrap().append_caption(
             "默认布局：A 确认 / B 返回。表中为默认按键，改键请打开手柄设置。",
             13.,
         );
         // The supplied artwork has a 2:1 aspect ratio. Keep the whole reference visible.
-        f.image([120., 305., 512., 256.], crate::render::SWITCH_GUIDE_TEXTURE, 1.);
+        f.image(
+            [120., 305., 512., 256.],
+            crate::render::SWITCH_GUIDE_TEXTURE,
+            1.,
+        );
         f.quads.last_mut().unwrap().rounding = [8., 0.];
         // --- button-to-action table (right), default Nintendo mapping ---
         // 14 rows must stay above the footer rule at y=613.
         let cfg = clannad_remake::gamepad::Config::default();
         for (i, action) in clannad_remake::gamepad::Action::ALL.iter().enumerate() {
             let y = 286. + i as f32 * 22.;
-            f.text(format!("sw_act{i}"), action.title(), [660., y, 220., 20.], 14., INK);
+            f.text(
+                format!("sw_act{i}"),
+                action.title(),
+                [660., y, 220., 20.],
+                14.,
+                INK,
+            );
             f.text(
                 format!("sw_key{i}"),
                 clannad_remake::gamepad::glyphs(cfg.binding(*action)),
@@ -2101,11 +2274,20 @@ impl Ui {
             let rect = keyboard_rect(*x, *y, *w, *h);
             let used = group_for(name);
             let selected = selected_input(name);
+            let key_rendered = self
+                .font_preferences
+                .text_color(super::FontTarget::Ui)
+                .unwrap_or(if selected {
+                    [248, 255, 237]
+                } else {
+                    [INK[0], INK[1], INK[2]]
+                });
+            let (key_fill, key_ink) = contrasting_selection(key_rendered);
             rounded(
                 f,
                 rect,
                 if selected {
-                    color(INPUT_SELECTED, 1.)
+                    color(key_fill, 1.)
                 } else {
                     color([247, 255, 243], if used.is_some() { 0.65 } else { 0.2 })
                 },
@@ -2133,7 +2315,7 @@ impl Ui {
                 [rect[0], rect[1] + inset, rect[2], rect[3] - inset],
                 size,
                 if selected {
-                    [248, 255, 237, 255]
+                    key_ink
                 } else if used.is_some() {
                     INK
                 } else {
@@ -2478,12 +2660,19 @@ mod tests {
         assert_eq!(frame.quads[0].rect, TAB_RAIL);
         for (index, _) in SETTINGS_TABS {
             let hit = Ui::settings_tab_hit_rect(index);
-            let button = ui.buttons.iter()
+            let button = ui
+                .buttons
+                .iter()
                 .find(|button| matches!(button.action, Action::SettingsTab(tab) if tab == index))
                 .unwrap();
             assert_eq!(button.rect, hit);
-            assert!(hit[1] + hit[3] < 223., "tab overlaps the reading-speed slider hit");
-            let label = frame.text.iter()
+            assert!(
+                hit[1] + hit[3] < 223.,
+                "tab overlaps the reading-speed slider hit"
+            );
+            let label = frame
+                .text
+                .iter()
                 .find(|text| text.id == format!("settings_tab{index}"))
                 .unwrap();
             assert!(label.rect[0] >= hit[0]);
