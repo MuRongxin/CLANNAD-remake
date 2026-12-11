@@ -16,20 +16,15 @@
       "actual_people": [
         "古河早苗"
       ],
-      "prompt": "Use case: identity-preserve. One transparent adult Sanae Furukawa sprite CGSN10A for CLANNAD visual novel. IMAGE1 is the adopted Sanae identity and upper-body framing EDIT TARGET; IMAGE2 is ONLY the original summer costume reference. Change only IMAGE1's clothes: remove the yellow turtleneck, argyle sweater, pink apron/straps and chick badge completely. Replace them with the original opaque sleeveless mint/aqua button-front blouse, large WHITE folded pointed collar framing a modest V neck, WHITE center button placket with small pale buttons, and bare shoulders/upper arms as visible in IMAGE2. Keep the exact face, brown eyes OPEN, gentle tiny CLOSED smile, brows, recognizable long chestnut-golden hair with long front locks, two ahoge loops and large lavender-blue bow behind head; preserve original head tilt and lowered-arm pose. This is the adult mother, retain age/identity and do not enlarge eyes or beautify face again. Clean thick-to-thin contours, refined restrained internal lines and soft coherent cel shading; layered broad/medium hair locks, clear overlaps and selected tapering strands with controlled soft sheen, no metallic white lines or blurry mass. Matte cotton blouse, natural seams/folds. Soft neutral diffuse portrait light suitable for indoor day and other scenes; no baked hard summer beam or sunset rim. Exact same4:3 upper-body canvas, head size, location and crop as IMAGE1, approximately1448x1086, all visible hair/ahoge/bow inside frame, no zoom-out or added legs. Exactly one character on genuine transparent alpha, clean edges, no background, shadow plane, white rectangle, checkerboard, extra accessories, text, logos or collage.",
+      "prompt": "维持原图的薄荷绿无袖衫、表情和手势，统一浅栗棕发色、平顺色块和片状高光。",
       "layout_reference": "CGSN10E",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-18753ae1-8a98-40b9-93d1-47a1ba3288bc.png",
+      "generated_source": "assets/art/after37/CGSN10A.png",
       "reference_inputs": [
         {
-          "path": "assets/art/april16-18/CGSN10E.png",
-          "role": "Adopted project edit target: preserve established character identity or environment geometry, style and layout.",
-          "sha256": "c38fb1f438d35964f1c33f32960f0095e3ccc1c198fbd55c22a251463f95d253"
-        },
-        {
           "path": "reference/original/images/cgsn10a/cgsn10a.png",
-          "role": "Original exact resource: authored expression, pose, clothing or lighting reference only.",
-          "sha256": "0e1a336685cf3127a98898f6f55697f075955ea2e2076df574fdec1a05f42b3f"
+          "sha256": "0e1a336685cf3127a98898f6f55697f075955ea2e2076df574fdec1a05f42b3f",
+          "role": "原图表情、姿势、着装与取景"
         }
       ],
       "size": [
@@ -37,14 +32,14 @@
         1086
       ],
       "opaque_bounds": [
-        328,
-        13,
-        1074,
+        323,
+        19,
+        1108,
         1086
       ],
-      "sha256": "3d21a537550c32195104a460a036c6df953a97e34ba247f0e2231edc66258eb3",
+      "sha256": "89a0a9563c87496cf2ade4a94c51a7d40579cda6db57e1e590dff3486dfed3b9",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -52,7 +47,14 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "3d21a537550c32195104a460a036c6df953a97e34ba247f0e2231edc66258eb3",
+      "revision": "sanae-cgsn10a-mint-linework",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn10a/cgsn10a.png"
+      ]
     },
     {
       "resource": "CGAK24A",
@@ -392,19 +394,19 @@
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "prompt": "Use case: identity-preserve. One transparent adult Sanae Furukawa visual novel sprite CGSN11A. IMAGE1 is the new summer-costume mother and EDIT TARGET. IMAGE2 is ONLY the original exact acting/pose reference. Change only expression and the requested hand pose: Both eyes fully CLOSED in smiling upward arcs and a tiny CLOSED gentle smile. Keep the exact lowered-arm pose of IMAGE1, with hands outside the lower crop. Preserve IMAGE1's adult recognizable face and eye proportions, head tilt, long chestnut-golden hair and front locks, both ahoge, large lavender-blue bow, mint/aqua sleeveless cotton blouse with WHITE folded collar and WHITE button placket, small pale buttons, bare upper arms, no apron/sweater/jewelry. Clean varied contours, refined restrained internal lines, layered broad/medium hair locks with clear overlaps and controlled soft sheen, coherent matte fabric folds; neutral soft diffuse light for reuse, no hard directional sun or sunset rim. Exact same4:3 upper-body framing, head size/location and crop as IMAGE1, approximately1448x1086, complete crown/ahoge/bow retained, no zoom-out or legs. One character on genuine transparent alpha, clean antialiased edges, no room, shadow plane, painted checkerboard, white rectangle, added props, text, logos or collage.",
+      "prompt": "维持原图的薄荷绿无袖衫、表情和手势，统一浅栗棕发色、平顺色块和片状高光。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-846e0fd2-9cb9-418c-9f0a-ca054c7a3fb9.png",
+      "generated_source": "assets/art/after37/CGSN11A.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after37/CGSN10A.png",
-          "role": "Newly adopted Sanae summer outfit, exact identity/style/layout and edit target.",
-          "sha256": "3d21a537550c32195104a460a036c6df953a97e34ba247f0e2231edc66258eb3"
+          "path": "reference/original/images/cgsn11a/cgsn11a.png",
+          "sha256": "ecb2e03f7d832b41ea712a4e119fef5c83605f0819df74bc47fd960521ded379",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn11a/cgsn11a.png",
-          "role": "Original exact facial acting and requested hand pose reference only.",
-          "sha256": "ecb2e03f7d832b41ea712a4e119fef5c83605f0819df74bc47fd960521ded379"
+          "path": "assets/art/after37/CGSN10A.png",
+          "sha256": "89a0a9563c87496cf2ade4a94c51a7d40579cda6db57e1e590dff3486dfed3b9",
+          "role": "同角色发色、线条或服装画法参考"
         }
       ],
       "size": [
@@ -412,14 +414,14 @@
         1086
       ],
       "opaque_bounds": [
-        327,
-        11,
-        1074,
+        321,
+        22,
+        1105,
         1086
       ],
-      "sha256": "8df80ec45a1f11581b8a5db3e0b1a7dc37025f969b78a6a5dc7f165eb22b9dae",
+      "sha256": "ced6b0924c6f9ca4db9888d42bc85e9dcc8386d9356e62a4ace2f285b8471240",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -427,7 +429,15 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "8df80ec45a1f11581b8a5db3e0b1a7dc37025f969b78a6a5dc7f165eb22b9dae",
+      "revision": "sanae-cgsn11a-mint-palette-match",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn11a/cgsn11a.png",
+        "assets/art/after37/CGSN10A.png"
+      ]
     },
     {
       "resource": "CGSN12A",
@@ -440,19 +450,19 @@
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "prompt": "Use case: identity-preserve. One transparent adult Sanae Furukawa visual novel sprite CGSN12A. IMAGE1 is the new summer-costume mother and EDIT TARGET. IMAGE2 is ONLY the original exact acting/pose reference. Change only expression and the requested hand pose: Both eyes fully CLOSED in smiling upward arcs, happy small rounded OPEN smile. Keep the exact lowered-arm pose of IMAGE1, with hands outside the lower crop. Preserve IMAGE1's adult recognizable face and eye proportions, head tilt, long chestnut-golden hair and front locks, both ahoge, large lavender-blue bow, mint/aqua sleeveless cotton blouse with WHITE folded collar and WHITE button placket, small pale buttons, bare upper arms, no apron/sweater/jewelry. Clean varied contours, refined restrained internal lines, layered broad/medium hair locks with clear overlaps and controlled soft sheen, coherent matte fabric folds; neutral soft diffuse light for reuse, no hard directional sun or sunset rim. Exact same4:3 upper-body framing, head size/location and crop as IMAGE1, approximately1448x1086, complete crown/ahoge/bow retained, no zoom-out or legs. One character on genuine transparent alpha, clean antialiased edges, no room, shadow plane, painted checkerboard, white rectangle, added props, text, logos or collage.",
+      "prompt": "维持原图的薄荷绿无袖衫、表情和手势，统一浅栗棕发色、平顺色块和片状高光。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f13552eb-83f4-40e5-8968-7e0bde0348de.png",
+      "generated_source": "assets/art/after37/CGSN12A.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after37/CGSN10A.png",
-          "role": "Newly adopted Sanae summer outfit, exact identity/style/layout and edit target.",
-          "sha256": "3d21a537550c32195104a460a036c6df953a97e34ba247f0e2231edc66258eb3"
+          "path": "reference/original/images/cgsn12a/cgsn12a.png",
+          "sha256": "91f9f7f85d964f4e0751887084821f8b42521e99706ef68ca76762f56d5d17a3",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn12a/cgsn12a.png",
-          "role": "Original exact facial acting and requested hand pose reference only.",
-          "sha256": "91f9f7f85d964f4e0751887084821f8b42521e99706ef68ca76762f56d5d17a3"
+          "path": "assets/art/after37/CGSN10A.png",
+          "sha256": "89a0a9563c87496cf2ade4a94c51a7d40579cda6db57e1e590dff3486dfed3b9",
+          "role": "同角色发色、线条或服装画法参考"
         }
       ],
       "size": [
@@ -460,14 +470,14 @@
         1086
       ],
       "opaque_bounds": [
-        326,
-        10,
-        1076,
+        321,
+        30,
+        1108,
         1086
       ],
-      "sha256": "b58ba00bed9408a7b869178fcb28ebfe89a9c1563d099941a687f4792d0de82f",
+      "sha256": "b24ce2b99e715cc65accb253cfc063a27d23847c7a251e91eaa879a904edc4c8",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -475,7 +485,15 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "b58ba00bed9408a7b869178fcb28ebfe89a9c1563d099941a687f4792d0de82f",
+      "revision": "sanae-mint-palette-batch-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn12a/cgsn12a.png",
+        "assets/art/after37/CGSN10A.png"
+      ]
     },
     {
       "resource": "CGSN12AH",
@@ -488,19 +506,19 @@
         "古河早苗"
       ],
       "layout_reference": "CGSN10A",
-      "prompt": "Use case: identity-preserve. One transparent adult Sanae Furukawa visual novel sprite CGSN12AH. IMAGE1 is the new summer-costume mother and EDIT TARGET. IMAGE2 is ONLY the original exact acting/pose reference. Change only expression and the requested hand pose: Both eyes fully CLOSED in smiling upward arcs, happy small rounded OPEN smile. Change the arms/hands to the original relaxed clasped-hand pose at the upper chest, with fingers gently laid/interleaved as IMAGE2, coherent wrists, proper hand ownership and no extra fingers. Keep all visible fingers/arms inside the same lower crop; do not join them into a prayer pose or a tangled knot. Preserve IMAGE1's adult recognizable face and eye proportions, head tilt, long chestnut-golden hair and front locks, both ahoge, large lavender-blue bow, mint/aqua sleeveless cotton blouse with WHITE folded collar and WHITE button placket, small pale buttons, bare upper arms, no apron/sweater/jewelry. Clean varied contours, refined restrained internal lines, layered broad/medium hair locks with clear overlaps and controlled soft sheen, coherent matte fabric folds; neutral soft diffuse light for reuse, no hard directional sun or sunset rim. Exact same4:3 upper-body framing, head size/location and crop as IMAGE1, approximately1448x1086, complete crown/ahoge/bow retained, no zoom-out or legs. One character on genuine transparent alpha, clean antialiased edges, no room, shadow plane, painted checkerboard, white rectangle, added props, text, logos or collage.",
+      "prompt": "维持原图的薄荷绿无袖衫、表情和手势，统一浅栗棕发色、平顺色块和片状高光。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-060c0204-4bcf-4df8-a323-0e7b0a994359.png",
+      "generated_source": "assets/art/after37/CGSN12AH.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after37/CGSN10A.png",
-          "role": "Newly adopted Sanae summer outfit, exact identity/style/layout and edit target.",
-          "sha256": "3d21a537550c32195104a460a036c6df953a97e34ba247f0e2231edc66258eb3"
+          "path": "reference/original/images/cgsn12ah/cgsn12ah.png",
+          "sha256": "8f5de0425b9ddb37dd241701dd34cf1ec527ceb93ff46d6416f8e32091698355",
+          "role": "原图表情、姿势、着装与取景"
         },
         {
-          "path": "reference/original/images/cgsn12ah/cgsn12ah.png",
-          "role": "Original exact facial acting and requested hand pose reference only.",
-          "sha256": "8f5de0425b9ddb37dd241701dd34cf1ec527ceb93ff46d6416f8e32091698355"
+          "path": "assets/art/after37/CGSN10A.png",
+          "sha256": "89a0a9563c87496cf2ade4a94c51a7d40579cda6db57e1e590dff3486dfed3b9",
+          "role": "同角色发色、线条或服装画法参考"
         }
       ],
       "size": [
@@ -508,14 +526,14 @@
         1086
       ],
       "opaque_bounds": [
-        326,
-        10,
-        1075,
+        319,
+        27,
+        1103,
         1086
       ],
-      "sha256": "36f82f224c2264b17ad811a5128104a2365c1482289f22f53c0271f4b0a2c984",
+      "sha256": "c6b859ded2ab9501daa5786672119b1d7b3c1f8eb3eb3eba62b91a7fb65ae0e2",
       "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "visual_review": "采用审阅页确认的最新版，保留原图表情和姿势，接入时核对 PNG、透明边界及哈希。",
       "source_opaque_bounds": [
         296,
         34,
@@ -523,7 +541,15 @@
         960
       ],
       "screen_top": 26.25,
-      "screen_bottom": 720.0
+      "screen_bottom": 720.0,
+      "mode": "RGBA",
+      "previous_sha256": "36f82f224c2264b17ad811a5128104a2365c1482289f22f53c0271f4b0a2c984",
+      "revision": "sanae-mint-palette-batch-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgsn12ah/cgsn12ah.png",
+        "assets/art/after37/CGSN10A.png"
+      ]
     }
   ],
   "verification": "assets/art/after37-verification.json"
