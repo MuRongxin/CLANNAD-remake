@@ -722,19 +722,19 @@
     {
       "resource": "CGSN15",
       "output": "assets/art/april16-18/CGSN15.png",
-      "sha256": "795247581c5b283980156f49bccc353f1cebf9cae8a86f0530b71cd0fb794d78",
+      "sha256": "b91cf2b3e8171bb72f21d175c70765f5ce2457c99e4930087e830b9856805734",
       "new": false
     },
     {
       "resource": "CGSN20",
       "output": "assets/art/april19-21/CGSN20.png",
-      "sha256": "16aa343fcd0768bfe7466f09a7b6c359f2405e23b1233e343731b608c7c34b45",
+      "sha256": "8363c078818bccd1911053a4b3ee9a21ae70009523c1b0f983e88223f159aab7",
       "new": false
     },
     {
       "resource": "CGSN21",
       "output": "assets/art/april16-18/CGSN21.png",
-      "sha256": "b6a793ac11d04a2e61e24a0c5dc0235d3c1b029f655d2f5ba6466ef33443c688",
+      "sha256": "46d81cddd8c2e51f02644db0faeefd5bc2287ec2b83f928417bb634dbfc2cc99",
       "new": false
     },
     {
