@@ -50,31 +50,37 @@
       "output": "assets/art/may03/CGTM10S.png",
       "reference": "reference/original/images/cgtm10s/cgtm10s.png",
       "references": [
-        "reference/original/images/cgtm10s/cgtm10s.png"
+        "reference/original/images/cgtm10s/cgtm10s.png",
+        "output/imagegen/cgtm10-original-reference-highlights.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm10s/cgtm10s.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
+          "role": "原版底图，保留表情、姿势与着装",
           "sha256": "e23e4e7d850b891f1bb6be6ee5d1d79b850547f88a989651bf5814c5a5e083c7"
+        },
+        {
+          "path": "output/imagegen/cgtm10-original-reference-highlights.png",
+          "role": "银灰发束、片状高光与肩颈线的画法基准",
+          "sha256": "ac708bbaddb1a10f14a1a690a68cdd09c74a93862acfcb0debc0944b8eb05c14"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGTM10S. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "0a832348cdfbc94adbe650e1977a1061fa4e7f8d29783b5191f5ff0172c21997",
+      "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-5e4e6657-5a28-4f08-a771-a3f17cc930ad.png",
+      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
       "storage": "One project source PNG; generator location is a symbolic link to it, no staged or page copy.",
       "opaque_bounds": [
-        339,
-        88,
-        1223,
+        328,
+        78,
+        1241,
         1086
       ],
       "source_opaque_bounds": [
@@ -82,38 +88,47 @@
         79,
         1076,
         960
-      ]
+      ],
+      "previous_sha256": "0a832348cdfbc94adbe650e1977a1061fa4e7f8d29783b5191f5ff0172c21997",
+      "revision": "tomoyo-turtleneck-original-reference",
+      "status": "adopted"
     },
     {
       "resource": "CGTM11S",
       "output": "assets/art/may03/CGTM11S.png",
       "reference": "reference/original/images/cgtm11s/cgtm11s.png",
       "references": [
-        "reference/original/images/cgtm11s/cgtm11s.png"
+        "reference/original/images/cgtm11s/cgtm11s.png",
+        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm11s/cgtm11s.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
+          "role": "原版底图，保留表情、姿势与着装",
           "sha256": "3316614510da30ef459446026acd68c6d527496b657d7b8120442dad0c6f2f3f"
+        },
+        {
+          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
+          "role": "银灰发束、片状高光与肩颈线的画法基准",
+          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGTM11S. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。采用原版综合调整稿，保留胸前中央衣褶。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "ea4df78cb7a1afdc60c39bb08beb1fdfdc9cbb5206090a111f40d1459f923baa",
+      "sha256": "e387a42a8bad0caa6e9ff3d982c79d9d78a6316fb83ecc314526c3745dfb719b",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f25c0664-b030-4fb7-bf58-68167f23e8fd.png",
+      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM11S-consolidated.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        339,
-        89,
-        1223,
+        327,
+        78,
+        1246,
         1086
       ],
       "source_opaque_bounds": [
@@ -121,76 +136,94 @@
         79,
         1076,
         960
-      ]
+      ],
+      "previous_sha256": "ea4df78cb7a1afdc60c39bb08beb1fdfdc9cbb5206090a111f40d1459f923baa",
+      "revision": "tomoyo-turtleneck-original-reference",
+      "status": "adopted"
     },
     {
       "resource": "CGTM18S",
       "output": "assets/art/may03/CGTM18S.png",
       "reference": "reference/original/images/cgtm18s/cgtm18s.png",
       "references": [
-        "reference/original/images/cgtm18s/cgtm18s.png"
+        "reference/original/images/cgtm18s/cgtm18s.png",
+        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm18s/cgtm18s.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
+          "role": "原版底图，保留表情、姿势与着装",
           "sha256": "0133fed24cd90070a638a86d6d28591a6822dbbfd7ef10ea1bafdb2c11a48f69"
+        },
+        {
+          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
+          "role": "银灰发束、片状高光与肩颈线的画法基准",
+          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGTM18S. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
       "size": [
-        1447,
-        1087
+        1448,
+        1086
       ],
       "mode": "RGBA",
-      "sha256": "79a91205eb1748a2ff63a31526b219c17856a42e3be13f4f87ee0cb712048ab7",
+      "sha256": "7dc81092691d63df41a2119b28ef300f8cff44eadbff8bb185097fee6f6cc0f6",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-5ae2b942-24f4-4243-b2fd-6b14f3e4f0b1.png",
+      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM18S.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        339,
-        85,
-        1218,
-        1087
+        327,
+        77,
+        1242,
+        1086
       ],
       "source_opaque_bounds": [
         303,
         79,
         1076,
         960
-      ]
+      ],
+      "previous_sha256": "79a91205eb1748a2ff63a31526b219c17856a42e3be13f4f87ee0cb712048ab7",
+      "revision": "tomoyo-turtleneck-original-reference",
+      "status": "adopted"
     },
     {
       "resource": "CGTM13S",
       "output": "assets/art/may03/CGTM13S.png",
       "reference": "reference/original/images/cgtm13s/cgtm13s.png",
       "references": [
-        "reference/original/images/cgtm13s/cgtm13s.png"
+        "reference/original/images/cgtm13s/cgtm13s.png",
+        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm13s/cgtm13s.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
+          "role": "原版底图，保留表情、姿势与着装",
           "sha256": "9a7d148e41c56b38e2b6b87469d818a3294b64afe06d7d8238ff7b3d0b61c5ed"
+        },
+        {
+          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
+          "role": "银灰发束、片状高光与肩颈线的画法基准",
+          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGTM13S. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "cc7a35816b93cf240e4c8e6de333336ef0e6028712d0322ef06b268cb1b11f12",
+      "sha256": "4f2d64508f0a4e234993f9aff8ff2563b4870905e5c7ae2586166110e810c6f7",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-766117e2-61c1-4b6f-906b-5de0f3275011.png",
+      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM13S.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
         336,
-        86,
+        79,
         1226,
         1086
       ],
@@ -199,7 +232,10 @@
         79,
         1076,
         960
-      ]
+      ],
+      "previous_sha256": "cc7a35816b93cf240e4c8e6de333336ef0e6028712d0322ef06b268cb1b11f12",
+      "revision": "tomoyo-turtleneck-original-reference",
+      "status": "adopted"
     },
     {
       "resource": "FGTM01G",
@@ -433,31 +469,37 @@
       "output": "assets/art/may03/CGTM20S.png",
       "reference": "reference/original/images/cgtm20s/cgtm20s.png",
       "references": [
-        "reference/original/images/cgtm20s/cgtm20s.png"
+        "reference/original/images/cgtm20s/cgtm20s.png",
+        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm20s/cgtm20s.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
+          "role": "原版底图，保留表情、姿势与着装",
           "sha256": "c1cca2e2aeafe1ec5172f683f5190e92204afc0f949941d6865ef919558d7039"
+        },
+        {
+          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
+          "role": "银灰发束、片状高光与肩颈线的画法基准",
+          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGTM20S. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "74f70b76e9312eb1dfb6c56991429f5a855b2275553dc806ad31df5315d08f83",
+      "sha256": "28ad7dd9c0c6fc59b29a1a814655a132a41f29784f5420e40651026766b114e3",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2672e805-dfa7-4b56-83b8-06c2f014154b.png",
+      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM20S.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
-        337,
-        90,
-        1223,
+        333,
+        78,
+        1236,
         1086
       ],
       "source_opaque_bounds": [
@@ -465,349 +507,46 @@
         79,
         1076,
         960
-      ]
+      ],
+      "previous_sha256": "74f70b76e9312eb1dfb6c56991429f5a855b2275553dc806ad31df5315d08f83",
+      "revision": "tomoyo-turtleneck-original-reference",
+      "status": "adopted"
     },
     {
       "resource": "CGTM22S",
       "output": "assets/art/may03/CGTM22S.png",
       "reference": "reference/original/images/cgtm22s/cgtm22s.png",
       "references": [
-        "reference/original/images/cgtm22s/cgtm22s.png"
+        "reference/original/images/cgtm22s/cgtm22s.png",
+        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/cgtm22s/cgtm22s.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
+          "role": "原版底图，保留表情、姿势与着装",
           "sha256": "d16f449c0419f0dadb52021244e34600a3e2e51dd395179e879346ae8fe8936a"
-        }
-      ],
-      "alpha": true,
-      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGTM22S. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
-      "size": [
-        1448,
-        1086
-      ],
-      "mode": "RGBA",
-      "sha256": "5d2ddaab561c70dbf1c499e73614b617218542af8578c9bcbfcd2dbd353b86fb",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-514ce478-dafa-45af-80e4-7707e315e148.png",
-      "storage": "One project source PNG; generator location links to it.",
-      "opaque_bounds": [
-        336,
-        87,
-        1227,
-        1086
-      ],
-      "source_opaque_bounds": [
-        303,
-        79,
-        1076,
-        960
-      ]
-    },
-    {
-      "resource": "CGTM14S",
-      "output": "assets/art/may03/CGTM14S.png",
-      "reference": "reference/original/images/cgtm14s/cgtm14s.png",
-      "references": [
-        "reference/original/images/cgtm14s/cgtm14s.png"
-      ],
-      "reference_inputs": [
+        },
         {
-          "path": "reference/original/images/cgtm14s/cgtm14s.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "6cb4b61dee6366083879dc8d6ee8fa4ec7c0ea5f5ff337ec414e446ea234b006"
+          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
+          "role": "银灰发束、片状高光与肩颈线的画法基准",
+          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
         }
       ],
       "alpha": true,
       "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGTM14S. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
+      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "9ce7f5ff3b6ae29beded7522ed0a2ea6f2e435423870e5b61f1a2025a1e72aa5",
+      "sha256": "3b6c6ead5630390948ad9001cb06f66f4f73809aafbaf05384221dd27fa0a8c7",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-fe7af5c2-6113-4b92-b7b8-34f1430f613e.png",
-      "storage": "One project source PNG; generator location links to it.",
-      "opaque_bounds": [
-        342,
-        85,
-        1222,
-        1086
-      ],
-      "source_opaque_bounds": [
-        303,
-        79,
-        1076,
-        960
-      ]
-    },
-    {
-      "resource": "CGTM33S",
-      "output": "assets/art/may03/CGTM33S.png",
-      "reference": "reference/original/images/cgtm33s/cgtm33s.png",
-      "references": [
-        "reference/original/images/cgtm33s/cgtm33s.png"
-      ],
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgtm33s/cgtm33s.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "cbe1abcc66fea1edc4d0d16b5bea252bf41d8461ba1e91e70e40023030aca511"
-        }
-      ],
-      "alpha": true,
-      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGTM33S. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
-      "size": [
-        1448,
-        1086
-      ],
-      "mode": "RGBA",
-      "sha256": "fda4ef2067b18a0854bc89f5134f246884e16c99ef1ab3f5348fe9a7b2018e5a",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2c86c3c7-5ea7-461f-add9-8101887143c6.png",
-      "storage": "One project source PNG; generator location links to it.",
-      "opaque_bounds": [
-        313,
-        90,
-        1162,
-        1086
-      ],
-      "source_opaque_bounds": [
-        282,
-        83,
-        1024,
-        960
-      ]
-    },
-    {
-      "resource": "CGTM24S",
-      "output": "assets/art/may03/CGTM24S.png",
-      "reference": "reference/original/images/cgtm24s/cgtm24s.png",
-      "references": [
-        "reference/original/images/cgtm24s/cgtm24s.png"
-      ],
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgtm24s/cgtm24s.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "68dd7b3da901b82430a575224c3d509a44eff0f58d9ab150a33ed5bec39f9d21"
-        }
-      ],
-      "alpha": true,
-      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGTM24S. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
-      "size": [
-        1448,
-        1086
-      ],
-      "mode": "RGBA",
-      "sha256": "98a398d67cde43e080b927998cd2f91fea3742a143a37516103f1381c61efde1",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-de3b5df8-8b60-4524-8659-72ff11b6a5fb.png",
-      "storage": "One project source PNG; generator location links to it.",
-      "opaque_bounds": [
-        335,
-        88,
-        1222,
-        1086
-      ],
-      "source_opaque_bounds": [
-        303,
-        79,
-        1076,
-        960
-      ]
-    },
-    {
-      "resource": "CGTM15S",
-      "output": "assets/art/may03/CGTM15S.png",
-      "reference": "reference/original/images/cgtm15s/cgtm15s.png",
-      "references": [
-        "reference/original/images/cgtm15s/cgtm15s.png"
-      ],
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgtm15s/cgtm15s.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "89405022f94be76125f5d0408930c1ea5e3795afde265ee623ed9646815a52d0"
-        }
-      ],
-      "alpha": true,
-      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGTM15S. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
-      "size": [
-        1448,
-        1086
-      ],
-      "mode": "RGBA",
-      "sha256": "68d980af1c5b5fb06b14442430b73a70eb843420d543ae45302fe65ead170124",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-c0177a81-bcfc-43a0-a943-0d156984fd0f.png",
-      "storage": "One project source PNG; generator location links to it.",
-      "opaque_bounds": [
-        333,
-        87,
-        1221,
-        1086
-      ],
-      "source_opaque_bounds": [
-        303,
-        79,
-        1076,
-        960
-      ]
-    },
-    {
-      "resource": "CGTM25S",
-      "output": "assets/art/may03/CGTM25S.png",
-      "reference": "reference/original/images/cgtm25s/cgtm25s.png",
-      "references": [
-        "reference/original/images/cgtm25s/cgtm25s.png"
-      ],
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgtm25s/cgtm25s.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "12cbbc90e6c09eecd29bf80ef4f248e37f62ef451825943133ea317a0b263693"
-        }
-      ],
-      "alpha": true,
-      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGTM25S. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
-      "size": [
-        1448,
-        1086
-      ],
-      "mode": "RGBA",
-      "sha256": "343333d2a8581371fa90f9476309cc1b404c5e605c6513d3ef09ea1e64a305fd",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-81b9e189-55ff-4a41-bee3-58e33d624240.png",
+      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM22S.png",
       "storage": "One project source PNG; generator location links to it.",
       "opaque_bounds": [
         338,
-        87,
-        1228,
-        1086
-      ],
-      "source_opaque_bounds": [
-        303,
-        79,
-        1076,
-        960
-      ]
-    },
-    {
-      "resource": "CGTM31S",
-      "output": "assets/art/may03/CGTM31S.png",
-      "reference": "reference/original/images/cgtm31s/cgtm31s.png",
-      "references": [
-        "reference/original/images/cgtm31s/cgtm31s.png"
-      ],
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgtm31s/cgtm31s.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "5ee5ba19e065270e7f55d01b6e8a3d2c9374c6046fba6b5b87a0204d116eb154"
-        }
-      ],
-      "alpha": true,
-      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGTM31S. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
-      "size": [
-        1448,
-        1086
-      ],
-      "mode": "RGBA",
-      "sha256": "abce29bcd9ebc9de3b570c170c6bce8a5c3112650fe0c2a8953d2693c63ca162",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-30efada2-8707-4768-8112-03649fed8294.png",
-      "storage": "One project source PNG; generator location links to it.",
-      "opaque_bounds": [
-        317,
-        95,
-        1161,
-        1086
-      ],
-      "source_opaque_bounds": [
-        282,
-        83,
-        1024,
-        960
-      ]
-    },
-    {
-      "resource": "CGTM30S",
-      "output": "assets/art/may03/CGTM30S.png",
-      "reference": "reference/original/images/cgtm30s/cgtm30s.png",
-      "references": [
-        "reference/original/images/cgtm30s/cgtm30s.png"
-      ],
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgtm30s/cgtm30s.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "85cedd6bfcd1759bc5b6bf4b6787f890ee2ff87e7413076f5786c5b0017fc904"
-        }
-      ],
-      "alpha": true,
-      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGTM30S. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
-      "size": [
-        1448,
-        1086
-      ],
-      "mode": "RGBA",
-      "sha256": "3d813bd31f4f6b6a8ed03ca587a5cce3606d5ecc5e79ae46175f0be31c50c4ac",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-72cf7da4-8d20-4cc6-9329-9f1a4277f6ac.png",
-      "storage": "One project source PNG; generator location links to it.",
-      "opaque_bounds": [
-        310,
-        93,
-        1168,
-        1086
-      ],
-      "source_opaque_bounds": [
-        282,
-        83,
-        1024,
-        960
-      ]
-    },
-    {
-      "resource": "CGTM21S",
-      "output": "assets/art/may03/CGTM21S.png",
-      "reference": "reference/original/images/cgtm21s/cgtm21s.png",
-      "references": [
-        "reference/original/images/cgtm21s/cgtm21s.png"
-      ],
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/cgtm21s/cgtm21s.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
-          "sha256": "f4bf7327bdfc2c871287f8fe9d4ceec41fc277e61e7212880fe3757bd32014e4"
-        }
-      ],
-      "alpha": true,
-      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGTM21S. IMAGE 1 is the original exact identity, expression, pose, outfit and framing reference. Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible. Refined contemporary anime visual-novel drawing, clean thick-to-thin contours and precise restrained interior lines, believable anatomy. Hair uses broad and medium layered locks with sparse deliberate fine accents, naturally distributed continuous roots and selective soft highlights, no dense oily white hatching, plastic panels or cap seams. Soft broadly neutral diffuse lighting for reuse across scenes; matte cloth, clear collar/garment construction. Keep this exact expression, silhouette, crop and age, character centered as original with margin above head. Output one character on genuine TRANSPARENT alpha canvas, landscape 1448x1086. No floor, cast shadow, extra limb, background, text, logo, watermark, collage or painted transparency checkerboard.",
-      "size": [
-        1448,
-        1086
-      ],
-      "mode": "RGBA",
-      "sha256": "acfd9d2155b102b7a9bb50d6e0ffa23f2a2cb5deb9738e536e4603609bc87bf8",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e635db20-f1df-4686-916c-4d045f5b0439.png",
-      "storage": "One project source PNG; generator location links to it.",
-      "opaque_bounds": [
-        335,
-        87,
+        78,
         1229,
         1086
       ],
@@ -816,7 +555,394 @@
         79,
         1076,
         960
-      ]
+      ],
+      "previous_sha256": "5d2ddaab561c70dbf1c499e73614b617218542af8578c9bcbfcd2dbd353b86fb",
+      "revision": "tomoyo-turtleneck-original-reference",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGTM14S",
+      "output": "assets/art/may03/CGTM14S.png",
+      "reference": "reference/original/images/cgtm14s/cgtm14s.png",
+      "references": [
+        "reference/original/images/cgtm14s/cgtm14s.png",
+        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgtm14s/cgtm14s.png",
+          "role": "原版底图，保留表情、姿势与着装",
+          "sha256": "6cb4b61dee6366083879dc8d6ee8fa4ec7c0ea5f5ff337ec414e446ea234b006"
+        },
+        {
+          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
+          "role": "银灰发束、片状高光与肩颈线的画法基准",
+          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+        }
+      ],
+      "alpha": true,
+      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
+      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "size": [
+        1448,
+        1086
+      ],
+      "mode": "RGBA",
+      "sha256": "8c228652e82e154a0c00a081b240bcadcc6bede546e90145a6d72e39fd28e937",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM14S.png",
+      "storage": "One project source PNG; generator location links to it.",
+      "opaque_bounds": [
+        338,
+        76,
+        1228,
+        1086
+      ],
+      "source_opaque_bounds": [
+        303,
+        79,
+        1076,
+        960
+      ],
+      "previous_sha256": "9ce7f5ff3b6ae29beded7522ed0a2ea6f2e435423870e5b61f1a2025a1e72aa5",
+      "revision": "tomoyo-turtleneck-original-reference",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGTM33S",
+      "output": "assets/art/may03/CGTM33S.png",
+      "reference": "reference/original/images/cgtm33s/cgtm33s.png",
+      "references": [
+        "reference/original/images/cgtm33s/cgtm33s.png",
+        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgtm33s/cgtm33s.png",
+          "role": "原版底图，保留表情、姿势与着装",
+          "sha256": "cbe1abcc66fea1edc4d0d16b5bea252bf41d8461ba1e91e70e40023030aca511"
+        },
+        {
+          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
+          "role": "银灰发束、片状高光与肩颈线的画法基准",
+          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+        }
+      ],
+      "alpha": true,
+      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
+      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "size": [
+        1448,
+        1086
+      ],
+      "mode": "RGBA",
+      "sha256": "0fceb2c9aa537cc0289ea7892c72b7aa9cc5a94e823f84778e906c4e05bce91d",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM33S.png",
+      "storage": "One project source PNG; generator location links to it.",
+      "opaque_bounds": [
+        311,
+        88,
+        1173,
+        1086
+      ],
+      "source_opaque_bounds": [
+        282,
+        83,
+        1024,
+        960
+      ],
+      "previous_sha256": "fda4ef2067b18a0854bc89f5134f246884e16c99ef1ab3f5348fe9a7b2018e5a",
+      "revision": "tomoyo-turtleneck-original-reference",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGTM24S",
+      "output": "assets/art/may03/CGTM24S.png",
+      "reference": "reference/original/images/cgtm24s/cgtm24s.png",
+      "references": [
+        "reference/original/images/cgtm24s/cgtm24s.png",
+        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgtm24s/cgtm24s.png",
+          "role": "原版底图，保留表情、姿势与着装",
+          "sha256": "68dd7b3da901b82430a575224c3d509a44eff0f58d9ab150a33ed5bec39f9d21"
+        },
+        {
+          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
+          "role": "银灰发束、片状高光与肩颈线的画法基准",
+          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+        }
+      ],
+      "alpha": true,
+      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
+      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "size": [
+        1448,
+        1086
+      ],
+      "mode": "RGBA",
+      "sha256": "0a4353bde508764be26e53e48cb9663c1f8b69dec03716b2b3af97b1d03d0a90",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM24S.png",
+      "storage": "One project source PNG; generator location links to it.",
+      "opaque_bounds": [
+        330,
+        79,
+        1243,
+        1086
+      ],
+      "source_opaque_bounds": [
+        303,
+        79,
+        1076,
+        960
+      ],
+      "previous_sha256": "98a398d67cde43e080b927998cd2f91fea3742a143a37516103f1381c61efde1",
+      "revision": "tomoyo-turtleneck-original-reference",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGTM15S",
+      "output": "assets/art/may03/CGTM15S.png",
+      "reference": "reference/original/images/cgtm15s/cgtm15s.png",
+      "references": [
+        "reference/original/images/cgtm15s/cgtm15s.png",
+        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgtm15s/cgtm15s.png",
+          "role": "原版底图，保留表情、姿势与着装",
+          "sha256": "89405022f94be76125f5d0408930c1ea5e3795afde265ee623ed9646815a52d0"
+        },
+        {
+          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
+          "role": "银灰发束、片状高光与肩颈线的画法基准",
+          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+        }
+      ],
+      "alpha": true,
+      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
+      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "size": [
+        1448,
+        1086
+      ],
+      "mode": "RGBA",
+      "sha256": "a19b012e32d412c6ed89c4904ef2c35679e7620ae29f814f981b3d968d533365",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM15S.png",
+      "storage": "One project source PNG; generator location links to it.",
+      "opaque_bounds": [
+        335,
+        79,
+        1220,
+        1086
+      ],
+      "source_opaque_bounds": [
+        303,
+        79,
+        1076,
+        960
+      ],
+      "previous_sha256": "68d980af1c5b5fb06b14442430b73a70eb843420d543ae45302fe65ead170124",
+      "revision": "tomoyo-turtleneck-original-reference",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGTM25S",
+      "output": "assets/art/may03/CGTM25S.png",
+      "reference": "reference/original/images/cgtm25s/cgtm25s.png",
+      "references": [
+        "reference/original/images/cgtm25s/cgtm25s.png",
+        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgtm25s/cgtm25s.png",
+          "role": "原版底图，保留表情、姿势与着装",
+          "sha256": "12cbbc90e6c09eecd29bf80ef4f248e37f62ef451825943133ea317a0b263693"
+        },
+        {
+          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
+          "role": "银灰发束、片状高光与肩颈线的画法基准",
+          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+        }
+      ],
+      "alpha": true,
+      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
+      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "size": [
+        1448,
+        1086
+      ],
+      "mode": "RGBA",
+      "sha256": "5b6f125b921c5cedbebd873d0a59421a9accdfad24776579d21941c0e6198c4e",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM25S.png",
+      "storage": "One project source PNG; generator location links to it.",
+      "opaque_bounds": [
+        337,
+        79,
+        1239,
+        1086
+      ],
+      "source_opaque_bounds": [
+        303,
+        79,
+        1076,
+        960
+      ],
+      "previous_sha256": "343333d2a8581371fa90f9476309cc1b404c5e605c6513d3ef09ea1e64a305fd",
+      "revision": "tomoyo-turtleneck-original-reference",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGTM31S",
+      "output": "assets/art/may03/CGTM31S.png",
+      "reference": "reference/original/images/cgtm31s/cgtm31s.png",
+      "references": [
+        "reference/original/images/cgtm31s/cgtm31s.png",
+        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgtm31s/cgtm31s.png",
+          "role": "原版底图，保留表情、姿势与着装",
+          "sha256": "5ee5ba19e065270e7f55d01b6e8a3d2c9374c6046fba6b5b87a0204d116eb154"
+        },
+        {
+          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
+          "role": "银灰发束、片状高光与肩颈线的画法基准",
+          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+        }
+      ],
+      "alpha": true,
+      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
+      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "size": [
+        1448,
+        1086
+      ],
+      "mode": "RGBA",
+      "sha256": "2a9f8662a4053454731ef373e8c5543be18a80c9c3f837093924533df6543748",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM31S.png",
+      "storage": "One project source PNG; generator location links to it.",
+      "opaque_bounds": [
+        319,
+        87,
+        1171,
+        1086
+      ],
+      "source_opaque_bounds": [
+        282,
+        83,
+        1024,
+        960
+      ],
+      "previous_sha256": "abce29bcd9ebc9de3b570c170c6bce8a5c3112650fe0c2a8953d2693c63ca162",
+      "revision": "tomoyo-turtleneck-original-reference",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGTM30S",
+      "output": "assets/art/may03/CGTM30S.png",
+      "reference": "reference/original/images/cgtm30s/cgtm30s.png",
+      "references": [
+        "reference/original/images/cgtm30s/cgtm30s.png",
+        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgtm30s/cgtm30s.png",
+          "role": "原版底图，保留表情、姿势与着装",
+          "sha256": "85cedd6bfcd1759bc5b6bf4b6787f890ee2ff87e7413076f5786c5b0017fc904"
+        },
+        {
+          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
+          "role": "银灰发束、片状高光与肩颈线的画法基准",
+          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+        }
+      ],
+      "alpha": true,
+      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
+      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "size": [
+        1448,
+        1086
+      ],
+      "mode": "RGBA",
+      "sha256": "7072dc2b27a7a4dec878b569ed00551ee3753f0175dcf6ef8cfe55ccc4eca620",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM30S.png",
+      "storage": "One project source PNG; generator location links to it.",
+      "opaque_bounds": [
+        311,
+        83,
+        1173,
+        1086
+      ],
+      "source_opaque_bounds": [
+        282,
+        83,
+        1024,
+        960
+      ],
+      "previous_sha256": "3d813bd31f4f6b6a8ed03ca587a5cce3606d5ecc5e79ae46175f0be31c50c4ac",
+      "revision": "tomoyo-turtleneck-original-reference",
+      "status": "adopted"
+    },
+    {
+      "resource": "CGTM21S",
+      "output": "assets/art/may03/CGTM21S.png",
+      "reference": "reference/original/images/cgtm21s/cgtm21s.png",
+      "references": [
+        "reference/original/images/cgtm21s/cgtm21s.png",
+        "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgtm21s/cgtm21s.png",
+          "role": "原版底图，保留表情、姿势与着装",
+          "sha256": "f4bf7327bdfc2c871287f8fe9d4ceec41fc277e61e7212880fe3757bd32014e4"
+        },
+        {
+          "path": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM10S.png",
+          "role": "银灰发束、片状高光与肩颈线的画法基准",
+          "sha256": "9ceaf097e4c589c1682cb869a8b92d2900874bc482692f76a7774fdcf7638a3b"
+        }
+      ],
+      "alpha": true,
+      "variant": "Tomoyo Sakagami, young woman with long straight silver-grey hair, dark headband and BLUE eyes. BLACK long-sleeved ribbed turtleneck casual top, not school uniform. Preserve the exact head/body angle and crop in Image 1, including eye openness, gaze, brow angle and precise mouth shape/opening, blush and sweat. Her face is recognizable with naturally proportioned anime eyes, jaw and neck. Do not default to a smile. No hands added when not visible.",
+      "prompt": "制作要求摘要：从原始图像一次性调整银灰发束、片状高光及肩颈线，保留原有表情、朝向、姿势、服装和原版差分。保留黑色高领针织衫和原版衣褶，校准肩袖和衣料轮廓。",
+      "size": [
+        1448,
+        1086
+      ],
+      "mode": "RGBA",
+      "sha256": "81ef1ff6994514ab310a231e566e84c8fc8e5f61318989eb01ac4c31e2cb2db9",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/tomoyo-turtleneck-original-reference/CGTM21S.png",
+      "storage": "One project source PNG; generator location links to it.",
+      "opaque_bounds": [
+        336,
+        80,
+        1241,
+        1086
+      ],
+      "source_opaque_bounds": [
+        303,
+        79,
+        1076,
+        960
+      ],
+      "previous_sha256": "acfd9d2155b102b7a9bb50d6e0ffa23f2a2cb5deb9738e536e4603609bc87bf8",
+      "revision": "tomoyo-turtleneck-original-reference",
+      "status": "adopted"
     },
     {
       "resource": "CGKY11D",
