@@ -57423,32 +57423,60 @@
       960
     ],
     "layout_reference": "CGAK13",
-    "screen_top": 0,
-    "screen_bottom": 720,
+    "screen_top": 15.9116,
+    "screen_bottom": 720.0,
     "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGAK13C.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-b17aacc8-0d5f-43b2-a4aa-7edb9b71f379.png",
     "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGAK13C.png",
     "size": [
-      1323,
-      1189
+      1448,
+      1086
     ],
     "mode": "RGBA",
-    "sha256": "1b3c851f4751423cc9ab4fffd8663ff2161db29fedc5f654a7e5b253a2523a00",
+    "sha256": "43ec53a3eac568694491217af717e0b77ad40033f6a926e989f732a303528686",
     "opaque_bounds": [
-      182,
-      14,
-      1154,
-      1189
+      291,
+      24,
+      1175,
+      1086
     ],
-    "revision": "head-completion-v1",
+    "revision": "akio-shearling-jacket-expression-v1",
     "integration_status": "integrated",
     "review_status": "approved",
     "platform": "android",
-    "previous_sha256": "66738e7d05887916ad2a1c5074862e807952551ddf095349d5ce3c22daccd6aa",
+    "previous_sha256": "1b3c851f4751423cc9ab4fffd8663ff2161db29fedc5f654a7e5b253a2523a00",
     "raw_generated_bytes_preserved": true,
     "runtime_output": "assets/art/after61/CGAK13C.png",
     "runtime_sha256": "1b3c851f4751423cc9ab4fffd8663ff2161db29fedc5f654a7e5b253a2523a00",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
+    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends.",
+    "previous_revision": "head-completion-v1",
+    "prompt": "沿用 CGAK14C 的橄榄绿夹克、浅色毛领、灰棕高领内搭和完整头型，逐张核对表情与香烟。",
+    "references": [
+      "assets/art/after61/CGAK14C.png",
+      "assets/art/after61/CGAK13C.png",
+      "reference/original/images/cgak13c/cgak13c.png"
+    ],
+    "reference_inputs": [
+      {
+        "path": "assets/art/after61/CGAK14C.png",
+        "sha256": "e5524ddcd9f6bc964ac836e463dd2343e9d2680daab9c7c2cdd7408f1838942e",
+        "role": "已确认的毛领夹克和完整头型基准"
+      },
+      {
+        "path": "assets/art/after61/CGAK13C.png",
+        "sha256": "66738e7d05887916ad2a1c5074862e807952551ddf095349d5ce3c22daccd6aa",
+        "role": "先前现用立绘，作为夹克款式或差分表情参考"
+      },
+      {
+        "path": "reference/original/images/cgak13c/cgak13c.png",
+        "role": "原版服装、道具、姿态与表情核对",
+        "sha256": "5df640d3fcd425ab5394bcb8a53f93def8911d7191feb3503393112a1dcd0df7"
+      }
+    ],
+    "generation_reference": "assets/art/after61/CGAK14C.png",
+    "generation_reference_sha256": "e5524ddcd9f6bc964ac836e463dd2343e9d2680daab9c7c2cdd7408f1838942e",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "CGNG22E",
@@ -57513,32 +57541,60 @@
       960
     ],
     "layout_reference": "CGAK14",
-    "screen_top": 0,
-    "screen_bottom": 720,
+    "screen_top": 19.2265,
+    "screen_bottom": 720.0,
     "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGAK14C.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-2cde514a-10c0-478f-9ddd-256a44e95619.png",
     "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGAK14C.png",
     "size": [
-      1323,
-      1189
+      1448,
+      1086
     ],
     "mode": "RGBA",
-    "sha256": "6601f8dac42827a15728438370d73303bac02f82d7cce4c699df1f193404cf89",
+    "sha256": "e5524ddcd9f6bc964ac836e463dd2343e9d2680daab9c7c2cdd7408f1838942e",
     "opaque_bounds": [
-      180,
-      12,
-      1152,
-      1189
+      292,
+      29,
+      1173,
+      1086
     ],
-    "revision": "head-completion-v1",
+    "revision": "akio-shearling-jacket-expression-v1",
     "integration_status": "integrated",
     "review_status": "approved",
     "platform": "android",
-    "previous_sha256": "d496728cd47df437affefa4cf2adc2a711489051a3b5e93a24ab5edd334f1662",
+    "previous_sha256": "6601f8dac42827a15728438370d73303bac02f82d7cce4c699df1f193404cf89",
     "raw_generated_bytes_preserved": true,
     "runtime_output": "assets/art/after61/CGAK14C.png",
     "runtime_sha256": "6601f8dac42827a15728438370d73303bac02f82d7cce4c699df1f193404cf89",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
+    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends.",
+    "previous_revision": "head-completion-v1",
+    "prompt": "以 CGAK14B 的完整头型、细呆毛和高领内搭为底稿，增加橄榄绿夹克及浅色羊羔毛领，保留原版表情和香烟。",
+    "references": [
+      "assets/art/after42/CGAK14B.png",
+      "assets/art/after61/CGAK14C.png",
+      "reference/original/images/cgak14c/cgak14c.png"
+    ],
+    "reference_inputs": [
+      {
+        "path": "assets/art/after42/CGAK14B.png",
+        "sha256": "276659c56b3930a850d7c7871d37d3dcea1577bb3660e858dd79e0e830e3e981",
+        "role": "制作夹克基准时使用的完整头型与高领衫立绘"
+      },
+      {
+        "path": "assets/art/after61/CGAK14C.png",
+        "sha256": "d496728cd47df437affefa4cf2adc2a711489051a3b5e93a24ab5edd334f1662",
+        "role": "先前现用立绘，作为夹克款式或差分表情参考"
+      },
+      {
+        "path": "reference/original/images/cgak14c/cgak14c.png",
+        "role": "原版服装、道具、姿态与表情核对",
+        "sha256": "82bbb38c822bcb4a2898b2820204ab2c4057ea1a5937f08da9bb83d9b453702b"
+      }
+    ],
+    "generation_reference": "assets/art/after42/CGAK14B.png",
+    "generation_reference_sha256": "276659c56b3930a850d7c7871d37d3dcea1577bb3660e858dd79e0e830e3e981",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "CGAK26C",
@@ -57556,32 +57612,60 @@
       960
     ],
     "layout_reference": "CGAK26",
-    "screen_top": 0,
-    "screen_bottom": 720,
+    "screen_top": 18.5635,
+    "screen_bottom": 720.0,
     "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGAK26C.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-ba2f4590-6037-4945-9d1d-d2e04cfa945b.png",
     "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGAK26C.png",
     "size": [
-      1323,
-      1189
+      1448,
+      1086
     ],
     "mode": "RGBA",
-    "sha256": "1ea657019bb002f335a4133809ff55048defffbd6c9700279fed3998bd54c431",
+    "sha256": "4182439a9214ad8a2509d81b977d6131f82c86ca541cb62fd5572bd5997dd7a4",
     "opaque_bounds": [
-      178,
-      13,
-      1157,
-      1189
+      292,
+      28,
+      1175,
+      1086
     ],
-    "revision": "head-completion-v1",
+    "revision": "akio-shearling-jacket-expression-v1",
     "integration_status": "integrated",
     "review_status": "approved",
     "platform": "android",
-    "previous_sha256": "e9c8bfbbfdf0be09ae1a34785590c534563b2738a587ba902f96d5085727eb5d",
+    "previous_sha256": "1ea657019bb002f335a4133809ff55048defffbd6c9700279fed3998bd54c431",
     "raw_generated_bytes_preserved": true,
     "runtime_output": "assets/art/after61/CGAK26C.png",
     "runtime_sha256": "1ea657019bb002f335a4133809ff55048defffbd6c9700279fed3998bd54c431",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
+    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends.",
+    "previous_revision": "head-completion-v1",
+    "prompt": "沿用 CGAK14C 的橄榄绿夹克、浅色毛领、灰棕高领内搭和完整头型，逐张核对表情与香烟。",
+    "references": [
+      "assets/art/after61/CGAK14C.png",
+      "assets/art/after61/CGAK26C.png",
+      "reference/original/images/cgak26c/cgak26c.png"
+    ],
+    "reference_inputs": [
+      {
+        "path": "assets/art/after61/CGAK14C.png",
+        "sha256": "e5524ddcd9f6bc964ac836e463dd2343e9d2680daab9c7c2cdd7408f1838942e",
+        "role": "已确认的毛领夹克和完整头型基准"
+      },
+      {
+        "path": "assets/art/after61/CGAK26C.png",
+        "sha256": "e9c8bfbbfdf0be09ae1a34785590c534563b2738a587ba902f96d5085727eb5d",
+        "role": "先前现用立绘，作为夹克款式或差分表情参考"
+      },
+      {
+        "path": "reference/original/images/cgak26c/cgak26c.png",
+        "role": "原版服装、道具、姿态与表情核对",
+        "sha256": "0dd6244bb27474b2e04cba36737316e4db01635aae8c7706113580c59e4bcce6"
+      }
+    ],
+    "generation_reference": "assets/art/after61/CGAK14C.png",
+    "generation_reference_sha256": "e5524ddcd9f6bc964ac836e463dd2343e9d2680daab9c7c2cdd7408f1838942e",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "BG244B",
@@ -57903,32 +57987,60 @@
       960
     ],
     "layout_reference": "CGAK14C",
-    "screen_top": 0,
-    "screen_bottom": 720,
+    "screen_top": 17.9006,
+    "screen_bottom": 720.0,
     "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGAK12C.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-4f62d14a-c16a-4d76-8d3c-875580e0ec05.png",
     "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGAK12C.png",
     "size": [
-      1323,
-      1189
+      1448,
+      1086
     ],
     "mode": "RGBA",
-    "sha256": "4ac3c1d14a64cad6055b3bb380dd27034ef5579b30762f6a17bbbb0ac7ca4450",
+    "sha256": "559171d11fcd265905a35e7ef54feab31f45d3082583d776bd9409338496c152",
     "opaque_bounds": [
-      179,
-      10,
-      1166,
-      1189
+      292,
+      27,
+      1173,
+      1086
     ],
-    "revision": "head-completion-v1",
+    "revision": "akio-shearling-jacket-expression-v1",
     "integration_status": "integrated",
     "review_status": "approved",
     "platform": "android",
-    "previous_sha256": "254573de1c409ab62bb60d46656759ba402d9f1e95ba7dbb46fd014188a8b1a1",
+    "previous_sha256": "4ac3c1d14a64cad6055b3bb380dd27034ef5579b30762f6a17bbbb0ac7ca4450",
     "raw_generated_bytes_preserved": true,
     "runtime_output": "assets/art/after63/CGAK12C.png",
     "runtime_sha256": "4ac3c1d14a64cad6055b3bb380dd27034ef5579b30762f6a17bbbb0ac7ca4450",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
+    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends.",
+    "previous_revision": "head-completion-v1",
+    "prompt": "沿用 CGAK14C 的橄榄绿夹克、浅色毛领、灰棕高领内搭和完整头型，逐张核对表情与香烟。",
+    "references": [
+      "assets/art/after61/CGAK14C.png",
+      "assets/art/after63/CGAK12C.png",
+      "reference/original/images/cgak12c/cgak12c.png"
+    ],
+    "reference_inputs": [
+      {
+        "path": "assets/art/after61/CGAK14C.png",
+        "sha256": "e5524ddcd9f6bc964ac836e463dd2343e9d2680daab9c7c2cdd7408f1838942e",
+        "role": "已确认的毛领夹克和完整头型基准"
+      },
+      {
+        "path": "assets/art/after63/CGAK12C.png",
+        "sha256": "254573de1c409ab62bb60d46656759ba402d9f1e95ba7dbb46fd014188a8b1a1",
+        "role": "先前现用立绘，作为夹克款式或差分表情参考"
+      },
+      {
+        "path": "reference/original/images/cgak12c/cgak12c.png",
+        "role": "原版服装、道具、姿态与表情核对",
+        "sha256": "0740b0ac1069e05e8c8ae794485b477a25aab98031359fc1bfd8ef9376959086"
+      }
+    ],
+    "generation_reference": "assets/art/after61/CGAK14C.png",
+    "generation_reference_sha256": "e5524ddcd9f6bc964ac836e463dd2343e9d2680daab9c7c2cdd7408f1838942e",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "CGAK19C",
@@ -57946,32 +58058,60 @@
       960
     ],
     "layout_reference": "CGAK14C",
-    "screen_top": 0,
-    "screen_bottom": 720,
+    "screen_top": 12.5967,
+    "screen_bottom": 720.0,
     "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGAK19C.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-50b2d189-4c3a-4294-953d-04e4f591023c.png",
     "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGAK19C.png",
     "size": [
-      1323,
-      1189
+      1448,
+      1086
     ],
     "mode": "RGBA",
-    "sha256": "211703fcd203c8dccf72109623a6f8347ab30667a758246c0fcea3beef060c53",
+    "sha256": "3771bc7560e7434e9ae10fd74327cd43c0c138e4c7c583ba603f936152acb570",
     "opaque_bounds": [
-      181,
-      15,
-      1167,
-      1189
+      291,
+      19,
+      1175,
+      1086
     ],
-    "revision": "head-completion-v1",
+    "revision": "akio-shearling-jacket-expression-v1",
     "integration_status": "integrated",
     "review_status": "approved",
     "platform": "android",
-    "previous_sha256": "ad317bed793540392c9dff89e8406b9fcaf015dc2d5d9e70c2ca55eb28a3f460",
+    "previous_sha256": "211703fcd203c8dccf72109623a6f8347ab30667a758246c0fcea3beef060c53",
     "raw_generated_bytes_preserved": true,
     "runtime_output": "assets/art/after63/CGAK19C.png",
     "runtime_sha256": "211703fcd203c8dccf72109623a6f8347ab30667a758246c0fcea3beef060c53",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
+    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends.",
+    "previous_revision": "head-completion-v1",
+    "prompt": "沿用 CGAK14C 的橄榄绿夹克、浅色毛领、灰棕高领内搭和完整头型，逐张核对表情与香烟。",
+    "references": [
+      "assets/art/after61/CGAK14C.png",
+      "assets/art/after63/CGAK19C.png",
+      "reference/original/images/cgak19c/cgak19c.png"
+    ],
+    "reference_inputs": [
+      {
+        "path": "assets/art/after61/CGAK14C.png",
+        "sha256": "e5524ddcd9f6bc964ac836e463dd2343e9d2680daab9c7c2cdd7408f1838942e",
+        "role": "已确认的毛领夹克和完整头型基准"
+      },
+      {
+        "path": "assets/art/after63/CGAK19C.png",
+        "sha256": "ad317bed793540392c9dff89e8406b9fcaf015dc2d5d9e70c2ca55eb28a3f460",
+        "role": "先前现用立绘，作为夹克款式或差分表情参考"
+      },
+      {
+        "path": "reference/original/images/cgak19c/cgak19c.png",
+        "role": "原版服装、道具、姿态与表情核对",
+        "sha256": "b9d7981b77ba0823e5ea7ad8e12fb2a69ecf12f52d2ce349615863420d7f1f73"
+      }
+    ],
+    "generation_reference": "assets/art/after61/CGAK14C.png",
+    "generation_reference_sha256": "e5524ddcd9f6bc964ac836e463dd2343e9d2680daab9c7c2cdd7408f1838942e",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "CGAK20C",
@@ -57989,32 +58129,60 @@
       960
     ],
     "layout_reference": "CGAK14C",
-    "screen_top": 0,
-    "screen_bottom": 720,
+    "screen_top": 15.9116,
+    "screen_bottom": 720.0,
     "generator": "built-in image_gen",
-    "generated_source": "assets/art/style-trials/head-completion-v1/CGAK20C.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-92018586-952f-4696-a8a6-9b94f8b8b031.png",
     "selected_generated_copy": "assets/art/style-trials/head-completion-v1/CGAK20C.png",
     "size": [
-      1323,
-      1189
+      1448,
+      1086
     ],
     "mode": "RGBA",
-    "sha256": "707032b54f86d1f57a99f2580292ce92c02c3a286e835bd6304738846294a55e",
+    "sha256": "d956784ba9622ea8f495f2c934353f171a36a6d9f3042bf5d16f751e3c5ab6e9",
     "opaque_bounds": [
-      182,
-      13,
-      1154,
-      1189
+      290,
+      24,
+      1175,
+      1086
     ],
-    "revision": "head-completion-v1",
+    "revision": "akio-shearling-jacket-expression-v1",
     "integration_status": "integrated",
     "review_status": "approved",
     "platform": "android",
-    "previous_sha256": "4ef3d46a84406b1d497d64edb00f0456bc6c9f382846a67935b23eafb7dad2ce",
+    "previous_sha256": "707032b54f86d1f57a99f2580292ce92c02c3a286e835bd6304738846294a55e",
     "raw_generated_bytes_preserved": true,
     "runtime_output": "assets/art/after63/CGAK20C.png",
     "runtime_sha256": "707032b54f86d1f57a99f2580292ce92c02c3a286e835bd6304738846294a55e",
-    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends."
+    "edit_request": "Complete the missing upper head, hair or hard hat; retain character identity, expression, pose, clothing and props. Akio long forelocks use the approved angular upper bends.",
+    "previous_revision": "head-completion-v1",
+    "prompt": "沿用 CGAK14C 的橄榄绿夹克、浅色毛领、灰棕高领内搭和完整头型，逐张核对表情与香烟。",
+    "references": [
+      "assets/art/after61/CGAK14C.png",
+      "assets/art/after63/CGAK20C.png",
+      "reference/original/images/cgak20c/cgak20c.png"
+    ],
+    "reference_inputs": [
+      {
+        "path": "assets/art/after61/CGAK14C.png",
+        "sha256": "e5524ddcd9f6bc964ac836e463dd2343e9d2680daab9c7c2cdd7408f1838942e",
+        "role": "已确认的毛领夹克和完整头型基准"
+      },
+      {
+        "path": "assets/art/after63/CGAK20C.png",
+        "sha256": "4ef3d46a84406b1d497d64edb00f0456bc6c9f382846a67935b23eafb7dad2ce",
+        "role": "先前现用立绘，作为夹克款式或差分表情参考"
+      },
+      {
+        "path": "reference/original/images/cgak20c/cgak20c.png",
+        "role": "原版服装、道具、姿态与表情核对",
+        "sha256": "5889717c56adc57b59f76cdd17dcee4110f32e37989ed5dbad42726d89a35283"
+      }
+    ],
+    "generation_reference": "assets/art/after61/CGAK14C.png",
+    "generation_reference_sha256": "e5524ddcd9f6bc964ac836e463dd2343e9d2680daab9c7c2cdd7408f1838942e",
+    "status": "adopted",
+    "raw_generated_png_preserved": true
   },
   {
     "resource": "BG244BM",
