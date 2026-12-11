@@ -476,6 +476,24 @@ impl ApplicationHandler for App {
             WindowEvent::Ime(Ime::Preedit(text, _)) => self.ui.search_preedit(text),
             WindowEvent::Ime(Ime::Disabled) => self.ui.search_preedit(String::new()),
             WindowEvent::KeyboardInput { event, .. } => {
+                // 掌机的内置手柄不会产生键盘事件：winit 的安卓键码表没有覆盖
+                // BUTTON_A/B/X/Y/START/SELECT，它们全部落到 `Unidentified(Android(0x0060…))`，
+                // 于是手柄按键在掌机上等于没接，玩家只能用手指点屏幕。
+                // 这里按 Android 的标准键码翻回键盘语义，仍然走 `key_pressed`，
+                // 不新增任何界面分支，桌面上也不会走到。
+                #[cfg(target_os = "android")]
+                if let Key::Unidentified(winit::keyboard::NativeKey::Android(code)) =
+                    &event.logical_key
+                {
+                    if event.state == ElementState::Pressed
+                        && !event.repeat
+                        && let Some(key) = android_gamepad_key(*code)
+                    {
+                        let signal = self.ui.key_pressed(&key);
+                        self.signal(signal, events);
+                    }
+                    return;
+                }
                 #[cfg(target_os = "android")]
                 if event.logical_key == Key::Named(NamedKey::BrowserBack) {
                     if event.state == ElementState::Pressed && !event.repeat {
@@ -974,5 +992,26 @@ fn android_main(app: android_activity::AndroidApp) {
     };
     if let Err(error) = launch() {
         eprintln!("CLANNAD startup: {error:#}");
+    }
+}
+
+/// Android 手柄键码 → 键盘语义。
+///
+/// winit 的安卓后端只翻译它认识的键，手柄的 A/B/X/Y/START/SELECT 会以
+/// `Key::Unidentified(NativeKey::Android(code))` 原样到达（键码见
+/// `android.view.KeyEvent` 的 `KEYCODE_BUTTON_*`）。这几个键在游戏里对应的是
+/// 「确认 / 返回」，也就是 Enter 与 Esc，所以在这里补一层映射，
+/// 让手柄和键盘走同一条 `key_pressed` 通路。
+#[cfg(target_os = "android")]
+fn android_gamepad_key(code: u32) -> Option<Key> {
+    use NamedKey::*;
+    match code {
+        // KEYCODE_BUTTON_A：确认。剧情里是推进，面板里是选中。
+        0x0060 => Some(Key::Named(Enter)),
+        // KEYCODE_BUTTON_B / KEYCODE_BUTTON_START：返回。
+        0x0061 | 0x006C => Some(Key::Named(Escape)),
+        // X / Y / SELECT 目前没有对应的键盘动作，收下但不翻译，
+        // 免得它们继续往下落进文本搜索之类的分支。
+        _ => None,
     }
 }
