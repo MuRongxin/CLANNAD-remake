@@ -195,13 +195,13 @@
     {
       "resource": "CGYS12",
       "output": "assets/art/april19-21/CGYS12.png",
-      "sha256": "c56b1db36e7073b931860446313db08ca0e097a8d7416ff0240b53f83c71decc",
+      "sha256": "407dff207e98f86f7abb51dfa1151e5a8d4c0f94ab8903a1398be31a3b518176",
       "new": false
     },
     {
       "resource": "CGYS13",
       "output": "assets/art/april29/CGYS13.png",
-      "sha256": "be739027a7357527144f0ca446f20556a0a6a81647ae0d4e32522751d53e3271",
+      "sha256": "a6d7226e0f7ea38b0d99c20887ee953bdc9365a817b590300a7af82e5ada0717",
       "new": false
     }
   ]
