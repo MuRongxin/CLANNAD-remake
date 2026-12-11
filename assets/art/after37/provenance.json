@@ -64,19 +64,19 @@
       "actual_people": [
         "古河秋生"
       ],
-      "prompt": "Use case: identity-preserve. One transparent adult Akio Furukawa visual novel sprite CGAK24A. IMAGE1 is the adopted same-pose EDIT TARGET; IMAGE2 is ONLY the exact original acting reference. Change only the expression to match IMAGE2: BOTH EYES FULLY CLOSED, relaxed slightly serious brows, CLOSED nearly straight restrained mouth around the existing cigarette; no smirk or open speech mouth. Preserve IMAGE1's adult masculine face shape, reddish-purple spiky layered hair with original bangs and ear coverage, head angle, white crew-neck T-shirt with rolled short sleeves, shoulders, bare arms, exact cigarette at the same lip corner angled down-left with small ash/ember and minimal wispy smoke, body proportions and upper-body framing. No new prop, hand gesture or smoking accessories. Clean confident varied contours and restrained precise lines, layered hair locks and coherent soft cel shading, moderate selected strands, matte white cotton with natural folds; avoid oily parallel bright threads, metallic hair or glossy cloth. Soft neutral diffuse light for reusable sprite, no fixed directional rim. Retain1448x1086-style4:3 upper-body canvas and exact character scale/crop of IMAGE1, no zooming out or legs. Genuine clean transparent alpha outside character, no painted background/checkerboard, external shadow, text, logo, watermark or collage.",
+      "prompt": "沿用同组试画的完整头型、细呆毛、分层红棕发束和服装，按原版核对表情以及道具有无。",
       "layout_reference": "CGAK23A",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-442eb099-19f6-4235-a5eb-35b573f1d392.png",
+      "generator": "built-in image_gen, approved review PNG",
+      "generated_source": "output/imagegen/akio-tee-expression-v1/CGAK24A.png",
       "reference_inputs": [
         {
-          "path": "assets/art/april29/CGAK23A.png",
-          "role": "Adopted project edit target: preserve established character identity or environment geometry, style and layout.",
-          "sha256": "a2ed25d1a067a9104eeb212f61d1aab302f343c881dcd66e02793733380c8159"
+          "path": "assets/art/april29/CGAK10A.png",
+          "role": "本轮获准采用的形象或服装基准",
+          "sha256": "3be7dee2aee8ef4d96e4a29714277f60bd9d859f427b9aca1a2227d29022bffc"
         },
         {
           "path": "reference/original/images/cgak24a/cgak24a.png",
-          "role": "Original exact resource: authored expression, pose, clothing or lighting reference only.",
+          "role": "原版服装、道具、姿态与表情核对",
           "sha256": "d3b24d7ff6d6dab86c1026f9f16929be445f58b3d2530ef4fb4f03239ce7ca00"
         }
       ],
@@ -85,22 +85,33 @@
         1086
       ],
       "opaque_bounds": [
-        337,
-        2,
-        1167,
+        339,
+        31,
+        1153,
         1086
       ],
-      "sha256": "ce130549f4aa4a3135659870b79075306c443443b422062f34da602b742bf6c0",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "sha256": "1a0f419c51d89f73ab8c12d07a2cf823ff0b2a7919d9210b45917a77dc4d2728",
+      "visual_review": [
+        "采用本轮审阅确认的秋生立绘，保留对应服装、表情与道具差分。"
+      ],
       "source_opaque_bounds": [
         266,
         0,
         1069,
         960
       ],
-      "screen_top": 0.0,
-      "screen_bottom": 720.0
+      "screen_top": 20.5525,
+      "screen_bottom": 720.0,
+      "previous_sha256": "ce130549f4aa4a3135659870b79075306c443443b422062f34da602b742bf6c0",
+      "references": [
+        "assets/art/april29/CGAK10A.png",
+        "reference/original/images/cgak24a/cgak24a.png"
+      ],
+      "generation_reference": "assets/art/april29/CGAK10A.png",
+      "generation_reference_sha256": "3be7dee2aee8ef4d96e4a29714277f60bd9d859f427b9aca1a2227d29022bffc",
+      "mode": "RGBA",
+      "revision": "akio-tee-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "BG107",
