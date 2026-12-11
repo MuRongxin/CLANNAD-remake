@@ -206,13 +206,13 @@
     {
       "resource": "CGFU24B",
       "output": "assets/art/may17/CGFU24B.png",
-      "sha256": "7bbf7e657b680e342c56061c6473cafb1dfc6cbd41781e91e269acec8e22b888",
+      "sha256": "4f65a747c62b249c0160355ac70f1889c0a51cdea3c7b844e5f45066bef8947d",
       "new": true
     },
     {
       "resource": "CGFU30B",
       "output": "assets/art/may17/CGFU30B.png",
-      "sha256": "b7df2177b160abe5f8a29241ec8af8a0fdea02d9ab43c83693ae3288e9e994b0",
+      "sha256": "b79ca7f58ad328cd70e2d6ac25c2c83e60792bf409de0da99a092ea711113e19",
       "new": true
     },
     {
