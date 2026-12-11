@@ -50,7 +50,9 @@ impl TitleIntro {
 }
 const TITLE_AXIS: f32 = 1000.;
 const MENU_Y: f32 = 293.76;
-const MENU_STEP: f32 = 52.;
+/// 46.85 px rows on a 52 px step left about 5 px between them. 56 px opens that
+/// to 9 px, the next step on the 8 px spacing scale. Hit rows still fill the step.
+const MENU_STEP: f32 = 56.;
 const MENU_WIDTH: f32 = 403.2;
 const MENU_HEIGHT: f32 = 46.85;
 const LIFT_MS: f32 = 260.;

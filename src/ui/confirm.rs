@@ -19,7 +19,9 @@ use winit::keyboard::{Key, NamedKey};
 
 const QUIT_PORTRAITS: [&str; 5] = ["CGNG10", "CGNG12Z", "CGNG13Z", "CGNG14Z", "CGNG17Z"];
 const WIDTH: f32 = 546.;
-const ACTIONS_HEIGHT: f32 = 61.;
+/// Footer tall enough for a 48 px button with 12 px of padding above and below.
+const ACTIONS_HEIGHT: f32 = 72.;
+const CONFIRM_BUTTON_H: f32 = 48.;
 
 #[derive(Default)]
 pub(super) struct State {
@@ -45,13 +47,26 @@ impl State {
 
     fn quit_portrait(&mut self, now: std::time::Instant) -> Option<Portrait> {
         if cfg!(target_os = "horizon") {
-            let mut choices = QUIT_PORTRAITS.into_iter().filter_map(assets::art).collect::<Vec<_>>();
-            if choices.is_empty() { return None; }
+            let mut choices = QUIT_PORTRAITS
+                .into_iter()
+                .filter_map(assets::art)
+                .collect::<Vec<_>>();
+            if choices.is_empty() {
+                return None;
+            }
             let offset = RandomState::new().hash_one(now) as usize % choices.len();
             choices.rotate_left(offset);
             let last = self.last_quit;
-            let portrait = choices.iter().copied().filter(|art| Some(art.texture) != last)
-                .chain(choices.iter().copied().filter(|art| Some(art.texture) == last))
+            let portrait = choices
+                .iter()
+                .copied()
+                .filter(|art| Some(art.texture) != last)
+                .chain(
+                    choices
+                        .iter()
+                        .copied()
+                        .filter(|art| Some(art.texture) == last),
+                )
                 .find_map(|art| self.check(art))?;
             self.last_quit = Some(portrait.art.texture);
             return Some(portrait);
@@ -185,9 +200,9 @@ impl Dialog {
         let accept_width = (self.accept.chars().count() as f32 * 18. + 28.).max(106.);
         let accept = [
             x + WIDTH - 24. - accept_width,
-            y + body_height + 9.,
+            y + body_height + 12.,
             accept_width,
-            40.,
+            CONFIRM_BUTTON_H,
         ];
         let cancel = [accept[0] - 88., accept[1], 76., accept[3]];
         ([x, y, WIDTH, height], cancel, accept)
@@ -685,7 +700,7 @@ impl Ui {
             frame.styled_text(
                 id,
                 label,
-                [rect[0], rect[1] + 6., rect[2], 32.],
+                [rect[0], rect[1] + 8., rect[2], 32.],
                 18.,
                 rgba(text),
                 TextStyle {
@@ -694,8 +709,8 @@ impl Ui {
                     ..Default::default()
                 },
             );
-            // 40 px tall; on the Switch the tap target grows to 48 px (4 px of the 12 px gap
-            // between the two buttons stays dead space).
+            // 48 px tall, so the visible control already meets the 44 pt floor. The hit
+            // target does not need to grow, and the 12 px gap between the buttons stays clear.
             self.buttons.push(Button {
                 rect: super::touch::touch_target(rect, 4.),
                 action,
@@ -707,7 +722,9 @@ impl Ui {
 // The bottom of a bust may be cropped. Exposed cuts along the head or sides
 // become visible when the dialog places the sprite away from the stage edge.
 fn visible_portrait_bounds(art: &Art) -> Option<Rect> {
-    let pixels = image::load_from_memory(&clannad_remake::asset_data::load(art.bytes)).ok()?.into_rgba8();
+    let pixels = image::load_from_memory(&clannad_remake::asset_data::load(art.bytes))
+        .ok()?
+        .into_rgba8();
     let (width, height) = pixels.dimensions();
     let (mut left, mut top, mut right, mut bottom) = (width, height, 0, 0);
     let (mut solid_left, mut solid_top, mut solid_right) = (width, height, 0);

@@ -33,11 +33,15 @@ fn zoom_out_ms() -> f32 {
 fn zoom_back_ms() -> f32 {
     super::motion::paced(ZOOM_BACK_MS, 280.)
 }
-/// 16:9, the same size as a card picture, sitting on the quick-load control.
-fn quick_zoom_rect() -> Rect {
-    let w = 283.;
-    let h = 159.;
-    [957., 505., w, h]
+/// The quick-load control. The zoom grows from this rect, not from a picture
+/// floating above it. Full-screen and the compact page use different controls.
+/// Quick save (slot 0) writes in place and does not zoom, so it has no origin.
+fn quick_load_control(full: bool) -> Rect {
+    if full {
+        [1000., 664., 240., 48.]
+    } else {
+        [795., 601., 202., 41.]
+    }
 }
 
 fn ms_since(start: Instant) -> f64 {
@@ -994,7 +998,7 @@ impl Ui {
             let snap = persistence::read_snapshot(&self.slot(0)).ok()?;
             return self
                 .fullscreen_picture(snap)
-                .map(|picture| (quick_zoom_rect(), picture));
+                .map(|picture| (quick_load_control(self.archive.fullscreen), picture));
         }
         self.ensure_full_picture(slot);
         let visible = self.archive.visible_slots();
@@ -1294,12 +1298,14 @@ impl Ui {
                         Action::Back
                     }
                 }
+                // Cancel is the leading button. Overwrite is trailing, matching the
+                // shared confirmation dialog. Up/Down follow that same row.
                 Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowUp) => {
-                    self.archive.confirm_accept = true;
+                    self.archive.confirm_accept = false;
                     return Some(Signal::None);
                 }
                 Key::Named(NamedKey::ArrowRight | NamedKey::ArrowDown) => {
-                    self.archive.confirm_accept = false;
+                    self.archive.confirm_accept = true;
                     return Some(Signal::None);
                 }
                 Key::Named(NamedKey::Tab) => {
@@ -1687,18 +1693,11 @@ impl Ui {
             .iter()
             .filter(|s| !matches!(s, Slot::Empty))
             .count();
-        let (count, quick, quick_mark) = if full {
-            (
-                [40., 672., 260., 32.],
-                [1000., 664., 240., 48.],
-                [1012., 709., 180., 2.],
-            )
+        let quick = quick_load_control(full);
+        let (count, quick_mark) = if full {
+            ([40., 672., 260., 32.], [1012., 709., 180., 2.])
         } else {
-            (
-                [100., 609., 240., 31.],
-                [795., 601., 202., 41.],
-                [807., 638., 156., 2.],
-            )
+            ([100., 609., 240., 31.], [807., 638., 156., 2.])
         };
         f.text(
             "archive_count",
@@ -1751,32 +1750,54 @@ impl Ui {
                 [70, 96, 86, 255],
             );
             f.text.last_mut().unwrap().style.centered = true;
+            // Same order as the shared dialog: cancel on the left, the destructive
+            // action on the right. Overwrite keeps a red of its own so it is not the
+            // green primary, which people can press without reading.
+            let danger = [133, 67, 71];
             self.buttons.clear();
-            for (id, label, rect, action, selected) in [
-                (
-                    "archive_overwrite_yes",
-                    "覆盖",
-                    [430., 390., 180., 52.],
-                    Action::ConfirmArchiveSave,
-                    self.archive.confirm_accept,
-                ),
+            for (id, label, rect, action, selected, destructive) in [
                 (
                     "archive_overwrite_no",
                     "取消",
-                    [670., 390., 180., 52.],
+                    [430., 390., 180., 52.],
                     Action::Back,
                     !self.archive.confirm_accept,
+                    false,
+                ),
+                (
+                    "archive_overwrite_yes",
+                    "覆盖",
+                    [670., 390., 180., 52.],
+                    Action::ConfirmArchiveSave,
+                    self.archive.confirm_accept,
+                    true,
                 ),
             ] {
-                if selected {
-                    f.rect(rect, [0.05, 0.35, 0.27, 1.]);
-                }
-                self.button(f, id, label, rect, action, true, true);
-                f.text.last_mut().unwrap().color = if selected {
-                    [255, 252, 240, 255]
+                let fill = if destructive && selected {
+                    danger
+                } else {
+                    [243, 248, 244]
+                };
+                let rim = if destructive {
+                    danger
+                } else if selected {
+                    [40, 94, 78]
+                } else {
+                    [173, 190, 181]
+                };
+                let ink = if destructive && selected {
+                    [255, 248, 244, 255]
+                } else if destructive {
+                    [133, 67, 71, 255]
                 } else {
                     [24, 48, 40, 255]
                 };
+                f.rect(rect, super::settings_design::color(fill, 1.));
+                f.quads.last_mut().unwrap().rounding = [12., 0.];
+                f.rect(rect, super::settings_design::color(rim, 1.));
+                f.quads.last_mut().unwrap().rounding = [12., if selected { 2.5 } else { 1.5 }];
+                self.button(f, id, label, rect, action, true, true);
+                f.text.last_mut().unwrap().color = ink;
             }
         }
         if timing_frame {
@@ -1836,6 +1857,16 @@ impl Ui {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn quick_load_zoom_starts_on_the_control_for_each_layout() {
+        assert_eq!(quick_load_control(true), [1000., 664., 240., 48.]);
+        assert_eq!(quick_load_control(false), [795., 601., 202., 41.]);
+        // The old origin sat above the control: its bottom edge was the control's top.
+        let full = quick_load_control(true);
+        assert!((full[1] - 664.).abs() < 0.01);
+        assert!(full[1] + full[3] > 664.);
+    }
 
     #[test]
     fn saved_at_is_read_from_the_tail_without_the_history() {
@@ -2061,10 +2092,30 @@ mod tests {
         ui.key_pressed(&Key::Named(NamedKey::PageDown));
         ui.set_archive_page(page + 1);
         assert_eq!(ui.archive.page, page);
+        let frame = ui.frame();
+        let cancel = frame
+            .text
+            .iter()
+            .find(|text| text.id == "archive_overwrite_no")
+            .unwrap();
+        let overwrite = frame
+            .text
+            .iter()
+            .find(|text| text.id == "archive_overwrite_yes")
+            .unwrap();
+        assert!(
+            cancel.rect[0] < overwrite.rect[0],
+            "cancel stays on the left of overwrite"
+        );
+        assert!(cancel.rect[3] >= 44. && overwrite.rect[3] >= 44.);
+        // Left stays on cancel. Right moves to the destructive overwrite.
         ui.key_pressed(&Key::Named(NamedKey::ArrowLeft));
-        assert!(ui.archive.confirm_accept);
-        assert_eq!(ui.archive.selection, Some(3));
+        assert!(!ui.archive.confirm_accept);
         ui.key_pressed(&Key::Named(NamedKey::ArrowRight));
+        assert!(ui.archive.confirm_accept);
+        ui.key_pressed(&Key::Named(NamedKey::ArrowLeft));
+        assert!(!ui.archive.confirm_accept);
+        assert_eq!(ui.archive.selection, Some(3));
         ui.key_pressed(&Key::Named(NamedKey::Enter));
         assert_eq!(ui.archive.confirm, None);
         assert_eq!(ui.view, View::Save);
@@ -2110,7 +2161,7 @@ mod tests {
         let frame = ui.frame();
         assert_eq!(ui.buttons.len(), 2);
         assert!(frame.text.iter().any(|t| t.id == "archive_overwrite_yes"));
-        ui.pointer_moved((520., 416.));
+        ui.pointer_moved((760., 416.));
         ui.mouse_pressed(MouseButton::Left);
         ui.mouse_released(MouseButton::Left, &[]);
         assert_eq!(

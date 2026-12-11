@@ -6,7 +6,9 @@ use winit::keyboard::{Key, NamedKey};
 const WIDTH: f32 = 560.;
 const FONT_SIZE: f32 = 23.;
 const TEXT_INSET: f32 = 76.;
-const HEIGHT: f32 = 36.;
+/// Visible row. 48 px meets the touch floor on its own; bilingual rows stay taller
+/// and `update_choice_layout` still shrinks a long list so it stops above the dialogue.
+const HEIGHT: f32 = 48.;
 const GAP: f32 = 12.;
 const BOTTOM: f32 = 520.;
 
@@ -40,7 +42,13 @@ impl ChoiceState {
         } else {
             (0..self.emphasis.len()).find(|&i| {
                 contains(
-                    choice_rect_mode(i, self.emphasis.len(), self.bilingual, self.bottom, self.row_height),
+                    choice_rect_mode(
+                        i,
+                        self.emphasis.len(),
+                        self.bilingual,
+                        self.bottom,
+                        self.row_height,
+                    ),
                     pointer,
                 )
             })
@@ -59,9 +67,17 @@ fn choice_rect(index: usize, count: usize) -> Rect {
     choice_rect_mode(index, count, false, BOTTOM, 0.)
 }
 
-fn choice_rect_mode(index: usize, count: usize, bilingual: bool, bottom: f32, row_height: f32) -> Rect {
+fn choice_rect_mode(
+    index: usize,
+    count: usize,
+    bilingual: bool,
+    bottom: f32,
+    row_height: f32,
+) -> Rect {
     let bottom = if bottom > 0. { bottom } else { BOTTOM };
-    let height = if row_height > 0. { row_height } else if bilingual {
+    let height = if row_height > 0. {
+        row_height
+    } else if bilingual {
         if count >= 5 { 64. } else { 72. }
     } else {
         HEIGHT
@@ -80,13 +96,33 @@ impl Ui {
     fn update_choice_layout(&mut self) {
         let count = self.director.choice_options().len();
         self.choices.bilingual = self.settings.text_mode.bilingual();
-        let scale = self.settings.text_mode.languages().iter()
-            .map(|&target| self.font_preferences.size_scale(target)).fold(0., f32::max);
+        let scale = self
+            .settings
+            .text_mode
+            .languages()
+            .iter()
+            .map(|&target| self.font_preferences.size_scale(target))
+            .fold(0., f32::max);
         self.choices.bottom = if self.choices.bilingual || (scale - 1.).abs() > 0.001 {
-            (self.dialogue_blocks()[0].rect[1] - (25. * self.font_preferences.size_scale(self.settings.text_mode.primary()) * 1.5 + 28.).max(70.)).min(BOTTOM)
-        } else { BOTTOM };
-        let base = if self.choices.bilingual { if count >= 5 { 64. } else { 72. } } else { HEIGHT };
-        let available = (self.choices.bottom - 20. - count.saturating_sub(1) as f32 * GAP) / count.max(1) as f32;
+            (self.dialogue_blocks()[0].rect[1]
+                - (25.
+                    * self
+                        .font_preferences
+                        .size_scale(self.settings.text_mode.primary())
+                    * 1.5
+                    + 28.)
+                    .max(70.))
+            .min(BOTTOM)
+        } else {
+            BOTTOM
+        };
+        let base = if self.choices.bilingual {
+            if count >= 5 { 64. } else { 72. }
+        } else {
+            HEIGHT
+        };
+        let available = (self.choices.bottom - 20. - count.saturating_sub(1) as f32 * GAP)
+            / count.max(1) as f32;
         self.choices.row_height = (base * scale).min(available).max(20.);
     }
     pub(super) fn choice_pointer_moved(&mut self, pointer: (f32, f32)) {
@@ -175,7 +211,13 @@ impl Ui {
         };
         let alpha = 1. - (1. - progress).powi(3);
         for (index, option) in self.director.choice_options().iter().enumerate() {
-            let rect = choice_rect_mode(index, count, self.choices.bilingual, self.choices.bottom, self.choices.row_height);
+            let rect = choice_rect_mode(
+                index,
+                count,
+                self.choices.bilingual,
+                self.choices.bottom,
+                self.choices.row_height,
+            );
             // A tapped choice takes the controller-focus emphasis and shrinks slightly while
             // the finger is down (src/ui/touch.rs); both are no-ops off the Switch.
             let tap = Action::Choice(index);
@@ -236,7 +278,8 @@ impl Ui {
                 self.settings.text_mode,
                 [x + TEXT_INSET, y + 1., w - TEXT_INSET * 2., h],
                 FONT_SIZE,
-                1, &self.font_preferences,
+                1,
+                &self.font_preferences,
             );
             let text_start = frame.text.len();
             super::text::draw_blocks(
@@ -256,8 +299,8 @@ impl Ui {
                 text.style.tracking = 0.04;
             }
             // Geometry is stable throughout the entrance and hover transition.
-            // On the Switch the row also takes half of each gap, so a 36 px row is a 48 px
-            // finger target without reaching into its neighbour.
+            // A 48 px row is already a full finger target. The pad only helps a row that
+            // had to shrink, and it never crosses the 12 px gap into its neighbour.
             self.buttons.push(Button {
                 rect: super::touch::touch_target(rect, GAP * 0.5),
                 action: tap,
@@ -275,12 +318,13 @@ mod tests {
     fn focus_sound_fires_on_entry_or_change_but_not_motion_or_exit() {
         let mut state = ChoiceState::default();
         state.sync(10, 2);
-        assert!(state.focus_changed((640., 454.)));
-        assert!(!state.focus_changed((650., 455.)));
-        assert!(!state.focus_changed((650., 455.)));
-        assert!(state.focus_changed((640., 502.)));
-        assert!(!state.focus_changed((640., 478.))); // Gap.
-        assert!(state.focus_changed((640., 502.))); // Re-enter.
+        // Two 48 px rows ending at y=520, with a 12 px gap: 412–460, gap 460–472, 472–520.
+        assert!(state.focus_changed((640., 436.)));
+        assert!(!state.focus_changed((650., 437.)));
+        assert!(!state.focus_changed((650., 437.)));
+        assert!(state.focus_changed((640., 496.)));
+        assert!(!state.focus_changed((640., 466.))); // Gap.
+        assert!(state.focus_changed((640., 496.))); // Re-enter.
         state.keyboard_focus = true;
         state.selection = Some(1);
         assert!(!state.focus_changed((-1., -1.))); // Same item, new input mode.
