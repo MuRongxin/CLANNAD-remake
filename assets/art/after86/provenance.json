@@ -114,23 +114,23 @@
       "people": [
         "Akio Furukawa"
       ],
-      "prompt": "Use case: precise expression variant edit. Asset: ONE transparent1448x1086 landscape4:3 CLANNAD sprite of ADULT Akio Furukawa in light blue cotton hospital pajamas. IMAGE1 is the exact current CGAK13PT pajama bust edit target;IMAGE2 is the original requested variant expression/prop authority. Preserve image1's same adult facial structure,head tilt,chestnut-red layered spiky hair,brown eyes,ears,neck,shoulder width,relaxed arms and soft blue pajama collar/placket/buttons/texture. Keep the original intentional crop at the TOP of the hair/crown and BOTTOM of the torso,wide bust framing and proportions;no full-head margin,no hands,hips,legs or feet. Refined confident thick-to-thin contours,uncluttered internal detail,layered medium/broad hair locks with natural soft highlights,coherent neutral soft lighting and soft cotton shading;no oily narrow white hair bands,metallic fabric,blur or added scenery. Genuine RGBA transparent background and clean natural alpha edges. No text,UI,watermark,borders or halo. Match source OPEN eyes and sharply lifted/tense brows with a wide gruff baring-TEETH mouth,not a relaxed smile. Retain the lit cigarette at the viewer-LEFT corner of his teeth,angled diagonally left/down,with a short natural white smoke curl rising at viewer-left. Cigarette/smoke are REQUIRED in this P variant. Do not add a hand holding it or blood.",
+      "prompt": "沿用完整头型、细呆毛与红棕发束，按原版核对浅蓝翻领衬衫及棕色纽扣和表情。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-cc2e8936-92fb-4841-b1a4-a7f02a2ae20f.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-54c3df7d-7536-4c5a-ae8e-ea4c84da7de0.png",
       "reference_inputs": [
         {
-          "path": "assets/art/may04-06/CGAK13PT.png",
-          "role": "exact current same-costume pajama bust edit target",
-          "sha256": "288efdfba07adb8af8673a4b4130eca5222e75c61257a8559a9cd4f40c3b74ff"
+          "path": "assets/art/april16-18/CGAK10.png",
+          "role": "本轮获准采用的形象或服装基准",
+          "sha256": "31e5065cdd2cda082bb2463bca0dbaaa049440ae078e7cae6803a245ca53e2f1"
         },
         {
           "path": "reference/original/images/cgak10p/cgak10p.png",
-          "role": "original variant expression and prop authority",
+          "role": "原版服装、道具、姿态与表情核对",
           "sha256": "4bbbb0b4a9095bde6b6e5f980aad98391fda3f899f1a49a435941487108c5d8d"
         }
       ],
-      "generation_reference": "assets/art/may04-06/CGAK13PT.png",
-      "generation_reference_sha256": "288efdfba07adb8af8673a4b4130eca5222e75c61257a8559a9cd4f40c3b74ff",
+      "generation_reference": "assets/art/april16-18/CGAK10.png",
+      "generation_reference_sha256": "31e5065cdd2cda082bb2463bca0dbaaa049440ae078e7cae6803a245ca53e2f1",
       "source_g00": "g00/cgak10p.g00",
       "source_g00_sha256": "3c01566aa318b025798afda7ab4f1c93dd047b8a23a602a90cb3a8f00e7b684f",
       "size": [
@@ -138,9 +138,9 @@
         1086
       ],
       "opaque_bounds": [
-        285,
-        0,
-        1198,
+        300,
+        30,
+        1175,
         1086
       ],
       "source_opaque_bounds": [
@@ -149,17 +149,22 @@
         1051,
         960
       ],
-      "sha256": "ee9bcd3eea602a6d8c0d9eaa9a1fb47dab6ac52cb625875dcfc8fe691f01e0a6",
+      "sha256": "453d7096d2784b4801baa6991e2b9507d5e07b809a53bdb635f23c99826b8a8c",
       "raw_generated_png_preserved": true,
       "visual_review": [
-        "New hospital exterior keeps its distinct closer source viewpoint/car arrangement,night corridor changes only outside windows/artificial-light bounce.",
-        "Four1448x1086 broad pajama busts preserve intentional hair/torso crop and costume;10P cigarette/gruff teeth,18PT pain/open mouth/sweat/no smoke,19PT tired open eyes/small open mouth,24PT closed eyes/closed neutral mouth.",
-        "Low-alpha RGB flecks/clouds in raw black preview checked on actual gray composite;four silhouettes/expressions clean,raw untouched.",
-        "Three full opaque event CGs individually reviewed for original composition,correct adult identity/face/neck/shoulder/cropped hand and foliage/dappled daylight;12A open tear-lined eyes,12B closed relieved eyes. No actual Sunohara or other named-four character."
+        "采用本轮审阅确认的秋生立绘，保留对应服装、表情与道具差分。"
       ],
-      "screen_top": 0.0,
+      "screen_top": 19.8895,
       "screen_bottom": 720.0,
-      "source_layout": "Original alpha>=128 bounds at0.75;intentional top-hair/bottom-torso crop retained in broad4:3 bust."
+      "source_layout": "保留透明画布中完整头顶的留白，并维持人物底部锚点。",
+      "previous_sha256": "ee9bcd3eea602a6d8c0d9eaa9a1fb47dab6ac52cb625875dcfc8fe691f01e0a6",
+      "references": [
+        "assets/art/april16-18/CGAK10.png",
+        "reference/original/images/cgak10p/cgak10p.png"
+      ],
+      "mode": "RGBA",
+      "revision": "akio-cgak10p-blue-shirt-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGAK18PT",
@@ -170,23 +175,23 @@
       "people": [
         "Akio Furukawa"
       ],
-      "prompt": "Use case: precise expression variant edit. Asset: ONE transparent1448x1086 landscape4:3 CLANNAD sprite of ADULT Akio Furukawa in light blue cotton hospital pajamas. IMAGE1 is the exact current CGAK13PT pajama bust edit target;IMAGE2 is the original requested variant expression/prop authority. Preserve image1's same adult facial structure,head tilt,chestnut-red layered spiky hair,brown eyes,ears,neck,shoulder width,relaxed arms and soft blue pajama collar/placket/buttons/texture. Keep the original intentional crop at the TOP of the hair/crown and BOTTOM of the torso,wide bust framing and proportions;no full-head margin,no hands,hips,legs or feet. Refined confident thick-to-thin contours,uncluttered internal detail,layered medium/broad hair locks with natural soft highlights,coherent neutral soft lighting and soft cotton shading;no oily narrow white hair bands,metallic fabric,blur or added scenery. Genuine RGBA transparent background and clean natural alpha edges. No text,UI,watermark,borders or halo. Match source strained/wincing OPEN eyes and tense brows,large OPEN asymmetric anguished mouth with red interior,plus ONE visible sweat bead on his viewer-RIGHT cheek. No cigarette or smoke. This source bust has no visible hand or wound;do not add abdominal blood or a hand from the narration.",
+      "prompt": "沿用同组试画的完整头型、细呆毛、分层红棕发束和服装，按原版核对表情以及道具有无。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e0e514c2-d5c7-41e8-b801-77f8f6d0652e.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-5cc0686c-9708-403d-a515-e9277faa9317.png",
       "reference_inputs": [
         {
-          "path": "assets/art/may04-06/CGAK13PT.png",
-          "role": "exact current same-costume pajama bust edit target",
-          "sha256": "288efdfba07adb8af8673a4b4130eca5222e75c61257a8559a9cd4f40c3b74ff"
+          "path": "assets/art/after86/CGAK10P.png",
+          "role": "本轮获准采用的形象或服装基准",
+          "sha256": "453d7096d2784b4801baa6991e2b9507d5e07b809a53bdb635f23c99826b8a8c"
         },
         {
           "path": "reference/original/images/cgak18pt/cgak18pt.png",
-          "role": "original variant expression and prop authority",
+          "role": "原版服装、道具、姿态与表情核对",
           "sha256": "8da6694a40b9c3d3138d8ced478b2eae7edca5cd8d0c1d2f6c82ee151d16e4d6"
         }
       ],
-      "generation_reference": "assets/art/may04-06/CGAK13PT.png",
-      "generation_reference_sha256": "288efdfba07adb8af8673a4b4130eca5222e75c61257a8559a9cd4f40c3b74ff",
+      "generation_reference": "assets/art/after86/CGAK10P.png",
+      "generation_reference_sha256": "453d7096d2784b4801baa6991e2b9507d5e07b809a53bdb635f23c99826b8a8c",
       "source_g00": "g00/cgak18pt.g00",
       "source_g00_sha256": "07464bdd1cec0a0a2c3e745d5eada2b4285e0e44bc2fb52b57d3c0510a26d071",
       "size": [
@@ -194,9 +199,9 @@
         1086
       ],
       "opaque_bounds": [
-        286,
-        0,
-        1199,
+        302,
+        24,
+        1176,
         1086
       ],
       "source_opaque_bounds": [
@@ -205,17 +210,22 @@
         1051,
         960
       ],
-      "sha256": "63926a9d0e2792884b66353ec20993246933071e994371cd54db6223c88d0a1e",
+      "sha256": "0844913753f93593f4c10c9d49dda932fe0072e5251ace9d9d92d68687bfe751",
       "raw_generated_png_preserved": true,
       "visual_review": [
-        "New hospital exterior keeps its distinct closer source viewpoint/car arrangement,night corridor changes only outside windows/artificial-light bounce.",
-        "Four1448x1086 broad pajama busts preserve intentional hair/torso crop and costume;10P cigarette/gruff teeth,18PT pain/open mouth/sweat/no smoke,19PT tired open eyes/small open mouth,24PT closed eyes/closed neutral mouth.",
-        "Low-alpha RGB flecks/clouds in raw black preview checked on actual gray composite;four silhouettes/expressions clean,raw untouched.",
-        "Three full opaque event CGs individually reviewed for original composition,correct adult identity/face/neck/shoulder/cropped hand and foliage/dappled daylight;12A open tear-lined eyes,12B closed relieved eyes. No actual Sunohara or other named-four character."
+        "采用本轮审阅确认的秋生立绘，保留对应服装、表情与道具差分。"
       ],
-      "screen_top": 0.0,
+      "screen_top": 15.9116,
       "screen_bottom": 720.0,
-      "source_layout": "Original alpha>=128 bounds at0.75;intentional top-hair/bottom-torso crop retained in broad4:3 bust."
+      "source_layout": "保留透明画布中完整头顶的留白，并维持人物底部锚点。",
+      "previous_sha256": "63926a9d0e2792884b66353ec20993246933071e994371cd54db6223c88d0a1e",
+      "references": [
+        "assets/art/after86/CGAK10P.png",
+        "reference/original/images/cgak18pt/cgak18pt.png"
+      ],
+      "mode": "RGBA",
+      "revision": "akio-blue-shirt-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGAK19PT",
@@ -226,23 +236,23 @@
       "people": [
         "Akio Furukawa"
       ],
-      "prompt": "Use case: precise expression variant edit. Asset: ONE transparent1448x1086 landscape4:3 CLANNAD sprite of ADULT Akio Furukawa in light blue cotton hospital pajamas. IMAGE1 is the exact current CGAK13PT pajama bust edit target;IMAGE2 is the original requested variant expression/prop authority. Preserve image1's same adult facial structure,head tilt,chestnut-red layered spiky hair,brown eyes,ears,neck,shoulder width,relaxed arms and soft blue pajama collar/placket/buttons/texture. Keep the original intentional crop at the TOP of the hair/crown and BOTTOM of the torso,wide bust framing and proportions;no full-head margin,no hands,hips,legs or feet. Refined confident thick-to-thin contours,uncluttered internal detail,layered medium/broad hair locks with natural soft highlights,coherent neutral soft lighting and soft cotton shading;no oily narrow white hair bands,metallic fabric,blur or added scenery. Genuine RGBA transparent background and clean natural alpha edges. No text,UI,watermark,borders or halo. Match source tired half-lidded but OPEN brown eyes,slightly pinched/raised brows and a small thin horizontally OPEN speaking mouth with a pale interior. No cigarette or smoke;no smile,closed eyes or large shouting mouth.",
+      "prompt": "沿用同组试画的完整头型、细呆毛、分层红棕发束和服装，按原版核对表情以及道具有无。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2809df76-209c-4838-99fb-755ac99a262e.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-1e92fb6b-00f7-43bc-a9a4-6bd25d40a7d9.png",
       "reference_inputs": [
         {
-          "path": "assets/art/may04-06/CGAK13PT.png",
-          "role": "exact current same-costume pajama bust edit target",
-          "sha256": "288efdfba07adb8af8673a4b4130eca5222e75c61257a8559a9cd4f40c3b74ff"
+          "path": "assets/art/after86/CGAK10P.png",
+          "role": "本轮获准采用的形象或服装基准",
+          "sha256": "453d7096d2784b4801baa6991e2b9507d5e07b809a53bdb635f23c99826b8a8c"
         },
         {
           "path": "reference/original/images/cgak19pt/cgak19pt.png",
-          "role": "original variant expression and prop authority",
+          "role": "原版服装、道具、姿态与表情核对",
           "sha256": "59ab2374914349641a3aaa6f3b28d975e2b198ae5cdc592e64c4c4f2d04382a9"
         }
       ],
-      "generation_reference": "assets/art/may04-06/CGAK13PT.png",
-      "generation_reference_sha256": "288efdfba07adb8af8673a4b4130eca5222e75c61257a8559a9cd4f40c3b74ff",
+      "generation_reference": "assets/art/after86/CGAK10P.png",
+      "generation_reference_sha256": "453d7096d2784b4801baa6991e2b9507d5e07b809a53bdb635f23c99826b8a8c",
       "source_g00": "g00/cgak19pt.g00",
       "source_g00_sha256": "9cb66d7349edf8bf1c3772cedee1d9253f4507703213b8fc2a461ce9907e77a3",
       "size": [
@@ -250,9 +260,9 @@
         1086
       ],
       "opaque_bounds": [
-        283,
-        0,
-        1198,
+        298,
+        26,
+        1177,
         1086
       ],
       "source_opaque_bounds": [
@@ -261,17 +271,22 @@
         1051,
         960
       ],
-      "sha256": "4faf09c15c15ccabc3a4102df76f0f4165114a31ded59154763f8c237e66b8d2",
+      "sha256": "75266821c20c2fa97339ce2322bf5d9de0f09632d24c6e2f0012d5ade48ded43",
       "raw_generated_png_preserved": true,
       "visual_review": [
-        "New hospital exterior keeps its distinct closer source viewpoint/car arrangement,night corridor changes only outside windows/artificial-light bounce.",
-        "Four1448x1086 broad pajama busts preserve intentional hair/torso crop and costume;10P cigarette/gruff teeth,18PT pain/open mouth/sweat/no smoke,19PT tired open eyes/small open mouth,24PT closed eyes/closed neutral mouth.",
-        "Low-alpha RGB flecks/clouds in raw black preview checked on actual gray composite;four silhouettes/expressions clean,raw untouched.",
-        "Three full opaque event CGs individually reviewed for original composition,correct adult identity/face/neck/shoulder/cropped hand and foliage/dappled daylight;12A open tear-lined eyes,12B closed relieved eyes. No actual Sunohara or other named-four character."
+        "采用本轮审阅确认的秋生立绘，保留对应服装、表情与道具差分。"
       ],
-      "screen_top": 0.0,
+      "screen_top": 17.2376,
       "screen_bottom": 720.0,
-      "source_layout": "Original alpha>=128 bounds at0.75;intentional top-hair/bottom-torso crop retained in broad4:3 bust."
+      "source_layout": "保留透明画布中完整头顶的留白，并维持人物底部锚点。",
+      "previous_sha256": "4faf09c15c15ccabc3a4102df76f0f4165114a31ded59154763f8c237e66b8d2",
+      "references": [
+        "assets/art/after86/CGAK10P.png",
+        "reference/original/images/cgak19pt/cgak19pt.png"
+      ],
+      "mode": "RGBA",
+      "revision": "akio-blue-shirt-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGAK24PT",
@@ -282,23 +297,23 @@
       "people": [
         "Akio Furukawa"
       ],
-      "prompt": "Use case: precise expression variant edit. Asset: ONE transparent1448x1086 landscape4:3 CLANNAD sprite of ADULT Akio Furukawa in light blue cotton hospital pajamas. IMAGE1 is the exact current CGAK13PT pajama bust edit target;IMAGE2 is the original requested variant expression/prop authority. Preserve image1's same adult facial structure,head tilt,chestnut-red layered spiky hair,brown eyes,ears,neck,shoulder width,relaxed arms and soft blue pajama collar/placket/buttons/texture. Keep the original intentional crop at the TOP of the hair/crown and BOTTOM of the torso,wide bust framing and proportions;no full-head margin,no hands,hips,legs or feet. Refined confident thick-to-thin contours,uncluttered internal detail,layered medium/broad hair locks with natural soft highlights,coherent neutral soft lighting and soft cotton shading;no oily narrow white hair bands,metallic fabric,blur or added scenery. Genuine RGBA transparent background and clean natural alpha edges. No text,UI,watermark,borders or halo. Match source BOTH EYES CLOSED in calm/tired lines,softly drawn brows and a small straight CLOSED neutral mouth. No visible teeth,open mouth,smile,cigarette or smoke. This closed mouth must differ clearly from the corner-tooth mouth in13PT.",
+      "prompt": "沿用同组试画的完整头型、细呆毛、分层红棕发束和服装，按原版核对表情以及道具有无。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-9e34a314-58b5-4a73-aca1-385d7301ee52.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-890d438c-54a1-4c26-9915-6a1f8203e1d6.png",
       "reference_inputs": [
         {
-          "path": "assets/art/may04-06/CGAK13PT.png",
-          "role": "exact current same-costume pajama bust edit target",
-          "sha256": "288efdfba07adb8af8673a4b4130eca5222e75c61257a8559a9cd4f40c3b74ff"
+          "path": "assets/art/after86/CGAK10P.png",
+          "role": "本轮获准采用的形象或服装基准",
+          "sha256": "453d7096d2784b4801baa6991e2b9507d5e07b809a53bdb635f23c99826b8a8c"
         },
         {
           "path": "reference/original/images/cgak24pt/cgak24pt.png",
-          "role": "original variant expression and prop authority",
+          "role": "原版服装、道具、姿态与表情核对",
           "sha256": "d1f26730a5065113564657aee2191cacd86e5ab09203a73b2ec4c31be1a8ee2e"
         }
       ],
-      "generation_reference": "assets/art/may04-06/CGAK13PT.png",
-      "generation_reference_sha256": "288efdfba07adb8af8673a4b4130eca5222e75c61257a8559a9cd4f40c3b74ff",
+      "generation_reference": "assets/art/after86/CGAK10P.png",
+      "generation_reference_sha256": "453d7096d2784b4801baa6991e2b9507d5e07b809a53bdb635f23c99826b8a8c",
       "source_g00": "g00/cgak24pt.g00",
       "source_g00_sha256": "a1068aaece29dc93563c36ba183269d8cf2d3ffc7a99401560d51322a4a654d2",
       "size": [
@@ -306,9 +321,9 @@
         1086
       ],
       "opaque_bounds": [
-        283,
-        0,
-        1201,
+        302,
+        21,
+        1176,
         1086
       ],
       "source_opaque_bounds": [
@@ -317,17 +332,22 @@
         1051,
         960
       ],
-      "sha256": "ca65929e02595416e1c2ed305785a414d38c228e8e39e81c0c33cad392aca51a",
+      "sha256": "29f47cc81ec16a39c963059f0dfa2c1c437ee41b1c7a923e8f54c140ca557a4c",
       "raw_generated_png_preserved": true,
       "visual_review": [
-        "New hospital exterior keeps its distinct closer source viewpoint/car arrangement,night corridor changes only outside windows/artificial-light bounce.",
-        "Four1448x1086 broad pajama busts preserve intentional hair/torso crop and costume;10P cigarette/gruff teeth,18PT pain/open mouth/sweat/no smoke,19PT tired open eyes/small open mouth,24PT closed eyes/closed neutral mouth.",
-        "Low-alpha RGB flecks/clouds in raw black preview checked on actual gray composite;four silhouettes/expressions clean,raw untouched.",
-        "Three full opaque event CGs individually reviewed for original composition,correct adult identity/face/neck/shoulder/cropped hand and foliage/dappled daylight;12A open tear-lined eyes,12B closed relieved eyes. No actual Sunohara or other named-four character."
+        "采用本轮审阅确认的秋生立绘，保留对应服装、表情与道具差分。"
       ],
-      "screen_top": 0.0,
+      "screen_top": 13.9227,
       "screen_bottom": 720.0,
-      "source_layout": "Original alpha>=128 bounds at0.75;intentional top-hair/bottom-torso crop retained in broad4:3 bust."
+      "source_layout": "保留透明画布中完整头顶的留白，并维持人物底部锚点。",
+      "previous_sha256": "ca65929e02595416e1c2ed305785a414d38c228e8e39e81c0c33cad392aca51a",
+      "references": [
+        "assets/art/after86/CGAK10P.png",
+        "reference/original/images/cgak24pt/cgak24pt.png"
+      ],
+      "mode": "RGBA",
+      "revision": "akio-blue-shirt-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "FGSB02",
