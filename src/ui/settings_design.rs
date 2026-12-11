@@ -6,7 +6,8 @@ use super::{Action, Button, Frame, Rect, Ui, View, contains};
 use crate::audio::{PreviewMix, VOICE_CHARACTERS};
 use crate::bindings::{self, Shortcut};
 use crate::render::{
-    Quad, STAFF_ORNAMENTS_TEXTURE, TITLE_LIGHTS_TEXTURE, TITLE_WORDMARK_TEXTURE, Text, TextStyle,
+    Quad, STAFF_DEDICATION_TEXTURE, STAFF_ORNAMENTS_TEXTURE, TITLE_LIGHTS_TEXTURE,
+    TITLE_WORDMARK_TEXTURE, Text, TextStyle,
 };
 use glyphon::Weight;
 
@@ -16,10 +17,43 @@ pub(super) const ACCENT: [u8; 4] = [11, 101, 83, 255];
 const INPUT_SELECTED: [u8; 3] = [40, 119, 91];
 /// The whole 1280x720 canvas: the Switch settings surface.
 pub(super) const SETTINGS_FULL_SCREEN: Rect = [0., 0., 1280., 720.];
-/// One dandelion from the staff ornament sheet. The texture is already resident.
+/// Left disc on the staff ornament sheet (the dandelion sun). Already resident.
 pub(super) fn dandelion_seal(f: &mut Frame, rect: Rect, alpha: f32) {
+    ornament_disc(f, rect, 2., alpha);
+}
+
+/// Right disc: the thin gold ring. Its interior is transparent.
+pub(super) fn ornament_ring(f: &mut Frame, rect: Rect, alpha: f32) {
+    ornament_disc(f, rect, 518., alpha);
+}
+
+fn ornament_disc(f: &mut Frame, rect: Rect, atlas_x: f32, alpha: f32) {
     f.image(rect, STAFF_ORNAMENTS_TEXTURE, alpha);
-    f.quads.last_mut().unwrap().uv = [2. / 1032., 2. / 576., 500. / 1032., 500. / 576.];
+    f.quads.last_mut().unwrap().uv = [atlas_x / 1032., 2. / 576., 500. / 1032., 500. / 576.];
+}
+
+/// The petal at the bottom of the ornament sheet.
+pub(super) fn cherry_petal(f: &mut Frame, center: [f32; 2], width: f32, rotation: f32, alpha: f32) {
+    let height = width * 60. / 96.;
+    f.image(
+        [
+            center[0] - width * 0.5,
+            center[1] - height * 0.5,
+            width,
+            height,
+        ],
+        STAFF_ORNAMENTS_TEXTURE,
+        alpha,
+    );
+    let petal = f.quads.last_mut().unwrap();
+    petal.uv = [2. / 1032., 515. / 576., 96. / 1032., 60. / 576.];
+    petal.rotation = rotation;
+    petal.pivot = center;
+}
+
+/// "Please enjoy your life", dark script on a transparent ground.
+pub(super) fn life_line(f: &mut Frame, rect: Rect, alpha: f32) {
+    f.image(rect, STAFF_DEDICATION_TEXTURE, alpha);
 }
 
 /// One cell of the title-screen light atlas, drawn additively. Already resident.
@@ -819,12 +853,17 @@ impl Ui {
 
     pub(super) fn paint_switch_settings_marks(&mut self, f: &mut Frame) {
         f.rect([140., 90., 4., 36.], color([40, 94, 78], 1.));
+        ornament_ring(f, [1040., 8., 200., 200.], 0.4);
         self.arm_sheet_portrait();
         // Above the tab rail (y=158) and clear of the wordmark, which ends at x=970.
         // 210×130 restores the bust that shrank to 160×100, without sharing the rail's top.
         self.paint_sheet_portrait(f, 1152., 146., 210., 130.);
         // Dandelion seal in the gap between the wordmark and the bust. Already resident.
         dandelion_seal(f, [984., 90., 44., 44.], 0.9);
+        cherry_petal(f, [1008., 62.], 18., 0.6, 0.85);
+        cherry_petal(f, [1236., 36.], 16., -0.8, 0.7);
+        title_light(f, [1088., 18., 48., 48.], 1, 0.4);
+        title_light(f, [1210., 70., 40., 40.], 6, 0.35);
     }
 
     /// The Switch settings sheet as one picture: scene, quit card, heading, tabs.
@@ -1569,6 +1608,8 @@ impl Ui {
                 action: Action::RequestReset(scope),
             });
         }
+        // Between the reset buttons (they end at x=680) and 返回游戏 at x=968.
+        life_line(f, [704., 620., 240., 36.], 1.);
         if cfg!(target_os = "horizon") {
             self.draw_switch_return_button(f);
             return;

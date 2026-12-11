@@ -1,5 +1,8 @@
 //! The title and the collection share one grove throughout the paper transition.
-use super::settings_design::{color, dandelion_seal, line, rounded_all_corners, title_light};
+use super::settings_design::{
+    cherry_petal, color, dandelion_seal, life_line, line, ornament_ring, rounded_all_corners,
+    title_light,
+};
 use super::*;
 use crate::{
     fonts::TITLE_MENU_FACE,
@@ -587,6 +590,7 @@ impl Ui {
             MUTED_GREEN,
             ink,
         );
+        ornament_ring(f, [760. + dx, 120., 220., 220.], 0.22 * ink);
         label(
             f,
             "extras.heading",
@@ -610,6 +614,17 @@ impl Ui {
         f.rect([902. + dx, 302., 45., 1.], color([155, 129, 76], ink));
         dandelion_seal(f, [968. + dx, 284., 44., 44.], ink);
         title_light(f, [1032. + dx, 276., 56., 56.], 0, 0.35 * ink);
+        title_light(f, [1188. + dx, 250., 40., 40.], 4, 0.28 * ink);
+        life_line(f, [48., 588., 240., 34.], pan * ink);
+        for (center, width, turn) in [
+            ([120., 560.], 22., 0.4),
+            ([210., 610.], 16., -0.9),
+            ([760. + dx, 250.], 18., 0.7),
+            ([760. + dx, 430.], 20., -0.5),
+            ([760. + dx, 620.], 16., 1.1),
+        ] {
+            cherry_petal(f, center, width, turn, 0.8 * ink);
+        }
         for (i, (view, cn, en, _)) in ENTRIES.into_iter().enumerate() {
             let r = row(i);
             let y = r[1] - 4.;

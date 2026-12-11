@@ -33,8 +33,7 @@ fn zoom_out_ms() -> f32 {
 fn zoom_back_ms() -> f32 {
     super::motion::paced(ZOOM_BACK_MS, 280.)
 }
-/// The quick-load control. The zoom grows from this rect, not from a picture
-/// floating above it. Full-screen and the compact page use different controls.
+/// The quick-load control. Full-screen and the compact page use different controls.
 /// Quick save (slot 0) writes in place and does not zoom, so it has no origin.
 fn quick_load_control(full: bool) -> Rect {
     if full {
@@ -42,6 +41,19 @@ fn quick_load_control(full: bool) -> Rect {
     } else {
         [795., 601., 202., 41.]
     }
+}
+
+/// 16:9 picture sitting on the quick-load control. The control is shorter than
+/// 16:9, so the picture takes the control's width, is centered on it, and is
+/// shifted only if it would leave the 1280×720 canvas. Lerping this rect to the
+/// screen keeps width/height at 16:9 for every frame, so the scene is not squashed.
+fn quick_zoom_origin(full: bool) -> Rect {
+    let button = quick_load_control(full);
+    let width = button[2];
+    let height = width * 720. / 1280.;
+    let x = button[0] + (button[2] - width) * 0.5;
+    let y = (button[1] + (button[3] - height) * 0.5).clamp(0., 720. - height);
+    [x.clamp(0., 1280. - width), y, width, height]
 }
 
 fn ms_since(start: Instant) -> f64 {
@@ -998,7 +1010,7 @@ impl Ui {
             let snap = persistence::read_snapshot(&self.slot(0)).ok()?;
             return self
                 .fullscreen_picture(snap)
-                .map(|picture| (quick_load_control(self.archive.fullscreen), picture));
+                .map(|picture| (quick_zoom_origin(self.archive.fullscreen), picture));
         }
         self.ensure_full_picture(slot);
         let visible = self.archive.visible_slots();
@@ -1464,6 +1476,14 @@ impl Ui {
             15.,
             muted,
         );
+        if full {
+            // Header band and the strip under the cards. Slots start at y=110 and
+            // the quick-load control occupies the bottom-right, so these stay clear.
+            super::settings_design::cherry_petal(f, [548., 42.], 18., 0.5, 0.8);
+            super::settings_design::cherry_petal(f, [610., 58.], 14., -0.8, 0.7);
+            super::settings_design::title_light(f, [1236., 8., 40., 40.], 1, 0.35);
+            super::settings_design::life_line(f, [360., 684., 260., 28.], 0.9);
+        }
         let page_rail = rail(full);
         let baseline = page_rail[1] + page_rail[3] - 1.;
         if full {
@@ -1859,13 +1879,30 @@ mod tests {
     use super::*;
 
     #[test]
-    fn quick_load_zoom_starts_on_the_control_for_each_layout() {
-        assert_eq!(quick_load_control(true), [1000., 664., 240., 48.]);
-        assert_eq!(quick_load_control(false), [795., 601., 202., 41.]);
-        // The old origin sat above the control: its bottom edge was the control's top.
-        let full = quick_load_control(true);
-        assert!((full[1] - 664.).abs() < 0.01);
-        assert!(full[1] + full[3] > 664.);
+    fn quick_load_zoom_starts_on_the_control_and_stays_16_by_9() {
+        let screen = 1280. / 720.;
+        for full in [true, false] {
+            let button = quick_load_control(full);
+            let origin = quick_zoom_origin(full);
+            assert!(
+                (origin[2] / origin[3] - screen).abs() < 0.001,
+                "origin {origin:?} is not 16:9"
+            );
+            // The picture covers the control, sharing its width, rather than floating above it.
+            assert!((origin[0] - button[0]).abs() < 0.01);
+            assert!((origin[2] - button[2]).abs() < 0.01);
+            assert!(origin[1] <= button[1] + 0.01);
+            assert!(origin[1] + origin[3] >= button[1] + button[3] - 0.01);
+            assert!(origin[1] >= -0.01 && origin[1] + origin[3] <= 720.01);
+            let mid = lerp_rect(origin, SCREEN, 0.35);
+            assert!(
+                (mid[2] / mid[3] - screen).abs() < 0.001,
+                "mid-frame {mid:?} left 16:9"
+            );
+        }
+        // Full-screen control is [1000, 664, 240, 48]. A 240-wide 16:9 frame is 135 tall
+        // and has to slide up so its bottom stays on the canvas.
+        assert_eq!(quick_zoom_origin(true), [1000., 585., 240., 135.]);
     }
 
     #[test]

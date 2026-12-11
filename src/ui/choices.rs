@@ -258,6 +258,14 @@ impl Ui {
                 [x + 60., y + h - 1., w - 120., 1.],
                 [0.32, 0.58, 0.73, (0.12 + active * 0.35) * alpha],
             );
+            // Petal sits left of the label (text starts at x+76) and fades with the row.
+            super::settings_design::cherry_petal(
+                frame,
+                [x + 28., y + h * 0.5],
+                20.,
+                if index % 2 == 0 { 0.4 } else { -0.6 },
+                0.85 * alpha,
+            );
             frame.text(
                 format!("choice_focus{index}"),
                 "◇",

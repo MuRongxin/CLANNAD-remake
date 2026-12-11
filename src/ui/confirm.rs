@@ -638,6 +638,12 @@ impl Ui {
                 ..Default::default()
             },
         );
+        // Footer’s leading side is empty; the buttons sit on the trailing side.
+        super::settings_design::dandelion_seal(
+            frame,
+            [x + 16., y + body_height + 12., 44., 44.],
+            0.9,
+        );
         if !dialog.detail.is_empty() {
             frame.text(
                 "confirm_detail",

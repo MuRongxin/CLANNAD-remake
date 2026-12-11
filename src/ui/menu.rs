@@ -1051,6 +1051,10 @@ impl Ui {
             [x, y + height - footer, width, 1.],
             color([173, 190, 181], 0.72),
         );
+        // Warm disc and ring sit under the type. Buttons drawn later stay solid.
+        super::settings_design::dandelion_seal(f, [-36., -28., 220., 220.], 0.42);
+        super::settings_design::ornament_ring(f, [x + width - 210., y - 36., 250., 250.], 0.28);
+        super::settings_design::ornament_ring(f, [x - 30., y + height - 170., 160., 160.], 0.22);
         f.rect([x + 28., y + 24., 4., 32.], color([40, 94, 78], 1.));
         f.rect(card, color([173, 190, 181], 0.9));
         f.quads.last_mut().unwrap().rounding = [24., 1.];
@@ -1101,15 +1105,15 @@ impl Ui {
             [x + 28., y + 116., width - 56., 1.],
             color([173, 190, 181], 0.72),
         );
-        let items: [(&str, Action, usize); 8] = [
-            ("继续阅读", Action::Back, 0),
-            ("保存", Action::Open(View::Save), 1),
-            ("读取", Action::Open(View::Load), 2),
-            ("历史记录", Action::Open(View::History), 3),
-            ("环境设置", Action::Open(View::Settings), 4),
-            ("快速保存", Action::Save(0), 1),
-            ("快速读取", Action::Load(0), 2),
-            ("标题画面", Action::Open(View::TitleConfirm), 5),
+        let items: [(&str, Action, &str); 8] = [
+            ("继续阅读", Action::Back, "flower"),
+            ("保存", Action::Open(View::Save), "book"),
+            ("读取", Action::Open(View::Load), "ribbon"),
+            ("历史记录", Action::Open(View::History), "star"),
+            ("环境设置", Action::Open(View::Settings), "leaf"),
+            ("快速保存", Action::Save(0), "book"),
+            ("快速读取", Action::Load(0), "ribbon"),
+            ("标题画面", Action::Open(View::TitleConfirm), "home"),
         ];
         let selected = self.menu.selection.min(items.len() - 1);
         // The six paired actions share one tray so save/load, history/settings
@@ -1177,12 +1181,15 @@ impl Ui {
                     },
                 );
             }
-            icon_scaled(
+            super::achievements::icon(
                 f,
                 glyph,
-                tx + if wide { 36. } else { 22. },
-                ty + th * 0.5 - 20.,
-                2.6,
+                [
+                    tx + if wide { 28. } else { 16. },
+                    ty + th * 0.5 - 18.,
+                    36.,
+                    36.,
+                ],
                 ink,
             );
             let text_rect = if wide {
@@ -1211,16 +1218,38 @@ impl Ui {
         f.text(
             "pause_hint",
             "方向键移动 · A 确认 · B 返回",
-            [x + 28., y + height - 40., width - 56., 28.],
+            [x + 28., y + height - 40., 460., 28.],
             17.,
             [76, 96, 87, 255],
         );
+        super::settings_design::life_line(f, [x + 500., y + height - 46., 280., 36.], 1.);
         self.arm_sheet_portrait();
+        // Ring first, so the portrait covers its middle and the gold line frames her.
+        super::settings_design::ornament_ring(f, [940., 150., 320., 320.], 0.55);
         // Feet on the bottom, to the right of the card. 360×620 is larger than the
         // 300×560 bust and stays 32 px clear of the card's right edge.
         self.paint_sheet_portrait(f, 1072., 700., 360., 620.);
-        super::settings_design::title_light(f, [1188., 36., 80., 80.], 1, 0.55);
-        super::settings_design::title_light(f, [900., 500., 64., 64.], 5, 0.4);
+        for (rect, cell, alpha) in [
+            ([1188., 24., 84., 84.], 1usize, 0.62),
+            ([900., 80., 56., 56.], 4, 0.45),
+            ([1236., 220., 48., 48.], 6, 0.4),
+            ([880., 420., 70., 70.], 9, 0.38),
+            ([1180., 560., 60., 60.], 2, 0.42),
+            ([980., 640., 44., 44.], 11, 0.3),
+        ] {
+            super::settings_design::title_light(f, rect, cell, alpha);
+        }
+        for (center, width, turn, alpha) in [
+            ([12., 180.], 26., 0.5, 0.85),
+            ([18., 460.], 20., -0.7, 0.75),
+            ([872., 200.], 24., 0.9, 0.8),
+            ([876., 540.], 18., -1.1, 0.7),
+            ([1248., 96.], 22., 0.3, 0.72),
+            ([1210., 680.], 16., -0.4, 0.65),
+            ([14., 690.], 14., 1.2, 0.55),
+        ] {
+            super::settings_design::cherry_petal(f, center, width, turn, alpha);
+        }
     }
 
     pub(super) fn pause_pointer_moved(&mut self, pointer: (f32, f32)) {
@@ -1743,6 +1772,35 @@ mod tests {
                     .all(|text| !text.id.contains("dialogue") && text.id != "pause_speaker"),
                 "the story line is not drawn on the pause sheet"
             );
+            if selection == 0 {
+                let ornaments = frame
+                    .quads
+                    .iter()
+                    .filter(|quad| quad.texture == crate::render::STAFF_ORNAMENTS_TEXTURE)
+                    .count();
+                let lights = frame
+                    .quads
+                    .iter()
+                    .filter(|quad| quad.texture == crate::render::TITLE_LIGHTS_TEXTURE)
+                    .count();
+                assert!(
+                    ornaments >= 6,
+                    "pause sheet uses the ornament atlas ({ornaments})"
+                );
+                assert!(lights >= 4, "pause sheet uses the title lights ({lights})");
+                assert!(
+                    frame
+                        .quads
+                        .iter()
+                        .any(|quad| { quad.texture == crate::render::STAFF_DEDICATION_TEXTURE })
+                );
+                assert!(
+                    frame
+                        .quads
+                        .iter()
+                        .any(|quad| quad.texture == crate::render::ACHIEVEMENT_ICONS_TEXTURE)
+                );
+            }
         }
         std::fs::remove_dir_all(path).ok();
     }
