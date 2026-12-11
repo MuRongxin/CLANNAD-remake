@@ -58,109 +58,117 @@
       "output": "assets/art/may18/CGKO10B.png",
       "reference": "reference/original/images/cgko10b/cgko10b.png",
       "alpha": true,
-      "prompt": "Use case: precise-object-edit. Clean ONLY the alpha of this exact transparent Kouko bridal-veil sprite. Remove the small detached floating WHITE patches above the crown and any stray disconnected pale/colored specks outside the veil silhouette. Retain all legitimate rose flowers, green leaves, fine hair, translucent pink veil material, soft veil edges, adult short-bob face with BOTH reddish-brown eyes OPEN, closed gentle smile, charcoal blouse, outlined collar, original pose and exact canvas/framing. Keep 20 pixels clear margin above the full rose crown. No repaint of face or expression. Genuine alpha transparency, no solid background, no fringe, no detached particles, no shadow.",
-      "reference_inputs": [
-        {
-          "path": "artifacts/may18/CGKO10B-first.png",
-          "sha256": "6f306750e58083f42ef7d04c9d68b6575a1c1639a8986e32dbd775f69bfe0b86",
-          "role": "existing remake character identity or setting; costume, expression, objects and lighting follow the original variant"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-abf6d5fe-ddac-453e-b913-10ae4f5c6451.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "92cd1d7306fc2f05336383ef5f0b0f85d34e495f46e5a96c0c66e8235e57797b",
-      "opaque_bounds": [
-        164,
-        35,
-        1294,
-        1086
-      ],
       "source_opaque_bounds": [
         208,
         50,
         1115,
         960
-      ]
+      ],
+      "prompt": "保留原图表情、身前交手姿态与粉玫瑰花冠，修正肩袖、发束及双层半透明头纱。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgko10b/cgko10b.png",
+          "role": "原版表情、姿态和服装核对",
+          "sha256": "82a15e96cac9737aff2254270e155c6a48a7e03e5381680bbd770d26a61ac620"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/cgko10b-veil-blouse-refinement-v1.png",
+      "mode": "RGBA",
+      "size": [
+        1448,
+        1086
+      ],
+      "opaque_bounds": [
+        217,
+        44,
+        1257,
+        1086
+      ],
+      "sha256": "34986397e39296283f86bc517f54822180870812df411478187fa18c07fd1af5",
+      "raw_generated_png_preserved": true,
+      "screen_top": 37.5,
+      "screen_bottom": 720.0,
+      "revision": "kouko-cgko10b-veil-blouse-refinement-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGKO11B",
       "output": "assets/art/may18/CGKO11B.png",
       "reference": "reference/original/images/cgko11b/cgko11b.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. One transparent Kouko Ibuki sprite CGKO11B. Image1 same-batch master, preserve EXACT character, head geometry, short brown hair, charcoal outlined-collar blouse, pink rose crown, pink translucent veil, pose, crop and lighting. Image2 original variant for expression only: both eyes gently CLOSED, small CLOSED content smile, slight blush. Change only eye/brow expression to match source; no enlarged face, no new accessories. Modern polished CLANNAD anime visual novel illustration, confident tapered contours, refined uncluttered interior lines, soft coherent cel shading, matte clothes, layered broad and medium hair locks with selected fine strands and broad restrained highlights. No oily narrow white hair ribbons, dense scratches, rigid plastic facets, blurry paint, text, UI or watermark. Genuine transparent alpha, original landscape framing with clear margin above crown. Clean alpha outside connected character: no floating white patches, specks, haze or checkerboard.",
-      "reference_inputs": [
-        {
-          "path": "assets/art/may18/CGKO10B.png",
-          "sha256": "6f306750e58083f42ef7d04c9d68b6575a1c1639a8986e32dbd775f69bfe0b86",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgko11b/cgko11b.png",
-          "sha256": "2e19c8d7a55a96503f7f3e7a76552dc51b9e14f0a7ffd45b0348d380716fbf2f",
-          "role": "original-game identity, variant and composition reference"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6fad14d7-6c94-40d7-9b7a-c504075c06bd.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "a95b0bfef88b29911a99a0a24404356a2435a9c029935cfa64e7393ad5636522",
-      "opaque_bounds": [
-        166,
-        36,
-        1291,
-        1086
-      ],
       "source_opaque_bounds": [
         208,
         50,
         1115,
         960
-      ]
+      ],
+      "prompt": "保留原图表情、身前交手姿态与粉玫瑰花冠，修正肩袖、发束及双层半透明头纱。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgko11b/cgko11b.png",
+          "role": "原版表情、姿态和服装核对",
+          "sha256": "2e19c8d7a55a96503f7f3e7a76552dc51b9e14f0a7ffd45b0348d380716fbf2f"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/cgko11b-translucent-veil-armhole-v1.png",
+      "mode": "RGBA",
+      "size": [
+        1448,
+        1086
+      ],
+      "opaque_bounds": [
+        230,
+        46,
+        1250,
+        1086
+      ],
+      "sha256": "c7462ea0943c72ca7307a1fbc3782d7da4e696896e205abca774f9008e44c5c3",
+      "raw_generated_png_preserved": true,
+      "screen_top": 37.5,
+      "screen_bottom": 720.0,
+      "revision": "kouko-cgko11b-translucent-veil-armhole-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGKO21",
       "output": "assets/art/may18/CGKO21.png",
       "reference": "reference/original/images/cgko21/cgko21.png",
       "alpha": true,
-      "prompt": "Use case: illustration-story. One transparent Kouko Ibuki sprite CGKO21. Image1 same-batch identity/style master only; Image2 actual original pose, outfit and expression reference. Same adult face and short layered warm-brown bob, both eyes CLOSED, small OPEN happy speaking smile, blush. NO veil, NO roses or bridal accessories in THIS variant. Charcoal button-front blouse, pale gray outlined pointed collar. Preserve Image2 shoulder/crop and short hair silhouette, natural roots and layered locks. Modern polished CLANNAD anime visual novel illustration, confident tapered contours, refined uncluttered interior lines, soft coherent cel shading, matte clothes, layered broad and medium hair locks with selected fine strands and broad restrained highlights. No oily narrow white hair ribbons, dense scratches, rigid plastic facets, blurry paint, text, UI or watermark. Soft neutral light, full top of hair with margin, genuine transparent alpha PNG, landscape 1280x960 equivalent original framing, no hands or extra props.",
-      "reference_inputs": [
-        {
-          "path": "assets/art/may18/CGKO10B.png",
-          "sha256": "6f306750e58083f42ef7d04c9d68b6575a1c1639a8986e32dbd775f69bfe0b86",
-          "role": "same-batch master for pose, costume and scene continuity"
-        },
-        {
-          "path": "reference/original/images/cgko21/cgko21.png",
-          "sha256": "6761f5c87bb065f87018f21c53bedf8f594f1a2cf44b532cfd4d6a0c45f0bd38",
-          "role": "original-game identity, variant and composition reference"
-        }
-      ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-b643941f-9d23-4b7b-a076-ca356cda0e4d.png",
-      "size": [
-        1448,
-        1086
-      ],
-      "sha256": "eb4bbd676512699d6ec6d2c06bfcc3ab594688b0f2eabf230a09b5fad16836eb",
-      "opaque_bounds": [
-        398,
-        108,
-        1043,
-        1086
-      ],
       "source_opaque_bounds": [
         375,
         107,
         913,
         960
-      ]
+      ],
+      "prompt": "按原图保留表情与双手在身前交合的姿态，修正肩袖接缝，整理浅栗棕发束与片状高光。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgko21/cgko21.png",
+          "role": "原版表情、姿态和服装核对",
+          "sha256": "6761f5c87bb065f87018f21c53bedf8f594f1a2cf44b532cfd4d6a0c45f0bd38"
+        }
+      ],
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/kouko-blouse-pose-armhole-group-v2/CGKO21.png",
+      "mode": "RGBA",
+      "size": [
+        1448,
+        1086
+      ],
+      "opaque_bounds": [
+        417,
+        109,
+        1023,
+        1086
+      ],
+      "sha256": "081c94470f5b4663b6832d74f56ad3bbabe9e9c1f083c7862c81871a8bf6c0b0",
+      "raw_generated_png_preserved": true,
+      "screen_top": 80.25,
+      "screen_bottom": 720.0,
+      "revision": "kouko-blouse-pose-armhole-group-v2",
+      "status": "adopted"
     },
     {
       "resource": "FGFU02A",
