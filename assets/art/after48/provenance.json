@@ -152,18 +152,18 @@
       "people": [
         "Akio Furukawa"
       ],
-      "prompt": "Use case: identity-preserve. One transparent 1448x1086 Akio Furukawa upper-body sprite CGAK10H. IMAGE1 is adopted exact same-pose H disguise EDIT TARGET: preserve its robust adult male face, reddish-purple asymmetric layered hair, black narrow sunglasses and frame, cream polo over blue plaid shirt collar, wide connected shoulders, exact torso/crop and original top hair cutoff. IMAGE2 is ONLY original exact CGAK10H expression reference. Change only expression to IMAGE2: clenched teeth in broad horizontal grimace with tense jaw, original worried/angry brow, NO added tears or sweat not present in IMAGE2. Keep sunglasses shape/placement and all clothing unchanged. Soft neutral diffuse light, clean coherent anime lines and restrained matte shading. No zoom-out, legs, added hands/props, pose/body change, hard spotlight, glow, backing color, checkerboard, halo, lettering, watermark, borders or collage. Genuine transparent alpha with clean edges.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-5b0cf9bc-b75b-484a-a6bd-31a0352aeab7.png",
+      "prompt": "沿用同组试画的完整头型、细呆毛、分层红棕发束和服装，按原版核对表情以及道具有无。",
+      "generator": "built-in image_gen, approved review PNG",
+      "generated_source": "output/imagegen/akio-pullover-expression-v1/CGAK10H.png",
       "reference_inputs": [
         {
-          "path": "assets/art/april23-25/CGAK11H.png",
-          "role": "adopted same-pose disguise edit target; preserve geometry, clothing and style",
-          "sha256": "d65ec8ddac60aa46c86401610cde571b762fd220e68b60c625f937afeca1ff84"
+          "path": "assets/art/april16-18/CGAK10.png",
+          "role": "本轮获准采用的形象或服装基准",
+          "sha256": "31e5065cdd2cda082bb2463bca0dbaaa049440ae078e7cae6803a245ca53e2f1"
         },
         {
           "path": "reference/original/images/cgak10h/cgak10h.png",
-          "role": "original exact expression reference",
+          "role": "原版服装、道具、姿态与表情核对",
           "sha256": "9c3372d31fc535e1bcae95e270aca8f46f43b19cf69f66417803544d0462b506"
         }
       ],
@@ -172,14 +172,15 @@
         1086
       ],
       "opaque_bounds": [
-        212,
-        0,
-        1244,
+        297,
+        31,
+        1171,
         1086
       ],
-      "sha256": "22b9fddc5e3c65a7dc00989da6eb8c62cb126303e2b56a1ff35136714f4161a1",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "sha256": "3e3789481864b828d9ecfbbb5ca36a28b12580ec7c4a8ea1fe899bf810c51e35",
+      "visual_review": [
+        "采用本轮审阅确认的秋生立绘，保留对应服装、表情与道具差分。"
+      ],
       "source_opaque_bounds": [
         196,
         0,
@@ -187,8 +188,18 @@
         960
       ],
       "layout_reference": "CGAK11H",
-      "screen_top": 0.0,
-      "screen_bottom": 720.0
+      "screen_top": 20.5525,
+      "screen_bottom": 720.0,
+      "previous_sha256": "22b9fddc5e3c65a7dc00989da6eb8c62cb126303e2b56a1ff35136714f4161a1",
+      "references": [
+        "assets/art/april16-18/CGAK10.png",
+        "reference/original/images/cgak10h/cgak10h.png"
+      ],
+      "generation_reference": "assets/art/april16-18/CGAK10.png",
+      "generation_reference_sha256": "31e5065cdd2cda082bb2463bca0dbaaa049440ae078e7cae6803a245ca53e2f1",
+      "mode": "RGBA",
+      "revision": "akio-pullover-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGNG20A",
@@ -811,18 +822,18 @@
       "people": [
         "Akio Furukawa"
       ],
-      "prompt": "Use case: identity-preserve. One genuinely transparent1448x1086 Akio Furukawa upper-body sprite CGAK12H. IMAGE1 is the adopted exact SAME-POSE EDIT TARGET CGAK10H; IMAGE2 is ONLY the original exact expression reference. Change only facial expression into IMAGE2: original smaller and less wide horizontal clenched-teeth grimace than10H, exact upper/lower lip shape and relaxed lower jaw from source; no added sweat, tears or fang. Lock IMAGE1 same adult male identity, reddish-purple hair, black sunglasses and cream polo/blue plaid collar, exact face size, head-neck-shoulder anatomy, body shape, framing/crop, costume colors, materials, pose (front robust male upper body, arms outside crop), finger contacts if present and alpha silhouette. No zoom-out, legs, extra hands, torso rotation, head enlargement or body proportion change. Preserve subtle original expression differences rather than copying mother smile. Soft neutral diffuse portrait light, fine coherent polished anime lines, restrained matte shading, no hard spotlight or color cast. Clean actual alpha without colored fringe, halo, backing color/checkerboard, scenery, text/logo/watermark, border or collage.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-a88f2f42-0006-4ba9-9e6f-0e57aa519ecb.png",
+      "prompt": "沿用同组试画的完整头型、细呆毛、分层红棕发束和服装，按原版核对表情以及道具有无。",
+      "generator": "built-in image_gen, approved review PNG",
+      "generated_source": "output/imagegen/akio-pullover-expression-v1/CGAK12H.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after48/CGAK10H.png",
-          "role": "adopted exact same-pose mother edit target; lock body, costume and rendering",
-          "sha256": "22b9fddc5e3c65a7dc00989da6eb8c62cb126303e2b56a1ff35136714f4161a1"
+          "path": "assets/art/april16-18/CGAK10.png",
+          "role": "本轮获准采用的形象或服装基准",
+          "sha256": "31e5065cdd2cda082bb2463bca0dbaaa049440ae078e7cae6803a245ca53e2f1"
         },
         {
           "path": "reference/original/images/cgak12h/cgak12h.png",
-          "role": "original exact expression reference only",
+          "role": "原版服装、道具、姿态与表情核对",
           "sha256": "8861387bcd4096865a6f3757263cb41a22bdca72e6f0159b3a0b2847aba6a1f8"
         }
       ],
@@ -831,14 +842,15 @@
         1086
       ],
       "opaque_bounds": [
-        212,
-        0,
-        1245,
+        297,
+        31,
+        1171,
         1086
       ],
-      "sha256": "14d521539ad6c15a5af27169910fc5e6ecaea76ce7ce929c2263ba79efed1a84",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "sha256": "dc31cf1ff53bfe9f7b30d3132140b144d2cb3de49f5948b28f1f51d0b4730214",
+      "visual_review": [
+        "采用本轮审阅确认的秋生立绘，保留对应服装、表情与道具差分。"
+      ],
       "source_opaque_bounds": [
         196,
         0,
@@ -846,8 +858,18 @@
         960
       ],
       "layout_reference": "CGAK11H",
-      "screen_top": 0.0,
-      "screen_bottom": 720.0
+      "screen_top": 20.5525,
+      "screen_bottom": 720.0,
+      "previous_sha256": "14d521539ad6c15a5af27169910fc5e6ecaea76ce7ce929c2263ba79efed1a84",
+      "references": [
+        "assets/art/april16-18/CGAK10.png",
+        "reference/original/images/cgak12h/cgak12h.png"
+      ],
+      "generation_reference": "assets/art/april16-18/CGAK10.png",
+      "generation_reference_sha256": "31e5065cdd2cda082bb2463bca0dbaaa049440ae078e7cae6803a245ca53e2f1",
+      "mode": "RGBA",
+      "revision": "akio-pullover-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGAK15H",
@@ -858,18 +880,18 @@
       "people": [
         "Akio Furukawa"
       ],
-      "prompt": "Use case: identity-preserve. One genuinely transparent1448x1086 Akio Furukawa upper-body sprite CGAK15H. IMAGE1 is the adopted exact SAME-POSE EDIT TARGET CGAK10H; IMAGE2 is ONLY the original exact expression reference. Change only facial expression into IMAGE2: wide vertically OPEN angry shouting mouth with dark red interior exactly as original15H; no horizontal clenched teeth and no added fang, sweat or tears. Lock IMAGE1 same adult male identity, reddish-purple hair, black sunglasses and cream polo/blue plaid collar, exact face size, head-neck-shoulder anatomy, body shape, framing/crop, costume colors, materials, pose (front robust male upper body, arms outside crop), finger contacts if present and alpha silhouette. No zoom-out, legs, extra hands, torso rotation, head enlargement or body proportion change. Preserve subtle original expression differences rather than copying mother smile. Soft neutral diffuse portrait light, fine coherent polished anime lines, restrained matte shading, no hard spotlight or color cast. Clean actual alpha without colored fringe, halo, backing color/checkerboard, scenery, text/logo/watermark, border or collage.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ebe9dc5f-0bc3-4d07-b08e-d01094d364f2.png",
+      "prompt": "沿用同组试画的完整头型、细呆毛、分层红棕发束和服装，按原版核对表情以及道具有无。",
+      "generator": "built-in image_gen, approved review PNG",
+      "generated_source": "output/imagegen/akio-pullover-expression-v1/CGAK15H.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after48/CGAK10H.png",
-          "role": "adopted exact same-pose mother edit target; lock body, costume and rendering",
-          "sha256": "22b9fddc5e3c65a7dc00989da6eb8c62cb126303e2b56a1ff35136714f4161a1"
+          "path": "assets/art/april16-18/CGAK10.png",
+          "role": "本轮获准采用的形象或服装基准",
+          "sha256": "31e5065cdd2cda082bb2463bca0dbaaa049440ae078e7cae6803a245ca53e2f1"
         },
         {
           "path": "reference/original/images/cgak15h/cgak15h.png",
-          "role": "original exact expression reference only",
+          "role": "原版服装、道具、姿态与表情核对",
           "sha256": "68bbcc3ea7a800e486568d668eb5fb06a48959069203a9c52f5f513750ab9950"
         }
       ],
@@ -878,14 +900,15 @@
         1086
       ],
       "opaque_bounds": [
-        213,
-        0,
-        1246,
+        297,
+        31,
+        1171,
         1086
       ],
-      "sha256": "e9a4d0b800276d0e10eb0b5336117a7cf4227f5b3e5f0b1ea1fe0480ebc07852",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "sha256": "e58dab2413ea7bf62f3bddeed465264f5d19ce8d6c0295728d7f8382bcf9540e",
+      "visual_review": [
+        "采用本轮审阅确认的秋生立绘，保留对应服装、表情与道具差分。"
+      ],
       "source_opaque_bounds": [
         196,
         0,
@@ -893,8 +916,18 @@
         960
       ],
       "layout_reference": "CGAK11H",
-      "screen_top": 0.0,
-      "screen_bottom": 720.0
+      "screen_top": 20.5525,
+      "screen_bottom": 720.0,
+      "previous_sha256": "e9a4d0b800276d0e10eb0b5336117a7cf4227f5b3e5f0b1ea1fe0480ebc07852",
+      "references": [
+        "assets/art/april16-18/CGAK10.png",
+        "reference/original/images/cgak15h/cgak15h.png"
+      ],
+      "generation_reference": "assets/art/april16-18/CGAK10.png",
+      "generation_reference_sha256": "31e5065cdd2cda082bb2463bca0dbaaa049440ae078e7cae6803a245ca53e2f1",
+      "mode": "RGBA",
+      "revision": "akio-pullover-expression-v1",
+      "status": "adopted"
     }
   ],
   "verification": "assets/art/after48-verification.json"
