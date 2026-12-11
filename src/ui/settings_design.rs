@@ -667,17 +667,7 @@ impl Ui {
             );
         }
         if full {
-            // The same paper, footer and accent as the quit confirmation, stretched
-            // to the canvas the horizontal push already fills.
-            let paper = color([243, 248, 244], 1.);
-            let footer = color([237, 244, 239], 1.);
-            let accent = color([40, 94, 78], 1.);
-            let line = color([173, 190, 181], 0.85);
-            rounded(f, rect, paper, 0., 0.);
-            f.rect([0., 0., 1280., 6.], accent);
-            f.rect([0., 0., 6., 720.], accent);
-            f.rect([0., 608., 1280., 112.], footer);
-            f.rect([0., 608., 1280., 1.], line);
+            self.paint_switch_settings_surface(f);
             return;
         }
         rounded(f, rect, [1.; 4], radius, 0.);
@@ -742,8 +732,7 @@ impl Ui {
         };
         f.image(wordmark, TITLE_WORDMARK_TEXTURE, 0.72);
         if cfg!(target_os = "horizon") {
-            f.rect([140., 90., 4., 36.], color([40, 94, 78], 1.));
-            self.paint_sheet_portrait(f, 1168., 156., 200., 140.);
+            self.paint_switch_settings_marks(f);
         }
         let tint = color([36, 75, 64], 0.85);
         line(f, [125., 111.], [113., 123.], tint);
@@ -754,21 +743,85 @@ impl Ui {
         });
         f.rect([110., 165., 1050., 1.], color([32, 105, 81], 0.18));
     }
-    /// One filled tab. The glass lens and the underline used to light two tabs at once.
+    /// Scene, scrim and the quit dialog's card, behind the settings controls.
+    pub(super) fn paint_switch_settings_surface(&self, f: &mut Frame) {
+        let (texture, uv) = self.menu_scene_art();
+        if texture != 0 {
+            f.image([0., 0., 1280., 720.], texture, 1.);
+            f.quads.last_mut().unwrap().uv = uv;
+        } else {
+            f.rect([0., 0., 1280., 720.], color([186, 198, 190], 1.));
+        }
+        f.rect([0., 0., 1280., 720.], [0.016, 0.035, 0.049, 0.58]);
+        let card = [48., 28., 1184., 664.];
+        let [x, y, width, height] = card;
+        f.rect([x, y + 7., width, height], [0.004, 0.016, 0.022, 0.21]);
+        f.quads.last_mut().unwrap().rounding = [24., 0.];
+        f.rect(card, color([237, 244, 239], 1.));
+        f.quads.last_mut().unwrap().rounding = [24., 0.];
+        f.rect([x, y, width, height - 96.], color([243, 248, 244], 1.));
+        f.quads.last_mut().unwrap().rounding = [24., 0.];
+        f.rect(
+            [x, y + height - 96., width, 1.],
+            color([173, 190, 181], 0.72),
+        );
+        f.rect(card, color([173, 190, 181], 0.9));
+        f.quads.last_mut().unwrap().rounding = [24., 1.];
+    }
+
+    pub(super) fn paint_switch_settings_marks(&mut self, f: &mut Frame) {
+        f.rect([140., 90., 4., 36.], color([40, 94, 78], 1.));
+        self.arm_sheet_portrait();
+        self.paint_sheet_portrait(f, 1148., 168., 180., 130.);
+    }
+
+    /// The Switch settings sheet as one picture: scene, quit card, heading, tabs.
+    pub(super) fn paint_switch_settings_preview(&mut self, f: &mut Frame) {
+        self.paint_switch_settings_surface(f);
+        label(f, "panel_heading", "环境设置", [150., 85., 600., 48.], 32., true);
+        label(
+            f,
+            "settings_subtitle",
+            "让故事，以你喜欢的方式继续。",
+            [150., 131., 650., 28.],
+            16.,
+            false,
+        );
+        f.image([820., 102., 150., 35.], TITLE_WORDMARK_TEXTURE, 0.72);
+        self.paint_switch_settings_marks(f);
+        self.draw_switch_tabs(f);
+        self.draw_display_settings(f);
+    }
+
+    /// Quit-dialog buttons for the six tabs: white with a hairline, accent when chosen.
     fn draw_switch_tabs(&mut self, f: &mut Frame) {
-        let rail = TAB_RAIL;
-        rounded_all_corners(f, rail, color([20, 48, 38], 0.10), rail[3] * 0.5, 0.);
+        // The rail stays the first quad so shoulder-button hits keep this geometry.
+        f.rect(TAB_RAIL, color([237, 244, 239], 1.));
+        f.quads.last_mut().unwrap().rounding = [8., 0.];
         for (index, title) in SETTINGS_TABS {
             let [x, y, width, height] = Self::settings_tab_rect(index);
-            let rect = [x + 4., y, width - 8., height];
+            let rect = [x + 6., y + 4., width - 12., height - 8.];
             let selected = self.settings_tab == index;
-            if selected {
-                rounded_all_corners(f, rect, color([12, 92, 72], 1.), rect[3] * 0.5, 0.);
-            }
+            f.rect(
+                [rect[0] - 1., rect[1] - 1., rect[2] + 2., rect[3] + 2.],
+                color(if selected { [40, 94, 78] } else { [173, 190, 181] }, 1.),
+            );
+            f.quads.last_mut().unwrap().rounding = [3., 1.];
+            rounded_all_corners(
+                f,
+                rect,
+                if selected {
+                    color([40, 94, 78], 1.)
+                } else {
+                    [1., 1., 1., 1.]
+                },
+                3.,
+                0.,
+            );
             let ink = if selected {
-                [255, 252, 244, 255]
+                [255, 255, 255, 255]
             } else {
-                [24, 52, 42, 255]
+                [25, 45, 39, 255]
             };
             f.styled_text(
                 format!("settings_tab{index}"),
