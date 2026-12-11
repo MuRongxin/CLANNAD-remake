@@ -61436,29 +61436,29 @@
     "people": [
       "Shino Okazaki (elderly grandmother)"
     ],
-    "prompt": "Use case: illustration-story. Asset type: one transparent adult portrait CGSI10, elderly Shino Okazaki from CLANNAD. Original is exact identity/age/expression/pose/hair/clothing/crop authority. Redraw a gentle elderly Japanese grandmother with original OPEN blue-gray eyes/soft older eyelids, thin gently curved gray brows, small CLOSED kind smile, original subtle forehead/eye/cheek/nasolabial age lines. Preserve believable elderly skull/cheeks/ears/neck/shoulders, moderate anime proportions, neither young woman nor caricature or giant doll eyes. Original center-parted dark gray/silver hair gathered in low tied-back hair behind neck, two small forehead wisps and loose thin ear-side locks, coherent crown roots and medium hair layers with restrained visible silver highlights, no dense oily white comb-lines. Keep exact muted dusty-rose/brown haori and dark brown subtly patterned kimono crossed collar, thin white inner collar and source collar overlap/folds, soft matte woven cloth. Original calm frontal pose/head-to-lower-chest crop, hands remain outside frame, no cane/purse/glasses/jewelry/extra gesture. Gentle neutral diffuse light for runtime sunset tint, no baked orange sunset/blue night cast or floor shadow. Refined clean painted anime drawing, whole head/hair/shoulders visible, portrait3:4 truly transparent RGBA, no background/UI/text/collage or extra limbs.",
+    "prompt": "保留史乃的年长面容、浅笑、灰蓝眼睛和原有和服交领，调整灰发分束、片状高光与哑光织纹。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-cc2e6dcf-9827-4c23-b6c1-8f9b75095850.png",
+    "generated_source": "assets/art/after72/CGSI10.png",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgsi10/cgsi10.png",
-        "role": "Original identity/pose/expression/costume/scene authority",
-        "sha256": "0b53cd28c96208b2692cd004586561a8e53e009259c5837f5c242a43df29c83e"
+        "sha256": "0b53cd28c96208b2692cd004586561a8e53e009259c5837f5c242a43df29c83e",
+        "role": "原图表情、年龄、姿势、着装与取景"
       }
     ],
     "size": [
-      1086,
-      1448
+      1448,
+      1086
     ],
     "opaque_bounds": [
-      1,
-      90,
-      1086,
-      1448
+      325,
+      143,
+      1124,
+      1086
     ],
-    "sha256": "a3db744ca3c1b85bf4f4c6834f31703c501b992d0677e039c867a06985025400",
+    "sha256": "7437304821a16cf84ee216fc0a8374b31f68937bf708f46c13de841ed3970ee9",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption.  Raw bytes unchanged.",
+    "visual_review": "采用审阅页确认的透明底成图，接入时核对透明边界、游戏定位和图片哈希。",
     "source_opaque_bounds": [
       291,
       134,
@@ -61466,8 +61466,15 @@
       960
     ],
     "screen_top": 100.5,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged.",
+    "mode": "RGBA",
+    "previous_sha256": "a3db744ca3c1b85bf4f4c6834f31703c501b992d0677e039c867a06985025400",
+    "revision": "shino-cgsi10-gray-hair-woven-kimono",
+    "status": "adopted",
+    "references": [
+      "reference/original/images/cgsi10/cgsi10.png"
+    ]
   },
   {
     "resource": "BG063Y",
