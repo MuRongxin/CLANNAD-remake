@@ -6,7 +6,7 @@ use super::{Action, Button, Frame, Rect, Ui, View, contains};
 use crate::audio::{PreviewMix, VOICE_CHARACTERS};
 use crate::bindings::{self, Shortcut};
 use crate::render::{
-    Quad, STAFF_DEDICATION_TEXTURE, STAFF_ORNAMENTS_TEXTURE, TITLE_LIGHTS_TEXTURE,
+    Quad, STAFF_ORNAMENTS_TEXTURE, TITLE_LIGHTS_TEXTURE,
     TITLE_WORDMARK_TEXTURE, Text, TextStyle,
 };
 use glyphon::Weight;
@@ -50,11 +50,6 @@ pub(super) fn cherry_petal(f: &mut Frame, center: [f32; 2], width: f32, rotation
     petal.uv = [2. / 1032., 515. / 576., 96. / 1032., 60. / 576.];
     petal.rotation = rotation;
     petal.pivot = center;
-}
-
-/// "Please enjoy your life", dark script on a transparent ground.
-pub(super) fn life_line(f: &mut Frame, rect: Rect, alpha: f32) {
-    f.image(rect, STAFF_DEDICATION_TEXTURE, alpha);
 }
 
 /// One cell of the title-screen light atlas, drawn additively. Already resident.
@@ -1664,8 +1659,6 @@ impl Ui {
                 scale,
             );
         }
-        // Between the reset buttons (they end at x=680) and 返回游戏 at x=968.
-        life_line(f, [704., 620., 240., 36.], 1.);
         if cfg!(target_os = "horizon") {
             self.draw_switch_return_button(f);
             return;

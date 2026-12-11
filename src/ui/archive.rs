@@ -1482,7 +1482,6 @@ impl Ui {
             super::settings_design::cherry_petal(f, [548., 42.], 18., 0.5, 0.8);
             super::settings_design::cherry_petal(f, [610., 58.], 14., -0.8, 0.7);
             super::settings_design::title_light(f, [1236., 8., 40., 40.], 1, 0.35);
-            super::settings_design::life_line(f, [360., 684., 260., 28.], 0.9);
         }
         let page_rail = rail(full);
         let baseline = page_rail[1] + page_rail[3] - 1.;

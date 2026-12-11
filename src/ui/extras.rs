@@ -1,6 +1,6 @@
 //! The title and the collection share one grove throughout the paper transition.
 use super::settings_design::{
-    cherry_petal, color, dandelion_seal, life_line, line, ornament_ring, rounded_all_corners,
+    cherry_petal, color, dandelion_seal, line, ornament_ring, rounded_all_corners,
     title_light,
 };
 use super::*;
@@ -626,7 +626,6 @@ impl Ui {
         dandelion_seal(f, [968. + dx, 284., 44., 44.], ink);
         title_light(f, [1032. + dx, 276., 56., 56.], 0, 0.35 * ink);
         title_light(f, [1188. + dx, 250., 40., 40.], 4, 0.28 * ink);
-        life_line(f, [48., 588., 240., 34.], pan * ink);
         for (center, width, turn) in [
             ([120., 560.], 22., 0.4),
             ([210., 610.], 16., -0.9),

@@ -1271,13 +1271,13 @@ impl Ui {
             17.,
             [76, 96, 87, 255],
         );
-        super::settings_design::life_line(f, [x + 500., y + height - 46., 280., 36.], 1.);
         self.arm_sheet_portrait();
         // Ring first, so the portrait covers its middle and the gold line frames her.
         super::settings_design::ornament_ring(f, [940., 150., 320., 320.], 0.55);
-        // Feet on the bottom, to the right of the card. 360×620 is larger than the
-        // 300×560 bust and stays 32 px clear of the card's right edge.
-        self.paint_sheet_portrait(f, 1072., 700., 360., 620.);
+        // Visible bottom on the screen edge, to the right of the card. The sheet
+        // slides this quad with the rest of the pause layer, so the feet travel
+        // up and rest flush once the sheet is open. 360×620 stays clear of the card.
+        self.paint_sheet_portrait(f, 1072., 720., 360., 620.);
         for (rect, cell, alpha) in [
             ([1188., 24., 84., 84.], 1usize, 0.62),
             ([900., 80., 56., 56.], 4, 0.45),
@@ -1838,11 +1838,25 @@ mod tests {
                 );
                 assert!(lights >= 4, "pause sheet uses the title lights ({lights})");
                 assert!(
-                    frame
-                        .quads
-                        .iter()
-                        .any(|quad| { quad.texture == crate::render::STAFF_DEDICATION_TEXTURE })
+                    frame.quads.iter().all(|quad| {
+                        quad.texture != crate::render::STAFF_DEDICATION_TEXTURE
+                    }),
+                    "the dedication line is not drawn on the pause sheet"
                 );
+                for quad in frame.quads.iter().filter(|quad| {
+                    quad.rect[2] < 500.
+                        && quad.rect[3] > 400.
+                        && quad.texture != 0
+                        && quad.texture != crate::render::STAFF_ORNAMENTS_TEXTURE
+                        && quad.texture != crate::render::TITLE_LIGHTS_TEXTURE
+                        && quad.texture != crate::render::ACHIEVEMENT_ICONS_TEXTURE
+                }) {
+                    let bottom = quad.rect[1] + quad.rect[3];
+                    assert!(
+                        (bottom - 720.).abs() < 1.,
+                        "portrait bottom {bottom} meets the screen"
+                    );
+                }
                 assert!(
                     frame
                         .quads
