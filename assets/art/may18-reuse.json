@@ -116,49 +116,49 @@
     {
       "resource": "CGKO10",
       "output": "assets/art/april26/CGKO10.png",
-      "sha256": "cee3063e26abda5d3c4444ae0e29ecdd25b2443d09e32e3430af01019754e5f7",
+      "sha256": "14cadef1ebb8c240e0fcd391866af7f9380e7db5d3cc49d12fb385b7d6f1c239",
       "new": false
     },
     {
       "resource": "CGKO10B",
       "output": "assets/art/may18/CGKO10B.png",
-      "sha256": "92cd1d7306fc2f05336383ef5f0b0f85d34e495f46e5a96c0c66e8235e57797b",
+      "sha256": "34986397e39296283f86bc517f54822180870812df411478187fa18c07fd1af5",
       "new": true
     },
     {
       "resource": "CGKO11",
       "output": "assets/art/april26/CGKO11.png",
-      "sha256": "d5652aab09a1c83eeaaa19043b2258182f924a20a38abc0fa1535b1d5025fe83",
+      "sha256": "8bdf4683b32b10f974b40a3a44e72729f5ec800b5543b93dee4772c1694b351b",
       "new": false
     },
     {
       "resource": "CGKO11B",
       "output": "assets/art/may18/CGKO11B.png",
-      "sha256": "a95b0bfef88b29911a99a0a24404356a2435a9c029935cfa64e7393ad5636522",
+      "sha256": "c7462ea0943c72ca7307a1fbc3782d7da4e696896e205abca774f9008e44c5c3",
       "new": true
     },
     {
       "resource": "CGKO13",
       "output": "assets/art/april26/CGKO13.png",
-      "sha256": "190ebf0d19fcbab2f9303c81d0f24023d66d2cbdcf2927b942fce0fa064db4c6",
+      "sha256": "a331db35807da116c8ef0f40d018d8508fcfa980d217a711365a04b8e3fa3e7b",
       "new": false
     },
     {
       "resource": "CGKO14",
       "output": "assets/art/april26/CGKO14.png",
-      "sha256": "c5db6828ee577b4c63d6a9a051079a92601b815580bd237931adabac345603ef",
+      "sha256": "406dd97f255ec89e46351f14647a6ddbc173ba70cd3d500e801ac04671a7ab25",
       "new": false
     },
     {
       "resource": "CGKO19",
       "output": "assets/art/april29/CGKO19.png",
-      "sha256": "f262dfc8267bf9a27c4a31a91e1b2b0cd461a3435a248dcf1fc9fb59812947b0",
+      "sha256": "494a586f16dadf3260e193a45af7bb59374c374f571711c69a213f24a02b78d3",
       "new": false
     },
     {
       "resource": "CGKO21",
       "output": "assets/art/may18/CGKO21.png",
-      "sha256": "eb4bbd676512699d6ec6d2c06bfcc3ab594688b0f2eabf230a09b5fad16836eb",
+      "sha256": "081c94470f5b4663b6832d74f56ad3bbabe9e9c1f083c7862c81871a8bf6c0b0",
       "new": true
     },
     {
