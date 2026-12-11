@@ -920,12 +920,22 @@ impl Ui {
             .then(|| self.menu.local_point(false, self.cursor));
         self.archive
             .tick_pages(delta, pointer, !self.settings.no_window_animation);
+        let phase = self.archive.zoom.as_ref().map(|zoom| zoom.phase);
         match self.archive.tick_zoom(delta) {
             Some(ZoomDone::Save(slot)) => self.save(slot),
             Some(ZoomDone::Load(slot)) => {
+                let started = Instant::now();
+                self.append_save_log(&format!(
+                    "zoom_full slot {slot:02} {}\n",
+                    chrono::Local::now().format("%H:%M:%S")
+                ));
                 let _ = self.perform(Action::Load(slot));
+                self.append_save_log(&format!("restore {:.1} ms\n", ms_since(started)));
             }
             None => {}
+        }
+        if phase == Some(ZoomPhase::Reveal) && self.archive.zoom.is_none() {
+            self.append_save_log("reveal_done\n");
         }
     }
 
@@ -1070,13 +1080,28 @@ impl Ui {
             None
         };
         let Some(mut picture) = picture else {
+            self.append_save_log(&format!(
+                "\n== enter game slot {slot:02} {} ==\nload_immediate no zoom picture\n",
+                chrono::Local::now().format("%Y-%m-%d %H:%M:%S")
+            ));
             self.load(slot);
             return;
         };
+        let started = Instant::now();
+        self.append_save_log(&format!(
+            "\n== enter game slot {slot:02} {} ==\n",
+            chrono::Local::now().format("%Y-%m-%d %H:%M:%S")
+        ));
         let lines = self.saved_dialogue_lines(slot, &mut picture);
         // Decode voice, music and the scene's loops now, with the picture, so playback
         // is already running on the first frame of the zoom instead of after it.
+        let priming = Instant::now();
         self.prime_loaded_audio(slot);
+        self.append_save_log(&format!(
+            "prime_audio {:.1} ms\nzoom_started {:.1} ms\n",
+            ms_since(priming),
+            ms_since(started)
+        ));
         self.archive.selection = Some(slot);
         self.archive.zoom = Some(Zoom {
             slot,
@@ -2264,5 +2289,32 @@ mod tests {
         ui.tick_archive(reveal_ms() as u64 + 1);
         assert!(!ui.archive_zooming());
         std::fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn load_cover_keeps_fading_after_the_view_returns_to_play() {
+        let (mut ui, path) = super::super::tests::temporary_ui("archive-reveal-clock");
+        ui.archive.fullscreen = true;
+        ui.perform(Action::Jump("hill.question".into()));
+        ui.save(3);
+        ui.perform(Action::Open(View::Load));
+        ui.menu.tick(1000, true);
+        ui.perform(Action::PickArchive(3));
+        ui.perform(Action::PickArchive(3));
+        assert_eq!(ui.view, View::Load);
+        assert!(ui.archive.zoom.is_some());
+        // The grow finishes while the page is still open, and the view becomes Play
+        // with the cover still up. The frame loop used to stop ticking here.
+        std::thread::sleep(std::time::Duration::from_millis(zoom_out_ms() as u64 + 40));
+        ui.update();
+        assert_eq!(ui.view, View::Play);
+        assert!(ui.archive_zooming(), "the cover is still dissolving");
+        std::thread::sleep(std::time::Duration::from_millis(reveal_ms() as u64 + 40));
+        ui.update();
+        assert!(
+            !ui.archive_zooming(),
+            "the cover must finish after the game is already showing"
+        );
+        std::fs::remove_dir_all(path).ok();
     }
 }

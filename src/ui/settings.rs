@@ -237,7 +237,7 @@ impl Ui {
         let value = self.slider_value(target);
         self.settings_slider_presented(f, id, rect, target, enabled, value);
     }
-    fn draw_display_settings(&mut self, f: &mut Frame) {
+    pub(super) fn draw_display_settings(&mut self, f: &mut Frame) {
         let row_y = |row| display_row_y(row, cfg!(target_os = "horizon"));
         let animated = !self.settings.no_window_animation;
         // The Switch has no window / fullscreen distinction: drop the display-mode row

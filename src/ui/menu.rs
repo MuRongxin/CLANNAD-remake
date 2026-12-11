@@ -1004,15 +1004,17 @@ impl Ui {
             );
         }
         f.rect([0., 0., 1280., 720.], [0.016, 0.035, 0.049, 0.62]);
-        let card = [40., 24., 828., 512.];
+        // Same card as the quit dialog: paper body, footer band, accent rule, portrait
+        // standing on the right. The eight actions are that dialog's buttons, in a grid.
+        let card = [28., 36., 792., 548.];
         let [x, y, width, height] = card;
         f.rect([x, y + 7., width, height], [0.004, 0.016, 0.022, 0.21]);
         f.quads.last_mut().unwrap().rounding = [24., 0.];
         f.rect(card, color([237, 244, 239], 1.));
         f.quads.last_mut().unwrap().rounding = [24., 0.];
-        f.rect([x, y, width, 148.], color([243, 248, 244], 1.));
+        f.rect([x, y, width, 200.], color([243, 248, 244], 1.));
         f.quads.last_mut().unwrap().rounding = [24., 0.];
-        f.rect([x, y + 148., width, 1.], color([173, 190, 181], 0.72));
+        f.rect([x, y + 200., width, 1.], color([173, 190, 181], 0.72));
         f.rect([x + 28., y + 36., 4., 34.], color([40, 94, 78], 1.));
         f.rect(card, color([173, 190, 181], 0.9));
         f.quads.last_mut().unwrap().rounding = [24., 1.];
@@ -1075,10 +1077,12 @@ impl Ui {
         for (i, (label, action, glyph)) in items.into_iter().enumerate() {
             let tile = switch_pause_tile(i);
             let [tx, ty, tw, th] = tile;
+            // Selected matches the quit dialog's accept button. The rest match Cancel:
+            // white fill, hairline frame. The fill rect is the hit target.
             let fill = if selected == i {
-                [0.10, 0.42, 0.34, 1.]
+                color([40, 94, 78], 1.)
             } else {
-                [1., 1., 1., 0.94]
+                [1., 1., 1., 1.]
             };
             f.rect(
                 [tx - 1., ty - 1., tw + 2., th + 2.],
@@ -1088,31 +1092,29 @@ impl Ui {
                     } else {
                         [173, 190, 181]
                     },
-                    0.9,
+                    1.,
                 ),
             );
-            f.quads.last_mut().unwrap().rounding = [18., 1.];
-            // This fill is the hit target. Its rect matches the button exactly.
+            f.quads.last_mut().unwrap().rounding = [3., 1.];
             f.rect(tile, fill);
-            f.quads.last_mut().unwrap().rounding = [16., 0.];
+            f.quads.last_mut().unwrap().rounding = [3., 0.];
             let ink = if selected == i {
                 [1., 1., 1., 1.]
             } else {
                 [0.08, 0.14, 0.18, 1.]
             };
-            icon_scaled(f, glyph, tx + tw * 0.5 - 22., ty + 28., 2.8, ink);
+            icon_scaled(f, glyph, tx + 16., ty + th * 0.5 - 14., 1.8, ink);
             f.styled_text(
                 format!("pause_grid{i}"),
                 label,
-                [tx + 8., ty + th - 48., tw - 16., 36.],
-                22.,
+                [tx + 48., ty + (th - 36.) * 0.5, tw - 60., 36.],
+                20.,
                 if selected == i {
                     [255, 255, 255, 255]
                 } else {
-                    [20, 32, 40, 255]
+                    [25, 45, 39, 255]
                 },
                 TextStyle {
-                    centered: true,
                     weight: Weight::SEMIBOLD,
                     ..Default::default()
                 },
@@ -1127,7 +1129,8 @@ impl Ui {
             [76, 96, 87, 255],
         );
         self.arm_sheet_portrait();
-        self.paint_sheet_portrait(f, 1100., 560., 340., 520.);
+        // Same anchor as the quit dialog's portrait: feet on the bottom, standing to the right.
+        self.paint_sheet_portrait(f, 992., 720., 440., 620.);
         if !self.hidden && self.director.state.window.opacity(self.director.now_ms) > 0. {
             self.paint_pause_dialogue(f);
         }
@@ -1214,7 +1217,8 @@ enum GridDir {
 fn switch_pause_tile(index: usize) -> Rect {
     let col = (index % 4) as f32;
     let row = (index / 4) as f32;
-    [68. + col * 196., 188. + row * 152., 180., 136.]
+    // Four columns, so Down still steps to the tile below. Each cell is a quit-dialog button.
+    [48. + col * 190., 248. + row * 108., 176., 88.]
 }
 
 fn pause_grid_step(selection: usize, count: usize, columns: usize, dir: GridDir) -> usize {
@@ -1571,6 +1575,53 @@ fn pause_action(index: usize) -> Action {
 mod tests {
     use super::*;
 
+    fn linear_to_u8(channel: f32) -> u8 {
+        let c = channel.clamp(0., 1.);
+        let encoded = if c <= 0.0031308 {
+            c * 12.92
+        } else {
+            1.055 * c.powf(1. / 2.4) - 0.055
+        };
+        (encoded * 255.).round() as u8
+    }
+
+    fn write_sheet(path: &std::path::Path, frame: &Frame) {
+        let mut image = image::RgbaImage::from_pixel(1280, 720, image::Rgba([12, 22, 28, 255]));
+        for quad in &frame.quads {
+            let [x, y, w, h] = quad.rect;
+            if w < 1. || h < 1. || quad.tint[3] <= 0.01 {
+                continue;
+            }
+            let color = if quad.texture != 0 && quad.rect[3] > 200. {
+                [186, 196, 188, 70]
+            } else if quad.texture != 0 && quad.tint[0] > 0.9 {
+                [168, 186, 176, (quad.tint[3] * 255.).round() as u8]
+            } else {
+                [
+                    linear_to_u8(quad.tint[0]),
+                    linear_to_u8(quad.tint[1]),
+                    linear_to_u8(quad.tint[2]),
+                    (quad.tint[3].clamp(0., 1.) * 255.).round() as u8,
+                ]
+            };
+            let x0 = x.max(0.) as u32;
+            let y0 = y.max(0.) as u32;
+            let x1 = (x + w).clamp(0., 1280.).ceil() as u32;
+            let y1 = (y + h).clamp(0., 720.).ceil() as u32;
+            for py in y0..y1.min(720) {
+                for px in x0..x1.min(1280) {
+                    let dst = image.get_pixel(px, py).0;
+                    let a = color[3] as f32 / 255.;
+                    let mix = |i: usize| {
+                        (color[i] as f32 * a + dst[i] as f32 * (1. - a)).round() as u8
+                    };
+                    image.put_pixel(px, py, image::Rgba([mix(0), mix(1), mix(2), 255]));
+                }
+            }
+        }
+        image.save(path).unwrap();
+    }
+
     #[test]
     fn switch_pause_selection_keeps_white_labels_on_a_filled_green_tile() {
         let (mut ui, path) = super::super::tests::temporary_ui("pause-grid-contrast");
@@ -1600,6 +1651,29 @@ mod tests {
                     assert!(label.color[0] < 90);
                 }
             }
+        }
+        std::fs::remove_dir_all(path).ok();
+    }
+
+    #[test]
+    fn sheet_pictures_show_the_quit_card_on_pause_and_settings() {
+        let (mut ui, path) = super::super::tests::temporary_ui("sheet-pictures");
+        ui.perform(Action::Jump("hill.question".into()));
+        let mut pause = Frame::default();
+        ui.switch_pause_grid(&mut pause);
+        let mut settings = Frame::default();
+        ui.paint_switch_settings_preview(&mut settings);
+        ui.perform(Action::Open(View::QuitConfirm));
+        ui.menu.tick(1000, true);
+        let quit = ui.frame();
+        let dir = std::path::PathBuf::from("/opt/cursor/artifacts");
+        std::fs::create_dir_all(&dir).unwrap();
+        write_sheet(&dir.join("pause-menu.png"), &pause);
+        write_sheet(&dir.join("settings-page.png"), &settings);
+        write_sheet(&dir.join("quit-confirm.png"), &quit);
+        for name in ["pause-menu.png", "settings-page.png", "quit-confirm.png"] {
+            let bytes = std::fs::metadata(dir.join(name)).unwrap().len();
+            assert!(bytes > 8_000, "{name} is only {bytes} bytes");
         }
         std::fs::remove_dir_all(path).ok();
     }

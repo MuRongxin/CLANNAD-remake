@@ -1700,7 +1700,9 @@ impl Ui {
         self.settings_design
             .tick(delta, !self.settings.no_window_animation);
         self.tick_settings_hover(delta);
-        if matches!(self.view, View::Save | View::Load) {
+        // The load cover finishes after the view is already Play. Stopping the clock
+        // there left the full-screen picture up and swallowed every input.
+        if matches!(self.view, View::Save | View::Load) || self.archive_zooming() {
             self.tick_archive(delta);
         }
         self.tick_panel_follow(delta);
