@@ -530,25 +530,30 @@
       "output": "assets/art/may14/CGSH15D.png",
       "reference": "reference/original/images/cgsh15d/cgsh15d.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset: ONE transparent CLANNAD visual-novel character sprite, 4:3 canvas1448x1086, waist-up filling the canvas vertically with complete hair and small top margin, no feet. Input1 ORIGINAL is identity, exact pose/eye-mouth expression/costume reference only. True transparent background and clean anti-aliased alpha, no checkerboard, shadows outside silhouette, text or UI. Clean confident thick-to-thin anime contours, controlled refined interior lines, coherent soft cel shading. Hair: broad/medium overlapping locks, selected tapered strand accents, varied gentle low-contrast sheen; no dense parallel white line hatching, oily metallic ribbons, plastic sheet shapes or blurry featureless masses. Matte soft fabric, sensible seams/collar thickness and restrained folds. Gentle broadly neutral illumination for indoor/daylight/winter reuse, no baked gold rim or strong windowbeam. Keep original character age, face, proportion, head tilt, gaze, hands and exact expression; do not enlarge eyes or convert to generic smile. PERSON Youhei Sunohara in his original WINTER appearance: short DARK BLUEBLACK hair (not usual blonde), asymmetric side part with long bangs sweeping over left forehead and partially one eye, visible right ear, blue eyes OPEN, tilted head and tiny CLOSED slightly pouting mouth, male youthful face and blush, not feminized. Navy double-breasted PEA COAT with broad folded lapels and two visible silver buttons, darkburgundy high collar shirt/scarf with small white round/skull-like motifs. Left arm extends diagonally outward/down out of frame, body three-quarter, preserve pose. Hair organised around actual skull/root direction.",
+      "prompt": "制作要求摘要：校准蓝黑发束、低对比块面高光和肩线，保留深蓝双排扣外套、酒红骷髅纹内搭及各自表情。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgsh15d/cgsh15d.png",
-          "sha256": "13b4d1dd679fdd33fe8a2b1a830d107be906f5e48dad16b16c0254a63bbb2a78",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版姿态、五官、服装与构图",
+          "sha256": "13b4d1dd679fdd33fe8a2b1a830d107be906f5e48dad16b16c0254a63bbb2a78"
+        },
+        {
+          "path": "assets/art/after44/CGSH16E.png",
+          "role": "本轮确认的组内画法基准",
+          "sha256": "1882d86172dd52c29d6250d608f698558ae9f93dce510d6c2a2e6d91669d645b"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-9f6ff7e6-3829-4129-967d-a85cda7e54df.png",
+      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-eaa733cd-6bbd-4c0f-86df-fb736c270928.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "dbb46749768d9203c4fd60cd16227469843af75ef2ffa5a45572001119898801",
+      "sha256": "ddae1703a247f2c90de7108bc3dfd6fb9da4fd704e18dd2f1e9c6282a0190ae5",
       "opaque_bounds": [
-        155,
-        7,
-        1169,
+        126,
+        39,
+        1175,
         1086
       ],
       "source_opaque_bounds": [
@@ -557,38 +562,48 @@
         1025,
         960
       ],
-      "screen_top": 33.0,
-      "screen_bottom": 720.0
+      "screen_top": 33,
+      "screen_bottom": 720,
+      "references": [
+        "reference/original/images/cgsh15d/cgsh15d.png",
+        "assets/art/after44/CGSH16E.png"
+      ],
+      "generation_reference": "reference/original/images/cgsh15d/cgsh15d.png",
+      "previous_sha256": "dbb46749768d9203c4fd60cd16227469843af75ef2ffa5a45572001119898801",
+      "revision": "sunohara-cgsh15d-original-coat-hair-shoulders-v1",
+      "status": "adopted",
+      "mode": "RGBA",
+      "raw_generated_png_preserved": true
     },
     {
       "resource": "CGSH16D",
       "output": "assets/art/may14/CGSH16D.png",
       "reference": "reference/original/images/cgsh16d/cgsh16d.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. ONE transparent 4:3 waist-up CLANNAD sprite CGSH16D,1448x1086. IMAGE1 just-generated SAME-BATCH master/edit target; preserve exact character identity, anatomy, face size, head/body angle, costume, canvas composition, layered hair and gentle neutral light. IMAGE2 ORIGINAL reference defines THIS expression/hand variant only. Change only: Winter dark-haired Sunohara: both eyes completely CLOSED, brows relaxed, tiny CLOSED slightly crooked smug mouth matching original16D; head tilt and peacoat unchanged. Clean alpha transparent background, no checkerboard/text/shadow plate. Broad/medium hair locks with selected tapered strands and varied restrained sheen, no dense oily white hatching, no plastic hair, no featureless mass. Matte clothes, original blue/black/brown hair colours. Keep whole hair and antenna tips inside canvas with small margin. No new props/garments/figures.",
+      "prompt": "制作要求摘要：校准蓝黑发束、低对比块面高光和肩线，保留深蓝双排扣外套、酒红骷髅纹内搭及各自表情。",
       "reference_inputs": [
         {
-          "path": "assets/art/may14/CGSH15D.png",
-          "sha256": "dbb46749768d9203c4fd60cd16227469843af75ef2ffa5a45572001119898801",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/cgsh16d/cgsh16d.png",
+          "role": "原版姿态、五官、服装与构图",
+          "sha256": "eb8400f5ebb2aaf65c60a124c4ebacd05b58e74f55586eb70ec05736c68e3a65"
         },
         {
-          "path": "reference/original/images/cgsh16d/cgsh16d.png",
-          "sha256": "eb8400f5ebb2aaf65c60a124c4ebacd05b58e74f55586eb70ec05736c68e3a65",
-          "role": "original-game identity, variant and composition reference"
+          "path": "assets/art/may14/CGSH15D.png",
+          "role": "本轮确认的组内画法基准",
+          "sha256": "ddae1703a247f2c90de7108bc3dfd6fb9da4fd704e18dd2f1e9c6282a0190ae5"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-5ad76b43-994d-4f97-87e9-53a126382a32.png",
+      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-0a27e8c1-1a6c-422b-8c15-c900978c27c8.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "70318d961a09dda97b52008c2186574359af9432748c95de5252e1139343debf",
+      "sha256": "17c09aa024a17bce6cad8c761d9991b99e50b2509d2bf066a9de92cc76501782",
       "opaque_bounds": [
-        154,
-        6,
-        1169,
+        133,
+        39,
+        1165,
         1086
       ],
       "source_opaque_bounds": [
@@ -597,38 +612,48 @@
         1025,
         960
       ],
-      "screen_top": 33.0,
-      "screen_bottom": 720.0
+      "screen_top": 33,
+      "screen_bottom": 720,
+      "references": [
+        "reference/original/images/cgsh16d/cgsh16d.png",
+        "assets/art/may14/CGSH15D.png"
+      ],
+      "generation_reference": "reference/original/images/cgsh16d/cgsh16d.png",
+      "previous_sha256": "70318d961a09dda97b52008c2186574359af9432748c95de5252e1139343debf",
+      "revision": "sunohara-navy-coat-cgsh15d-v1",
+      "status": "adopted",
+      "mode": "RGBA",
+      "raw_generated_png_preserved": true
     },
     {
       "resource": "CGSH18D",
       "output": "assets/art/may14/CGSH18D.png",
       "reference": "reference/original/images/cgsh18d/cgsh18d.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. ONE transparent 4:3 waist-up CLANNAD sprite CGSH18D,1448x1086. IMAGE1 just-generated SAME-BATCH master/edit target; preserve exact character identity, anatomy, face size, head/body angle, costume, canvas composition, layered hair and gentle neutral light. IMAGE2 ORIGINAL reference defines THIS expression/hand variant only. Change only: Winter dark-haired Sunohara: blue eyes OPEN, brows slightly lifted, mouth large oval OPEN speaking shape as original18D, no smile/teeth; retain masculine face, same head tilt/arm angle. Clean alpha transparent background, no checkerboard/text/shadow plate. Broad/medium hair locks with selected tapered strands and varied restrained sheen, no dense oily white hatching, no plastic hair, no featureless mass. Matte clothes, original blue/black/brown hair colours. Keep whole hair and antenna tips inside canvas with small margin. No new props/garments/figures.",
+      "prompt": "制作要求摘要：校准蓝黑发束、低对比块面高光和肩线，保留深蓝双排扣外套、酒红骷髅纹内搭及各自表情。",
       "reference_inputs": [
         {
-          "path": "assets/art/may14/CGSH15D.png",
-          "sha256": "dbb46749768d9203c4fd60cd16227469843af75ef2ffa5a45572001119898801",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/cgsh18d/cgsh18d.png",
+          "role": "原版姿态、五官、服装与构图",
+          "sha256": "2a4b835d16b9bded41e89d0d84996e816e20892e74997bec3af1b6acd7049339"
         },
         {
-          "path": "reference/original/images/cgsh18d/cgsh18d.png",
-          "sha256": "2a4b835d16b9bded41e89d0d84996e816e20892e74997bec3af1b6acd7049339",
-          "role": "original-game identity, variant and composition reference"
+          "path": "assets/art/may14/CGSH15D.png",
+          "role": "本轮确认的组内画法基准",
+          "sha256": "ddae1703a247f2c90de7108bc3dfd6fb9da4fd704e18dd2f1e9c6282a0190ae5"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-687e1aa0-8d63-48f2-a4c6-bd8841866eea.png",
+      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e61ea027-fe63-4def-b292-005dedec6560.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "33c3e0bde45d97df8172b56eb63f4f91e9f13a5c453a7eff550833fa24a4bee7",
+      "sha256": "ccafd2a372b1f01c9661b0bed92a1f98fe8987f4328c126823e4c30c10dbb73b",
       "opaque_bounds": [
-        154,
-        7,
-        1169,
+        124,
+        35,
+        1163,
         1086
       ],
       "source_opaque_bounds": [
@@ -637,37 +662,47 @@
         1025,
         960
       ],
-      "screen_top": 33.0,
-      "screen_bottom": 720.0
+      "screen_top": 33,
+      "screen_bottom": 720,
+      "references": [
+        "reference/original/images/cgsh18d/cgsh18d.png",
+        "assets/art/may14/CGSH15D.png"
+      ],
+      "generation_reference": "reference/original/images/cgsh18d/cgsh18d.png",
+      "previous_sha256": "33c3e0bde45d97df8172b56eb63f4f91e9f13a5c453a7eff550833fa24a4bee7",
+      "revision": "sunohara-navy-coat-cgsh15d-v1",
+      "status": "adopted",
+      "mode": "RGBA",
+      "raw_generated_png_preserved": true
     },
     {
       "resource": "CGSH23D",
       "output": "assets/art/may14/CGSH23D.png",
       "reference": "reference/original/images/cgsh23d/cgsh23d.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. ONE transparent 4:3 waist-up CLANNAD sprite CGSH23D,1448x1086. IMAGE1 just-generated SAME-BATCH master/edit target; preserve exact character identity, anatomy, face size, head/body angle, costume, canvas composition, layered hair and gentle neutral light. IMAGE2 ORIGINAL reference defines THIS expression/hand variant only. Change only: Winter dark-haired Sunohara COMEDIC SHOCK: eyes wide rectangular/pale white with TINY SQUARE blue pupils, strong angular brows and wide horizontal RECTANGULAR gritted-teeth open mouth, matching original23D. Preserve intentional exaggeration, do not beautify into normal round pupils or a generic surprised pretty face. Navy peacoat/neck-pattern cloth unchanged. Clean alpha transparent background, no checkerboard/text/shadow plate. Broad/medium hair locks with selected tapered strands and varied restrained sheen, no dense oily white hatching, no plastic hair, no featureless mass. Matte clothes, original blue/black/brown hair colours. Keep whole hair and antenna tips inside canvas with small margin. No new props/garments/figures.",
+      "prompt": "制作要求摘要：校准蓝黑发束、低对比块面高光和肩线，保留深蓝双排扣外套、酒红骷髅纹内搭及各自表情。",
       "reference_inputs": [
         {
-          "path": "assets/art/may14/CGSH15D.png",
-          "sha256": "dbb46749768d9203c4fd60cd16227469843af75ef2ffa5a45572001119898801",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/cgsh23d/cgsh23d.png",
+          "role": "原版姿态、五官、服装与构图",
+          "sha256": "1c525c96d01153fbeb7916c6064423de59a1913e8c2f811fc813eab6ea6ac63c"
         },
         {
-          "path": "reference/original/images/cgsh23d/cgsh23d.png",
-          "sha256": "1c525c96d01153fbeb7916c6064423de59a1913e8c2f811fc813eab6ea6ac63c",
-          "role": "original-game identity, variant and composition reference"
+          "path": "assets/art/may14/CGSH15D.png",
+          "role": "本轮确认的组内画法基准",
+          "sha256": "ddae1703a247f2c90de7108bc3dfd6fb9da4fd704e18dd2f1e9c6282a0190ae5"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-4d69bd62-7c69-43d7-b56a-86c691e60812.png",
+      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e102812a-9fbc-46cb-ac10-f937cf62e94b.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "b5ab839cbe9677e61e770ce9053a69227e4275070c58d4af85a54b4d4bc89e8d",
+      "sha256": "6b0849510124105ee1716bae6b505bb66d9f14c5f5ec95bafdcc30242008c56d",
       "opaque_bounds": [
-        155,
-        6,
+        136,
+        42,
         1171,
         1086
       ],
@@ -677,8 +712,18 @@
         1025,
         960
       ],
-      "screen_top": 33.0,
-      "screen_bottom": 720.0
+      "screen_top": 33,
+      "screen_bottom": 720,
+      "references": [
+        "reference/original/images/cgsh23d/cgsh23d.png",
+        "assets/art/may14/CGSH15D.png"
+      ],
+      "generation_reference": "reference/original/images/cgsh23d/cgsh23d.png",
+      "previous_sha256": "b5ab839cbe9677e61e770ce9053a69227e4275070c58d4af85a54b4d4bc89e8d",
+      "revision": "sunohara-navy-coat-cgsh15d-v1",
+      "status": "adopted",
+      "mode": "RGBA",
+      "raw_generated_png_preserved": true
     },
     {
       "resource": "CGTM13A",
