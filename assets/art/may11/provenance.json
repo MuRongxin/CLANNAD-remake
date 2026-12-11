@@ -344,30 +344,30 @@
       "output": "assets/art/may11/CGAK11T.png",
       "reference": "reference/original/images/cgak11t/cgak11t.png",
       "alpha": true,
-      "prompt": "Create one production CLANNAD remake transparent sprite CGAK11T. Image1 is the exact original variant/costume/expression; image2 gives the current remake identity and line quality only, DO NOT copy its cigarette or smoke. Akio Furukawa, adult father in his late thirties/forties, angular mature male face, brown narrow eyes, messy wine-red/mahogany short hair with asymmetrical fringe. Match original mildly angry/narrow-eyed expression and OPEN speaking mouth, small upper canine as shown, not a smile and not an extreme scream. No cigarette, toothpick or smoke. Same relaxed broad-shoulder front/three-quarter upper-body pose with arms lowered off frame. Ivory beige soft pullover with short collar placket over navy-blue small-check collared shirt; original seams/folds, matte fabric. Complete head and hair tips inside the frame even though original is cropped on top; head through lower torso, centered with transparent side padding, ideally landscape 1448x1086. Crisp controlled anime contour, large/mid hair locks with selective fine strands, restrained broad highlights; no dense white hair lines or glossy plastic. Neutral diffuse reusable sprite lighting. One adult man only, transparent alpha background, no text, logo or scenery.",
+      "prompt": "沿用同组试画的完整头型、细呆毛、分层红棕发束和服装，按原版核对表情以及道具有无。",
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgak11t/cgak11t.png",
-          "sha256": "437dda7ebf37ab7d08a800d1eb44f096cb818b1e0570614d0e4ec291f8d83b64",
-          "role": "original-game identity, variant and composition reference"
+          "path": "assets/art/april16-18/CGAK10.png",
+          "role": "本轮获准采用的形象或服装基准",
+          "sha256": "31e5065cdd2cda082bb2463bca0dbaaa049440ae078e7cae6803a245ca53e2f1"
         },
         {
-          "path": "assets/art/april16-18/CGAK10.png",
-          "sha256": "253f7323fb0ad30f57e5fbf38b42856f6fb12faa8496184b16dc023a5c67aa50",
-          "role": "existing remake character identity or setting; costume, expression, objects and lighting follow the original variant"
+          "path": "reference/original/images/cgak11t/cgak11t.png",
+          "role": "原版服装、道具、姿态与表情核对",
+          "sha256": "437dda7ebf37ab7d08a800d1eb44f096cb818b1e0570614d0e4ec291f8d83b64"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-3429a44b-72c3-4334-8435-a013d835c13c.png",
+      "generator": "built-in image_gen, approved review PNG",
+      "generated_source": "output/imagegen/akio-pullover-expression-v1/CGAK11T.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "9cc89d62f185bd6d871c07d28c59b08d9d4e5800b1016eaac685ce57a9829640",
+      "sha256": "10c570bc44697898ab5b9d42dc0a5c2edd6a326bf83c8e75f61882e5b6f6b7d3",
       "opaque_bounds": [
-        233,
-        0,
-        1214,
+        297,
+        31,
+        1171,
         1086
       ],
       "source_opaque_bounds": [
@@ -376,38 +376,48 @@
         1088,
         960
       ],
-      "screen_top": 0.0,
-      "screen_bottom": 720.0
+      "screen_top": 20.5525,
+      "screen_bottom": 720.0,
+      "previous_sha256": "9cc89d62f185bd6d871c07d28c59b08d9d4e5800b1016eaac685ce57a9829640",
+      "references": [
+        "assets/art/april16-18/CGAK10.png",
+        "reference/original/images/cgak11t/cgak11t.png"
+      ],
+      "generation_reference": "assets/art/april16-18/CGAK10.png",
+      "generation_reference_sha256": "31e5065cdd2cda082bb2463bca0dbaaa049440ae078e7cae6803a245ca53e2f1",
+      "mode": "RGBA",
+      "revision": "akio-pullover-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGAK12T",
       "output": "assets/art/may11/CGAK12T.png",
       "reference": "reference/original/images/cgak12t/cgak12t.png",
       "alpha": true,
-      "prompt": "One CLANNAD remake transparent sprite variant CGAK12T. Image1 specifies the exact original expression, pose and clothes; image2 is the same-batch Akio master, preserve its mature angular male identity, wine-red hair, brown eyes, shoulder proportions, beige pullover and navy checked under-collar, neutral diffuse light and matte materials. Change mouth to tightly CLENCHED visible teeth and brows to frustrated/angry as image1. No cigarette, toothpick, smoke, smile or open shouting mouth. Same upper-body frame and alpha margins, do not alter costume or body. Controlled anime linework, larger layered hair locks, restrained highlights, transparent background, no text or scenery.",
+      "prompt": "沿用同组试画的完整头型、细呆毛、分层红棕发束和服装，按原版核对表情以及道具有无。",
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgak12t/cgak12t.png",
-          "sha256": "cba18f2a1da123f05976c36eee384314c34ad48c6d98b8f5cb54e09cd01b57db",
-          "role": "original-game identity, variant and composition reference"
+          "path": "assets/art/april16-18/CGAK10.png",
+          "role": "本轮获准采用的形象或服装基准",
+          "sha256": "31e5065cdd2cda082bb2463bca0dbaaa049440ae078e7cae6803a245ca53e2f1"
         },
         {
-          "path": "assets/art/may11/CGAK11T.png",
-          "sha256": "9cc89d62f185bd6d871c07d28c59b08d9d4e5800b1016eaac685ce57a9829640",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/cgak12t/cgak12t.png",
+          "role": "原版服装、道具、姿态与表情核对",
+          "sha256": "cba18f2a1da123f05976c36eee384314c34ad48c6d98b8f5cb54e09cd01b57db"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-a0432071-27b7-4ef0-a8b1-43b58f254d55.png",
+      "generator": "built-in image_gen, approved review PNG",
+      "generated_source": "output/imagegen/akio-pullover-expression-v1/CGAK12T.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "8f50eac323428f28f50675d81f9cbf973b6eff82d0d7f5fd3e7a397af2105bf9",
+      "sha256": "5e38f637703c8713d25a4d3d7040c8ede6cd020fc5c20adc66b208af8b6936e2",
       "opaque_bounds": [
-        233,
-        1,
-        1217,
+        297,
+        31,
+        1171,
         1086
       ],
       "source_opaque_bounds": [
@@ -416,38 +426,48 @@
         1088,
         960
       ],
-      "screen_top": 0.0,
-      "screen_bottom": 720.0
+      "screen_top": 20.5525,
+      "screen_bottom": 720.0,
+      "previous_sha256": "8f50eac323428f28f50675d81f9cbf973b6eff82d0d7f5fd3e7a397af2105bf9",
+      "references": [
+        "assets/art/april16-18/CGAK10.png",
+        "reference/original/images/cgak12t/cgak12t.png"
+      ],
+      "generation_reference": "assets/art/april16-18/CGAK10.png",
+      "generation_reference_sha256": "31e5065cdd2cda082bb2463bca0dbaaa049440ae078e7cae6803a245ca53e2f1",
+      "mode": "RGBA",
+      "revision": "akio-pullover-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGAK15T",
       "output": "assets/art/may11/CGAK15T.png",
       "reference": "reference/original/images/cgak15t/cgak15t.png",
       "alpha": true,
-      "prompt": "One CLANNAD remake transparent sprite variant CGAK15T. Image1 is the original wide angry shout expression/costume/pose; image2 is the new Akio master. Keep the exact same adult father face, wine-red asymmetrical hair, brown eyes, broad shoulders, beige matte pullover over navy small-check shirt, neutral light and framing as master. Original expression: sharper stern brows, eyes narrowed, jaw dropped in a WIDE OPEN shouting mouth, visibly more emphatic than CGAK11T. No cigarette/toothpick or smoke, no grin, no clenched closed teeth. Layered hair with soft controlled highlights and clean varied contours. One upper-body sprite on genuine transparent alpha, no text/background.",
+      "prompt": "沿用同组试画的完整头型、细呆毛、分层红棕发束和服装，按原版核对表情以及道具有无。",
       "reference_inputs": [
         {
-          "path": "reference/original/images/cgak15t/cgak15t.png",
-          "sha256": "c5b77b2406e30483f89620a0c75b033237fe2358dd4ff311ce65bb5dec2d4b1a",
-          "role": "original-game identity, variant and composition reference"
+          "path": "assets/art/april16-18/CGAK10.png",
+          "role": "本轮获准采用的形象或服装基准",
+          "sha256": "31e5065cdd2cda082bb2463bca0dbaaa049440ae078e7cae6803a245ca53e2f1"
         },
         {
-          "path": "assets/art/may11/CGAK11T.png",
-          "sha256": "9cc89d62f185bd6d871c07d28c59b08d9d4e5800b1016eaac685ce57a9829640",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/cgak15t/cgak15t.png",
+          "role": "原版服装、道具、姿态与表情核对",
+          "sha256": "c5b77b2406e30483f89620a0c75b033237fe2358dd4ff311ce65bb5dec2d4b1a"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-3b1a8493-0314-482a-b9af-3ee03d531ff9.png",
+      "generator": "built-in image_gen, approved review PNG",
+      "generated_source": "output/imagegen/akio-pullover-expression-v1/CGAK15T.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "09f97b86e8b6f0f96170213a3cfe5cffea4db2e5d03e6d46a98e83d747e4cbba",
+      "sha256": "44f49eee586476edf2e3ebffaf55ed46f803004e605aea7163da8f965803cf64",
       "opaque_bounds": [
-        232,
-        0,
-        1219,
+        297,
+        31,
+        1171,
         1086
       ],
       "source_opaque_bounds": [
@@ -456,8 +476,18 @@
         1088,
         960
       ],
-      "screen_top": 0.0,
-      "screen_bottom": 720.0
+      "screen_top": 20.5525,
+      "screen_bottom": 720.0,
+      "previous_sha256": "09f97b86e8b6f0f96170213a3cfe5cffea4db2e5d03e6d46a98e83d747e4cbba",
+      "references": [
+        "assets/art/april16-18/CGAK10.png",
+        "reference/original/images/cgak15t/cgak15t.png"
+      ],
+      "generation_reference": "assets/art/april16-18/CGAK10.png",
+      "generation_reference_sha256": "31e5065cdd2cda082bb2463bca0dbaaa049440ae078e7cae6803a245ca53e2f1",
+      "mode": "RGBA",
+      "revision": "akio-pullover-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGTM40",
