@@ -220,19 +220,19 @@
     {
       "resource": "CGSH10E",
       "output": "assets/art/after44/CGSH10E.png",
-      "sha256": "a9eed45fa72a0163a22d99a214ba1094ec36a338129a588e44a285adc7bcbf5f",
+      "sha256": "c6d37f943363d46633ad165e72b4cb7789429f67db106f1d52de44cb73b738af",
       "new": true
     },
     {
       "resource": "CGSH16E",
       "output": "assets/art/after44/CGSH16E.png",
-      "sha256": "5f97b56e7b77a384b5fcaecf7c28ba29cf0fdbdfd97d3a50d6bea83764c7b401",
+      "sha256": "1882d86172dd52c29d6250d608f698558ae9f93dce510d6c2a2e6d91669d645b",
       "new": true
     },
     {
       "resource": "CGSH23E",
       "output": "assets/art/after44/CGSH23E.png",
-      "sha256": "7bee429137f9cb3e46a4a157a6c270a025f8ac1a3f2aa4ff3f84ed962ed6833f",
+      "sha256": "1a00fe60b343a4d3b713ba85a50c6362d3e527f5183ed00e93968d24e3411bc5",
       "new": true
     },
     {

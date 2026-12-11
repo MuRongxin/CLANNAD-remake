@@ -764,91 +764,91 @@
     {
       "resource": "CGSH12",
       "output": "assets/art/chapter-two/CGSH12.png",
-      "sha256": "1b3b6beb783db589541689e33bce8b5bcdd2e0bf8766ad934a6069d775b129d9",
+      "sha256": "ef4014185c2a2ebd87f754c54ccb5348ab6060d7b6c615c0f755e69c9f759e01",
       "new": false
     },
     {
       "resource": "CGSH13",
       "output": "assets/art/chapter-two/CGSH13.png",
-      "sha256": "77f635936f6366c664ac25da8da7c7046f8c498040ef94988eabfa22985f68a8",
+      "sha256": "4fae4118b0012f26212163480a9c5563a0a0965b75c510626933968bec04e2df",
       "new": false
     },
     {
       "resource": "CGSH14B",
       "output": "assets/art/chapter-two/CGSH14B.png",
-      "sha256": "b2e6bad93e4021befd0ef9f061b634c407c89745845afcf2ce6dedd055992e80",
+      "sha256": "d2f2af3587c68d20fb697e1aa3527ee8846e78b27820366138bc67c6796a4c50",
       "new": false
     },
     {
       "resource": "CGSH15",
       "output": "assets/art/chapter-two/CGSH15.png",
-      "sha256": "1a0a22bd2aadc5696b5d9538f6f33f253f182ea7bb360acf579385182782527d",
+      "sha256": "8698aabe47f5bf02c6bdfe5705c309e0903b1f0d2f73cbc73d8d49dec9ea27a1",
       "new": false
     },
     {
       "resource": "CGSH15B",
       "output": "assets/art/chapter-one/CGSH15B.png",
-      "sha256": "97ca0768c37b53d1403bb6682afd3c2d925a6ca28c22dcdf8834724de187f9af",
+      "sha256": "e50ca3290ebd10b742caae27006fc639ed4f35c20b037883cb8734d40c5a0644",
       "new": false
     },
     {
       "resource": "CGSH16",
       "output": "assets/art/chapter-two/CGSH16.png",
-      "sha256": "1818396b389b0cd3fdbe2fc490db891b6eeaf9c1c97bb60340f13ea7a1dc0b87",
+      "sha256": "fc5d575dda98b7c444c70641ab3f8e7089949905670e279568215539338147d8",
       "new": false
     },
     {
       "resource": "CGSH16B",
       "output": "assets/art/chapter-one/CGSH16B.png",
-      "sha256": "41ae1bab55385bed5c0b06cc6791ae5bc56f3eaabee841dea33f302a67584730",
+      "sha256": "243fa7a14c84d1c16b26cf4436ac2bbd673a35cac81cc47d3d76bada3c986728",
       "new": false
     },
     {
       "resource": "CGSH17",
       "output": "assets/art/chapter-two/CGSH17.png",
-      "sha256": "e5962ef6b38d4fb41330e797c04bf78928d976e5a4a5da49359915a326d4e67d",
+      "sha256": "8aecdde7b1dfc740c4e493d2890ba2a2f1c9d3e25c6d6f46de2049bcb49e7ef3",
       "new": false
     },
     {
       "resource": "CGSH18",
       "output": "assets/art/chapter-two/CGSH18.png",
-      "sha256": "712058c72bd8a23a2fb0218258ab5a2ad97a58ad36a35b53c87b1ed29e8c39fd",
+      "sha256": "c0369ee8b82221cef4ea651bcc32fd67c274966ec1606f73f8dcfe61364b344e",
       "new": false
     },
     {
       "resource": "CGSH18B",
       "output": "assets/art/chapter-one/CGSH18B.png",
-      "sha256": "f23c0de4a74df43d48520a9033fd2ecd7802406fd3a7d29d8fbb753a7135c55b",
+      "sha256": "5b3dc81d5d51900fcc4b54fd0a7d4627960c5e85e6a8c706b309332172205326",
       "new": false
     },
     {
       "resource": "CGSH20",
       "output": "assets/art/chapter-two/CGSH20.png",
-      "sha256": "9114569e668bed3e6c2b395289522947317b4ad266e8e8357c9be8e0111a6949",
+      "sha256": "7cbc4ccd6f9698675fb61b47bf5f9f0417bdf2cbeaa7cf989936568969ba9b00",
       "new": false
     },
     {
       "resource": "CGSH20B",
       "output": "assets/art/chapter-two/CGSH20B.png",
-      "sha256": "fc5394c22811f245959a07c230812f77946ae1cea48368a5e9b09c932bc56c03",
+      "sha256": "52e40a4de91a3e1563f598f25cdeda532c3cf2980e7eb5c84d9f0f1288abab38",
       "new": false
     },
     {
       "resource": "CGSH21",
       "output": "assets/art/april16-18/CGSH21.png",
-      "sha256": "9af08f5751562aa4149afab2ad9562cee24bd1870867d6fffb778e788dc6a042",
+      "sha256": "2192d16d0f88b93f33ca590f12d4f1b516733960bd0c0835565a30e2a5370cd5",
       "new": false
     },
     {
       "resource": "CGSH23",
       "output": "assets/art/chapter-two/CGSH23.png",
-      "sha256": "c7cf54c73420a654b4ced5db9d6e88594ab8da37183fdca6c9c8df6e0a3edb4b",
+      "sha256": "f3bdaa40a555e7b7d20c1370d0ab1cfe689bd4e19d53eb0ebd093f1de8b0bb71",
       "new": false
     },
     {
       "resource": "CGSH27B",
       "output": "assets/art/chapter-one/CGSH27B.png",
-      "sha256": "a50c347b13d2ccd5c2552a7742cdaab0bd831a04d2eaeb37c0f6cba86ccb704f",
+      "sha256": "ced3aef71287b10653a6af3cfb41dfc36d87fcb33988aaccdb54bb328c136cd0",
       "new": false
     },
     {
