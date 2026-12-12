@@ -494,19 +494,17 @@
         "Tomoya Okazaki",
         "Ushio Okazaki"
       ],
-      "prompt": "Use case: illustration-story. Asset type: one WHOLE OPAQUE16:9 painted anime event CG FGSB20 for CLANNAD remake. Image1 ORIGINAL is exact composition/pose/people/clothes/action/background/lighting authority; redraw its complete father-child embrace with improved anatomy and refined painted detail. Image2 selected child portrait is supporting Ushio identity/hair/sailor outfit reference ONLY, NOT pose/expression/crop/background. PEOPLE: actual Tomoya Okazaki, young adult father with dark blue-black hair and face hidden as in source, pale cream-gray SHORT-sleeved collared shirt, gray trousers, white sneakers; he kneels low at lower-right and gently embraces his FIVE-YEAR-OLD daughter Ushio. Preserve original adult/child size relationship, child chestnut bob/white ribbons, navy sailor dress, white-blue collar/light tie, white knee socks and brown loafers. Child crying with CLOSED tearful eyes, tears on cheek and small OPEN sobbing mouth. Original NO hat/backpack worn. Her white hat with blue brim lies on grass lower center-left of pair. Father's visible hand gently rests on child's hair/crown, other forearm supports her waist/back; child visible forearm wraps his far shoulder, other arm hidden between bodies. Preserve natural original occlusion/body/limb ownership: coherent neck/shoulders/torso, wrists/knuckles/five fingers where visible, child legs angle left and father's stable kneeling legs/shoes. No extra arms/hands/fingers, floating hands, fused limbs or distorted knees. Keep pair near LOWER-RIGHT at original relative scale; father's far face remains obscured, do not invent front-facing adult smile. BACKGROUND: original broad yellow-flower field and green grassy foreground, sunset sun/light low off-frame LEFT, distant dark mountains across middle-right, warm yellow-orange to muted purple cloud sky. Preserve source slopes/terrain/field/camera; naturally extend original composition to16:9 without stretching or cropping pair/hat. Painted flowers with coherent distance, restrained hair highlights, matte soft clothes, warm source sunlight on left contours and natural shadows. No added people/robot/cane/objects/buildings/text/UI/collage. Single fully opaque complete scene, NOT transparent portrait or split layers.",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-3d34696f-d3f8-4f2a-a0f4-cdb1ba756839.png",
       "reference_inputs": [
         {
           "path": "reference/original/images/FGSB20/FGSB20.png",
-          "role": "Original fullCG composition/pose/expression/costume/background/light authority",
+          "role": "原版表情与场景对照",
           "sha256": "2644c8674b933a7ca17d94565f49a7649c170e0cd091dae1fa0e55dfcb97afd2"
         },
         {
-          "path": "assets/art/after70/CGUS10.png",
-          "role": "Selected Ushio identity/hair/outfit support only; no pose/expression/crop transfer",
-          "sha256": "24e253ae6f30bd2f561c51060d6c4b2496081116a4ff32ecb7b08f3d8949c121"
+          "path": "artifacts/review-history/ushio-cg-before-adoption/FGSB20.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "8301e6e81acaeca297b4da98603f119fb7727ca904ce123c041cbe64a2f95d13"
         }
       ],
       "size": [
@@ -519,15 +517,26 @@
         1672,
         941
       ],
-      "sha256": "8301e6e81acaeca297b4da98603f119fb7727ca904ce123c041cbe64a2f95d13",
+      "sha256": "69d0752876ab38fb6a886411b671f842f407a8be026ab298c83981020f1fe076",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full raw PNG viewed before adoption.  Raw bytes unchanged.",
       "source_opaque_bounds": [
         0,
         0,
         1280,
         960
-      ]
+      ],
+      "references": [
+        "reference/original/images/FGSB20/FGSB20.png",
+        "artifacts/review-history/ushio-cg-before-adoption/FGSB20.png"
+      ],
+      "variant": "夕阳下，朋也跪在花田里抱住汐，帽子落在地上。",
+      "prompt": "制作要求摘要：夕阳下，朋也跪在花田里抱住汐，帽子落在地上。人物：按汐的水手服立绘校准短发和身形，保留朋也俯身拥抱的姿势与两人的遮挡关系。背景：保留夕阳、远山、花田、地上的帽子和逆光方向。",
+      "generated_source": "output/imagegen/fgsb20-ushio-event-v1.png",
+      "mode": "RGB",
+      "previous_sha256": "8301e6e81acaeca297b4da98603f119fb7727ca904ce123c041cbe64a2f95d13",
+      "revision": "ushio-event-cgs-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     }
   ],
   "verification": "assets/art/after72-verification.json"
