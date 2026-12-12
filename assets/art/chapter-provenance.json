@@ -13892,210 +13892,31 @@
     "resource": "CGKP10",
     "reference": "reference/original/images/cgkp10/cgkp10.png",
     "references": [
-      "reference/original/images/cgkp10/cgkp10.png"
+      "reference/original/images/cgkp10/cgkp10.png",
+      "assets/art/chapter-two/CGSH10.png"
     ],
     "input_images": [
       {
         "path": "reference/original/images/cgkp10/cgkp10.png",
-        "role": "original identity/expression/pose/scene reference",
-        "sha256": "822231dc1771c92891557b00b985ee743c1c61b0af64e6a98e23b411b6b21459"
+        "sha256": "822231dc1771c92891557b00b985ee743c1c61b0af64e6a98e23b411b6b21459",
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/chapter-two/CGSH10.png",
+        "sha256": "df8a975b38390b14bd3a9d9ff38f68d3982e7e38433592a22a12b830b4c1b20c",
+        "role": "春原现用图的发束与片状高光画法参考"
       }
     ],
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD visual-novel sprite CGKP10, Kappei Hiiragi, young man. Image 1 is the corresponding original variant: identity, exact expression, pose, costume and framing reference. Develop the rendering from the written principles below. Clean confident thick-to-thin contours, refined but uncluttered interior lines and coherent soft cel shading. Layered large and medium hair locks with clear overlap shadows, selected tapered strands and broad soft low-contrast highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, featureless flat hair or blurry painting. Matte fabric with restrained coherent folds, clean seams and collar thickness. Preserve face proportions and identity; never enlarge eyes or beautify again. Preserve this exact variant’s face geometry, eye shape/size/openness, gaze, pupils, brows, mouth shape and openness, blush/tears/sweat and emotional meaning. Preserve head angle, pose, complete visible arms/hands/fingers, accessories, costume and crop. Do not turn closed eyes into open eyes or replace emotions with a generic smile. No new garments, props or effects. Output one isolated character on genuine transparent RGBA PNG, 1448x1086 4:3 canvas. Keep the same source framing and complete visible body with a clear margin above the hair; do not magnify or chop head, arms or hands. No backdrop, checkerboard, specks, haze, colored matte fringe, external shadow, bloom, text, UI, logo, watermark or collage.",
+    "prompt": "从各自原图重绘，保留原表情和姿势。浅沙棕发束沿曲面画片状高光，按同组样张统一薄荷绿上衣的肩袖接缝与布褶。",
     "alpha": true,
     "output": "assets/art/april19-21/CGKP10.png",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-807d4f27-1233-4b5d-8f16-6be835a0edce.png",
+    "generated_source": "assets/art/april19-21/CGKP10.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "9844f43c76ae765dd5956865a7f2c9c4b94aa60c943d99e675e2457d390158b7",
-    "mode": "RGBA",
-    "source_opaque_bounds": [
-      306,
-      31,
-      1010,
-      960
-    ],
-    "opaque_bounds": [
-      339,
-      33,
-      1148,
-      1086
-    ]
-  },
-  {
-    "resource": "CGKP11",
-    "reference": "reference/original/images/cgkp11/cgkp11.png",
-    "references": [
-      "reference/original/images/cgkp11/cgkp11.png"
-    ],
-    "input_images": [
-      {
-        "path": "reference/original/images/cgkp11/cgkp11.png",
-        "role": "original identity/expression/pose/scene reference",
-        "sha256": "f34ed81327f410fb3ce74b4eb0f639c83bffaec01e7fcb623c8bf6b689a9e228"
-      }
-    ],
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD visual-novel sprite CGKP11, Kappei Hiiragi, young man. Image 1 is the corresponding original variant: identity, exact expression, pose, costume and framing reference. Develop the rendering from the written principles below. Clean confident thick-to-thin contours, refined but uncluttered interior lines and coherent soft cel shading. Layered large and medium hair locks with clear overlap shadows, selected tapered strands and broad soft low-contrast highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, featureless flat hair or blurry painting. Matte fabric with restrained coherent folds, clean seams and collar thickness. Preserve face proportions and identity; never enlarge eyes or beautify again. Preserve this exact variant’s face geometry, eye shape/size/openness, gaze, pupils, brows, mouth shape and openness, blush/tears/sweat and emotional meaning. Preserve head angle, pose, complete visible arms/hands/fingers, accessories, costume and crop. Do not turn closed eyes into open eyes or replace emotions with a generic smile. No new garments, props or effects. Output one isolated character on genuine transparent RGBA PNG, 1448x1086 4:3 canvas. Keep the same source framing and complete visible body with a clear margin above the hair; do not magnify or chop head, arms or hands. No backdrop, checkerboard, specks, haze, colored matte fringe, external shadow, bloom, text, UI, logo, watermark or collage.",
-    "alpha": true,
-    "output": "assets/art/april19-21/CGKP11.png",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-4be94d28-bc1c-4575-968a-f49d4ef1ae89.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "9e3bcf8446439369c489ffcb4c57a87cfcf678284bd9fe44b191c387269e6eb2",
-    "mode": "RGBA",
-    "source_opaque_bounds": [
-      306,
-      31,
-      1010,
-      960
-    ],
-    "opaque_bounds": [
-      345,
-      32,
-      1146,
-      1086
-    ]
-  },
-  {
-    "resource": "CGKP12",
-    "reference": "reference/original/images/cgkp12/cgkp12.png",
-    "references": [
-      "reference/original/images/cgkp12/cgkp12.png"
-    ],
-    "input_images": [
-      {
-        "path": "reference/original/images/cgkp12/cgkp12.png",
-        "role": "original identity/expression/pose/scene reference",
-        "sha256": "c6fc87fc6dfabf89de232cf70bcb897e7006230f2ad79a69151f4e253f1acbc9"
-      }
-    ],
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD visual-novel sprite CGKP12, Kappei Hiiragi, young man. Image 1 is the corresponding original variant: identity, exact expression, pose, costume and framing reference. Develop the rendering from the written principles below. Clean confident thick-to-thin contours, refined but uncluttered interior lines and coherent soft cel shading. Layered large and medium hair locks with clear overlap shadows, selected tapered strands and broad soft low-contrast highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, featureless flat hair or blurry painting. Matte fabric with restrained coherent folds, clean seams and collar thickness. Preserve face proportions and identity; never enlarge eyes or beautify again. Preserve this exact variant’s face geometry, eye shape/size/openness, gaze, pupils, brows, mouth shape and openness, blush/tears/sweat and emotional meaning. Preserve head angle, pose, complete visible arms/hands/fingers, accessories, costume and crop. Do not turn closed eyes into open eyes or replace emotions with a generic smile. No new garments, props or effects. Output one isolated character on genuine transparent RGBA PNG, 1448x1086 4:3 canvas. Keep the same source framing and complete visible body with a clear margin above the hair; do not magnify or chop head, arms or hands. No backdrop, checkerboard, specks, haze, colored matte fringe, external shadow, bloom, text, UI, logo, watermark or collage.",
-    "alpha": true,
-    "output": "assets/art/april19-21/CGKP12.png",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-e25154d8-68af-4459-a416-2fef56fee0ba.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "30c856595dc1d232bf7e71d35fcc4094d273661851c1b2dd3069fabb5ec13482",
-    "mode": "RGBA",
-    "source_opaque_bounds": [
-      306,
-      31,
-      1010,
-      960
-    ],
-    "opaque_bounds": [
-      340,
-      33,
-      1146,
-      1086
-    ]
-  },
-  {
-    "resource": "CGKP14",
-    "reference": "reference/original/images/cgkp14/cgkp14.png",
-    "references": [
-      "reference/original/images/cgkp14/cgkp14.png"
-    ],
-    "input_images": [
-      {
-        "path": "reference/original/images/cgkp14/cgkp14.png",
-        "role": "original identity/expression/pose/scene reference",
-        "sha256": "2ab154928627d84b56b34a74283ce2ed6f16eba7ad9c44547c998254455a8d96"
-      }
-    ],
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD visual-novel sprite CGKP14, Kappei Hiiragi, young man. Image 1 is the corresponding original variant: identity, exact expression, pose, costume and framing reference. Develop the rendering from the written principles below. Clean confident thick-to-thin contours, refined but uncluttered interior lines and coherent soft cel shading. Layered large and medium hair locks with clear overlap shadows, selected tapered strands and broad soft low-contrast highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, featureless flat hair or blurry painting. Matte fabric with restrained coherent folds, clean seams and collar thickness. Preserve face proportions and identity; never enlarge eyes or beautify again. Preserve this exact variant’s face geometry, eye shape/size/openness, gaze, pupils, brows, mouth shape and openness, blush/tears/sweat and emotional meaning. Preserve head angle, pose, complete visible arms/hands/fingers, accessories, costume and crop. Do not turn closed eyes into open eyes or replace emotions with a generic smile. No new garments, props or effects. Output one isolated character on genuine transparent RGBA PNG, 1448x1086 4:3 canvas. Keep the same source framing and complete visible body with a clear margin above the hair; do not magnify or chop head, arms or hands. No backdrop, checkerboard, specks, haze, colored matte fringe, external shadow, bloom, text, UI, logo, watermark or collage.",
-    "alpha": true,
-    "output": "assets/art/april19-21/CGKP14.png",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-3b7a9f88-e368-470a-b04f-294c9e6cfdfe.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "6565d64e3b6d4dbd7ad3d5a2b78bb8b955a7161f896a830c14afc7e7e72258f4",
-    "mode": "RGBA",
-    "source_opaque_bounds": [
-      306,
-      31,
-      1010,
-      960
-    ],
-    "opaque_bounds": [
-      339,
-      37,
-      1147,
-      1086
-    ]
-  },
-  {
-    "resource": "CGKP17",
-    "reference": "reference/original/images/cgkp17/cgkp17.png",
-    "references": [
-      "reference/original/images/cgkp17/cgkp17.png"
-    ],
-    "input_images": [
-      {
-        "path": "reference/original/images/cgkp17/cgkp17.png",
-        "role": "original identity/expression/pose/scene reference",
-        "sha256": "1b804f6bcf2ce505a576c437fe270c8ed4cda0cd88af2e5af44a7ddb7b27b425"
-      }
-    ],
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD visual-novel sprite CGKP17, Kappei Hiiragi, young man. Image 1 is the corresponding original variant: identity, exact expression, pose, costume and framing reference. Develop the rendering from the written principles below. Clean confident thick-to-thin contours, refined but uncluttered interior lines and coherent soft cel shading. Layered large and medium hair locks with clear overlap shadows, selected tapered strands and broad soft low-contrast highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, featureless flat hair or blurry painting. Matte fabric with restrained coherent folds, clean seams and collar thickness. Preserve face proportions and identity; never enlarge eyes or beautify again. Preserve this exact variant’s face geometry, eye shape/size/openness, gaze, pupils, brows, mouth shape and openness, blush/tears/sweat and emotional meaning. Preserve head angle, pose, complete visible arms/hands/fingers, accessories, costume and crop. Do not turn closed eyes into open eyes or replace emotions with a generic smile. No new garments, props or effects. Output one isolated character on genuine transparent RGBA PNG, 1448x1086 4:3 canvas. Keep the same source framing and complete visible body with a clear margin above the hair; do not magnify or chop head, arms or hands. No backdrop, checkerboard, specks, haze, colored matte fringe, external shadow, bloom, text, UI, logo, watermark or collage.",
-    "alpha": true,
-    "output": "assets/art/april19-21/CGKP17.png",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-054730f8-065e-41a1-8281-64f5478f3417.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "d5e254544d01bb7932ff57a21d1242ff1e350491af1a2c3e820a0861893dab81",
-    "mode": "RGBA",
-    "source_opaque_bounds": [
-      306,
-      31,
-      1010,
-      960
-    ],
-    "opaque_bounds": [
-      342,
-      32,
-      1149,
-      1086
-    ]
-  },
-  {
-    "resource": "CGKP18",
-    "reference": "reference/original/images/cgkp18/cgkp18.png",
-    "references": [
-      "reference/original/images/cgkp18/cgkp18.png"
-    ],
-    "input_images": [
-      {
-        "path": "reference/original/images/cgkp18/cgkp18.png",
-        "role": "original identity/expression/pose/scene reference",
-        "sha256": "ce6a6cd3a682f48b781d3976791e4235f95dd143c7169cfdf0028676a5d4d319"
-      }
-    ],
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD visual-novel sprite CGKP18, Kappei Hiiragi, young man. Image 1 is the corresponding original variant: identity, exact expression, pose, costume and framing reference. Develop the rendering from the written principles below. Clean confident thick-to-thin contours, refined but uncluttered interior lines and coherent soft cel shading. Layered large and medium hair locks with clear overlap shadows, selected tapered strands and broad soft low-contrast highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, featureless flat hair or blurry painting. Matte fabric with restrained coherent folds, clean seams and collar thickness. Preserve face proportions and identity; never enlarge eyes or beautify again. Preserve this exact variant’s face geometry, eye shape/size/openness, gaze, pupils, brows, mouth shape and openness, blush/tears/sweat and emotional meaning. Preserve head angle, pose, complete visible arms/hands/fingers, accessories, costume and crop. Do not turn closed eyes into open eyes or replace emotions with a generic smile. No new garments, props or effects. Output one isolated character on genuine transparent RGBA PNG, 1448x1086 4:3 canvas. Keep the same source framing and complete visible body with a clear margin above the hair; do not magnify or chop head, arms or hands. No backdrop, checkerboard, specks, haze, colored matte fringe, external shadow, bloom, text, UI, logo, watermark or collage.",
-    "alpha": true,
-    "output": "assets/art/april19-21/CGKP18.png",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1d434-e8c6-7192-9c8b-59ae271f54fe/exec-b8ba2929-5b5e-4567-acae-2f4fb7ba7de6.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "249ffe79295b4dce7616a286c112e6b9f6610e1101415f407e985ce35baf3f81",
+    "sha256": "6ef1656b7d7a356cf089a5861aba3ba198b2c916b78f90df32b3415c9a0507c8",
     "mode": "RGBA",
     "source_opaque_bounds": [
       306,
@@ -14105,10 +13926,237 @@
     ],
     "opaque_bounds": [
       341,
-      34,
-      1147,
+      29,
+      1144,
       1086
-    ]
+    ],
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGKP11",
+    "reference": "reference/original/images/cgkp11/cgkp11.png",
+    "references": [
+      "reference/original/images/cgkp11/cgkp11.png",
+      "assets/art/april19-21/CGKP10.png"
+    ],
+    "input_images": [
+      {
+        "path": "reference/original/images/cgkp11/cgkp11.png",
+        "sha256": "f34ed81327f410fb3ce74b4eb0f639c83bffaec01e7fcb623c8bf6b689a9e228",
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april19-21/CGKP10.png",
+        "sha256": "6ef1656b7d7a356cf089a5861aba3ba198b2c916b78f90df32b3415c9a0507c8",
+        "role": "同角色已确认样张的画法参考"
+      }
+    ],
+    "prompt": "从各自原图重绘，保留原表情和姿势。浅沙棕发束沿曲面画片状高光，按同组样张统一薄荷绿上衣的肩袖接缝与布褶。",
+    "alpha": true,
+    "output": "assets/art/april19-21/CGKP11.png",
+    "generator": "built-in image_gen",
+    "generated_source": "assets/art/april19-21/CGKP11.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "4c3324be387623fec8c3f45ae23881f4bd3dfb3e495acb4081184a1d97bf10a6",
+    "mode": "RGBA",
+    "source_opaque_bounds": [
+      306,
+      31,
+      1010,
+      960
+    ],
+    "opaque_bounds": [
+      341,
+      28,
+      1145,
+      1086
+    ],
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGKP12",
+    "reference": "reference/original/images/cgkp12/cgkp12.png",
+    "references": [
+      "reference/original/images/cgkp12/cgkp12.png",
+      "assets/art/april19-21/CGKP10.png"
+    ],
+    "input_images": [
+      {
+        "path": "reference/original/images/cgkp12/cgkp12.png",
+        "sha256": "c6fc87fc6dfabf89de232cf70bcb897e7006230f2ad79a69151f4e253f1acbc9",
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april19-21/CGKP10.png",
+        "sha256": "6ef1656b7d7a356cf089a5861aba3ba198b2c916b78f90df32b3415c9a0507c8",
+        "role": "同角色已确认样张的画法参考"
+      }
+    ],
+    "prompt": "从各自原图重绘，保留原表情和姿势。浅沙棕发束沿曲面画片状高光，按同组样张统一薄荷绿上衣的肩袖接缝与布褶。",
+    "alpha": true,
+    "output": "assets/art/april19-21/CGKP12.png",
+    "generator": "built-in image_gen",
+    "generated_source": "assets/art/april19-21/CGKP12.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "4bf964aafeeb77eb6c0c6f68c305331f82a98ed33a7817a296d66b7bf821f81e",
+    "mode": "RGBA",
+    "source_opaque_bounds": [
+      306,
+      31,
+      1010,
+      960
+    ],
+    "opaque_bounds": [
+      337,
+      28,
+      1158,
+      1086
+    ],
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGKP14",
+    "reference": "reference/original/images/cgkp14/cgkp14.png",
+    "references": [
+      "reference/original/images/cgkp14/cgkp14.png",
+      "assets/art/april19-21/CGKP10.png"
+    ],
+    "input_images": [
+      {
+        "path": "reference/original/images/cgkp14/cgkp14.png",
+        "sha256": "2ab154928627d84b56b34a74283ce2ed6f16eba7ad9c44547c998254455a8d96",
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april19-21/CGKP10.png",
+        "sha256": "6ef1656b7d7a356cf089a5861aba3ba198b2c916b78f90df32b3415c9a0507c8",
+        "role": "同角色已确认样张的画法参考"
+      }
+    ],
+    "prompt": "从各自原图重绘，保留原表情和姿势。浅沙棕发束沿曲面画片状高光，按同组样张统一薄荷绿上衣的肩袖接缝与布褶。",
+    "alpha": true,
+    "output": "assets/art/april19-21/CGKP14.png",
+    "generator": "built-in image_gen",
+    "generated_source": "assets/art/april19-21/CGKP14.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "dcdb447aa986e22b145ca4091a4f82e87c7d15881954df3846bd67cf99a2f2e1",
+    "mode": "RGBA",
+    "source_opaque_bounds": [
+      306,
+      31,
+      1010,
+      960
+    ],
+    "opaque_bounds": [
+      339,
+      26,
+      1148,
+      1086
+    ],
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGKP17",
+    "reference": "reference/original/images/cgkp17/cgkp17.png",
+    "references": [
+      "reference/original/images/cgkp17/cgkp17.png",
+      "assets/art/april19-21/CGKP10.png"
+    ],
+    "input_images": [
+      {
+        "path": "reference/original/images/cgkp17/cgkp17.png",
+        "sha256": "1b804f6bcf2ce505a576c437fe270c8ed4cda0cd88af2e5af44a7ddb7b27b425",
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april19-21/CGKP10.png",
+        "sha256": "6ef1656b7d7a356cf089a5861aba3ba198b2c916b78f90df32b3415c9a0507c8",
+        "role": "同角色已确认样张的画法参考"
+      }
+    ],
+    "prompt": "从各自原图重绘，保留原表情和姿势。浅沙棕发束沿曲面画片状高光，按同组样张统一薄荷绿上衣的肩袖接缝与布褶。",
+    "alpha": true,
+    "output": "assets/art/april19-21/CGKP17.png",
+    "generator": "built-in image_gen",
+    "generated_source": "assets/art/april19-21/CGKP17.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "bf6e2ccdb32daf50e044faa9283b83a2962767c2cfdc99a4e4f29b8be55101b1",
+    "mode": "RGBA",
+    "source_opaque_bounds": [
+      306,
+      31,
+      1010,
+      960
+    ],
+    "opaque_bounds": [
+      338,
+      25,
+      1155,
+      1086
+    ],
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGKP18",
+    "reference": "reference/original/images/cgkp18/cgkp18.png",
+    "references": [
+      "reference/original/images/cgkp18/cgkp18.png",
+      "assets/art/april19-21/CGKP10.png"
+    ],
+    "input_images": [
+      {
+        "path": "reference/original/images/cgkp18/cgkp18.png",
+        "sha256": "ce6a6cd3a682f48b781d3976791e4235f95dd143c7169cfdf0028676a5d4d319",
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april19-21/CGKP10.png",
+        "sha256": "6ef1656b7d7a356cf089a5861aba3ba198b2c916b78f90df32b3415c9a0507c8",
+        "role": "同角色已确认样张的画法参考"
+      }
+    ],
+    "prompt": "从各自原图重绘，保留原表情和姿势。浅沙棕发束沿曲面画片状高光，按同组样张统一薄荷绿上衣的肩袖接缝与布褶。",
+    "alpha": true,
+    "output": "assets/art/april19-21/CGKP18.png",
+    "generator": "built-in image_gen",
+    "generated_source": "assets/art/april19-21/CGKP18.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "ba87c4f75eac1ec5b763626f961ff9952c6c33bb83230dd5693c14eea60cc573",
+    "mode": "RGBA",
+    "source_opaque_bounds": [
+      306,
+      31,
+      1010,
+      960
+    ],
+    "opaque_bounds": [
+      341,
+      27,
+      1149,
+      1086
+    ],
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKT16A",
@@ -17858,26 +17906,32 @@
     "output": "assets/art/april22/CGKP10A.png",
     "reference": "reference/original/images/cgkp10a/cgkp10a.png",
     "references": [
-      "reference/original/images/cgkp10a/cgkp10a.png"
+      "reference/original/images/cgkp10a/cgkp10a.png",
+      "assets/art/april19-21/CGKP10.png"
     ],
     "alpha": true,
     "characters": [
       "Kappei Hiiragi, a slim teenage boy"
     ],
     "variant": "Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, large open brown eyes, tiny closed gently smiling mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing.",
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD sprite CGKP10A, Kappei Hiiragi, a slim teenage boy. IMAGE ROLE: supplied original is for this exact character identity, pose, expression, costume and prop; freshly redraw in established polished Japanese anime remake art, not an upscale and not a new character. Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, large open brown eyes, tiny closed gently smiling mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing. Clean confident thick-to-thin contours, refined uncluttered internal lines, layered broad and medium hair locks with selected fine tapered accents, balanced hair detail and soft low-contrast highlights following the hair volume. No dense parallel scratches, narrow oily white highlight ribbons, metallic shine, rigid plastic hair or flat featureless hair mass. Matte cloth appropriate to each garment with restrained coherent folds and collar thickness. Preserve the exact face, age, eye openness, gaze, brows, mouth, comedy marks, pose, hands, costume and props of this individual variant; no extra smile, no enlarged eyes or smaller chin. Soft restrained broadly neutral illumination for reuse across backgrounds, no baked sunset rim or directional colored light. OUTPUT: one isolated character on genuinely transparent alpha PNG, target 1448x1086 landscape 4:3 canvas, preserve reference framing and complete visible body parts with clear margin above head. No background, white card, painted checkerboard, colored matte fringe, floating specks, haze, external shadow, bloom, text, UI, logos, watermark or collage.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光，保留各自表情、握肩带姿势及扣件，统一薄荷绿上衣的肩袖与布褶。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-911c0813-cf08-4096-911e-f825a950fe01.png",
+    "generated_source": "assets/art/april22/CGKP10A.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "0e63514e49349df1d05489233ff69a190baf5b5434d442bb14f54befe3b063c4",
+    "sha256": "9a632fed04756a67d3fcb3da5d8f925a162d72955d5e329f9bfd0b6efdfa37fc",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgkp10a/cgkp10a.png",
         "sha256": "d317a03a056e744628913aae9b020570aeab9ab5f405098f85343a207a8db902",
-        "role": "original identity, variant and scene reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april19-21/CGKP10.png",
+        "sha256": "6ef1656b7d7a356cf089a5861aba3ba198b2c916b78f90df32b3415c9a0507c8",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "source_opaque_bounds": [
@@ -17887,37 +17941,46 @@
       960
     ],
     "opaque_bounds": [
-      340,
+      331,
       27,
-      1143,
+      1148,
       1086
-    ]
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP11A",
     "output": "assets/art/april22/CGKP11A.png",
     "reference": "reference/original/images/cgkp11a/cgkp11a.png",
     "references": [
-      "reference/original/images/cgkp11a/cgkp11a.png"
+      "reference/original/images/cgkp11a/cgkp11a.png",
+      "assets/art/april22/CGKP10A.png"
     ],
     "alpha": true,
     "characters": [
       "Kappei Hiiragi, a slim teenage boy"
     ],
     "variant": "Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, eyes closed in a warm smile, small smiling mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing.",
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD sprite CGKP11A, Kappei Hiiragi, a slim teenage boy. IMAGE ROLE: supplied original is for this exact character identity, pose, expression, costume and prop; freshly redraw in established polished Japanese anime remake art, not an upscale and not a new character. Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, eyes closed in a warm smile, small smiling mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing. Clean confident thick-to-thin contours, refined uncluttered internal lines, layered broad and medium hair locks with selected fine tapered accents, balanced hair detail and soft low-contrast highlights following the hair volume. No dense parallel scratches, narrow oily white highlight ribbons, metallic shine, rigid plastic hair or flat featureless hair mass. Matte cloth appropriate to each garment with restrained coherent folds and collar thickness. Preserve the exact face, age, eye openness, gaze, brows, mouth, comedy marks, pose, hands, costume and props of this individual variant; no extra smile, no enlarged eyes or smaller chin. Soft restrained broadly neutral illumination for reuse across backgrounds, no baked sunset rim or directional colored light. OUTPUT: one isolated character on genuinely transparent alpha PNG, target 1448x1086 landscape 4:3 canvas, preserve reference framing and complete visible body parts with clear margin above head. No background, white card, painted checkerboard, colored matte fringe, floating specks, haze, external shadow, bloom, text, UI, logos, watermark or collage.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光，保留各自表情、握肩带姿势及扣件，统一薄荷绿上衣的肩袖与布褶。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-78a465a7-4ffc-43a3-9d52-eb58ac6c6ef3.png",
+    "generated_source": "assets/art/april22/CGKP11A.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "bc1709f5a1dc48ae7dbd77703157d1c34d7e8e742a42a84e020a68ba0e5ae440",
+    "sha256": "20e25d413142d527662f1c0c9e3ea537fee09db7e4f3224ec849a19b02857956",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgkp11a/cgkp11a.png",
         "sha256": "87c303783df2b6dd65c0672e5d8b7f771f61e6907eafcffec7e566cc51aa0348",
-        "role": "original identity, variant and scene reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april22/CGKP10A.png",
+        "sha256": "9a632fed04756a67d3fcb3da5d8f925a162d72955d5e329f9bfd0b6efdfa37fc",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "source_opaque_bounds": [
@@ -17927,37 +17990,46 @@
       960
     ],
     "opaque_bounds": [
-      339,
-      30,
-      1143,
+      332,
+      24,
+      1151,
       1086
-    ]
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP12A",
     "output": "assets/art/april22/CGKP12A.png",
     "reference": "reference/original/images/cgkp12a/cgkp12a.png",
     "references": [
-      "reference/original/images/cgkp12a/cgkp12a.png"
+      "reference/original/images/cgkp12a/cgkp12a.png",
+      "assets/art/april22/CGKP10A.png"
     ],
     "alpha": true,
     "characters": [
       "Kappei Hiiragi, a slim teenage boy"
     ],
     "variant": "Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, eyes closed with large joyful open mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing.",
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD sprite CGKP12A, Kappei Hiiragi, a slim teenage boy. IMAGE ROLE: supplied original is for this exact character identity, pose, expression, costume and prop; freshly redraw in established polished Japanese anime remake art, not an upscale and not a new character. Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, eyes closed with large joyful open mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing. Clean confident thick-to-thin contours, refined uncluttered internal lines, layered broad and medium hair locks with selected fine tapered accents, balanced hair detail and soft low-contrast highlights following the hair volume. No dense parallel scratches, narrow oily white highlight ribbons, metallic shine, rigid plastic hair or flat featureless hair mass. Matte cloth appropriate to each garment with restrained coherent folds and collar thickness. Preserve the exact face, age, eye openness, gaze, brows, mouth, comedy marks, pose, hands, costume and props of this individual variant; no extra smile, no enlarged eyes or smaller chin. Soft restrained broadly neutral illumination for reuse across backgrounds, no baked sunset rim or directional colored light. OUTPUT: one isolated character on genuinely transparent alpha PNG, target 1448x1086 landscape 4:3 canvas, preserve reference framing and complete visible body parts with clear margin above head. No background, white card, painted checkerboard, colored matte fringe, floating specks, haze, external shadow, bloom, text, UI, logos, watermark or collage.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光，保留各自表情、握肩带姿势及扣件，统一薄荷绿上衣的肩袖与布褶。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-10b5f671-f139-475d-a6ad-a06bfa6abacb.png",
+    "generated_source": "assets/art/april22/CGKP12A.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "8a9a6177c3aee046f80d61f95bbed0846065095c608dd006a1cc05172de33a59",
+    "sha256": "63d2249e84d9ae61d7e39b6aae08a711eafc89629046a9b6c7ff168627e2fa1b",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgkp12a/cgkp12a.png",
         "sha256": "8cffdf3a868589cbb6e934dfdc45b18ffbe0500fd32d85c3595d9d35db3884ec",
-        "role": "original identity, variant and scene reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april22/CGKP10A.png",
+        "sha256": "9a632fed04756a67d3fcb3da5d8f925a162d72955d5e329f9bfd0b6efdfa37fc",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "source_opaque_bounds": [
@@ -17967,37 +18039,46 @@
       960
     ],
     "opaque_bounds": [
-      337,
-      33,
-      1147,
+      326,
+      26,
+      1160,
       1086
-    ]
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP13A",
     "output": "assets/art/april22/CGKP13A.png",
     "reference": "reference/original/images/cgkp13a/cgkp13a.png",
     "references": [
-      "reference/original/images/cgkp13a/cgkp13a.png"
+      "reference/original/images/cgkp13a/cgkp13a.png",
+      "assets/art/april22/CGKP10A.png"
     ],
     "alpha": true,
     "characters": [
       "Kappei Hiiragi, a slim teenage boy"
     ],
     "variant": "Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, large open eyes, serious/small pursed mouth and original low brow. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing.",
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD sprite CGKP13A, Kappei Hiiragi, a slim teenage boy. IMAGE ROLE: supplied original is for this exact character identity, pose, expression, costume and prop; freshly redraw in established polished Japanese anime remake art, not an upscale and not a new character. Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, large open eyes, serious/small pursed mouth and original low brow. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing. Clean confident thick-to-thin contours, refined uncluttered internal lines, layered broad and medium hair locks with selected fine tapered accents, balanced hair detail and soft low-contrast highlights following the hair volume. No dense parallel scratches, narrow oily white highlight ribbons, metallic shine, rigid plastic hair or flat featureless hair mass. Matte cloth appropriate to each garment with restrained coherent folds and collar thickness. Preserve the exact face, age, eye openness, gaze, brows, mouth, comedy marks, pose, hands, costume and props of this individual variant; no extra smile, no enlarged eyes or smaller chin. Soft restrained broadly neutral illumination for reuse across backgrounds, no baked sunset rim or directional colored light. OUTPUT: one isolated character on genuinely transparent alpha PNG, target 1448x1086 landscape 4:3 canvas, preserve reference framing and complete visible body parts with clear margin above head. No background, white card, painted checkerboard, colored matte fringe, floating specks, haze, external shadow, bloom, text, UI, logos, watermark or collage.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光，保留各自表情、握肩带姿势及扣件，统一薄荷绿上衣的肩袖与布褶。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-9c09382c-26d3-4304-a62b-1f5270908d6e.png",
+    "generated_source": "assets/art/april22/CGKP13A.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "2e1b6e24b9e4444321aa21b55017e7ecaea8903c8c4d49783d703cb94b7ab6b3",
+    "sha256": "caee5032825d69f95c154d9bf1d15077d3deefac7a04ab2a11a60e984e69d577",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgkp13a/cgkp13a.png",
         "sha256": "8a91e1608ace3844c58be4864bb17103dfec4295dad950079a678aac63845e16",
-        "role": "original identity, variant and scene reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april22/CGKP10A.png",
+        "sha256": "9a632fed04756a67d3fcb3da5d8f925a162d72955d5e329f9bfd0b6efdfa37fc",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "source_opaque_bounds": [
@@ -18007,37 +18088,46 @@
       960
     ],
     "opaque_bounds": [
-      339,
-      26,
-      1157,
+      329,
+      22,
+      1155,
       1086
-    ]
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP14A",
     "output": "assets/art/april22/CGKP14A.png",
     "reference": "reference/original/images/cgkp14a/cgkp14a.png",
     "references": [
-      "reference/original/images/cgkp14a/cgkp14a.png"
+      "reference/original/images/cgkp14a/cgkp14a.png",
+      "assets/art/april22/CGKP10A.png"
     ],
     "alpha": true,
     "characters": [
       "Kappei Hiiragi, a slim teenage boy"
     ],
     "variant": "Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, closed happy eyes, broad open laughing mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing.",
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD sprite CGKP14A, Kappei Hiiragi, a slim teenage boy. IMAGE ROLE: supplied original is for this exact character identity, pose, expression, costume and prop; freshly redraw in established polished Japanese anime remake art, not an upscale and not a new character. Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, closed happy eyes, broad open laughing mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing. Clean confident thick-to-thin contours, refined uncluttered internal lines, layered broad and medium hair locks with selected fine tapered accents, balanced hair detail and soft low-contrast highlights following the hair volume. No dense parallel scratches, narrow oily white highlight ribbons, metallic shine, rigid plastic hair or flat featureless hair mass. Matte cloth appropriate to each garment with restrained coherent folds and collar thickness. Preserve the exact face, age, eye openness, gaze, brows, mouth, comedy marks, pose, hands, costume and props of this individual variant; no extra smile, no enlarged eyes or smaller chin. Soft restrained broadly neutral illumination for reuse across backgrounds, no baked sunset rim or directional colored light. OUTPUT: one isolated character on genuinely transparent alpha PNG, target 1448x1086 landscape 4:3 canvas, preserve reference framing and complete visible body parts with clear margin above head. No background, white card, painted checkerboard, colored matte fringe, floating specks, haze, external shadow, bloom, text, UI, logos, watermark or collage.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光，保留各自表情、握肩带姿势及扣件，统一薄荷绿上衣的肩袖与布褶。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-14f6ebdc-2d0d-40a5-99bb-0472a7c205e3.png",
+    "generated_source": "assets/art/april22/CGKP14A.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "d19eef4c40393afc94d6e3495c56df50a3a804e76ea753493b0ee00a073134fc",
+    "sha256": "6797f7018b435a8243c61db162b2e026c65ae667c4ae32c1ff45ed82ab50d9c4",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgkp14a/cgkp14a.png",
         "sha256": "1dd2f45c45824b5ffdc4013b499c85012ea26845880f07cf2902a568f02063d3",
-        "role": "original identity, variant and scene reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april22/CGKP10A.png",
+        "sha256": "9a632fed04756a67d3fcb3da5d8f925a162d72955d5e329f9bfd0b6efdfa37fc",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "source_opaque_bounds": [
@@ -18047,37 +18137,46 @@
       960
     ],
     "opaque_bounds": [
-      341,
-      26,
-      1156,
+      328,
+      25,
+      1150,
       1086
-    ]
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP15A",
     "output": "assets/art/april22/CGKP15A.png",
     "reference": "reference/original/images/cgkp15a/cgkp15a.png",
     "references": [
-      "reference/original/images/cgkp15a/cgkp15a.png"
+      "reference/original/images/cgkp15a/cgkp15a.png",
+      "assets/art/april22/CGKP10A.png"
     ],
     "alpha": true,
     "characters": [
       "Kappei Hiiragi, a slim teenage boy"
     ],
     "variant": "Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, open eyes, small open speaking mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing.",
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD sprite CGKP15A, Kappei Hiiragi, a slim teenage boy. IMAGE ROLE: supplied original is for this exact character identity, pose, expression, costume and prop; freshly redraw in established polished Japanese anime remake art, not an upscale and not a new character. Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, open eyes, small open speaking mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing. Clean confident thick-to-thin contours, refined uncluttered internal lines, layered broad and medium hair locks with selected fine tapered accents, balanced hair detail and soft low-contrast highlights following the hair volume. No dense parallel scratches, narrow oily white highlight ribbons, metallic shine, rigid plastic hair or flat featureless hair mass. Matte cloth appropriate to each garment with restrained coherent folds and collar thickness. Preserve the exact face, age, eye openness, gaze, brows, mouth, comedy marks, pose, hands, costume and props of this individual variant; no extra smile, no enlarged eyes or smaller chin. Soft restrained broadly neutral illumination for reuse across backgrounds, no baked sunset rim or directional colored light. OUTPUT: one isolated character on genuinely transparent alpha PNG, target 1448x1086 landscape 4:3 canvas, preserve reference framing and complete visible body parts with clear margin above head. No background, white card, painted checkerboard, colored matte fringe, floating specks, haze, external shadow, bloom, text, UI, logos, watermark or collage.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光，保留各自表情、握肩带姿势及扣件，统一薄荷绿上衣的肩袖与布褶。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-f2aebe2d-1be5-48ed-99d8-f2aa7b2c7d2a.png",
+    "generated_source": "assets/art/april22/CGKP15A.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "517184af32eaaff940caffa3d2abc5cee1d153806c00fb24415b19ba44295113",
+    "sha256": "8eb9608fdafd49ab5d7c4d82fdf8848cf59741c651a6b95edb83e526dd363ae3",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgkp15a/cgkp15a.png",
         "sha256": "b6818a866f7f08804061b540a40422b2b8b1e7eb648c2ddf41ad927b706d98c5",
-        "role": "original identity, variant and scene reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april22/CGKP10A.png",
+        "sha256": "9a632fed04756a67d3fcb3da5d8f925a162d72955d5e329f9bfd0b6efdfa37fc",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "source_opaque_bounds": [
@@ -18087,37 +18186,46 @@
       960
     ],
     "opaque_bounds": [
-      338,
-      34,
-      1157,
+      328,
+      23,
+      1154,
       1086
-    ]
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP17A",
     "output": "assets/art/april22/CGKP17A.png",
     "reference": "reference/original/images/cgkp17a/cgkp17a.png",
     "references": [
-      "reference/original/images/cgkp17a/cgkp17a.png"
+      "reference/original/images/cgkp17a/cgkp17a.png",
+      "assets/art/april22/CGKP10A.png"
     ],
     "alpha": true,
     "characters": [
       "Kappei Hiiragi, a slim teenage boy"
     ],
     "variant": "Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, half-lidded eyes and unimpressed small closed mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing.",
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD sprite CGKP17A, Kappei Hiiragi, a slim teenage boy. IMAGE ROLE: supplied original is for this exact character identity, pose, expression, costume and prop; freshly redraw in established polished Japanese anime remake art, not an upscale and not a new character. Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, half-lidded eyes and unimpressed small closed mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing. Clean confident thick-to-thin contours, refined uncluttered internal lines, layered broad and medium hair locks with selected fine tapered accents, balanced hair detail and soft low-contrast highlights following the hair volume. No dense parallel scratches, narrow oily white highlight ribbons, metallic shine, rigid plastic hair or flat featureless hair mass. Matte cloth appropriate to each garment with restrained coherent folds and collar thickness. Preserve the exact face, age, eye openness, gaze, brows, mouth, comedy marks, pose, hands, costume and props of this individual variant; no extra smile, no enlarged eyes or smaller chin. Soft restrained broadly neutral illumination for reuse across backgrounds, no baked sunset rim or directional colored light. OUTPUT: one isolated character on genuinely transparent alpha PNG, target 1448x1086 landscape 4:3 canvas, preserve reference framing and complete visible body parts with clear margin above head. No background, white card, painted checkerboard, colored matte fringe, floating specks, haze, external shadow, bloom, text, UI, logos, watermark or collage.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光，保留各自表情、握肩带姿势及扣件，统一薄荷绿上衣的肩袖与布褶。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-22ee67df-fa7d-4909-b1f4-e404cb7179c9.png",
+    "generated_source": "assets/art/april22/CGKP17A.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "070f1d78408eddbc107b2ca24cb4feb174bba9e94aa50acb62f6f205c0cc3942",
+    "sha256": "89d90a10a37d3836bb92635a28bd4e6764d458708cb69671f5eea6b0ee6e7987",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgkp17a/cgkp17a.png",
         "sha256": "57f89439484fa90c0c84a42d3c85363c7488785a7642fc4bba1785144bbf191c",
-        "role": "original identity, variant and scene reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april22/CGKP10A.png",
+        "sha256": "9a632fed04756a67d3fcb3da5d8f925a162d72955d5e329f9bfd0b6efdfa37fc",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "source_opaque_bounds": [
@@ -18127,37 +18235,46 @@
       960
     ],
     "opaque_bounds": [
-      342,
-      21,
-      1145,
+      331,
+      25,
+      1150,
       1086
-    ]
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP18A",
     "output": "assets/art/april22/CGKP18A.png",
     "reference": "reference/original/images/cgkp18a/cgkp18a.png",
     "references": [
-      "reference/original/images/cgkp18a/cgkp18a.png"
+      "reference/original/images/cgkp18a/cgkp18a.png",
+      "assets/art/april22/CGKP10A.png"
     ],
     "alpha": true,
     "characters": [
       "Kappei Hiiragi, a slim teenage boy"
     ],
     "variant": "Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, open questioning eyes and small parted mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing.",
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD sprite CGKP18A, Kappei Hiiragi, a slim teenage boy. IMAGE ROLE: supplied original is for this exact character identity, pose, expression, costume and prop; freshly redraw in established polished Japanese anime remake art, not an upscale and not a new character. Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, open questioning eyes and small parted mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing. Clean confident thick-to-thin contours, refined uncluttered internal lines, layered broad and medium hair locks with selected fine tapered accents, balanced hair detail and soft low-contrast highlights following the hair volume. No dense parallel scratches, narrow oily white highlight ribbons, metallic shine, rigid plastic hair or flat featureless hair mass. Matte cloth appropriate to each garment with restrained coherent folds and collar thickness. Preserve the exact face, age, eye openness, gaze, brows, mouth, comedy marks, pose, hands, costume and props of this individual variant; no extra smile, no enlarged eyes or smaller chin. Soft restrained broadly neutral illumination for reuse across backgrounds, no baked sunset rim or directional colored light. OUTPUT: one isolated character on genuinely transparent alpha PNG, target 1448x1086 landscape 4:3 canvas, preserve reference framing and complete visible body parts with clear margin above head. No background, white card, painted checkerboard, colored matte fringe, floating specks, haze, external shadow, bloom, text, UI, logos, watermark or collage.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光，保留各自表情、握肩带姿势及扣件，统一薄荷绿上衣的肩袖与布褶。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-e1300311-bad6-4c93-8aa0-6c6d7d0c34a2.png",
+    "generated_source": "assets/art/april22/CGKP18A.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "82b95d082fefaa82372b26d7da4018bd8a9696f891ab5574da74e469598e78ab",
+    "sha256": "8406132414f8059ca9aef84a935790d0b81d13494e2fb615bf9c7016877a716a",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgkp18a/cgkp18a.png",
         "sha256": "10c253c032f73288991ae3664ec098f31b52196d350b27b2e9c00931cee37fc9",
-        "role": "original identity, variant and scene reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april22/CGKP10A.png",
+        "sha256": "9a632fed04756a67d3fcb3da5d8f925a162d72955d5e329f9bfd0b6efdfa37fc",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "source_opaque_bounds": [
@@ -18167,37 +18284,46 @@
       960
     ],
     "opaque_bounds": [
-      337,
-      28,
-      1146,
+      328,
+      24,
+      1162,
       1086
-    ]
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP19A",
     "output": "assets/art/april22/CGKP19A.png",
     "reference": "reference/original/images/cgkp19a/cgkp19a.png",
     "references": [
-      "reference/original/images/cgkp19a/cgkp19a.png"
+      "reference/original/images/cgkp19a/cgkp19a.png",
+      "assets/art/april22/CGKP10A.png"
     ],
     "alpha": true,
     "characters": [
       "Kappei Hiiragi, a slim teenage boy"
     ],
     "variant": "Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, wide open eyes and small closed neutral mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing.",
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD sprite CGKP19A, Kappei Hiiragi, a slim teenage boy. IMAGE ROLE: supplied original is for this exact character identity, pose, expression, costume and prop; freshly redraw in established polished Japanese anime remake art, not an upscale and not a new character. Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, wide open eyes and small closed neutral mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing. Clean confident thick-to-thin contours, refined uncluttered internal lines, layered broad and medium hair locks with selected fine tapered accents, balanced hair detail and soft low-contrast highlights following the hair volume. No dense parallel scratches, narrow oily white highlight ribbons, metallic shine, rigid plastic hair or flat featureless hair mass. Matte cloth appropriate to each garment with restrained coherent folds and collar thickness. Preserve the exact face, age, eye openness, gaze, brows, mouth, comedy marks, pose, hands, costume and props of this individual variant; no extra smile, no enlarged eyes or smaller chin. Soft restrained broadly neutral illumination for reuse across backgrounds, no baked sunset rim or directional colored light. OUTPUT: one isolated character on genuinely transparent alpha PNG, target 1448x1086 landscape 4:3 canvas, preserve reference framing and complete visible body parts with clear margin above head. No background, white card, painted checkerboard, colored matte fringe, floating specks, haze, external shadow, bloom, text, UI, logos, watermark or collage.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光，保留各自表情、握肩带姿势及扣件，统一薄荷绿上衣的肩袖与布褶。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-56be2cbc-b8ff-4115-8293-334db63616b1.png",
+    "generated_source": "assets/art/april22/CGKP19A.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "1b070713256f70c7a06e0c66f6ca24933f6c117da90e97f4496b2126a0cf4e43",
+    "sha256": "dc724ed07681ae4d2c7fe5723d31e8c6f0f797040dca845452ea35849a59643a",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgkp19a/cgkp19a.png",
         "sha256": "02f96f714ec70b5b997f83da49a5265b10afd31e10f3f1a966a5a343d557c08a",
-        "role": "original identity, variant and scene reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april22/CGKP10A.png",
+        "sha256": "9a632fed04756a67d3fcb3da5d8f925a162d72955d5e329f9bfd0b6efdfa37fc",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "source_opaque_bounds": [
@@ -18207,37 +18333,46 @@
       960
     ],
     "opaque_bounds": [
-      337,
-      23,
-      1156,
+      331,
+      25,
+      1149,
       1086
-    ]
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP20A",
     "output": "assets/art/april22/CGKP20A.png",
     "reference": "reference/original/images/cgkp20a/cgkp20a.png",
     "references": [
-      "reference/original/images/cgkp20a/cgkp20a.png"
+      "reference/original/images/cgkp20a/cgkp20a.png",
+      "assets/art/april22/CGKP10A.png"
     ],
     "alpha": true,
     "characters": [
       "Kappei Hiiragi, a slim teenage boy"
     ],
     "variant": "Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, drooping half-lidded eyes and original small open tired speaking mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing.",
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD sprite CGKP20A, Kappei Hiiragi, a slim teenage boy. IMAGE ROLE: supplied original is for this exact character identity, pose, expression, costume and prop; freshly redraw in established polished Japanese anime remake art, not an upscale and not a new character. Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, drooping half-lidded eyes and original small open tired speaking mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing. Clean confident thick-to-thin contours, refined uncluttered internal lines, layered broad and medium hair locks with selected fine tapered accents, balanced hair detail and soft low-contrast highlights following the hair volume. No dense parallel scratches, narrow oily white highlight ribbons, metallic shine, rigid plastic hair or flat featureless hair mass. Matte cloth appropriate to each garment with restrained coherent folds and collar thickness. Preserve the exact face, age, eye openness, gaze, brows, mouth, comedy marks, pose, hands, costume and props of this individual variant; no extra smile, no enlarged eyes or smaller chin. Soft restrained broadly neutral illumination for reuse across backgrounds, no baked sunset rim or directional colored light. OUTPUT: one isolated character on genuinely transparent alpha PNG, target 1448x1086 landscape 4:3 canvas, preserve reference framing and complete visible body parts with clear margin above head. No background, white card, painted checkerboard, colored matte fringe, floating specks, haze, external shadow, bloom, text, UI, logos, watermark or collage.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光，保留各自表情、握肩带姿势及扣件，统一薄荷绿上衣的肩袖与布褶。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-e0257163-75b0-4622-8d19-fdbb521726de.png",
+    "generated_source": "assets/art/april22/CGKP20A.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "582a7c4fd6863f96366f59bd50a80c46d112bf2450d5542a339ec45576991d11",
+    "sha256": "225b0723e7c2010879ca86dec20ccaf6c22137ca00587f254a8cea92432e611a",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgkp20a/cgkp20a.png",
         "sha256": "66c64b723f21b9bf040ec137b9ec1d1db6d883cd8c382e1b96709d3e8934d7a3",
-        "role": "original identity, variant and scene reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april22/CGKP10A.png",
+        "sha256": "9a632fed04756a67d3fcb3da5d8f925a162d72955d5e329f9bfd0b6efdfa37fc",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "source_opaque_bounds": [
@@ -18247,37 +18382,46 @@
       960
     ],
     "opaque_bounds": [
-      339,
-      30,
+      330,
+      25,
       1149,
       1086
-    ]
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP21A",
     "output": "assets/art/april22/CGKP21A.png",
     "reference": "reference/original/images/cgkp21a/cgkp21a.png",
     "references": [
-      "reference/original/images/cgkp21a/cgkp21a.png"
+      "reference/original/images/cgkp21a/cgkp21a.png",
+      "assets/art/april22/CGKP10A.png"
     ],
     "alpha": true,
     "characters": [
       "Kappei Hiiragi, a slim teenage boy"
     ],
     "variant": "Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, eyes closed and small open gentle laughing mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing.",
-    "prompt": "Use case: identity-preserve. Production transparent CLANNAD sprite CGKP21A, Kappei Hiiragi, a slim teenage boy. IMAGE ROLE: supplied original is for this exact character identity, pose, expression, costume and prop; freshly redraw in established polished Japanese anime remake art, not an upscale and not a new character. Light sandy-brown short layered hair with center-parted bangs, youthful masculine face, eyes closed and small open gentle laughing mouth. Preserve original head angle, gaze, brows and precise mouth shape rather than unifying expressions. Seafoam green high-zipped short-sleeve jacket over dark slate long sleeves, front silver zipper to the throat and small chest zipper, cream cross-body bag strap grasped in one raised hand near shoulder. Keep original fingers, strap hardware and jacket seams; do not feminize him or replace his clothing. Clean confident thick-to-thin contours, refined uncluttered internal lines, layered broad and medium hair locks with selected fine tapered accents, balanced hair detail and soft low-contrast highlights following the hair volume. No dense parallel scratches, narrow oily white highlight ribbons, metallic shine, rigid plastic hair or flat featureless hair mass. Matte cloth appropriate to each garment with restrained coherent folds and collar thickness. Preserve the exact face, age, eye openness, gaze, brows, mouth, comedy marks, pose, hands, costume and props of this individual variant; no extra smile, no enlarged eyes or smaller chin. Soft restrained broadly neutral illumination for reuse across backgrounds, no baked sunset rim or directional colored light. OUTPUT: one isolated character on genuinely transparent alpha PNG, target 1448x1086 landscape 4:3 canvas, preserve reference framing and complete visible body parts with clear margin above head. No background, white card, painted checkerboard, colored matte fringe, floating specks, haze, external shadow, bloom, text, UI, logos, watermark or collage.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光，保留各自表情、握肩带姿势及扣件，统一薄荷绿上衣的肩袖与布褶。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-d17858a2-d7cd-41c3-b1b6-ec9fac93c65a.png",
+    "generated_source": "assets/art/april22/CGKP21A.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "1c1693dbbfb0842f0f070553bb0933f9f15ed05a1b67648767402956022c9e40",
+    "sha256": "57423f657e67d419bcd3bf133be9817f3bae574e53aa054b83538c8cb473f937",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgkp21a/cgkp21a.png",
         "sha256": "f0e81e97efc44e52ca0082a9c3128bc8cb19d0d3b203b48c03d34360f5031543",
-        "role": "original identity, variant and scene reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april22/CGKP10A.png",
+        "sha256": "9a632fed04756a67d3fcb3da5d8f925a162d72955d5e329f9bfd0b6efdfa37fc",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "source_opaque_bounds": [
@@ -18287,11 +18431,14 @@
       960
     ],
     "opaque_bounds": [
-      333,
-      29,
-      1150,
+      328,
+      24,
+      1151,
       1086
-    ]
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKT13A",
@@ -20448,13 +20595,19 @@
     "output": "assets/art/april23-25/CGKP13.png",
     "reference": "reference/original/images/cgkp13/cgkp13.png",
     "references": [
-      "reference/original/images/cgkp13/cgkp13.png"
+      "reference/original/images/cgkp13/cgkp13.png",
+      "assets/art/april19-21/CGKP10.png"
     ],
     "reference_inputs": [
       {
         "path": "reference/original/images/cgkp13/cgkp13.png",
         "sha256": "91fdf8c41c0377d67252d1f9c5b7117e5aadd534e4c5bb844d1ae69020a8371e",
-        "role": "original identity, expression, pose and environment reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april19-21/CGKP10.png",
+        "sha256": "6ef1656b7d7a356cf089a5861aba3ba198b2c916b78f90df32b3415c9a0507c8",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "alpha": true,
@@ -20462,94 +20615,14 @@
       "Kappei Hiiragi"
     ],
     "variant": "open eyes neutral mouth, arms below crop",
-    "prompt": "Use case: identity-preserve. Production CLANNAD remake transparent sprite CGKP13. IMAGE ROLE: this resource original verifies its exact identity, age, facial geometry, expression, pose, clothing and props. Freshly redraw as polished Japanese anime visual novel art. CHARACTER: Kappei Hiiragi, youthful boy with short sandy blond hair and amber eyes, mint teal high zip collar jacket. Preserve original gentle male face, exact expression and any visible bag strap grip. VARIANT LOCK: open eyes neutral mouth, arms below crop. Preserve exact reference eye openness, gaze, brows, mouth shape and size, blush/tears/comedic marks, body proportions, head angle, visible ears, hands, fingers and all props. Do not turn closed eyes into open eyes, neutral/sad faces into smiles, enlarge eyes or shrink chin. Clean confident thick-to-thin contour, refined restrained interior lines, layered large and medium hair locks with moderate selected tapered strands, soft broad low-contrast curved highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, rigid plastic hair or blurry flat hair mass. Matte clothing with coherent restrained folds and collar thickness. Soft broadly neutral reusable lighting, no baked sunset rims or colored light. OUTPUT one isolated character on genuinely transparent RGBA PNG, target 1448x1086 landscape 4:3 canvas; preserve original crop and full visible body, margin above hair. No background, painted checkerboard, white rectangle, halo, floating specks, text, UI, watermark or collage.",
+    "prompt": "从各自原图重绘，保留原表情和姿势。浅沙棕发束沿曲面画片状高光，按同组样张统一薄荷绿上衣的肩袖接缝与布褶。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-9b6591a5-a81a-4f8a-bb49-57b50f9d2383.png",
+    "generated_source": "assets/art/april23-25/CGKP13.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "8f18a6e6122e012d1f5c5f49d44ca5675effcedb02762c0bdac74e39b0d4e9a9",
-    "source_opaque_bounds": [
-      306,
-      31,
-      1010,
-      960
-    ],
-    "opaque_bounds": [
-      338,
-      27,
-      1150,
-      1086
-    ]
-  },
-  {
-    "resource": "CGKP16",
-    "output": "assets/art/april23-25/CGKP16.png",
-    "reference": "reference/original/images/cgkp16/cgkp16.png",
-    "references": [
-      "reference/original/images/cgkp16/cgkp16.png"
-    ],
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgkp16/cgkp16.png",
-        "sha256": "3e4bbcf0832f96c31138f5f5899909f6037769654d3835e9118a8b07562216fc",
-        "role": "original identity, expression, pose and environment reference"
-      }
-    ],
-    "alpha": true,
-    "characters": [
-      "Kappei Hiiragi"
-    ],
-    "variant": "closed smiling eyes, happy talking mouth, arms below crop",
-    "prompt": "Use case: identity-preserve. Production CLANNAD remake transparent sprite CGKP16. IMAGE ROLE: this resource original verifies its exact identity, age, facial geometry, expression, pose, clothing and props. Freshly redraw as polished Japanese anime visual novel art. CHARACTER: Kappei Hiiragi, youthful boy with short sandy blond hair and amber eyes, mint teal high zip collar jacket. Preserve original gentle male face, exact expression and any visible bag strap grip. VARIANT LOCK: closed smiling eyes, happy talking mouth, arms below crop. Preserve exact reference eye openness, gaze, brows, mouth shape and size, blush/tears/comedic marks, body proportions, head angle, visible ears, hands, fingers and all props. Do not turn closed eyes into open eyes, neutral/sad faces into smiles, enlarge eyes or shrink chin. Clean confident thick-to-thin contour, refined restrained interior lines, layered large and medium hair locks with moderate selected tapered strands, soft broad low-contrast curved highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, rigid plastic hair or blurry flat hair mass. Matte clothing with coherent restrained folds and collar thickness. Soft broadly neutral reusable lighting, no baked sunset rims or colored light. OUTPUT one isolated character on genuinely transparent RGBA PNG, target 1448x1086 landscape 4:3 canvas; preserve original crop and full visible body, margin above hair. No background, painted checkerboard, white rectangle, halo, floating specks, text, UI, watermark or collage.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-6db51272-330a-4a0d-8fcc-3b8b4a4da1a2.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "e39398331cb7493c2b49a0de85ff46c58d7188cc64080d163d0aff68f6480a54",
-    "source_opaque_bounds": [
-      306,
-      31,
-      1010,
-      960
-    ],
-    "opaque_bounds": [
-      338,
-      26,
-      1150,
-      1086
-    ]
-  },
-  {
-    "resource": "CGKP16A",
-    "output": "assets/art/april23-25/CGKP16A.png",
-    "reference": "reference/original/images/cgkp16a/cgkp16a.png",
-    "references": [
-      "reference/original/images/cgkp16a/cgkp16a.png"
-    ],
-    "reference_inputs": [
-      {
-        "path": "reference/original/images/cgkp16a/cgkp16a.png",
-        "sha256": "3c59c0fbad92fd192ac60b294574c66f5f1915c7d5dc23d4c68f9c9566dae862",
-        "role": "original identity, expression, pose and environment reference"
-      }
-    ],
-    "alpha": true,
-    "characters": [
-      "Kappei Hiiragi"
-    ],
-    "variant": "closed smiling eyes, happy talking mouth, raised hand holding tan shoulder strap at viewer left",
-    "prompt": "Use case: identity-preserve. Production CLANNAD remake transparent sprite CGKP16A. IMAGE ROLE: this resource original verifies its exact identity, age, facial geometry, expression, pose, clothing and props. Freshly redraw as polished Japanese anime visual novel art. CHARACTER: Kappei Hiiragi, youthful boy with short sandy blond hair and amber eyes, mint teal high zip collar jacket. Preserve original gentle male face, exact expression and any visible bag strap grip. VARIANT LOCK: closed smiling eyes, happy talking mouth, raised hand holding tan shoulder strap at viewer left. Preserve exact reference eye openness, gaze, brows, mouth shape and size, blush/tears/comedic marks, body proportions, head angle, visible ears, hands, fingers and all props. Do not turn closed eyes into open eyes, neutral/sad faces into smiles, enlarge eyes or shrink chin. Clean confident thick-to-thin contour, refined restrained interior lines, layered large and medium hair locks with moderate selected tapered strands, soft broad low-contrast curved highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, rigid plastic hair or blurry flat hair mass. Matte clothing with coherent restrained folds and collar thickness. Soft broadly neutral reusable lighting, no baked sunset rims or colored light. OUTPUT one isolated character on genuinely transparent RGBA PNG, target 1448x1086 landscape 4:3 canvas; preserve original crop and full visible body, margin above hair. No background, painted checkerboard, white rectangle, halo, floating specks, text, UI, watermark or collage.",
-    "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-9c874777-d5b4-4605-921b-3df740747c30.png",
-    "size": [
-      1448,
-      1086
-    ],
-    "sha256": "c44df6526d3106d92f7952cb74e2939f9d7db155ad9870991d758b4f046d4d94",
+    "sha256": "ab48b7d08ed72260648d5a2972b086225bb621d98ace2540b2901f4fbdd83bfc",
     "source_opaque_bounds": [
       306,
       31,
@@ -20558,38 +20631,47 @@
     ],
     "opaque_bounds": [
       337,
-      31,
-      1147,
+      27,
+      1148,
       1086
-    ]
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
-    "resource": "CGKP21",
-    "output": "assets/art/april23-25/CGKP21.png",
-    "reference": "reference/original/images/cgkp21/cgkp21.png",
+    "resource": "CGKP16",
+    "output": "assets/art/april23-25/CGKP16.png",
+    "reference": "reference/original/images/cgkp16/cgkp16.png",
     "references": [
-      "reference/original/images/cgkp21/cgkp21.png"
+      "reference/original/images/cgkp16/cgkp16.png",
+      "assets/art/april19-21/CGKP10.png"
     ],
     "reference_inputs": [
       {
-        "path": "reference/original/images/cgkp21/cgkp21.png",
-        "sha256": "49b310e329f8b4a555e47306a4421b6f4447101a5e47a2fd0d46bed042e67ca5",
-        "role": "original identity, expression, pose and environment reference"
+        "path": "reference/original/images/cgkp16/cgkp16.png",
+        "sha256": "3e4bbcf0832f96c31138f5f5899909f6037769654d3835e9118a8b07562216fc",
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april19-21/CGKP10.png",
+        "sha256": "6ef1656b7d7a356cf089a5861aba3ba198b2c916b78f90df32b3415c9a0507c8",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "alpha": true,
     "characters": [
       "Kappei Hiiragi"
     ],
-    "variant": "eyes closed and head tilted slightly down, tiny talking mouth",
-    "prompt": "Use case: identity-preserve. Production CLANNAD remake transparent sprite CGKP21. IMAGE ROLE: this resource original verifies its exact identity, age, facial geometry, expression, pose, clothing and props. Freshly redraw as polished Japanese anime visual novel art. CHARACTER: Kappei Hiiragi, youthful boy with short sandy blond hair and amber eyes, mint teal high zip collar jacket. Preserve original gentle male face, exact expression and any visible bag strap grip. VARIANT LOCK: eyes closed and head tilted slightly down, tiny talking mouth. Preserve exact reference eye openness, gaze, brows, mouth shape and size, blush/tears/comedic marks, body proportions, head angle, visible ears, hands, fingers and all props. Do not turn closed eyes into open eyes, neutral/sad faces into smiles, enlarge eyes or shrink chin. Clean confident thick-to-thin contour, refined restrained interior lines, layered large and medium hair locks with moderate selected tapered strands, soft broad low-contrast curved highlights. No dense parallel hatching, oily narrow white ribbons, metallic sheen, rigid plastic hair or blurry flat hair mass. Matte clothing with coherent restrained folds and collar thickness. Soft broadly neutral reusable lighting, no baked sunset rims or colored light. OUTPUT one isolated character on genuinely transparent RGBA PNG, target 1448x1086 landscape 4:3 canvas; preserve original crop and full visible body, margin above hair. No background, painted checkerboard, white rectangle, halo, floating specks, text, UI, watermark or collage.",
+    "variant": "closed smiling eyes, happy talking mouth, arms below crop",
+    "prompt": "从各自原图重绘，保留原表情和姿势。浅沙棕发束沿曲面画片状高光，按同组样张统一薄荷绿上衣的肩袖接缝与布褶。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-b9ad0488-325e-4533-a0ea-c6949ba3f0d5.png",
+    "generated_source": "assets/art/april23-25/CGKP16.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "f163485290fd230993f60464b22b59b468fd189dde0c5c916ae09748d40681f4",
+    "sha256": "352166847a1284938e7a8220c422aab3d11d52b9e2fd7ba503b35a66bbe6140f",
     "source_opaque_bounds": [
       306,
       31,
@@ -20597,11 +20679,112 @@
       960
     ],
     "opaque_bounds": [
-      343,
-      28,
-      1144,
+      339,
+      27,
+      1147,
       1086
-    ]
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGKP16A",
+    "output": "assets/art/april23-25/CGKP16A.png",
+    "reference": "reference/original/images/cgkp16a/cgkp16a.png",
+    "references": [
+      "reference/original/images/cgkp16a/cgkp16a.png",
+      "assets/art/april22/CGKP10A.png"
+    ],
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgkp16a/cgkp16a.png",
+        "sha256": "3c59c0fbad92fd192ac60b294574c66f5f1915c7d5dc23d4c68f9c9566dae862",
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april22/CGKP10A.png",
+        "sha256": "9a632fed04756a67d3fcb3da5d8f925a162d72955d5e329f9bfd0b6efdfa37fc",
+        "role": "同角色已确认样张的画法参考"
+      }
+    ],
+    "alpha": true,
+    "characters": [
+      "Kappei Hiiragi"
+    ],
+    "variant": "closed smiling eyes, happy talking mouth, raised hand holding tan shoulder strap at viewer left",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光，保留各自表情、握肩带姿势及扣件，统一薄荷绿上衣的肩袖与布褶。",
+    "generator": "built-in image_gen",
+    "generated_source": "assets/art/april23-25/CGKP16A.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "8d6c344902ffb47f7d57cf419387be21010c99d4f3a7d6d36d9f9b0ad222419c",
+    "source_opaque_bounds": [
+      306,
+      31,
+      1010,
+      960
+    ],
+    "opaque_bounds": [
+      329,
+      23,
+      1158,
+      1086
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
+  },
+  {
+    "resource": "CGKP21",
+    "output": "assets/art/april23-25/CGKP21.png",
+    "reference": "reference/original/images/cgkp21/cgkp21.png",
+    "references": [
+      "reference/original/images/cgkp21/cgkp21.png",
+      "assets/art/april19-21/CGKP10.png"
+    ],
+    "reference_inputs": [
+      {
+        "path": "reference/original/images/cgkp21/cgkp21.png",
+        "sha256": "49b310e329f8b4a555e47306a4421b6f4447101a5e47a2fd0d46bed042e67ca5",
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april19-21/CGKP10.png",
+        "sha256": "6ef1656b7d7a356cf089a5861aba3ba198b2c916b78f90df32b3415c9a0507c8",
+        "role": "同角色已确认样张的画法参考"
+      }
+    ],
+    "alpha": true,
+    "characters": [
+      "Kappei Hiiragi"
+    ],
+    "variant": "eyes closed and head tilted slightly down, tiny talking mouth",
+    "prompt": "从各自原图重绘，保留原表情和姿势。浅沙棕发束沿曲面画片状高光，按同组样张统一薄荷绿上衣的肩袖接缝与布褶。",
+    "generator": "built-in image_gen",
+    "generated_source": "assets/art/april23-25/CGKP21.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "2e33c78e306564a215d0ab1cee1ddcb0760c5800edfda3fdd69a6340fb295b6f",
+    "source_opaque_bounds": [
+      306,
+      31,
+      1010,
+      960
+    ],
+    "opaque_bounds": [
+      341,
+      28,
+      1145,
+      1086
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKT14B",
@@ -23592,21 +23775,26 @@
     "reference_inputs": [
       {
         "path": "reference/original/images/cgkp20/cgkp20.png",
-        "role": "original identity, exact variant, costume, pose and framing",
-        "sha256": "dd68a0d747f5a8df82588812181da381de4e07698ac074679d22bea7e4d84ddf"
+        "sha256": "dd68a0d747f5a8df82588812181da381de4e07698ac074679d22bea7e4d84ddf",
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april19-21/CGKP10.png",
+        "sha256": "6ef1656b7d7a356cf089a5861aba3ba198b2c916b78f90df32b3415c9a0507c8",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "output": "assets/art/april26/CGKP20.png",
     "alpha": true,
     "variant": "slightly lowered tilted head, half-lidded brown eyes and a weary small open mouth; mint green high-collared short sleeve zip top over black long sleeve layer, white cross-shaped zipper pull and small chest seam detail",
-    "prompt": "Use case: identity-preserve / illustration-story redraw. Asset: one production CLANNAD remake transparent visual-novel sprite, CGKP20, Kappei Hiiragi.\nIMAGE ROLES: image 1 is ONLY this exact resource's original-game reference for character identity, facial geometry, expression, pose, costume, framing and props. Do not inherit old low resolution or oily hair rendering. No other reference image is intended.\nIDENTITY: young adult male with short sandy blond layered hair, large soft brown eyes and his original gentle masculine face, retain the original costume detailed below.\nEXACT VARIANT: slightly lowered tilted head, half-lidded brown eyes and a weary small open mouth; mint green high-collared short sleeve zip top over black long sleeve layer, white cross-shaped zipper pull and small chest seam detail. Match the supplied original for all visible detail. Lock this variant's precise eye openness, gaze, brow angles, mouth shape/opening, blush, original age, head tilt, shoulders and hand pose. No generic smile substitution, eye enlargement, added props, clothes or jewelry.\nRENDERING: polished contemporary Japanese anime visual novel art, confident clean thick-to-thin contours, restrained fine internal lines and coherent soft cel shading. Hair has layered broad and medium locks, clear overlap shadows, selected tapered strands, moderately fine detail and soft broad low-contrast highlights. Continuous natural roots follow the skull into the fringe; no horizontal zigzag seam, cap patch, single-point hair whorl, dense parallel scratches, oily white ribbons, metallic or plastic sheen, blurry featureless masses or flat featureless panels. Matte soft fabric with clean seams, collar thickness and restrained natural folds; preserve exact costume details, no satin gloss. Keep the original facial proportions and expression meaning.\nLIGHT: soft restrained broadly neutral reusable sprite illumination, clear volume without baked sunset rims or strong one-sided window light.\nOUTPUT: target landscape transparent PNG 1448x1086. Exactly one centered isolated character, match the original head-to-waist or original smaller-person framing, preserve all reference-visible fingers, arms, full hair and ribbon tips with a clear transparent upper margin. Genuine alpha transparency, clean antialiased edges, no checkerboard, solid backdrop, external cast shadow, fringe, haze, floating specks, bloom, UI, text, logo, watermark, collage or multiple figures.",
+    "prompt": "从各自原图重绘，保留原表情和姿势。浅沙棕发束沿曲面画片状高光，按同组样张统一薄荷绿上衣的肩袖接缝与布褶。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1e3d2-cde5-7823-bf96-378e1b7097ab/exec-68f3550b-daad-4f40-b71c-92685140a5b2.png",
+    "generated_source": "assets/art/april26/CGKP20.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "72576d860b58d09f0fb624f124e80da2aeeeb12df0aa2be13fe8b11611004db0",
+    "sha256": "c22f5326d7ff25494005d731f89efa88e23bbebdebb258db55d146c8513d5a91",
     "source_opaque_bounds": [
       306,
       31,
@@ -23614,14 +23802,18 @@
       960
     ],
     "opaque_bounds": [
-      343,
-      28,
-      1147,
+      351,
+      27,
+      1174,
       1086
     ],
     "references": [
-      "reference/original/images/cgkp20/cgkp20.png"
-    ]
+      "reference/original/images/cgkp20/cgkp20.png",
+      "assets/art/april19-21/CGKP10.png"
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKT13B",
@@ -46412,25 +46604,30 @@
     "output": "assets/art/school-routes/CGKP10B.png",
     "reference": "reference/original/images/cgkp10b/cgkp10b.png",
     "alpha": true,
-    "prompt": "Use case: illustration-story. Resource CGKP10B. One isolated transparent Kappei Hiiragi sprite. Image1 exact original variant/identity/framing reference. Young adult male with delicate recognizable face, short tousled light golden-brown hair and amber-brown open eyes, relaxed small closed smile, slight blush. Preserve narrow male shoulders and boyish identity. Light blue long-sleeve hospital pajama shirt with dark blue vertical stripes, open collar and correct button front. Arms down and lower torso cropped at bottom as source. Soft neutral illumination. Landscape1280x960-equivalent canvas, same original portrait scale and centered placement, full hair with transparent top margin. Genuine clean transparent alpha, no floating specks, background, haze, fringe or external shadow. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光。保留原表情、浅蓝竖条纹与纽扣，并统一开领、肩袖和布料褶皱。",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgkp10b/cgkp10b.png",
         "sha256": "3acae73c38ef9207f9557e1dea2040d38983d8954ddb2bffc9da54ad1b62f567",
-        "role": "original-game identity, variant and composition reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april22/CGKP10A.png",
+        "sha256": "9a632fed04756a67d3fcb3da5d8f925a162d72955d5e329f9bfd0b6efdfa37fc",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-013a271d-79c5-4056-864b-b620e67ae516.png",
+    "generated_source": "assets/art/school-routes/CGKP10B.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "67a00574601d92f017ee51c09c3b4fc92a7b5cf33688a02d15586246d66d2042",
+    "sha256": "689b4ffe40df7c35708eac7a035bbecd4d0657fd7ca56338e6b9b611d55dcea6",
     "opaque_bounds": [
-      374,
-      25,
-      1129,
+      371,
+      27,
+      1128,
       1086
     ],
     "source_opaque_bounds": [
@@ -46438,36 +46635,43 @@
       31,
       995,
       960
-    ]
+    ],
+    "references": [
+      "reference/original/images/cgkp10b/cgkp10b.png",
+      "assets/art/april22/CGKP10A.png"
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP11B",
     "output": "assets/art/school-routes/CGKP11B.png",
     "reference": "reference/original/images/cgkp11b/cgkp11b.png",
     "alpha": true,
-    "prompt": "Use case: identity-preserve. Asset CGKP11B. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Both eyes gently CLOSED, small CLOSED content smile, subtle blush, arms down, same striped pajamas. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光。保留原表情、浅蓝竖条纹与纽扣，并统一开领、肩袖和布料褶皱。",
     "reference_inputs": [
-      {
-        "path": "assets/art/school-routes/CGKP10B.png",
-        "sha256": "67a00574601d92f017ee51c09c3b4fc92a7b5cf33688a02d15586246d66d2042",
-        "role": "same-batch master for pose, costume and scene continuity"
-      },
       {
         "path": "reference/original/images/cgkp11b/cgkp11b.png",
         "sha256": "2c82fe0b629865e13b1e09709935407d399991b6d13934ab31d73077202ccde4",
-        "role": "original-game identity, variant and composition reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/school-routes/CGKP10B.png",
+        "sha256": "689b4ffe40df7c35708eac7a035bbecd4d0657fd7ca56338e6b9b611d55dcea6",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-fa42c3c6-bf29-4340-b9e0-5d09fb1806a0.png",
+    "generated_source": "assets/art/school-routes/CGKP11B.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "e8f88b1b4ba1dc6ca60e3c0d692cc05efb1d92a828df19235eb2c839042e4fb4",
+    "sha256": "fe6581ab95b7b6027fe550a48c3aff8be824da00e089410c659c8e34fc505ea5",
     "opaque_bounds": [
-      372,
-      21,
+      370,
+      25,
       1130,
       1086
     ],
@@ -46476,37 +46680,44 @@
       31,
       995,
       960
-    ]
+    ],
+    "references": [
+      "reference/original/images/cgkp11b/cgkp11b.png",
+      "assets/art/school-routes/CGKP10B.png"
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP12B",
     "output": "assets/art/school-routes/CGKP12B.png",
     "reference": "reference/original/images/cgkp12b/cgkp12b.png",
     "alpha": true,
-    "prompt": "Use case: identity-preserve. Asset CGKP12B. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Both eyes CLOSED in happiness, mouth OPEN in a small cheerful laugh, slight blush, same striped pajamas. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光。保留原表情、浅蓝竖条纹与纽扣，并统一开领、肩袖和布料褶皱。",
     "reference_inputs": [
-      {
-        "path": "assets/art/school-routes/CGKP10B.png",
-        "sha256": "67a00574601d92f017ee51c09c3b4fc92a7b5cf33688a02d15586246d66d2042",
-        "role": "same-batch master for pose, costume and scene continuity"
-      },
       {
         "path": "reference/original/images/cgkp12b/cgkp12b.png",
         "sha256": "c4b1c6f17f3db101f78c85d9c77c85d228bd6b9ad860cd3c9e1c1fe4604fba25",
-        "role": "original-game identity, variant and composition reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/school-routes/CGKP10B.png",
+        "sha256": "689b4ffe40df7c35708eac7a035bbecd4d0657fd7ca56338e6b9b611d55dcea6",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-25f1a2e4-0810-4617-961b-1ed27d8ff4cb.png",
+    "generated_source": "assets/art/school-routes/CGKP12B.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "49297a098b60c911b86a86d9f03ddf27498b85ba4a0aed1d1ada9efa2db77e64",
+    "sha256": "79ac438081391502ea442336148a8f28164f3e7204720b2cf28ae66fe13dfb47",
     "opaque_bounds": [
-      370,
-      18,
-      1135,
+      373,
+      25,
+      1130,
       1086
     ],
     "source_opaque_bounds": [
@@ -46514,36 +46725,43 @@
       31,
       995,
       960
-    ]
+    ],
+    "references": [
+      "reference/original/images/cgkp12b/cgkp12b.png",
+      "assets/art/school-routes/CGKP10B.png"
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP13B",
     "output": "assets/art/school-routes/CGKP13B.png",
     "reference": "reference/original/images/cgkp13b/cgkp13b.png",
     "alpha": true,
-    "prompt": "Use case: identity-preserve. Asset CGKP13B. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Both amber-brown eyes OPEN, brows slightly serious, tiny CLOSED neutral mouth, faint blush, same striped pajamas. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光。保留原表情、浅蓝竖条纹与纽扣，并统一开领、肩袖和布料褶皱。",
     "reference_inputs": [
-      {
-        "path": "assets/art/school-routes/CGKP10B.png",
-        "sha256": "67a00574601d92f017ee51c09c3b4fc92a7b5cf33688a02d15586246d66d2042",
-        "role": "same-batch master for pose, costume and scene continuity"
-      },
       {
         "path": "reference/original/images/cgkp13b/cgkp13b.png",
         "sha256": "ec9e90f062754a2cdae31e94ea33b9513fb47dadd0cb62d155bc950d82a4e50b",
-        "role": "original-game identity, variant and composition reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/school-routes/CGKP10B.png",
+        "sha256": "689b4ffe40df7c35708eac7a035bbecd4d0657fd7ca56338e6b9b611d55dcea6",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f5ee1771-acb9-4444-acf6-35addee55a34.png",
+    "generated_source": "assets/art/school-routes/CGKP13B.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "b23e9ebf522d7b9217d8115a0f523751938e008ac1ea5c8fa8b0376c993a6bcf",
+    "sha256": "07aff68ab371c6a64b0119493b2ebc35149a2da48f05859c833156eec832e817",
     "opaque_bounds": [
-      374,
-      23,
+      372,
+      24,
       1133,
       1086
     ],
@@ -46552,37 +46770,44 @@
       31,
       995,
       960
-    ]
+    ],
+    "references": [
+      "reference/original/images/cgkp13b/cgkp13b.png",
+      "assets/art/school-routes/CGKP10B.png"
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP15",
     "output": "assets/art/school-routes/CGKP15.png",
     "reference": "reference/original/images/cgkp15/cgkp15.png",
     "alpha": true,
-    "prompt": "Use case: identity-preserve. Asset CGKP15. Image1 is the approved same-batch identity/pose/style master, Image2 is the original exact variant reference. Kappei same short golden-brown hair and youthful MALE face. Image2 defines OPEN amber-brown eyes, small OPEN hesitant speaking mouth and concern. Replace striped pajamas with original short-sleeved pale mint-green zip-neck casual top with raised collar, light gray shoulder panel, small chest tag. Preserve original cropped arms-down pose, soft neutral light, no hospital shirt in this variant. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Output one isolated character on genuine transparent alpha, landscape1280x960-equivalent original framing, complete top of hair/accessories with margin and lower torso crop. No floating specks, colored fringe, haze or shadow outside the silhouette.",
+    "prompt": "从各自原图重绘，保留原表情和姿势。浅沙棕发束沿曲面画片状高光，按同组样张统一薄荷绿上衣的肩袖接缝与布褶。",
     "reference_inputs": [
-      {
-        "path": "assets/art/school-routes/CGKP10B.png",
-        "sha256": "67a00574601d92f017ee51c09c3b4fc92a7b5cf33688a02d15586246d66d2042",
-        "role": "same-batch master for pose, costume and scene continuity"
-      },
       {
         "path": "reference/original/images/cgkp15/cgkp15.png",
         "sha256": "ef2d67ddeb861a0f9b89fa8d3486a927040ea09296fed093cc18d20c3dcdb081",
-        "role": "original-game identity, variant and composition reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april19-21/CGKP10.png",
+        "sha256": "6ef1656b7d7a356cf089a5861aba3ba198b2c916b78f90df32b3415c9a0507c8",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f612848b-acae-42c1-bc2e-3b4e9d391a45.png",
+    "generated_source": "assets/art/school-routes/CGKP15.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "dab26a441035bb804ee777d43a9799010d48ec8a7d7e3212e5dae6c2f91a926e",
+    "sha256": "6fe1fc15d76ccd7f2df4c8db82a9ca1b531508fecf3965ca7fc560099426c7b9",
     "opaque_bounds": [
-      340,
-      23,
-      1166,
+      339,
+      27,
+      1152,
       1086
     ],
     "source_opaque_bounds": [
@@ -46590,37 +46815,44 @@
       31,
       1010,
       960
-    ]
+    ],
+    "references": [
+      "reference/original/images/cgkp15/cgkp15.png",
+      "assets/art/april19-21/CGKP10.png"
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP15B",
     "output": "assets/art/school-routes/CGKP15B.png",
     "reference": "reference/original/images/cgkp15b/cgkp15b.png",
     "alpha": true,
-    "prompt": "Use case: identity-preserve. Asset CGKP15B. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Both eyes OPEN with worried brows, small OPEN speaking mouth, same striped hospital pajamas as master, no green casual top. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光。保留原表情、浅蓝竖条纹与纽扣，并统一开领、肩袖和布料褶皱。",
     "reference_inputs": [
-      {
-        "path": "assets/art/school-routes/CGKP10B.png",
-        "sha256": "67a00574601d92f017ee51c09c3b4fc92a7b5cf33688a02d15586246d66d2042",
-        "role": "same-batch master for pose, costume and scene continuity"
-      },
       {
         "path": "reference/original/images/cgkp15b/cgkp15b.png",
         "sha256": "9b467f22d23cceb1681b55aabe5aa6100f351633db89d1a5190fa165643b183c",
-        "role": "original-game identity, variant and composition reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/school-routes/CGKP10B.png",
+        "sha256": "689b4ffe40df7c35708eac7a035bbecd4d0657fd7ca56338e6b9b611d55dcea6",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-fad1e43f-fc64-42f3-ab11-90f32b575f1c.png",
+    "generated_source": "assets/art/school-routes/CGKP15B.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "9601e087ae2299412a6ea3ed287e3919b29c9b08e67fdb49e4038629daf62a25",
+    "sha256": "4ea90c04a3f7fad5d1037fcda6688da9099214a8cf844360637941bf56ca9670",
     "opaque_bounds": [
-      374,
-      19,
-      1131,
+      373,
+      24,
+      1129,
       1086
     ],
     "source_opaque_bounds": [
@@ -46628,37 +46860,44 @@
       31,
       995,
       960
-    ]
+    ],
+    "references": [
+      "reference/original/images/cgkp15b/cgkp15b.png",
+      "assets/art/school-routes/CGKP10B.png"
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP16B",
     "output": "assets/art/school-routes/CGKP16B.png",
     "reference": "reference/original/images/cgkp16b/cgkp16b.png",
     "alpha": true,
-    "prompt": "Use case: identity-preserve. Asset CGKP16B. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Both eyes gently CLOSED, OPEN soft laughing mouth and blush, head slightly tilted down and turned as original2, same striped pajamas. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光。保留原表情、浅蓝竖条纹与纽扣，并统一开领、肩袖和布料褶皱。",
     "reference_inputs": [
-      {
-        "path": "assets/art/school-routes/CGKP10B.png",
-        "sha256": "67a00574601d92f017ee51c09c3b4fc92a7b5cf33688a02d15586246d66d2042",
-        "role": "same-batch master for pose, costume and scene continuity"
-      },
       {
         "path": "reference/original/images/cgkp16b/cgkp16b.png",
         "sha256": "b427fb60d742d7bd1f013be7f82b544f2ecca358ffcfc71fb8f1e8f26b0a3241",
-        "role": "original-game identity, variant and composition reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/school-routes/CGKP10B.png",
+        "sha256": "689b4ffe40df7c35708eac7a035bbecd4d0657fd7ca56338e6b9b611d55dcea6",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-5102fab3-43ab-410d-a97e-1c7e8229ca18.png",
+    "generated_source": "assets/art/school-routes/CGKP16B.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "1dd7f87ee847902900b8b44f2b53cc11a32f441f83328c08b0aea2b5e4f53147",
+    "sha256": "f12878412bc250bb554393f59e9d6dc44f61a6ea841db4096ded2160466fcbf6",
     "opaque_bounds": [
-      375,
-      23,
-      1132,
+      370,
+      24,
+      1133,
       1086
     ],
     "source_opaque_bounds": [
@@ -46666,37 +46905,44 @@
       31,
       995,
       960
-    ]
+    ],
+    "references": [
+      "reference/original/images/cgkp16b/cgkp16b.png",
+      "assets/art/school-routes/CGKP10B.png"
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP17B",
     "output": "assets/art/school-routes/CGKP17B.png",
     "reference": "reference/original/images/cgkp17b/cgkp17b.png",
     "alpha": true,
-    "prompt": "Use case: identity-preserve. Asset CGKP17B. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Eyes HALF-LIDDED with a tired amused look, tiny CLOSED smile, same striped pajamas, head angle follows original2. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光。保留原表情、浅蓝竖条纹与纽扣，并统一开领、肩袖和布料褶皱。",
     "reference_inputs": [
-      {
-        "path": "assets/art/school-routes/CGKP10B.png",
-        "sha256": "67a00574601d92f017ee51c09c3b4fc92a7b5cf33688a02d15586246d66d2042",
-        "role": "same-batch master for pose, costume and scene continuity"
-      },
       {
         "path": "reference/original/images/cgkp17b/cgkp17b.png",
         "sha256": "e8f8491b94b001fb79b3b830b08ee4203935fab3bee96eda670b1f48e505a533",
-        "role": "original-game identity, variant and composition reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/school-routes/CGKP10B.png",
+        "sha256": "689b4ffe40df7c35708eac7a035bbecd4d0657fd7ca56338e6b9b611d55dcea6",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6b692173-46d8-452a-8a96-1e7d6ef64217.png",
+    "generated_source": "assets/art/school-routes/CGKP17B.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "713743b5aef7790a8618ad6c02f9d2ee6366b0939837a3aa92b5a7fed31a6dcf",
+    "sha256": "2b4daa29d82aa1d38d23730cd1d08c30ff6b786951e91f267b0af9482a286779",
     "opaque_bounds": [
-      374,
+      368,
       24,
-      1132,
+      1130,
       1086
     ],
     "source_opaque_bounds": [
@@ -46704,36 +46950,43 @@
       31,
       995,
       960
-    ]
+    ],
+    "references": [
+      "reference/original/images/cgkp17b/cgkp17b.png",
+      "assets/art/school-routes/CGKP10B.png"
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP18B",
     "output": "assets/art/school-routes/CGKP18B.png",
     "reference": "reference/original/images/cgkp18b/cgkp18b.png",
     "alpha": true,
-    "prompt": "Use case: identity-preserve. Asset CGKP18B. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Eyes HALF-LIDDED, mildly annoyed brows and tiny CLOSED pouting mouth, same striped pajamas, exact original expression. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光。保留原表情、浅蓝竖条纹与纽扣，并统一开领、肩袖和布料褶皱。",
     "reference_inputs": [
-      {
-        "path": "assets/art/school-routes/CGKP10B.png",
-        "sha256": "67a00574601d92f017ee51c09c3b4fc92a7b5cf33688a02d15586246d66d2042",
-        "role": "same-batch master for pose, costume and scene continuity"
-      },
       {
         "path": "reference/original/images/cgkp18b/cgkp18b.png",
         "sha256": "5c99834d642a27740e9227181a2be869a1903a3f769648974d82935961f2165d",
-        "role": "original-game identity, variant and composition reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/school-routes/CGKP10B.png",
+        "sha256": "689b4ffe40df7c35708eac7a035bbecd4d0657fd7ca56338e6b9b611d55dcea6",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-3332428b-6391-4986-85f8-7b35d41009a5.png",
+    "generated_source": "assets/art/school-routes/CGKP18B.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "44150ddc9731c4ad9896aa54500346fa3abd802ffe7db902b311831d447f8091",
+    "sha256": "8c7de3ad515857173ed0b22c8b48b41e8eeb730a03f7b13cac33758523a9ff65",
     "opaque_bounds": [
-      375,
-      22,
+      373,
+      24,
       1131,
       1086
     ],
@@ -46742,37 +46995,44 @@
       31,
       995,
       960
-    ]
+    ],
+    "references": [
+      "reference/original/images/cgkp18b/cgkp18b.png",
+      "assets/art/school-routes/CGKP10B.png"
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP19",
     "output": "assets/art/school-routes/CGKP19.png",
     "reference": "reference/original/images/cgkp19/cgkp19.png",
     "alpha": true,
-    "prompt": "Use case: identity-preserve. Asset CGKP19. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Both eyes HALF-LIDDED and a tiny CLOSED easy smile. Same pale mint-green short-sleeved zip-neck casual top as master, original2 head angle. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+    "prompt": "从各自原图重绘，保留原表情和姿势。浅沙棕发束沿曲面画片状高光，按同组样张统一薄荷绿上衣的肩袖接缝与布褶。",
     "reference_inputs": [
-      {
-        "path": "assets/art/school-routes/CGKP15.png",
-        "sha256": "dab26a441035bb804ee777d43a9799010d48ec8a7d7e3212e5dae6c2f91a926e",
-        "role": "same-batch master for pose, costume and scene continuity"
-      },
       {
         "path": "reference/original/images/cgkp19/cgkp19.png",
         "sha256": "f057c7a1957f6f281950d00d819c408f8dd05ec0992fce8996172c304565b550",
-        "role": "original-game identity, variant and composition reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/april19-21/CGKP10.png",
+        "sha256": "6ef1656b7d7a356cf089a5861aba3ba198b2c916b78f90df32b3415c9a0507c8",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-70115c58-636d-4698-8bdf-0c30018a977f.png",
+    "generated_source": "assets/art/school-routes/CGKP19.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "9d5598e4636ba84cf03a56e3f3180deda0cff08d430100579f8fc79926fe9a7c",
+    "sha256": "1a773845fd1b5d0eeb4fcb0f475d134ae11699f9e4ab5a7430aabff1aaeeb9e2",
     "opaque_bounds": [
-      338,
-      0,
-      1169,
+      339,
+      24,
+      1145,
       1086
     ],
     "source_opaque_bounds": [
@@ -46780,36 +47040,43 @@
       31,
       1010,
       960
-    ]
+    ],
+    "references": [
+      "reference/original/images/cgkp19/cgkp19.png",
+      "assets/art/april19-21/CGKP10.png"
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP19B",
     "output": "assets/art/school-routes/CGKP19B.png",
     "reference": "reference/original/images/cgkp19b/cgkp19b.png",
     "alpha": true,
-    "prompt": "Use case: identity-preserve. Asset CGKP19B. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Both eyes HALF-LIDDED and tiny CLOSED gentle smile, same striped hospital pajamas, original2 head angle. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光。保留原表情、浅蓝竖条纹与纽扣，并统一开领、肩袖和布料褶皱。",
     "reference_inputs": [
-      {
-        "path": "assets/art/school-routes/CGKP10B.png",
-        "sha256": "67a00574601d92f017ee51c09c3b4fc92a7b5cf33688a02d15586246d66d2042",
-        "role": "same-batch master for pose, costume and scene continuity"
-      },
       {
         "path": "reference/original/images/cgkp19b/cgkp19b.png",
         "sha256": "4a3908e8d034f4a50b82bde56dca589315ddaff3246e5a1afe0c4ec7daa1a8a0",
-        "role": "original-game identity, variant and composition reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/school-routes/CGKP10B.png",
+        "sha256": "689b4ffe40df7c35708eac7a035bbecd4d0657fd7ca56338e6b9b611d55dcea6",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-8380278b-5174-42f8-a57a-9591808f7876.png",
+    "generated_source": "assets/art/school-routes/CGKP19B.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "c46b8b2015b043b1cadbd2545d06b6d0a20c9cd50583358876e1783838d74eb8",
+    "sha256": "227b886cf3ae29ffe7937355df2a4ae8257d60cb42b4297d40ee61b7b2230e7b",
     "opaque_bounds": [
-      370,
-      22,
+      373,
+      26,
       1132,
       1086
     ],
@@ -46818,37 +47085,44 @@
       31,
       995,
       960
-    ]
+    ],
+    "references": [
+      "reference/original/images/cgkp19b/cgkp19b.png",
+      "assets/art/school-routes/CGKP10B.png"
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP20B",
     "output": "assets/art/school-routes/CGKP20B.png",
     "reference": "reference/original/images/cgkp20b/cgkp20b.png",
     "alpha": true,
-    "prompt": "Use case: identity-preserve. Asset CGKP20B. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Eyes HALF-LIDDED with raised worried brows, tiny slightly OPEN uncertain mouth and blush, same striped pajamas. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光。保留原表情、浅蓝竖条纹与纽扣，并统一开领、肩袖和布料褶皱。",
     "reference_inputs": [
-      {
-        "path": "assets/art/school-routes/CGKP10B.png",
-        "sha256": "67a00574601d92f017ee51c09c3b4fc92a7b5cf33688a02d15586246d66d2042",
-        "role": "same-batch master for pose, costume and scene continuity"
-      },
       {
         "path": "reference/original/images/cgkp20b/cgkp20b.png",
         "sha256": "41a1f12044897fb3000098f16c1f9920d2d6f218b4cc5a5d97cd14aee927c5d5",
-        "role": "original-game identity, variant and composition reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/school-routes/CGKP10B.png",
+        "sha256": "689b4ffe40df7c35708eac7a035bbecd4d0657fd7ca56338e6b9b611d55dcea6",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-256a8e60-8002-439c-9252-6ee28aee83af.png",
+    "generated_source": "assets/art/school-routes/CGKP20B.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "6fec6f32b37372319289b012ff3820ce1af1d8d110b45b614bf4921e9c6e5093",
+    "sha256": "8df8964cf015e31e89da57d08aede99795718d9e8e584089a246ceeb957b1375",
     "opaque_bounds": [
-      373,
-      22,
-      1132,
+      368,
+      23,
+      1138,
       1086
     ],
     "source_opaque_bounds": [
@@ -46856,37 +47130,44 @@
       31,
       995,
       960
-    ]
+    ],
+    "references": [
+      "reference/original/images/cgkp20b/cgkp20b.png",
+      "assets/art/school-routes/CGKP10B.png"
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKP21B",
     "output": "assets/art/school-routes/CGKP21B.png",
     "reference": "reference/original/images/cgkp21b/cgkp21b.png",
     "alpha": true,
-    "prompt": "Use case: identity-preserve. Asset CGKP21B. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Both eyes CLOSED, brows inward and small OPEN subdued speaking mouth, original2 slight downward head tilt, same striped pajamas. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Same landscape1280x960-equivalent composition, exactly ONE character isolated on genuine transparent alpha. Full cap/hair/ribbons with clear top margin, original lower crop. Match source2 all accessories, avoid additional jewelry. Keep soft neutral light, no background, floating specks, colored fringe or external shadow.",
+    "prompt": "从各自原图调整浅沙棕发束及片状高光，柔化鼻侧、眼下和唇下面部白光。保留原表情、浅蓝竖条纹与纽扣，并统一开领、肩袖和布料褶皱。",
     "reference_inputs": [
-      {
-        "path": "assets/art/school-routes/CGKP10B.png",
-        "sha256": "67a00574601d92f017ee51c09c3b4fc92a7b5cf33688a02d15586246d66d2042",
-        "role": "same-batch master for pose, costume and scene continuity"
-      },
       {
         "path": "reference/original/images/cgkp21b/cgkp21b.png",
         "sha256": "51ce4cb1fd66e310b0bfcd813d804a0672864f96638496512a36a0dd341c83d6",
-        "role": "original-game identity, variant and composition reference"
+        "role": "本张原图的身份、表情、姿势、服装与构图"
+      },
+      {
+        "path": "assets/art/school-routes/CGKP10B.png",
+        "sha256": "689b4ffe40df7c35708eac7a035bbecd4d0657fd7ca56338e6b9b611d55dcea6",
+        "role": "同角色已确认样张的画法参考"
       }
     ],
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-63241e35-be03-4305-97af-759ab8e0e72e.png",
+    "generated_source": "assets/art/school-routes/CGKP21B.png",
     "size": [
       1448,
       1086
     ],
-    "sha256": "b3acccb0ffdec2ad9f3d0c20d8ff541bf188109e4c82a3e6018dfd8d5316813b",
+    "sha256": "9910377b9a0b7c239aa2335413339fe7b40682d7eddbebe215d7f1a979ba01c3",
     "opaque_bounds": [
-      371,
-      21,
-      1131,
+      374,
+      26,
+      1127,
       1086
     ],
     "source_opaque_bounds": [
@@ -46894,7 +47175,14 @@
       31,
       995,
       960
-    ]
+    ],
+    "references": [
+      "reference/original/images/cgkp21b/cgkp21b.png",
+      "assets/art/school-routes/CGKP10B.png"
+    ],
+    "mode": "RGBA",
+    "revision": "kappei-sprite-refresh",
+    "status": "adopted"
   },
   {
     "resource": "CGKY20B",
