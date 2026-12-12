@@ -225,26 +225,26 @@
       "output": "assets/art/may14/CGNG10B.png",
       "reference": "reference/original/images/cgng10b/cgng10b.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset: ONE transparent CLANNAD visual-novel character sprite, 4:3 canvas1448x1086, waist-up filling the canvas vertically with complete hair and small top margin, no feet. Input1 ORIGINAL is identity, exact pose/eye-mouth expression/costume reference only. True transparent background and clean anti-aliased alpha, no checkerboard, shadows outside silhouette, text or UI. Clean confident thick-to-thin anime contours, controlled refined interior lines, coherent soft cel shading. Hair: broad/medium overlapping locks, selected tapered strand accents, varied gentle low-contrast sheen; no dense parallel white line hatching, oily metallic ribbons, plastic sheet shapes or blurry featureless masses. Matte soft fabric, sensible seams/collar thickness and restrained folds. Gentle broadly neutral illumination for indoor/daylight/winter reuse, no baked gold rim or strong windowbeam. Keep original character age, face, proportion, head tilt, gaze, hands and exact expression; do not enlarge eyes or convert to generic smile. PERSON Nagisa Furukawa, shoulderlength auburn hair, two curved ahoge antennas and red side hairclips, amber/brown eyes OPEN, tiny CLOSED gentle neutral smile. Facing FRONT, arms down. MINT GREEN blouse with broad white scalloped-edge sailor-like collar and darkblue-gray bow at throat, long sleeves. Preserve original outfit, no cream schooluniform/highneck, no hands clasped.",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。薄荷绿便服，采用半身取景并与 CGNG10B 的发色对齐。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng10b/cgng10b.png",
-          "sha256": "0f3a06098e58e71f0f2d9c8f2e3d52431afc3e038d12eb677848f09bdd1a61b9",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "0f3a06098e58e71f0f2d9c8f2e3d52431afc3e038d12eb677848f09bdd1a61b9"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-c60dd9e9-c23a-484e-9072-60d63c33a54a.png",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/cgng10b-mint-latest-minimax-recolor-v1.png",
       "size": [
-        1448,
-        1086
+        1086,
+        1264
       ],
-      "sha256": "e7aaabd4ac4ff718f871f9213768986c74b15b7a98a1a79d4ad51046180fe72f",
+      "sha256": "415890967bd396a0e97464162e63db0a44206ce373f08350b78b7f427d8e74fa",
       "opaque_bounds": [
-        408,
-        11,
-        1049,
-        1086
+        229,
+        22,
+        883,
+        1264
       ],
       "source_opaque_bounds": [
         381,
@@ -253,31 +253,43 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "e7aaabd4ac4ff718f871f9213768986c74b15b7a98a1a79d4ad51046180fe72f",
+      "mode": "RGBA",
+      "revision": "nagisa-mint-minimax-current-recolor-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng10b/cgng10b.png"
+      ]
     },
     {
       "resource": "CGNG16E",
       "output": "assets/art/may14/CGNG16E.png",
       "reference": "reference/original/images/cgng16e/cgng16e.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset: ONE transparent CLANNAD visual-novel character sprite, 4:3 canvas1448x1086, waist-up filling the canvas vertically with complete hair and small top margin, no feet. Input1 ORIGINAL is identity, exact pose/eye-mouth expression/costume reference only. True transparent background and clean anti-aliased alpha, no checkerboard, shadows outside silhouette, text or UI. Clean confident thick-to-thin anime contours, controlled refined interior lines, coherent soft cel shading. Hair: broad/medium overlapping locks, selected tapered strand accents, varied gentle low-contrast sheen; no dense parallel white line hatching, oily metallic ribbons, plastic sheet shapes or blurry featureless masses. Matte soft fabric, sensible seams/collar thickness and restrained folds. Gentle broadly neutral illumination for indoor/daylight/winter reuse, no baked gold rim or strong windowbeam. Keep original character age, face, proportion, head tilt, gaze, hands and exact expression; do not enlarge eyes or convert to generic smile. PERSON Nagisa, auburn shoulderlength hair/two antenna strands/redclips, brown eyes OPEN, brows slightly raised, tiny rounded OPEN mouth and faint blush, facing FRONT/arms down. Cream/yellow PAJAMA top: mustard-yellow pointed collar with tiny flower motifs, matching yellow sleeves, cream torso, front brown buttons and yellow piping, no bow or highneck. Preserve concerned speaking expression exactly.",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。黄领花纹居家服，按 CGNG10E 统一暖栗发色、肤色和耳部边缘。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng16e/cgng16e.png",
-          "sha256": "77af6d8c62e24538ee62506a1f27246849f6a9a51c7f775bb456863fee177a4b",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "77af6d8c62e24538ee62506a1f27246849f6a9a51c7f775bb456863fee177a4b"
+        },
+        {
+          "path": "assets/art/may10/CGNG10E.png",
+          "role": "同组形象对照",
+          "sha256": "2bf8a52c94aa053f1b01265b494c915167afc5d53af4a34e585f43bd965fb74e"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7a55abcb-05ad-480c-8f1e-cb1553a051f7.png",
+      "generated_source": "output/imagegen/cgng16e-yellow-homewear-in-use-recal-v1.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "a8324af49686978291298f6b21b11594e177d06d0b03c658487169faa329b033",
+      "sha256": "29e41445559bc55732b062f5523516b68a534a547515f07423b9a17d7d91492f",
       "opaque_bounds": [
         403,
-        4,
+        3,
         1064,
         1086
       ],
@@ -288,36 +300,44 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "a8324af49686978291298f6b21b11594e177d06d0b03c658487169faa329b033",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-homewear-in-use-recal-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng16e/cgng16e.png",
+        "assets/art/may10/CGNG10E.png"
+      ]
     },
     {
       "resource": "CGNG17E",
       "output": "assets/art/may14/CGNG17E.png",
       "reference": "reference/original/images/cgng17e/cgng17e.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. ONE transparent 4:3 waist-up CLANNAD sprite CGNG17E,1448x1086. IMAGE1 just-generated SAME-BATCH master/edit target; preserve exact character identity, anatomy, face size, head/body angle, costume, canvas composition, layered hair and gentle neutral light. IMAGE2 ORIGINAL reference defines THIS expression/hand variant only. Change only: Nagisa pajama front: keep amber eyes OPEN, make brows more worried/inner ends raised and lips tiny narrowly rounded OPEN; retain precise original17E expression, not a smile. Clean alpha transparent background, no checkerboard/text/shadow plate. Broad/medium hair locks with selected tapered strands and varied restrained sheen, no dense oily white hatching, no plastic hair, no featureless mass. Matte clothes, original blue/black/brown hair colours. Keep whole hair and antenna tips inside canvas with small margin. No new props/garments/figures.",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。黄领花纹居家服，按 CGNG10E 统一暖栗发色、肤色和耳部边缘。",
       "reference_inputs": [
         {
-          "path": "assets/art/may14/CGNG16E.png",
-          "sha256": "a8324af49686978291298f6b21b11594e177d06d0b03c658487169faa329b033",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/cgng17e/cgng17e.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "e182fdb8ce0acfb971e2f06b6683bbe3df344a70bf83caa87802bf51320e66be"
         },
         {
-          "path": "reference/original/images/cgng17e/cgng17e.png",
-          "sha256": "e182fdb8ce0acfb971e2f06b6683bbe3df344a70bf83caa87802bf51320e66be",
-          "role": "original-game identity, variant and composition reference"
+          "path": "assets/art/may10/CGNG10E.png",
+          "role": "同组形象对照",
+          "sha256": "2bf8a52c94aa053f1b01265b494c915167afc5d53af4a34e585f43bd965fb74e"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-51512877-e02d-4d63-ad89-3afb2acbc272.png",
+      "generated_source": "output/imagegen/cgng17e-yellow-homewear-in-use-recal-v1.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "cbebf5ed5c16f1bb21a1d44a7ba45a56581a0b2c0e2f6d6c416ac5cf8bb65345",
+      "sha256": "fefc4770ea8f60e8702bb9e8b17292c8b06fc110e61fb51000452042a8b14de1",
       "opaque_bounds": [
         403,
-        3,
+        4,
         1066,
         1086
       ],
@@ -328,38 +348,46 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "cbebf5ed5c16f1bb21a1d44a7ba45a56581a0b2c0e2f6d6c416ac5cf8bb65345",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-homewear-in-use-recal-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng17e/cgng17e.png",
+        "assets/art/may10/CGNG10E.png"
+      ]
     },
     {
       "resource": "CGNG23B",
       "output": "assets/art/may14/CGNG23B.png",
       "reference": "reference/original/images/cgng23b/cgng23b.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. ONE transparent 4:3 waist-up CLANNAD sprite CGNG23B,1448x1086. IMAGE1 just-generated SAME-BATCH master/edit target; preserve exact character identity, anatomy, face size, head/body angle, costume, canvas composition, layered hair and gentle neutral light. IMAGE2 ORIGINAL reference defines THIS expression/hand variant only. Change only: Nagisa mint blouse front: both eyes COMPLETELY CLOSED in cheerful soft arcs, tiny CLOSED gentle smile, arms still DOWN, no hands at chest. Clean alpha transparent background, no checkerboard/text/shadow plate. Broad/medium hair locks with selected tapered strands and varied restrained sheen, no dense oily white hatching, no plastic hair, no featureless mass. Matte clothes, original blue/black/brown hair colours. Keep whole hair and antenna tips inside canvas with small margin. No new props/garments/figures.",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。薄荷绿便服，采用半身取景并与 CGNG10B 的发色对齐。",
       "reference_inputs": [
         {
-          "path": "assets/art/may14/CGNG10B.png",
-          "sha256": "e7aaabd4ac4ff718f871f9213768986c74b15b7a98a1a79d4ad51046180fe72f",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/cgng23b/cgng23b.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "cfc4d5f249ac90e1226ab338f8218dbdd3c57d65156d1784d76db3bc4173bce4"
         },
         {
-          "path": "reference/original/images/cgng23b/cgng23b.png",
-          "sha256": "cfc4d5f249ac90e1226ab338f8218dbdd3c57d65156d1784d76db3bc4173bce4",
-          "role": "original-game identity, variant and composition reference"
+          "path": "assets/art/may14/CGNG10B.png",
+          "role": "同组形象对照",
+          "sha256": "415890967bd396a0e97464162e63db0a44206ce373f08350b78b7f427d8e74fa"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-0036afb3-b84c-453d-943e-26206815ab69.png",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/cgng23b-mint-latest-minimax-recolor-v1.png",
       "size": [
-        1448,
-        1086
+        1086,
+        1264
       ],
-      "sha256": "1e81d837a56911f17ce2fe3d6a6eb8f656b0fb9972d807588d23f312b8d56560",
+      "sha256": "628faece68639e95d107af3f6f29f31f74d48b27220a0c0453444fe7355ecbce",
       "opaque_bounds": [
-        403,
-        9,
-        1050,
-        1086
+        228,
+        23,
+        891,
+        1264
       ],
       "source_opaque_bounds": [
         381,
@@ -368,38 +396,46 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "1e81d837a56911f17ce2fe3d6a6eb8f656b0fb9972d807588d23f312b8d56560",
+      "mode": "RGBA",
+      "revision": "nagisa-mint-minimax-current-recolor-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng23b/cgng23b.png",
+        "assets/art/may14/CGNG10B.png"
+      ]
     },
     {
       "resource": "CGNG23BZ",
       "output": "assets/art/may14/CGNG23BZ.png",
       "reference": "reference/original/images/cgng23bz/cgng23bz.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. ONE transparent 4:3 waist-up CLANNAD sprite CGNG23BZ,1448x1086. IMAGE1 just-generated SAME-BATCH master/edit target; preserve exact character identity, anatomy, face size, head/body angle, costume, canvas composition, layered hair and gentle neutral light. IMAGE2 ORIGINAL reference defines THIS expression/hand variant only. Change only: Nagisa mint blouse front: both eyes completely CLOSED, tiny CLOSED gentle smile. Change arms to both HANDS CLASPED lightly together at lower chest, matching original visible finger overlap and sleeves; five correct fingers per hand with natural joints. Clean alpha transparent background, no checkerboard/text/shadow plate. Broad/medium hair locks with selected tapered strands and varied restrained sheen, no dense oily white hatching, no plastic hair, no featureless mass. Matte clothes, original blue/black/brown hair colours. Keep whole hair and antenna tips inside canvas with small margin. No new props/garments/figures.",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。薄荷绿便服，采用半身取景并与 CGNG10B 的发色对齐。",
       "reference_inputs": [
         {
-          "path": "assets/art/may14/CGNG10B.png",
-          "sha256": "e7aaabd4ac4ff718f871f9213768986c74b15b7a98a1a79d4ad51046180fe72f",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/cgng23bz/cgng23bz.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "9cbd894748171be69bad8ff9a7f1da19550ad9b78a770169de9836f16855195d"
         },
         {
-          "path": "reference/original/images/cgng23bz/cgng23bz.png",
-          "sha256": "9cbd894748171be69bad8ff9a7f1da19550ad9b78a770169de9836f16855195d",
-          "role": "original-game identity, variant and composition reference"
+          "path": "assets/art/may14/CGNG10B.png",
+          "role": "同组形象对照",
+          "sha256": "415890967bd396a0e97464162e63db0a44206ce373f08350b78b7f427d8e74fa"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-1ea8ea99-65cb-46c8-a5b7-54d811b69488.png",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/cgng23bz-mint-latest-minimax-recolor-v1.png",
       "size": [
-        1448,
-        1086
+        1086,
+        1264
       ],
-      "sha256": "ef24939f354d1e44fb6e653cba64f0e4e5ec9dea30fbfbc96f4be391fc47e43f",
+      "sha256": "7b7b45e7d34c880434d85269fd1ecf07a40a3a1f7d4cbb28641737e075f26e4c",
       "opaque_bounds": [
-        399,
-        8,
-        1062,
-        1086
+        222,
+        20,
+        896,
+        1264
       ],
       "source_opaque_bounds": [
         381,
@@ -408,38 +444,46 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "ef24939f354d1e44fb6e653cba64f0e4e5ec9dea30fbfbc96f4be391fc47e43f",
+      "mode": "RGBA",
+      "revision": "nagisa-mint-minimax-current-recolor-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng23bz/cgng23bz.png",
+        "assets/art/may14/CGNG10B.png"
+      ]
     },
     {
       "resource": "CGNG25B",
       "output": "assets/art/may14/CGNG25B.png",
       "reference": "reference/original/images/cgng25b/cgng25b.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. ONE transparent 4:3 waist-up CLANNAD sprite CGNG25B,1448x1086. IMAGE1 just-generated SAME-BATCH master/edit target; preserve exact character identity, anatomy, face size, head/body angle, costume, canvas composition, layered hair and gentle neutral light. IMAGE2 ORIGINAL reference defines THIS expression/hand variant only. Change only: Nagisa mint blouse front: both eyes completely CLOSED, tiny PARTED cheerful mouth showing a tiny light upper/tooth edge as original25B; happy speaking expression; arms DOWN. Distinguish from closed-mouth23B. Clean alpha transparent background, no checkerboard/text/shadow plate. Broad/medium hair locks with selected tapered strands and varied restrained sheen, no dense oily white hatching, no plastic hair, no featureless mass. Matte clothes, original blue/black/brown hair colours. Keep whole hair and antenna tips inside canvas with small margin. No new props/garments/figures.",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。薄荷绿便服，采用半身取景并与 CGNG10B 的发色对齐。",
       "reference_inputs": [
         {
-          "path": "assets/art/may14/CGNG10B.png",
-          "sha256": "e7aaabd4ac4ff718f871f9213768986c74b15b7a98a1a79d4ad51046180fe72f",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/cgng25b/cgng25b.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "2715a1170c930adf4b09427a536f8498825f48be63354276aa531355437072cf"
         },
         {
-          "path": "reference/original/images/cgng25b/cgng25b.png",
-          "sha256": "2715a1170c930adf4b09427a536f8498825f48be63354276aa531355437072cf",
-          "role": "original-game identity, variant and composition reference"
+          "path": "assets/art/may14/CGNG10B.png",
+          "role": "同组形象对照",
+          "sha256": "415890967bd396a0e97464162e63db0a44206ce373f08350b78b7f427d8e74fa"
         }
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-4ae60cf3-76cd-4d9f-b465-7d5fd6d6bdb3.png",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/cgng25b-mint-latest-minimax-recolor-v1.png",
       "size": [
-        1448,
-        1086
+        1086,
+        1264
       ],
-      "sha256": "933c69d323299aeae1bb0f32f32cef2c1afe9bd648c1698aee1b0ffcf12184c1",
+      "sha256": "7789fa341d7ae0a779cf5a46e254f543ac59ce23bcc7554e4ce62e36c9581d7f",
       "opaque_bounds": [
-        406,
-        9,
-        1051,
-        1086
+        227,
+        23,
+        889,
+        1264
       ],
       "source_opaque_bounds": [
         381,
@@ -448,37 +492,45 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "933c69d323299aeae1bb0f32f32cef2c1afe9bd648c1698aee1b0ffcf12184c1",
+      "mode": "RGBA",
+      "revision": "nagisa-mint-minimax-current-recolor-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng25b/cgng25b.png",
+        "assets/art/may14/CGNG10B.png"
+      ]
     },
     {
       "resource": "CGNG33E",
       "output": "assets/art/may14/CGNG33E.png",
       "reference": "reference/original/images/cgng33e/cgng33e.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. ONE transparent 4:3 waist-up CLANNAD sprite CGNG33E,1448x1086. IMAGE1 just-generated SAME-BATCH master/edit target; preserve exact character identity, anatomy, face size, head/body angle, costume, canvas composition, layered hair and gentle neutral light. IMAGE2 ORIGINAL reference defines THIS expression/hand variant only. Change only: Nagisa pajama SIDE pose: both eyes completely CLOSED softly, tender sad/relieved expression and tiny CLOSED mouth as original33E. Keep head/body angle, hair, collar and arms down; retain faint tears/blush as reference, no broad open smile. Clean alpha transparent background, no checkerboard/text/shadow plate. Broad/medium hair locks with selected tapered strands and varied restrained sheen, no dense oily white hatching, no plastic hair, no featureless mass. Matte clothes, original blue/black/brown hair colours. Keep whole hair and antenna tips inside canvas with small margin. No new props/garments/figures.",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。黄领花纹居家服，按 CGNG10E 统一暖栗发色、肤色和耳部边缘。",
       "reference_inputs": [
         {
-          "path": "assets/art/may14/CGNG35E.png",
-          "sha256": "1a69afb0db41a9718a7d944e4a1bb24cd70e8ffba9414dd5a869bdd0c66d19d8",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/cgng33e/cgng33e.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "900b27000193c38ff901df6ecaebd8b2370a35e6d094f81c808ad301510a4dae"
         },
         {
-          "path": "reference/original/images/cgng33e/cgng33e.png",
-          "sha256": "900b27000193c38ff901df6ecaebd8b2370a35e6d094f81c808ad301510a4dae",
-          "role": "original-game identity, variant and composition reference"
+          "path": "assets/art/may10/CGNG10E.png",
+          "role": "同组形象对照",
+          "sha256": "2bf8a52c94aa053f1b01265b494c915167afc5d53af4a34e585f43bd965fb74e"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2544ed9f-7ac6-41f9-85d9-c2e6a349dbdd.png",
+      "generated_source": "output/imagegen/cgng33e-yellow-homewear-in-use-recal-v1.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "9d53fb83b94448a78a1ba41c7718f5a1c8155cb0ce8700f8d13852139e4b915f",
+      "sha256": "a6ff5bb67a4700f9ed5d888e37fb6e147cf6f52b4554094786db291538085f10",
       "opaque_bounds": [
-        381,
-        1,
-        1061,
+        374,
+        3,
+        1076,
         1086
       ],
       "source_opaque_bounds": [
@@ -488,32 +540,45 @@
         960
       ],
       "screen_top": 55.5,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "9d53fb83b94448a78a1ba41c7718f5a1c8155cb0ce8700f8d13852139e4b915f",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-homewear-in-use-recal-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng33e/cgng33e.png",
+        "assets/art/may10/CGNG10E.png"
+      ]
     },
     {
       "resource": "CGNG35E",
       "output": "assets/art/may14/CGNG35E.png",
       "reference": "reference/original/images/cgng35e/cgng35e.png",
       "alpha": true,
-      "prompt": "Use case: identity-preserve. Asset: ONE transparent CLANNAD visual-novel character sprite, 4:3 canvas1448x1086, waist-up filling the canvas vertically with complete hair and small top margin, no feet. Input1 ORIGINAL is identity, exact pose/eye-mouth expression/costume reference only. True transparent background and clean anti-aliased alpha, no checkerboard, shadows outside silhouette, text or UI. Clean confident thick-to-thin anime contours, controlled refined interior lines, coherent soft cel shading. Hair: broad/medium overlapping locks, selected tapered strand accents, varied gentle low-contrast sheen; no dense parallel white line hatching, oily metallic ribbons, plastic sheet shapes or blurry featureless masses. Matte soft fabric, sensible seams/collar thickness and restrained folds. Gentle broadly neutral illumination for indoor/daylight/winter reuse, no baked gold rim or strong windowbeam. Keep original character age, face, proportion, head tilt, gaze, hands and exact expression; do not enlarge eyes or convert to generic smile. PERSON Nagisa, auburn shoulderlength hair/two antenna strands/red sideclips, brown eyes OPEN slightly lowered, visible tears pooling along bottom lids, brows raised and sad, tiny CLOSED mouth, faint blush. THREE-QUARTER LEFT body and head slightly lowered as original, arms down. Cream/yellow pajama top with small flower-pattern mustard-yellow pointed collar/sleeves, cream torso/front brown buttons/yellow piping, no bow.",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。黄领花纹居家服，按 CGNG10E 统一暖栗发色、肤色和耳部边缘。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng35e/cgng35e.png",
-          "sha256": "dfee41e89be535791f827f9372c98ce04adfb64c71c339102e09bc5a635d86e2",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "dfee41e89be535791f827f9372c98ce04adfb64c71c339102e09bc5a635d86e2"
+        },
+        {
+          "path": "assets/art/may10/CGNG10E.png",
+          "role": "同组形象对照",
+          "sha256": "2bf8a52c94aa053f1b01265b494c915167afc5d53af4a34e585f43bd965fb74e"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6a60e8d5-151b-4c10-8384-e7d675a062a7.png",
+      "generated_source": "output/imagegen/cgng35e-yellow-homewear-in-use-recal-v1.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "1a69afb0db41a9718a7d944e4a1bb24cd70e8ffba9414dd5a869bdd0c66d19d8",
+      "sha256": "7af768804ac54f5192dc96e8b2c42f28d13659365424255f5f58bebfab0c51d5",
       "opaque_bounds": [
-        383,
-        1,
-        1059,
+        382,
+        3,
+        1074,
         1086
       ],
       "source_opaque_bounds": [
@@ -523,7 +588,15 @@
         960
       ],
       "screen_top": 55.5,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "1a69afb0db41a9718a7d944e4a1bb24cd70e8ffba9414dd5a869bdd0c66d19d8",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-homewear-in-use-recal-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng35e/cgng35e.png",
+        "assets/art/may10/CGNG10E.png"
+      ]
     },
     {
       "resource": "CGSH15D",
