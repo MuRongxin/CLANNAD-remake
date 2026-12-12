@@ -241,9 +241,12 @@ impl State {
             .min(ALBUM.groups.len().saturating_sub(VISIBLE));
     }
     pub(super) fn tick(&mut self, ms: u64, animate: bool) {
+        self.tick_with_interval(ms, animate, INTERVAL);
+    }
+    fn tick_with_interval(&mut self, ms: u64, animate: bool, interval: u64) {
         if self.playing && !self.full && self.current().frames.len() > 1 {
             self.elapsed = self.elapsed.saturating_add(ms);
-            if self.elapsed >= INTERVAL {
+            if self.elapsed >= interval {
                 self.step(1);
             }
         }
@@ -399,6 +402,14 @@ mod tests {
                 .unwrap()
                 .as_nanos()
         ));
+        let mut reader = State::load(&path);
+        reader.enter(true);
+        reader.reader_tick(INTERVAL, true);
+        assert_eq!(reader.frame, 0);
+        reader.reader_tick(45000, true);
+        assert_eq!(reader.frame, 1);
+        reader.step(1);
+        assert_eq!(reader.frame, 2);
         let mut s = State::load(&path);
         s.enter(true);
         s.tick(INTERVAL, true);
@@ -489,12 +500,21 @@ impl State {
         }
     }
 
+    pub(super) fn reader_tick(&mut self, elapsed: u64, animate: bool) {
+        let group = self.current();
+        let chars = group.title.chars().count() + 12
+            + super::accessibility::visual::picture(self.id()).map_or(0, |s| s.chars().count());
+        let interval = super::accessibility::timing::speech_ms(chars).max(INTERVAL);
+        self.tick_with_interval(elapsed, animate, interval);
+    }
+
     pub(super) fn reader_album(&self) -> (String, bool, bool, Option<Rect>) {
+        let group = self.current();
+        let frame = self.shown();
+        let detail = super::accessibility::visual::picture(group.frames[frame]).unwrap_or("");
         let current = format!(
-            "{}，第 {} 张，共 {} 张",
-            self.current().title,
-            self.shown() + 1,
-            self.current().frames.len()
+            "{}，第 {} 张，共 {} 张。{detail}",
+            group.title, frame + 1, group.frames.len()
         );
         (
             current,

@@ -553,7 +553,12 @@ impl ApplicationHandler for App {
                 let advance = self.original_audio.ready || self.ui.view == View::Title;
                 #[cfg(not(target_os = "android"))]
                 let advance = true;
-                if advance { self.ui.update(); }
+                if advance {
+                    #[cfg(target_os = "android")]
+                    self.ui.update_with_auto_pause(self.access.hold_auto(&self.ui));
+                    #[cfg(not(target_os = "android"))]
+                    self.ui.update();
+                }
                 let ignore_safe_area = self.ui.ignores_safe_area();
                 if let Some(renderer) = &self.renderer {
                     self.ui.set_display_bounds(

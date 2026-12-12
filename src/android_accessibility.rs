@@ -94,6 +94,10 @@ impl Bridge {
         }
     }
 
+    pub(crate) fn hold_auto(&self, ui: &Ui) -> bool {
+        ACTIVE.load(Ordering::Acquire) && self.tree.hold_auto(ui, exploring())
+    }
+
     pub(crate) fn present(&mut self, ui: &Ui, frame: &Frame, geometry: (f32, f32, f32)) {
         if !ACTIVE.load(Ordering::Acquire) {
             return;
@@ -107,8 +111,16 @@ impl Bridge {
             if std::mem::take(&mut mail.initial) {
                 *self = Self::default();
             }
-            let update = self.tree.update(ui, frame, geometry);
-            if update.nodes.is_empty() && self.focus == Some(update.focus) {
+        }
+        // Semantic layout must not block TalkBack's queries on the UI thread.
+        let update = self.tree.update(ui, frame, geometry);
+        if update.nodes.is_empty() && self.focus == Some(update.focus) {
+            return;
+        }
+        {
+            let mut mail = MAIL.lock().unwrap();
+            // The service may have restarted while the frame was being built.
+            if mail.initial || !ACTIVE.load(Ordering::Acquire) {
                 return;
             }
             self.focus = Some(update.focus);

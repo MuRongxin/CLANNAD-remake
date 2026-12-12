@@ -586,11 +586,20 @@ impl History {
             .join("，")
     }
 
+    pub(super) fn reader_bounds(&self, i: usize, arrow: Rect) -> Rect {
+        let Some(row) = self.rows.get(i) else { return arrow };
+        let top = (LIST[1] + row.start - self.scroll_y).max(LIST[1]);
+        let bottom = (LIST[1] + row.start + row.height - self.scroll_y).min(LIST[1] + LIST[3]);
+        [arrow[0], top, BODY_X + BODY_WIDTH - arrow[0], (bottom - top).max(arrow[3])]
+    }
+
     pub(super) fn reader_voice(&self, id: &str) -> String {
-        self.rows
-            .iter()
-            .enumerate()
+        let start = self.first_visible();
+        self.rows.iter().enumerate().skip(start)
+            .take_while(|(_, row)| row.start < self.scroll_y + LIST[3])
             .find(|(_, r)| r.voice.as_deref() == Some(id))
-            .map_or_else(String::new, |(index, _)| self.reader_line(index))
+            .map_or_else(String::new, |(index, row)| {
+                format!("第 {} 条，{}", index + 1, row.names[primary_index(self.mode)].trim())
+            })
     }
 }

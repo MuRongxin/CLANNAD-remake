@@ -170,6 +170,8 @@ pub struct Ui {
     pub automatic: bool,
     pub hidden: bool,
     line_started: Instant,
+    #[cfg(any(target_os = "android", test))]
+    reader_choice: Option<(Instant, usize)>,
     reveal_all: bool,
     line_completed_ms: Option<u64>,
     history: history::History,
@@ -311,6 +313,8 @@ impl Ui {
             automatic: false,
             hidden: false,
             line_started: Instant::now(),
+            #[cfg(any(target_os = "android", test))]
+            reader_choice: None,
             reveal_all: false,
             line_completed_ms: None,
             history: history::History::default(),
@@ -1156,6 +1160,8 @@ impl Ui {
             Action::Choice(i) => {
                 if self.view == View::Play {
                     if let Ok(cues) = self.director.choose(i) {
+                        #[cfg(any(target_os = "android", test))]
+                        { self.reader_choice = Some((Instant::now(), i)); }
                         if let Some(cursor) = &mut self.timeline.journal.cursor {
                             cursor.1 = Some(i);
                         }
@@ -1245,6 +1251,9 @@ impl Ui {
     }
 
     pub fn update(&mut self) {
+        self.update_with_auto_pause(false);
+    }
+    pub(crate) fn update_with_auto_pause(&mut self, pause_auto: bool) {
         #[cfg(target_os = "android")]
         if let Some(notice) = crate::render::hd_art::android::take_notice() {
             if notice.enable {
@@ -1308,6 +1317,13 @@ impl Ui {
             self.achievements.tick_notice(delta, !self.settings.no_window_animation);
         }
         self.save_achievements();
+        #[cfg(any(target_os = "android", test))]
+        if pause_auto && self.view == View::CgGallery {
+            self.cg_gallery.reader_tick(delta, !self.settings.no_window_animation);
+        } else {
+            self.tick_collection(delta);
+        }
+        #[cfg(not(any(target_os = "android", test)))]
         self.tick_collection(delta);
         if self.title_background() && self.view != View::MusicRoom {
             self.tick_title_orbs(delta);
@@ -1341,6 +1357,7 @@ impl Ui {
             && !closing
             && !reading_paused
             && self.automatic
+            && !pause_auto
             && self.director.is_message()
             && self.complete()
             && !self.audio.speaking()
