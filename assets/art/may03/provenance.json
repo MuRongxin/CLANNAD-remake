@@ -254,227 +254,180 @@
       "output": "assets/art/may03/FGTM01G.png",
       "reference": "reference/original/images/FGTM01G/FGTM01G.png",
       "references": [
-        "reference/original/images/FGTM01G/FGTM01G.png"
+        "reference/original/images/FGTM01G/FGTM01G.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01G.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGTM01G/FGTM01G.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
+          "role": "原版表情、动作与场景对照",
           "sha256": "d8df4884eae3100ec83bc5799b6a9d3be4d66918fa9547fc55accba2a2bcdf14"
+        },
+        {
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01G.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "254b0af439faf7515419a6ddfdc84ed8bff967e8f5b25d3cd916eae24aa71bd0"
         }
       ],
       "alpha": false,
-      "variant": "CHARACTER: Tomoyo Sakagami alone, long silver-grey hair and dark headband, blue eyes. BLACK long-sleeved casual turtleneck with sleeves pushed up, burgundy apron tied at back. Match this exact variant eye openness, gaze, facial angle and mouth shape/opening: side-facing cooking vs over-shoulder facing viewer and closed-eye smile must stay distinct. Right hand grips wooden spatula above pan, left hand firmly holds pan handle; all wrists and fingers naturally connected and correctly scaled. Plausible shoulder girdle, neck, back and arms. Hair in broad/medium layered locks, selected tapered fine lines and soft highlights, matte cloth. BACKGROUND: compact Japanese kitchen with peach tile backsplash, stove/pans at left foreground, silver kettle, condiments, yellow food. Preserve original diagonal camera, warm diffuse daylight, coherent character lighting. No additional person.",
-      "prompt": "Use case: illustration-story. One production CLANNAD remake complete opaque scene FGTM01G. IMAGE 1 is the exact original character, expression, props, composition and environment reference. CHARACTER: Tomoyo Sakagami alone, long silver-grey hair and dark headband, blue eyes. BLACK long-sleeved casual turtleneck with sleeves pushed up, burgundy apron tied at back. Match this exact variant eye openness, gaze, facial angle and mouth shape/opening: side-facing cooking vs over-shoulder facing viewer and closed-eye smile must stay distinct. Right hand grips wooden spatula above pan, left hand firmly holds pan handle; all wrists and fingers naturally connected and correctly scaled. Plausible shoulder girdle, neck, back and arms. Hair in broad/medium layered locks, selected tapered fine lines and soft highlights, matte cloth. BACKGROUND: compact Japanese kitchen with peach tile backsplash, stove/pans at left foreground, silver kettle, condiments, yellow food. Preserve original diagonal camera, warm diffuse daylight, coherent character lighting. No additional person. Refined contemporary anime visual-novel drawing with clean expressive contours, soft detailed shading and convincing materials. For every character keep distinct natural face proportions and correct body connections, avoid legacy huge doll eyes, oily parallel hair streaks, helmet roots and satin clothing. Preserve important scene geometry, exact pose and props; naturally expand sides to opaque 16:9 1920x1080 with no stretching. No text, UI, logo, watermark, new characters, extra hands or collage.",
+      "variant": "智代穿黑色高领衫、系酒红色围裙，做饭时回头睁眼微笑。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。智代穿黑色高领衫、系酒红色围裙，做饭时回头睁眼微笑。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgtm01g-tomoyo-casual-v1.png",
       "size": [
         1672,
         941
       ],
       "mode": "RGB",
-      "sha256": "254b0af439faf7515419a6ddfdc84ed8bff967e8f5b25d3cd916eae24aa71bd0",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-0042db24-7c8c-448d-bab5-2d1ca21c6af3.png",
-      "storage": "One project source PNG; generator location is a symbolic link to it, no staged or page copy."
+      "sha256": "b67223cf64421f31925320ab83686673bfdaa447aec26faf2cbd8e1ed50308f1",
+      "previous_sha256": "254b0af439faf7515419a6ddfdc84ed8bff967e8f5b25d3cd916eae24aa71bd0",
+      "revision": "fgtm01-casual-turn-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM01F",
       "output": "assets/art/may03/FGTM01F.png",
       "reference": "reference/original/images/FGTM01F/FGTM01F.png",
       "references": [
-        "assets/art/may03/FGTM01G.png",
-        "reference/original/images/FGTM01F/FGTM01F.png"
+        "reference/original/images/FGTM01F/FGTM01F.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01F.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/FGTM01G.png",
-          "role": "exact generated master edit target",
-          "sha256": "254b0af439faf7515419a6ddfdc84ed8bff967e8f5b25d3cd916eae24aa71bd0"
+          "path": "reference/original/images/FGTM01F/FGTM01F.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "ceb5a750853ff73554a25a5cec71f8ea5bb6b477ca0bda56d8f501aeb8625652"
         },
         {
-          "path": "reference/original/images/FGTM01F/FGTM01F.png",
-          "role": "original facial acting / head angle only",
-          "sha256": "ceb5a750853ff73554a25a5cec71f8ea5bb6b477ca0bda56d8f501aeb8625652"
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01F.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "0544dd12a5438615991f50e816b6dc3406c0389d7ba6ed4db25444e000077687"
         }
       ],
       "alpha": false,
-      "variant": "Turn ONLY her head away into the side/profile cooking angle of Image 2. Blue visible eye looking toward stove, tiny closed neutral mouth.",
-      "prompt": "Use case: identity-preserve / expression variant. Production CLANNAD CG FGTM01F. IMAGE 1 is the exact newly drawn master and EDIT TARGET. IMAGE 2 is the original variant and ONLY the facial-acting/head-angle guide. Lock Image 1's entire background, camera, framing, colors, furniture, objects, character body, anatomy, clothing, hair design, hands and all prop positions. Change ONLY the facial acting/head angle required: Turn ONLY her head away into the side/profile cooking angle of Image 2. Blue visible eye looking toward stove, tiny closed neutral mouth. Do not redraw/rearrange kitchen counters, bottles, stove, ladle, saucepan, apron or park backdrop. Preserve Image 1's clean anime lines, layered broad/medium hair with selective fine accents and soft highlights, matte cloth and coherent light. No additional person, limb, text, watermark or collage. One complete opaque scene, exact same 1672x941 16:9 dimensions as Image 1.",
-      "revision_reference": "assets/art/may03/FGTM01G.png",
+      "variant": "智代穿黑色高领衫、系酒红色围裙，侧脸看向锅里。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。智代穿黑色高领衫、系酒红色围裙，侧脸看向锅里。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgtm01f-tomoyo-casual-v1.png",
       "size": [
         1672,
         941
       ],
       "mode": "RGB",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-b5f0c021-c28d-457a-8a62-c7c0b2869014.png",
-      "sha256": "0544dd12a5438615991f50e816b6dc3406c0389d7ba6ed4db25444e000077687",
-      "storage": "One project source PNG; generator path is a symlink to it; rejected variant removed.",
-      "generation_steps": [
-        {
-          "prompt": "Use case: illustration-story. One production CLANNAD remake complete opaque scene FGTM01F. IMAGE 1 is the exact original character, expression, props, composition and environment reference. CHARACTER: Tomoyo Sakagami alone, long silver-grey hair and dark headband, blue eyes. BLACK long-sleeved casual turtleneck with sleeves pushed up, burgundy apron tied at back. Match this exact variant eye openness, gaze, facial angle and mouth shape/opening: side-facing cooking vs over-shoulder facing viewer and closed-eye smile must stay distinct. Right hand grips wooden-handled ladle above pan, left hand firmly holds pan handle; all wrists and fingers naturally connected and correctly scaled. Plausible shoulder girdle, neck, back and arms. Hair in broad/medium layered locks, selected tapered fine lines and soft highlights, matte cloth. BACKGROUND: compact Japanese kitchen with peach tile backsplash, stove/pans at left foreground, silver kettle, condiments, yellow food. Preserve original diagonal camera, warm diffuse daylight, coherent character lighting. No additional person. Refined contemporary anime visual-novel drawing with clean expressive contours, soft detailed shading and convincing materials. For every character keep distinct natural face proportions and correct body connections, avoid legacy huge doll eyes, oily parallel hair streaks, helmet roots and satin clothing. Preserve important scene geometry, exact pose and props; naturally expand sides to opaque 16:9 1920x1080 with no stretching. No text, UI, logo, watermark, new characters, extra hands or collage.",
-          "reference_inputs": [
-            {
-              "path": "reference/original/images/FGTM01F/FGTM01F.png",
-              "role": "original identity, facial acting, pose, props and scene reference",
-              "sha256": "ceb5a750853ff73554a25a5cec71f8ea5bb6b477ca0bda56d8f501aeb8625652"
-            }
-          ],
-          "sha256": "7428f13f15bdc23927817974125a6beec617343c23efbe4378d14c50ee767fe2",
-          "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-9c32e753-6acc-4250-b6f1-a0e933ecbe3e.png",
-          "retained": false,
-          "reason": "Unified same-event background and corrected exact acting; superseded PNG removed."
-        }
-      ]
+      "sha256": "9d6da6a057c454c29443e2e2c9f574781046f712fca409dcd66f543748b35234",
+      "previous_sha256": "0544dd12a5438615991f50e816b6dc3406c0389d7ba6ed4db25444e000077687",
+      "revision": "fgtm01-casual-turn-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM01I",
       "output": "assets/art/may03/FGTM01I.png",
       "reference": "reference/original/images/FGTM01I/FGTM01I.png",
       "references": [
-        "assets/art/may03/FGTM01G.png",
-        "reference/original/images/FGTM01I/FGTM01I.png"
+        "reference/original/images/FGTM01I/FGTM01I.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01I.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/FGTM01G.png",
-          "role": "exact generated master edit target",
-          "sha256": "254b0af439faf7515419a6ddfdc84ed8bff967e8f5b25d3cd916eae24aa71bd0"
+          "path": "reference/original/images/FGTM01I/FGTM01I.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "197fd8bba91b3edce3d7bf6864328444a3ce2aaa826f97a059eb807563c5ea0c"
         },
         {
-          "path": "reference/original/images/FGTM01I/FGTM01I.png",
-          "role": "original facial acting / head angle only",
-          "sha256": "197fd8bba91b3edce3d7bf6864328444a3ce2aaa826f97a059eb807563c5ea0c"
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01I.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "17a3b3b7134ce799a42d155ac306cfee4c8d7eb17589437049de0e31f24a4240"
         }
       ],
       "alpha": false,
-      "variant": "Keep over-shoulder face toward viewer; blue eyes open, subtly worried brows, tiny OPEN speaking mouth.",
-      "prompt": "Use case: identity-preserve / expression variant. Production CLANNAD CG FGTM01I. IMAGE 1 is the exact newly drawn master and EDIT TARGET. IMAGE 2 is the original variant and ONLY the facial-acting/head-angle guide. Lock Image 1's entire background, camera, framing, colors, furniture, objects, character body, anatomy, clothing, hair design, hands and all prop positions. Change ONLY the facial acting/head angle required: Keep over-shoulder face toward viewer; blue eyes open, subtly worried brows, tiny OPEN speaking mouth. Do not redraw/rearrange kitchen counters, bottles, stove, ladle, saucepan, apron or park backdrop. Preserve Image 1's clean anime lines, layered broad/medium hair with selective fine accents and soft highlights, matte cloth and coherent light. No additional person, limb, text, watermark or collage. One complete opaque scene, exact same 1672x941 16:9 dimensions as Image 1.",
-      "revision_reference": "assets/art/may03/FGTM01G.png",
+      "variant": "智代穿黑色高领衫、系酒红色围裙，回过头来，微微张口说话。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。智代穿黑色高领衫、系酒红色围裙，回过头来，微微张口说话。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgtm01i-tomoyo-casual-v1.png",
       "size": [
-        1672,
+        1671,
         941
       ],
       "mode": "RGB",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-a529ae8d-29c2-4a97-a412-53c95b953c6b.png",
-      "sha256": "17a3b3b7134ce799a42d155ac306cfee4c8d7eb17589437049de0e31f24a4240",
-      "storage": "One project source PNG; generator path is a symlink to it; rejected variant removed.",
-      "generation_steps": [
-        {
-          "prompt": "Use case: illustration-story. One production CLANNAD remake complete opaque scene FGTM01I. IMAGE 1 is the exact original character, expression, props, composition and environment reference. CHARACTER: Tomoyo Sakagami alone, long silver-grey hair and dark headband, blue eyes. BLACK long-sleeved casual turtleneck with sleeves pushed up, burgundy apron tied at back. Match this exact variant eye openness, gaze, facial angle and mouth shape/opening: side-facing cooking vs over-shoulder facing viewer and closed-eye smile must stay distinct. Right hand grips wooden-handled ladle above pan, left hand firmly holds pan handle; all wrists and fingers naturally connected and correctly scaled. Plausible shoulder girdle, neck, back and arms. Hair in broad/medium layered locks, selected tapered fine lines and soft highlights, matte cloth. BACKGROUND: compact Japanese kitchen with peach tile backsplash, stove/pans at left foreground, silver kettle, condiments, yellow food. Preserve original diagonal camera, warm diffuse daylight, coherent character lighting. No additional person. Refined contemporary anime visual-novel drawing with clean expressive contours, soft detailed shading and convincing materials. For every character keep distinct natural face proportions and correct body connections, avoid legacy huge doll eyes, oily parallel hair streaks, helmet roots and satin clothing. Preserve important scene geometry, exact pose and props; naturally expand sides to opaque 16:9 1920x1080 with no stretching. No text, UI, logo, watermark, new characters, extra hands or collage.",
-          "reference_inputs": [
-            {
-              "path": "reference/original/images/FGTM01I/FGTM01I.png",
-              "role": "original identity, facial acting, pose, props and scene reference",
-              "sha256": "197fd8bba91b3edce3d7bf6864328444a3ce2aaa826f97a059eb807563c5ea0c"
-            }
-          ],
-          "sha256": "034c110bb0eb32f9e4cb3bf8b4724e1d38fc9fc507567be60756198528a53325",
-          "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-94f9c18f-a361-45d1-8494-f7c0f6c85c3e.png",
-          "retained": false,
-          "reason": "Unified same-event background and corrected exact acting; superseded PNG removed."
-        }
-      ]
+      "sha256": "e0f8848a22725b4be0ea0a6141823780c869fa56e2dfbfbbfc1aec951af579c3",
+      "previous_sha256": "17a3b3b7134ce799a42d155ac306cfee4c8d7eb17589437049de0e31f24a4240",
+      "revision": "fgtm01-casual-turn-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM01H",
       "output": "assets/art/may03/FGTM01H.png",
       "reference": "reference/original/images/FGTM01H/FGTM01H.png",
       "references": [
-        "assets/art/may03/FGTM01G.png",
-        "reference/original/images/FGTM01H/FGTM01H.png"
+        "reference/original/images/FGTM01H/FGTM01H.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01H.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/FGTM01G.png",
-          "role": "exact generated master edit target",
-          "sha256": "254b0af439faf7515419a6ddfdc84ed8bff967e8f5b25d3cd916eae24aa71bd0"
+          "path": "reference/original/images/FGTM01H/FGTM01H.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "c5efde50899db68c2a9b17864a758bcfd3e2500a86af691e6067aedc51ed41eb"
         },
         {
-          "path": "reference/original/images/FGTM01H/FGTM01H.png",
-          "role": "original facial acting / head angle only",
-          "sha256": "c5efde50899db68c2a9b17864a758bcfd3e2500a86af691e6067aedc51ed41eb"
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01H.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "de3c7a092f2372439f6e2ed3b44ede8095869d00c26824c29248923393e585b6"
         }
       ],
       "alpha": false,
-      "variant": "Keep over-shoulder face; BOTH eyes fully CLOSED in a warm smile, small CLOSED smiling mouth.",
-      "prompt": "Use case: identity-preserve / expression variant. Production CLANNAD CG FGTM01H. IMAGE 1 is the exact newly drawn master and EDIT TARGET. IMAGE 2 is the original variant and ONLY the facial-acting/head-angle guide. Lock Image 1's entire background, camera, framing, colors, furniture, objects, character body, anatomy, clothing, hair design, hands and all prop positions. Change ONLY the facial acting/head angle required: Keep over-shoulder face; BOTH eyes fully CLOSED in a warm smile, small CLOSED smiling mouth. Do not redraw/rearrange kitchen counters, bottles, stove, ladle, saucepan, apron or park backdrop. Preserve Image 1's clean anime lines, layered broad/medium hair with selective fine accents and soft highlights, matte cloth and coherent light. No additional person, limb, text, watermark or collage. One complete opaque scene, exact same 1672x941 16:9 dimensions as Image 1.",
-      "revision_reference": "assets/art/may03/FGTM01G.png",
+      "variant": "智代穿黑色高领衫、系酒红色围裙，回头闭眼微笑。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。智代穿黑色高领衫、系酒红色围裙，回头闭眼微笑。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgtm01h-tomoyo-casual-v1.png",
       "size": [
         1671,
         941
       ],
       "mode": "RGB",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-20692cc6-b59d-476e-8c99-901c6c1387a0.png",
-      "sha256": "de3c7a092f2372439f6e2ed3b44ede8095869d00c26824c29248923393e585b6",
-      "storage": "One project source PNG; generator path is a symlink to it; rejected variant removed.",
-      "generation_steps": [
-        {
-          "prompt": "Use case: illustration-story. One production CLANNAD remake complete opaque scene FGTM01H. IMAGE 1 is the exact original character, expression, props, composition and environment reference. CHARACTER: Tomoyo Sakagami alone, long silver-grey hair and dark headband, blue eyes. BLACK long-sleeved casual turtleneck with sleeves pushed up, burgundy apron tied at back. Match this exact variant eye openness, gaze, facial angle and mouth shape/opening: side-facing cooking vs over-shoulder facing viewer and closed-eye smile must stay distinct. Right hand grips wooden-handled ladle above pan, left hand firmly holds pan handle; all wrists and fingers naturally connected and correctly scaled. Plausible shoulder girdle, neck, back and arms. Hair in broad/medium layered locks, selected tapered fine lines and soft highlights, matte cloth. BACKGROUND: compact Japanese kitchen with peach tile backsplash, stove/pans at left foreground, silver kettle, condiments, yellow food. Preserve original diagonal camera, warm diffuse daylight, coherent character lighting. No additional person. Refined contemporary anime visual-novel drawing with clean expressive contours, soft detailed shading and convincing materials. For every character keep distinct natural face proportions and correct body connections, avoid legacy huge doll eyes, oily parallel hair streaks, helmet roots and satin clothing. Preserve important scene geometry, exact pose and props; naturally expand sides to opaque 16:9 1920x1080 with no stretching. No text, UI, logo, watermark, new characters, extra hands or collage.",
-          "reference_inputs": [
-            {
-              "path": "reference/original/images/FGTM01H/FGTM01H.png",
-              "role": "original identity, facial acting, pose, props and scene reference",
-              "sha256": "c5efde50899db68c2a9b17864a758bcfd3e2500a86af691e6067aedc51ed41eb"
-            }
-          ],
-          "sha256": "d6588dae10b8c9e4a06f09c09b38cff4a701054aa231fb8f0d77c8b03e93ba58",
-          "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2e4fbbd5-16a8-457b-96b7-bc1deee9e3fc.png",
-          "retained": false,
-          "reason": "Unified same-event background and corrected exact acting; superseded PNG removed."
-        }
-      ]
+      "sha256": "631a454b8386a077aebac945babe4b66b070a086c6e4f9cf4073b100781e77f9",
+      "previous_sha256": "de3c7a092f2372439f6e2ed3b44ede8095869d00c26824c29248923393e585b6",
+      "revision": "fgtm01-casual-turn-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM01J",
       "output": "assets/art/may03/FGTM01J.png",
       "reference": "reference/original/images/FGTM01J/FGTM01J.png",
       "references": [
-        "assets/art/may03/FGTM01G.png",
-        "reference/original/images/FGTM01J/FGTM01J.png"
+        "reference/original/images/FGTM01J/FGTM01J.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01J.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/FGTM01G.png",
-          "role": "exact generated master edit target",
-          "sha256": "254b0af439faf7515419a6ddfdc84ed8bff967e8f5b25d3cd916eae24aa71bd0"
+          "path": "reference/original/images/FGTM01J/FGTM01J.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "5b7ac8f8319eb2683f85f018b229f3f30b01c498ffaeb6e25ba24c941c971dfc"
         },
         {
-          "path": "reference/original/images/FGTM01J/FGTM01J.png",
-          "role": "original facial acting / head angle only",
-          "sha256": "5b7ac8f8319eb2683f85f018b229f3f30b01c498ffaeb6e25ba24c941c971dfc"
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01J.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "f293f42213f165a713c6d208389c0ab6324cdbfb19a57e55f11a8806136f0705"
         }
       ],
       "alpha": false,
-      "variant": "Keep over-shoulder face toward viewer; blue eyes OPEN, serious/quiet brows and tiny CLOSED neutral mouth.",
-      "prompt": "Use case: identity-preserve / expression variant. Production CLANNAD CG FGTM01J. IMAGE 1 is the exact newly drawn master and EDIT TARGET. IMAGE 2 is the original variant and ONLY the facial-acting/head-angle guide. Lock Image 1's entire background, camera, framing, colors, furniture, objects, character body, anatomy, clothing, hair design, hands and all prop positions. Change ONLY the facial acting/head angle required: Keep over-shoulder face toward viewer; blue eyes OPEN, serious/quiet brows and tiny CLOSED neutral mouth. Do not redraw/rearrange kitchen counters, bottles, stove, ladle, saucepan, apron or park backdrop. Preserve Image 1's clean anime lines, layered broad/medium hair with selective fine accents and soft highlights, matte cloth and coherent light. No additional person, limb, text, watermark or collage. One complete opaque scene, exact same 1672x941 16:9 dimensions as Image 1.",
-      "revision_reference": "assets/art/may03/FGTM01G.png",
+      "variant": "智代穿黑色高领衫、系酒红色围裙，回头时垂下眼帘，神情严肃。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。智代穿黑色高领衫、系酒红色围裙，回头时垂下眼帘，神情严肃。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgtm01j-tomoyo-casual-v1.png",
       "size": [
         1672,
         941
       ],
       "mode": "RGB",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-284bb6cc-91a8-4798-a7a6-7b58da662b7a.png",
-      "sha256": "f293f42213f165a713c6d208389c0ab6324cdbfb19a57e55f11a8806136f0705",
-      "storage": "One project source PNG; generator path is a symlink to it; rejected variant removed.",
-      "generation_steps": [
-        {
-          "prompt": "Use case: illustration-story. One production CLANNAD remake complete opaque scene FGTM01J. IMAGE 1 is the exact original character, expression, props, composition and environment reference. CHARACTER: Tomoyo Sakagami alone, long silver-grey hair and dark headband, blue eyes. BLACK long-sleeved casual turtleneck with sleeves pushed up, burgundy apron tied at back. Match this exact variant eye openness, gaze, facial angle and mouth shape/opening: side-facing cooking vs over-shoulder facing viewer and closed-eye smile must stay distinct. Right hand grips wooden-handled ladle above pan, left hand firmly holds pan handle; all wrists and fingers naturally connected and correctly scaled. Plausible shoulder girdle, neck, back and arms. Hair in broad/medium layered locks, selected tapered fine lines and soft highlights, matte cloth. BACKGROUND: compact Japanese kitchen with peach tile backsplash, stove/pans at left foreground, silver kettle, condiments, yellow food. Preserve original diagonal camera, warm diffuse daylight, coherent character lighting. No additional person. Refined contemporary anime visual-novel drawing with clean expressive contours, soft detailed shading and convincing materials. For every character keep distinct natural face proportions and correct body connections, avoid legacy huge doll eyes, oily parallel hair streaks, helmet roots and satin clothing. Preserve important scene geometry, exact pose and props; naturally expand sides to opaque 16:9 1920x1080 with no stretching. No text, UI, logo, watermark, new characters, extra hands or collage.",
-          "reference_inputs": [
-            {
-              "path": "reference/original/images/FGTM01J/FGTM01J.png",
-              "role": "original identity, facial acting, pose, props and scene reference",
-              "sha256": "5b7ac8f8319eb2683f85f018b229f3f30b01c498ffaeb6e25ba24c941c971dfc"
-            }
-          ],
-          "sha256": "d4aab32932b112b5cfefaa021c2a90525f2785bd0b9ab6c364daef7a0b37cb0c",
-          "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-b6810bdf-4e75-45f7-9136-6365755d0244.png",
-          "retained": false,
-          "reason": "Unified same-event background and corrected exact acting; superseded PNG removed."
-        }
-      ]
+      "sha256": "da9b49604abbc04fe3bc502369732ab8ab51616a1936823eb937433d61ef2b45",
+      "previous_sha256": "f293f42213f165a713c6d208389c0ab6324cdbfb19a57e55f11a8806136f0705",
+      "revision": "fgtm01-casual-turn-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "CGTM20S",
@@ -1852,128 +1805,126 @@
       "output": "assets/art/may03/FGKY05C.png",
       "reference": "reference/original/images/FGKY05C/FGKY05C.png",
       "references": [
-        "reference/original/images/FGKY05C/FGKY05C.png"
+        "reference/original/images/FGKY05C/FGKY05C.png",
+        "artifacts/review-history/kyou-cg-before-adoption/FGKY05C.png",
+        "assets/art/april29/CGKY10C.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGKY05C/FGKY05C.png",
-          "role": "original identity, facial acting, pose, props and scene reference",
+          "role": "原版表情与场景对照",
           "sha256": "0151fe44602de20112b2ed622f98f01cf3aaf85a40ffca8300aeebe8cd4f6a90"
+        },
+        {
+          "path": "artifacts/review-history/kyou-cg-before-adoption/FGKY05C.png",
+          "role": "接入前重绘对照",
+          "sha256": "efe174baec857db55e7a4ab2cd4a13d2368346464025227bc7aec3a20f88d8e2"
+        },
+        {
+          "path": "assets/art/april29/CGKY10C.png",
+          "role": "杏的便服立绘对照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": false,
-      "variant": "CHARACTER: Kyou Fujibayashi alone in a close frontal portrait, long violet hair and PURPLE eyes, white ribbon at viewer right. RED casual hooded top with pale lavender-white sleeves, navy inner shirt, as visible only. Camera is first-person kissing-practice distance: face centered, neck and shoulders anatomically connected; preserve full original facial acting, eye openness and tiny mouth. C has open eyes and a tiny rounded OPEN mouth, A has more HALF-LIDDED eyes and a slightly wider OPEN mouth, B has fully CLOSED eyes and a tiny puckered OPEN mouth. Blush and shy tension retained. Broad/medium violet locks, natural continuous roots with selected fine detail and soft varied highlights. Matte fabric. BACKGROUND: out-of-focus sunlit park greenery and pale warm daylight, soft creamy bokeh; do not add another face or kissing partner. Extend sides naturally while retaining intimate close-up and complete top-of-head.",
-      "prompt": "Use case: illustration-story. One production CLANNAD remake complete opaque scene FGKY05C. IMAGE 1 is the exact original character, expression, props, composition and environment reference. CHARACTER: Kyou Fujibayashi alone in a close frontal portrait, long violet hair and PURPLE eyes, white ribbon at viewer right. RED casual hooded top with pale lavender-white sleeves, navy inner shirt, as visible only. Camera is first-person kissing-practice distance: face centered, neck and shoulders anatomically connected; preserve full original facial acting, eye openness and tiny mouth. C has open eyes and tiny CLOSED mouth, A has open eyes and tiny round OPEN mouth, B has fully CLOSED eyes and tiny CLOSED resting mouth. Blush and shy tension retained. Broad/medium violet locks, natural continuous roots with selected fine detail and soft varied highlights. Matte fabric. BACKGROUND: out-of-focus sunlit park greenery and pale warm daylight, soft creamy bokeh; do not add another face or kissing partner. Extend sides naturally while retaining intimate close-up and complete top-of-head. Refined contemporary anime visual-novel drawing with clean expressive contours, soft detailed shading and convincing materials. For every character keep distinct natural face proportions and correct body connections, avoid legacy huge doll eyes, oily parallel hair streaks, helmet roots and satin clothing. Preserve important scene geometry, exact pose and props; naturally expand sides to opaque 16:9 1920x1080 with no stretching. No text, UI, logo, watermark, new characters, extra hands or collage.",
+      "variant": "公园近景，杏睁眼，嘴微张。",
+      "prompt": "制作要求摘要：公园近景，杏睁眼，嘴微张。按现用立绘校准杏的脸型、紫眼、长发和白色发饰，保留红色连帽便服、面部神态与取景。保持公园绿荫和柔和日光。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgky05c-kyou-current-sprite-v1.png",
       "size": [
         1672,
         941
       ],
       "mode": "RGB",
-      "sha256": "efe174baec857db55e7a4ab2cd4a13d2368346464025227bc7aec3a20f88d8e2",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-eaf07ebe-f41e-480b-99c8-071d2a24ec53.png",
-      "storage": "One project source PNG; generator location is a symbolic link to it, no staged or page copy.",
-      "review_note": "Original C actually has a tiny round open mouth; generated result preserves it. Prompt had called this closed, corrected in semantic notes after visual comparison."
+      "sha256": "793dadbd2707ea1b3e079a2f916beba938dc9631766af6fbf5bca6eb1f05f615",
+      "previous_sha256": "efe174baec857db55e7a4ab2cd4a13d2368346464025227bc7aec3a20f88d8e2",
+      "revision": "fgky05-kyou-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKY05A",
       "output": "assets/art/may03/FGKY05A.png",
       "reference": "reference/original/images/FGKY05A/FGKY05A.png",
       "references": [
-        "assets/art/may03/FGKY05C.png",
-        "reference/original/images/FGKY05A/FGKY05A.png"
+        "reference/original/images/FGKY05A/FGKY05A.png",
+        "artifacts/review-history/kyou-cg-before-adoption/FGKY05A.png",
+        "assets/art/april29/CGKY10C.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/FGKY05C.png",
-          "role": "exact generated master edit target",
-          "sha256": "efe174baec857db55e7a4ab2cd4a13d2368346464025227bc7aec3a20f88d8e2"
+          "path": "reference/original/images/FGKY05A/FGKY05A.png",
+          "role": "原版表情与场景对照",
+          "sha256": "a7f6528f288d12028d4bf839f4ab98baf0076a82badc1c1e4562be65fd746b39"
         },
         {
-          "path": "reference/original/images/FGKY05A/FGKY05A.png",
-          "role": "original facial acting / head angle only",
-          "sha256": "a7f6528f288d12028d4bf839f4ab98baf0076a82badc1c1e4562be65fd746b39"
+          "path": "artifacts/review-history/kyou-cg-before-adoption/FGKY05A.png",
+          "role": "接入前重绘对照",
+          "sha256": "91ebd81e32af7cfe11b4d38142943a422c84d106f3beb0206a5638988bdece41"
+        },
+        {
+          "path": "assets/art/april29/CGKY10C.png",
+          "role": "杏的便服立绘对照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": false,
-      "variant": "Keep face/pose fixed, slightly lower eyelids to the HALF-LIDDED purple gaze of Image 2; small horizontal OPEN mouth, shy blush.",
-      "prompt": "Use case: identity-preserve / expression variant. Production CLANNAD CG FGKY05A. IMAGE 1 is the exact newly drawn master and EDIT TARGET. IMAGE 2 is the original variant and ONLY the facial-acting/head-angle guide. Lock Image 1's entire background, camera, framing, colors, furniture, objects, character body, anatomy, clothing, hair design, hands and all prop positions. Change ONLY the facial acting/head angle required: Keep face/pose fixed, slightly lower eyelids to the HALF-LIDDED purple gaze of Image 2; small horizontal OPEN mouth, shy blush. Do not redraw/rearrange kitchen counters, bottles, stove, ladle, saucepan, apron or park backdrop. Preserve Image 1's clean anime lines, layered broad/medium hair with selective fine accents and soft highlights, matte cloth and coherent light. No additional person, limb, text, watermark or collage. One complete opaque scene, exact same 1672x941 16:9 dimensions as Image 1.",
-      "revision_reference": "assets/art/may03/FGKY05C.png",
+      "variant": "公园近景，杏半垂眼，嘴微张。",
+      "prompt": "制作要求摘要：公园近景，杏半垂眼，嘴微张。按现用立绘校准杏的脸型、紫眼、长发和白色发饰，保留红色连帽便服、面部神态与取景。保持公园绿荫和柔和日光。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgky05a-kyou-current-sprite-v1.png",
       "size": [
-        1671,
+        1672,
         941
       ],
       "mode": "RGB",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e4c65a04-33a0-4ffe-b5f7-b69fe8960be0.png",
-      "sha256": "91ebd81e32af7cfe11b4d38142943a422c84d106f3beb0206a5638988bdece41",
-      "storage": "One project source PNG; generator path is a symlink to it; rejected variant removed.",
-      "generation_steps": [
-        {
-          "prompt": "Use case: illustration-story. One production CLANNAD remake complete opaque scene FGKY05A. IMAGE 1 is the exact original character, expression, props, composition and environment reference. CHARACTER: Kyou Fujibayashi alone in a close frontal portrait, long violet hair and PURPLE eyes, white ribbon at viewer right. RED casual hooded top with pale lavender-white sleeves, navy inner shirt, as visible only. Camera is first-person kissing-practice distance: face centered, neck and shoulders anatomically connected; preserve full original facial acting, eye openness and tiny mouth. C has open eyes and a tiny rounded OPEN mouth, A has more HALF-LIDDED eyes and a slightly wider OPEN mouth, B has fully CLOSED eyes and a tiny puckered OPEN mouth. Blush and shy tension retained. Broad/medium violet locks, natural continuous roots with selected fine detail and soft varied highlights. Matte fabric. BACKGROUND: out-of-focus sunlit park greenery and pale warm daylight, soft creamy bokeh; do not add another face or kissing partner. Extend sides naturally while retaining intimate close-up and complete top-of-head. Refined contemporary anime visual-novel drawing with clean expressive contours, soft detailed shading and convincing materials. For every character keep distinct natural face proportions and correct body connections, avoid legacy huge doll eyes, oily parallel hair streaks, helmet roots and satin clothing. Preserve important scene geometry, exact pose and props; naturally expand sides to opaque 16:9 1920x1080 with no stretching. No text, UI, logo, watermark, new characters, extra hands or collage.",
-          "reference_inputs": [
-            {
-              "path": "reference/original/images/FGKY05A/FGKY05A.png",
-              "role": "original identity, facial acting, pose, props and scene reference",
-              "sha256": "a7f6528f288d12028d4bf839f4ab98baf0076a82badc1c1e4562be65fd746b39"
-            }
-          ],
-          "sha256": "756e8758d2ebe0ba5bf9456acf940975423130f441794f33acf7675a9d42e0b4",
-          "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2796a450-5c1e-4a70-a278-f314efb22388.png",
-          "retained": false,
-          "reason": "Unified same-event background and corrected exact acting; superseded PNG removed."
-        }
-      ]
+      "sha256": "22a9717fcd3359df839b198bc0fc9547beadd76a1de952e767d43871455be917",
+      "previous_sha256": "91ebd81e32af7cfe11b4d38142943a422c84d106f3beb0206a5638988bdece41",
+      "revision": "fgky05-kyou-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKY05B",
       "output": "assets/art/may03/FGKY05B.png",
       "reference": "reference/original/images/FGKY05B/FGKY05B.png",
       "references": [
-        "assets/art/may03/FGKY05C.png",
-        "reference/original/images/FGKY05B/FGKY05B.png"
+        "reference/original/images/FGKY05B/FGKY05B.png",
+        "artifacts/review-history/kyou-cg-before-adoption/FGKY05B.png",
+        "assets/art/april29/CGKY10C.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may03/FGKY05C.png",
-          "role": "exact generated master edit target",
-          "sha256": "efe174baec857db55e7a4ab2cd4a13d2368346464025227bc7aec3a20f88d8e2"
+          "path": "reference/original/images/FGKY05B/FGKY05B.png",
+          "role": "原版表情与场景对照",
+          "sha256": "27895ac4d9dc155d8d82c11f3feb3c0f7d42d9b6256ea0adf7f471e48f797332"
         },
         {
-          "path": "reference/original/images/FGKY05B/FGKY05B.png",
-          "role": "original facial acting / head angle only",
-          "sha256": "27895ac4d9dc155d8d82c11f3feb3c0f7d42d9b6256ea0adf7f471e48f797332"
+          "path": "artifacts/review-history/kyou-cg-before-adoption/FGKY05B.png",
+          "role": "接入前重绘对照",
+          "sha256": "19b2d02cd7c7f6e1c65dd9fa68525789bbb1f28696e898519431a3b1aa143de6"
+        },
+        {
+          "path": "assets/art/april29/CGKY10C.png",
+          "role": "杏的便服立绘对照",
+          "sha256": "e97ab70dacbf004d1ea9183fd2d817f2883a73341afcc39018e3628f42abd4f2"
         }
       ],
       "alpha": false,
-      "variant": "Keep face/pose fixed, BOTH eyes fully CLOSED; tiny round visibly OPEN puckered mouth (small dark pink oval), shy blush.",
-      "prompt": "Use case: identity-preserve / expression variant. Production CLANNAD CG FGKY05B. IMAGE 1 is the exact newly drawn master and EDIT TARGET. IMAGE 2 is the original variant and ONLY the facial-acting/head-angle guide. Lock Image 1's entire background, camera, framing, colors, furniture, objects, character body, anatomy, clothing, hair design, hands and all prop positions. Change ONLY the facial acting/head angle required: Keep face/pose fixed, BOTH eyes fully CLOSED; tiny round visibly OPEN puckered mouth (small dark pink oval), shy blush. Do not redraw/rearrange kitchen counters, bottles, stove, ladle, saucepan, apron or park backdrop. Preserve Image 1's clean anime lines, layered broad/medium hair with selective fine accents and soft highlights, matte cloth and coherent light. No additional person, limb, text, watermark or collage. One complete opaque scene, exact same 1672x941 16:9 dimensions as Image 1.",
-      "revision_reference": "assets/art/may03/FGKY05C.png",
+      "variant": "公园近景，杏闭眼，嘴微张。",
+      "prompt": "制作要求摘要：公园近景，杏闭眼，嘴微张。按现用立绘校准杏的脸型、紫眼、长发和白色发饰，保留红色连帽便服、面部神态与取景。保持公园绿荫和柔和日光。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgky05b-kyou-current-sprite-v1.png",
       "size": [
         1672,
         941
       ],
       "mode": "RGB",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-30c9c331-ed38-49f8-820c-645176dfd5a4.png",
-      "sha256": "19b2d02cd7c7f6e1c65dd9fa68525789bbb1f28696e898519431a3b1aa143de6",
-      "storage": "One project source PNG; generator path is a symlink to it; rejected variant removed.",
-      "generation_steps": [
-        {
-          "prompt": "Use case: illustration-story. One production CLANNAD remake complete opaque scene FGKY05B. IMAGE 1 is the exact original character, expression, props, composition and environment reference. CHARACTER: Kyou Fujibayashi alone in a close frontal portrait, long violet hair and PURPLE eyes, white ribbon at viewer right. RED casual hooded top with pale lavender-white sleeves, navy inner shirt, as visible only. Camera is first-person kissing-practice distance: face centered, neck and shoulders anatomically connected; preserve full original facial acting, eye openness and tiny mouth. C has open eyes and a tiny rounded OPEN mouth, A has more HALF-LIDDED eyes and a slightly wider OPEN mouth, B has fully CLOSED eyes and a tiny puckered OPEN mouth. Blush and shy tension retained. Broad/medium violet locks, natural continuous roots with selected fine detail and soft varied highlights. Matte fabric. BACKGROUND: out-of-focus sunlit park greenery and pale warm daylight, soft creamy bokeh; do not add another face or kissing partner. Extend sides naturally while retaining intimate close-up and complete top-of-head. Refined contemporary anime visual-novel drawing with clean expressive contours, soft detailed shading and convincing materials. For every character keep distinct natural face proportions and correct body connections, avoid legacy huge doll eyes, oily parallel hair streaks, helmet roots and satin clothing. Preserve important scene geometry, exact pose and props; naturally expand sides to opaque 16:9 1920x1080 with no stretching. No text, UI, logo, watermark, new characters, extra hands or collage.",
-          "reference_inputs": [
-            {
-              "path": "reference/original/images/FGKY05B/FGKY05B.png",
-              "role": "original identity, facial acting, pose, props and scene reference",
-              "sha256": "27895ac4d9dc155d8d82c11f3feb3c0f7d42d9b6256ea0adf7f471e48f797332"
-            }
-          ],
-          "sha256": "197a86ece9989db7cadec49fb949b3556958dab2cb717a7633ff323f3ab636e3",
-          "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-39b0bf29-de27-4619-8b7d-53797a0475d1.png",
-          "retained": false,
-          "reason": "Unified same-event background and corrected exact acting; superseded PNG removed."
-        }
-      ]
+      "sha256": "4ac0ef2073b7eb99e9f7e30544fb74491031993efea333f88a9cf19bac7c115f",
+      "previous_sha256": "19b2d02cd7c7f6e1c65dd9fa68525789bbb1f28696e898519431a3b1aa143de6",
+      "revision": "fgky05-kyou-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "BG003H",
