@@ -1118,24 +1118,29 @@
       "output": "assets/art/may17/CGNG25E.png",
       "reference": "reference/original/images/cgng25e/cgng25e.png",
       "alpha": true,
-      "prompt": "Use case: illustration-story. One isolated transparent4:3 CLANNAD remake Nagisa Furukawa upper-body sprite1448x1086. Input1 ORIGINAL specifies this exact pose, E pajamas and expression. Nagisa with short reddish-brown bob, two long upright ahoge, small red hairpins, gentle recognizable face. Both eyes gently CLOSED in curved happy lashes, small OPEN smiling mouth and soft blush, head slightly tilted; arms/hands below image. Pale cream cotton pajamas with yellow floral-pattern collar and sleeves, yellow placket piping and round brown buttons, no uniform collar or highneck. Refined clean variable contours, natural crown/hair roots, broad/medium layered locks, restrained selected strands and soft highlights; matte cotton with credible seams/folds. Keep original upper-body scale/placement, complete ahoge with40px clear margin above, crop only at bottom. Neutral soft reusable lighting, no new props, scenery, painted checkerboard, external shadow, halo, bloom, text or watermark; genuine clean transparent alpha PNG.",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。黄领花纹居家服，按 CGNG10E 统一暖栗发色、肤色和耳部边缘。",
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng25e/cgng25e.png",
-          "sha256": "926cfd4a7a916c767747319dcc4cf6fe39e874d88aa6eb434a62d4dd43182e85",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "926cfd4a7a916c767747319dcc4cf6fe39e874d88aa6eb434a62d4dd43182e85"
+        },
+        {
+          "path": "assets/art/may10/CGNG10E.png",
+          "role": "同组形象对照",
+          "sha256": "2bf8a52c94aa053f1b01265b494c915167afc5d53af4a34e585f43bd965fb74e"
         }
       ],
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-34eaf01f-48dc-406d-bba3-f441e67f4559.png",
+      "generated_source": "output/imagegen/cgng25e-yellow-homewear-in-use-recal-v1.png",
       "size": [
         1448,
         1086
       ],
-      "sha256": "c386f564eba3b300882e675499c6dbde7222be6418fbd1a9b1026c5ec1560876",
+      "sha256": "ba44d2eff052e8d16625852ab2f8f80b2c63e7cc87b395e087871bf598428e0c",
       "opaque_bounds": [
-        417,
-        96,
+        406,
+        88,
         1052,
         1086
       ],
@@ -1144,7 +1149,17 @@
         113,
         927,
         960
-      ]
+      ],
+      "previous_sha256": "c386f564eba3b300882e675499c6dbde7222be6418fbd1a9b1026c5ec1560876",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-homewear-in-use-recal-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng25e/cgng25e.png",
+        "assets/art/may10/CGNG10E.png"
+      ],
+      "screen_top": 84.75,
+      "screen_bottom": 720.0
     },
     {
       "resource": "FGKY08",

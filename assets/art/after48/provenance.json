@@ -109,20 +109,19 @@
       "people": [
         "Nagisa Okazaki"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-c9974ccf-9641-43a6-bed7-3c0255d81f38.png",
+      "generator": "MiniMax API",
+      "generated_source": "output/imagegen/cgng10f-minimax-api-highlight-palette-v2.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
         382,
-        13,
+        15,
         1084,
         1086
       ],
-      "sha256": "f497fdcb7687a712786b75a929eac79b49e490470d91dc23532a927a627f5009",
-      "raw_generated_png_preserved": true,
+      "sha256": "3f9a4ec87128cb0d187d024583103a347f308aad77902b2c67c3b2d800a9764c",
       "source_opaque_bounds": [
         366,
         112,
@@ -131,17 +130,24 @@
       ],
       "layout_reference": "CGNG10A",
       "screen_top": 84.75,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
         "reference/original/images/cgng10f/cgng10f.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG10F.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-restaurant-natural-v2/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分"
+      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分",
+      "previous_sha256": "f497fdcb7687a712786b75a929eac79b49e490470d91dc23532a927a627f5009",
+      "revision": "nagisa-restaurant-minimax-api-highlight-palette-v2",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。餐厅工作服，保留校准后的呆毛粗细和发色，统一发束高光。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng10f/cgng10f.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "c5f0ca87bb48715bd0e1f8759c95dcd15d90de45687e6295c8a01ecfd2234d18"
+        }
+      ]
     },
     {
       "resource": "CGAK10H",
@@ -210,19 +216,19 @@
       "people": [
         "Nagisa Okazaki"
       ],
-      "prompt": "Use case: identity-preserve. One transparent1448x1086 Nagisa adult upper-body sprite CGNG20A. IMAGE1 is adopted exact same-pose casual outfit EDIT TARGET: preserve warm chestnut hair/two ahoge/red clips, balanced face/neck/shoulders, cream ribbed high-neck sweater under black pinafore dress with narrow double straps and central button, original pose and crop. IMAGE2 is ONLY original CGNG20A expression reference. Change only expression: both eyes gently CLOSED downward, slightly lowered head and brows expressing a quiet worried sigh, tiny softly open mouth, restrained cheek blush as original; no tears or sweat. Preserve body proportions, pose, exact hair outline, clothing and scale; no added hands/legs or zoom-out. Neutral soft diffuse portrait light, fine polished anime lines, matte restrained shading. Genuine transparent alpha, clean edges without colored fringe/halo/backing color/checkerboard, no text/logo/watermark or collage.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-282a808b-2c6e-425a-921c-37331c1ca9da.png",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。高领毛衣与吊带裙，按 CGNG10A 统一发色和发束。",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/cgng20a-minimax-turtleneck-recolor-v1.png",
       "reference_inputs": [
         {
-          "path": "assets/art/april16-18/CGNG17A.png",
-          "role": "adopted same pose casual outfit edit target; lock all geometry and clothing",
-          "sha256": "cdc32fd9a6cfe9ac3a869439e877bfecaf1b0c68a59564894f0bdbce4538db9f"
+          "path": "reference/original/images/cgng20a/cgng20a.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "0d036ae47bef729c44aac38e5a200dde24155f302c4299b68126486e4e70175b"
         },
         {
-          "path": "reference/original/images/cgng20a/cgng20a.png",
-          "role": "original closed-eye tiny open-mouth worried/sigh expression reference",
-          "sha256": "0d036ae47bef729c44aac38e5a200dde24155f302c4299b68126486e4e70175b"
+          "path": "assets/art/april16-18/CGNG10A.png",
+          "role": "同组形象对照",
+          "sha256": "609e1ac7598be1ec6b71afcda77d491262f9fa3da095e96e677d2cdd04c2bc9d"
         }
       ],
       "size": [
@@ -230,14 +236,13 @@
         1086
       ],
       "opaque_bounds": [
-        418,
-        83,
-        1048,
+        415,
+        85,
+        1050,
         1086
       ],
-      "sha256": "65ab690b3e95db1e90e5b4b795c4c715a31167bca2787b58ef74c904454eb1e1",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "sha256": "43a0dcb29c5210f667c38ca77e129103393d2ce6fd7bfeb5fb7c1897603e982b",
+      "visual_review": "沿用审阅页选定的透明立绘，保持原有画面定位。",
       "source_opaque_bounds": [
         380,
         112,
@@ -246,7 +251,15 @@
       ],
       "layout_reference": "CGNG17A",
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "65ab690b3e95db1e90e5b4b795c4c715a31167bca2787b58ef74c904454eb1e1",
+      "mode": "RGBA",
+      "revision": "nagisa-turtleneck-minimax-turtleneck-recolor-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng20a/cgng20a.png",
+        "assets/art/april16-18/CGNG10A.png"
+      ]
     },
     {
       "resource": "CGNG10FZ",
@@ -257,20 +270,19 @@
       "people": [
         "Nagisa Okazaki"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-8c5386c5-a41c-4aec-ab03-4bd9737ad433.png",
+      "generator": "MiniMax API",
+      "generated_source": "output/imagegen/cgng10fz-minimax-api-highlight-palette-v2.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
         369,
-        9,
+        10,
         1087,
         1086
       ],
-      "sha256": "cb01cb072cbde3194c4ceaa8eb4c136488b61950d369b1650b504fe08fe28662",
-      "raw_generated_png_preserved": true,
+      "sha256": "15281d12b0cbb7f3891396a85bbce7531fbdee3572b6c434c68bf58ec22bfaf5",
       "source_opaque_bounds": [
         366,
         112,
@@ -279,18 +291,30 @@
       ],
       "layout_reference": "CGNG10AZ",
       "screen_top": 84.75,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG10F.png",
-        "reference/original/images/cgng10fz/cgng10fz.png"
+        "reference/original/images/cgng10fz/cgng10fz.png",
+        "assets/art/after48/CGNG10F.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG10FZ.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-restaurant-natural-v2/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分"
+      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分",
+      "previous_sha256": "cb01cb072cbde3194c4ceaa8eb4c136488b61950d369b1650b504fe08fe28662",
+      "revision": "nagisa-restaurant-minimax-api-highlight-palette-v2",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。餐厅工作服，保留校准后的呆毛粗细和发色，统一发束高光。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng10fz/cgng10fz.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "f80089be3a990aeeb894414bbba093cda9ffbe541ad5d587316d31bef98dfa4e"
+        },
+        {
+          "path": "assets/art/after48/CGNG10F.png",
+          "role": "同组形象对照",
+          "sha256": "3f9a4ec87128cb0d187d024583103a347f308aad77902b2c67c3b2d800a9764c"
+        }
+      ]
     },
     {
       "resource": "CGNG30F",
@@ -301,20 +325,19 @@
       "people": [
         "Nagisa Okazaki"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-da3c8c4e-c709-4af5-af23-f8adc28b70d3.png",
+      "generator": "MiniMax API",
+      "generated_source": "output/imagegen/cgng30f-minimax-api-highlight-palette-v2.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
-        382,
-        10,
+        378,
+        14,
         1068,
         1086
       ],
-      "sha256": "8b5cf44e8cd44d42931a6abdd4a2f5bed2a784d3c617f61ed92dafa9d207081b",
-      "raw_generated_png_preserved": true,
+      "sha256": "5e64a6dd6ebd347672a86e3f7481945a2f9113cc4d06552e8b9ddae13bbeccb3",
       "source_opaque_bounds": [
         356,
         73,
@@ -323,18 +346,30 @@
       ],
       "layout_reference": "CGNG30A",
       "screen_top": 55.5,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG10F.png",
-        "reference/original/images/cgng30f/cgng30f.png"
+        "reference/original/images/cgng30f/cgng30f.png",
+        "assets/art/after48/CGNG10F.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG30F.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-restaurant-natural-v2/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分"
+      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分",
+      "previous_sha256": "8b5cf44e8cd44d42931a6abdd4a2f5bed2a784d3c617f61ed92dafa9d207081b",
+      "revision": "nagisa-cgng30f-minimax-api-highlight-palette-v2",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。餐厅工作服，保留校准后的呆毛粗细和发色，统一发束高光。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng30f/cgng30f.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "7e2da4fbd131cceb05c0d0cc2dec488b7743c98b258faae7791fad79518a59b5"
+        },
+        {
+          "path": "assets/art/after48/CGNG10F.png",
+          "role": "同组形象对照",
+          "sha256": "3f9a4ec87128cb0d187d024583103a347f308aad77902b2c67c3b2d800a9764c"
+        }
+      ]
     },
     {
       "resource": "BG047Y",
@@ -382,8 +417,8 @@
       "people": [
         "Nagisa Okazaki"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-271de648-d0ea-4ae7-b283-2575da4cb60f.png",
+      "generator": "MiniMax API",
+      "generated_source": "output/imagegen/cgng13f-minimax-api-highlight-palette-v2.png",
       "size": [
         1448,
         1086
@@ -394,8 +429,7 @@
         1091,
         1086
       ],
-      "sha256": "a0c8c801e6c376491f64558db0c3a61ffafc7ead6a8584b805cbf13c16f8b97c",
-      "raw_generated_png_preserved": true,
+      "sha256": "7b22cb543860e6baa7f57ac11b2f84e656c39eb39715794da0f573e95c90f1af",
       "source_opaque_bounds": [
         366,
         112,
@@ -404,18 +438,30 @@
       ],
       "layout_reference": "CGNG10A",
       "screen_top": 84.75,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG10F.png",
-        "reference/original/images/cgng13f/cgng13f.png"
+        "reference/original/images/cgng13f/cgng13f.png",
+        "assets/art/after48/CGNG10F.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG13F.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-restaurant-natural-v2/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分"
+      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分",
+      "previous_sha256": "a0c8c801e6c376491f64558db0c3a61ffafc7ead6a8584b805cbf13c16f8b97c",
+      "revision": "nagisa-restaurant-minimax-api-highlight-palette-v2",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。餐厅工作服，保留校准后的呆毛粗细和发色，统一发束高光。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng13f/cgng13f.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "a6abb502405c3c5b33e9726369a2f704434ebed5f143f3376eeab0585da083a9"
+        },
+        {
+          "path": "assets/art/after48/CGNG10F.png",
+          "role": "同组形象对照",
+          "sha256": "3f9a4ec87128cb0d187d024583103a347f308aad77902b2c67c3b2d800a9764c"
+        }
+      ]
     },
     {
       "resource": "CGNG14F",
@@ -426,20 +472,19 @@
       "people": [
         "Nagisa Okazaki"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-3361133d-917b-46b0-9c34-e655e0b94c17.png",
+      "generator": "MiniMax API",
+      "generated_source": "output/imagegen/cgng14f-minimax-api-highlight-palette-v2.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
         379,
-        10,
+        13,
         1086,
         1086
       ],
-      "sha256": "d0327d62c06b5e0dabaa226c2456281298f4c917f57727e15c83b1a8b187ed4b",
-      "raw_generated_png_preserved": true,
+      "sha256": "73ef01509a8936da30442a8fbfe4fa2da109f98af737cd1a2b8efb83461ac218",
       "source_opaque_bounds": [
         366,
         112,
@@ -448,18 +493,30 @@
       ],
       "layout_reference": "CGNG10A",
       "screen_top": 84.75,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG10F.png",
-        "reference/original/images/cgng14f/cgng14f.png"
+        "reference/original/images/cgng14f/cgng14f.png",
+        "assets/art/after48/CGNG10F.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG14F.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-restaurant-natural-v2/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分"
+      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分",
+      "previous_sha256": "d0327d62c06b5e0dabaa226c2456281298f4c917f57727e15c83b1a8b187ed4b",
+      "revision": "nagisa-restaurant-minimax-api-highlight-palette-v2",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。餐厅工作服，保留校准后的呆毛粗细和发色，统一发束高光。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng14f/cgng14f.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "13b4ab3e8ed439bc91128b3e32b422dff3658e4311fd86acc7e9e7e45bc0612b"
+        },
+        {
+          "path": "assets/art/after48/CGNG10F.png",
+          "role": "同组形象对照",
+          "sha256": "3f9a4ec87128cb0d187d024583103a347f308aad77902b2c67c3b2d800a9764c"
+        }
+      ]
     },
     {
       "resource": "CGNG16F",
@@ -470,20 +527,19 @@
       "people": [
         "Nagisa Okazaki"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-1dc310a2-64f4-4487-a9ba-61ff63954877.png",
+      "generator": "MiniMax API",
+      "generated_source": "output/imagegen/cgng16f-minimax-api-highlight-palette-v2.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
         378,
-        10,
+        7,
         1085,
         1086
       ],
-      "sha256": "9036b5ee8b1406edf118d2c992db1bce847e2e39bfdf0a7abdc689b7c3c3531c",
-      "raw_generated_png_preserved": true,
+      "sha256": "a4571749b053a5e488bae4e3edf76bba65aff73884444c32c6ac4ebc89b9beaa",
       "source_opaque_bounds": [
         366,
         112,
@@ -492,18 +548,30 @@
       ],
       "layout_reference": "CGNG10A",
       "screen_top": 84.75,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG10F.png",
-        "reference/original/images/cgng16f/cgng16f.png"
+        "reference/original/images/cgng16f/cgng16f.png",
+        "assets/art/after48/CGNG10F.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG16F.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-restaurant-natural-v2/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分"
+      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分",
+      "previous_sha256": "9036b5ee8b1406edf118d2c992db1bce847e2e39bfdf0a7abdc689b7c3c3531c",
+      "revision": "nagisa-restaurant-minimax-api-highlight-palette-v2",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。餐厅工作服，保留校准后的呆毛粗细和发色，统一发束高光。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng16f/cgng16f.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "dcb8730808d40e96e9e3a352c2fbbae84799d286af4ec178b0cd369ab5ecc2ff"
+        },
+        {
+          "path": "assets/art/after48/CGNG10F.png",
+          "role": "同组形象对照",
+          "sha256": "3f9a4ec87128cb0d187d024583103a347f308aad77902b2c67c3b2d800a9764c"
+        }
+      ]
     },
     {
       "resource": "CGNG17F",
@@ -514,8 +582,8 @@
       "people": [
         "Nagisa Okazaki"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-355bcf64-cfdd-4594-a8b3-8fd5bebd49c9.png",
+      "generator": "MiniMax API",
+      "generated_source": "output/imagegen/cgng17f-minimax-api-highlight-palette-v2.png",
       "size": [
         1448,
         1086
@@ -526,8 +594,7 @@
         1087,
         1086
       ],
-      "sha256": "2830e01d46ecf6b5abab06839bc6f3af7c4a30fc135ff62c264dff9c1c42fd36",
-      "raw_generated_png_preserved": true,
+      "sha256": "178127af1cd6ee130d974933760f6783e6f431cbffea66aba5626c724c8ba3fc",
       "source_opaque_bounds": [
         366,
         112,
@@ -536,18 +603,30 @@
       ],
       "layout_reference": "CGNG10A",
       "screen_top": 84.75,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG10F.png",
-        "reference/original/images/cgng17f/cgng17f.png"
+        "reference/original/images/cgng17f/cgng17f.png",
+        "assets/art/after48/CGNG10F.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG17F.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-restaurant-natural-v2/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分"
+      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分",
+      "previous_sha256": "2830e01d46ecf6b5abab06839bc6f3af7c4a30fc135ff62c264dff9c1c42fd36",
+      "revision": "nagisa-restaurant-minimax-api-highlight-palette-v2",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。餐厅工作服，保留校准后的呆毛粗细和发色，统一发束高光。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng17f/cgng17f.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "0803be1a83444ff091ed6d3f06981584a5a32ed3756c2999fa7fe04cd30311aa"
+        },
+        {
+          "path": "assets/art/after48/CGNG10F.png",
+          "role": "同组形象对照",
+          "sha256": "3f9a4ec87128cb0d187d024583103a347f308aad77902b2c67c3b2d800a9764c"
+        }
+      ]
     },
     {
       "resource": "CGNG22F",
@@ -558,8 +637,8 @@
       "people": [
         "Nagisa Okazaki"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-827fd84b-6da7-4a15-8df0-dab3aa990afe.png",
+      "generator": "MiniMax API",
+      "generated_source": "output/imagegen/cgng22f-minimax-api-highlight-palette-v2.png",
       "size": [
         1448,
         1086
@@ -570,8 +649,7 @@
         1104,
         1086
       ],
-      "sha256": "60aed6643e7274284aa2eefe8cbce5996fb4c71292704391d4b90a10cc8b402b",
-      "raw_generated_png_preserved": true,
+      "sha256": "f5c73bd7bcf91171f6804ee9998f3487976c393332aab4371c34de89e9dbd2de",
       "source_opaque_bounds": [
         366,
         112,
@@ -580,18 +658,30 @@
       ],
       "layout_reference": "CGNG10A",
       "screen_top": 84.75,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG10F.png",
-        "reference/original/images/cgng22f/cgng22f.png"
+        "reference/original/images/cgng22f/cgng22f.png",
+        "assets/art/after48/CGNG10F.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG22F.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-restaurant-natural-v2/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分"
+      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分",
+      "previous_sha256": "60aed6643e7274284aa2eefe8cbce5996fb4c71292704391d4b90a10cc8b402b",
+      "revision": "nagisa-restaurant-minimax-api-highlight-palette-v2",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。餐厅工作服，保留校准后的呆毛粗细和发色，统一发束高光。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng22f/cgng22f.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "e5750c42bbe1133d26ace72d9d677e083003345821394ef2b36d76287a858ff6"
+        },
+        {
+          "path": "assets/art/after48/CGNG10F.png",
+          "role": "同组形象对照",
+          "sha256": "3f9a4ec87128cb0d187d024583103a347f308aad77902b2c67c3b2d800a9764c"
+        }
+      ]
     },
     {
       "resource": "CGNG23F",
@@ -602,20 +692,19 @@
       "people": [
         "Nagisa Okazaki"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-ab791531-c4c1-4c92-bf88-51a0e0ece42b.png",
+      "generator": "MiniMax API",
+      "generated_source": "output/imagegen/cgng23f-minimax-api-highlight-palette-v2.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
         381,
-        10,
+        13,
         1087,
         1086
       ],
-      "sha256": "f5a853fdc074225d45dbe61c686309085da55274f10307ca98e9d8d26f127503",
-      "raw_generated_png_preserved": true,
+      "sha256": "8989eebb53239c075b20c1f32a146d1d8e065bacf385741fecc4fd579a908ff2",
       "source_opaque_bounds": [
         366,
         112,
@@ -624,18 +713,30 @@
       ],
       "layout_reference": "CGNG10A",
       "screen_top": 84.75,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG10F.png",
-        "reference/original/images/cgng23f/cgng23f.png"
+        "reference/original/images/cgng23f/cgng23f.png",
+        "assets/art/after48/CGNG10F.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG23F.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-restaurant-natural-v2/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分"
+      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分",
+      "previous_sha256": "f5a853fdc074225d45dbe61c686309085da55274f10307ca98e9d8d26f127503",
+      "revision": "nagisa-restaurant-minimax-api-highlight-palette-v2",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。餐厅工作服，保留校准后的呆毛粗细和发色，统一发束高光。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng23f/cgng23f.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "008f1be3286ac642956843e4c89689e115c4c9967defd161fbaf48e5370f6fd9"
+        },
+        {
+          "path": "assets/art/after48/CGNG10F.png",
+          "role": "同组形象对照",
+          "sha256": "3f9a4ec87128cb0d187d024583103a347f308aad77902b2c67c3b2d800a9764c"
+        }
+      ]
     },
     {
       "resource": "CGNG25F",
@@ -646,20 +747,19 @@
       "people": [
         "Nagisa Okazaki"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-31a7844e-c326-48fa-96ba-55e007a67eab.png",
+      "generator": "MiniMax API",
+      "generated_source": "output/imagegen/cgng25f-minimax-api-highlight-palette-v2.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
         378,
-        11,
+        16,
         1089,
         1086
       ],
-      "sha256": "91e3a3a33946cdb8bc37a9c2ebdc6e8d897d7e646e0b41dd3deef9efb471a9ee",
-      "raw_generated_png_preserved": true,
+      "sha256": "f0e0a3f58de6ef7cb29ce350ec68f461b0b01a0e2e57f703ca52d72e4fd9c01d",
       "source_opaque_bounds": [
         366,
         112,
@@ -668,18 +768,30 @@
       ],
       "layout_reference": "CGNG10A",
       "screen_top": 84.75,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG10F.png",
-        "reference/original/images/cgng25f/cgng25f.png"
+        "reference/original/images/cgng25f/cgng25f.png",
+        "assets/art/after48/CGNG10F.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG25F.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-restaurant-natural-v2/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分"
+      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分",
+      "previous_sha256": "91e3a3a33946cdb8bc37a9c2ebdc6e8d897d7e646e0b41dd3deef9efb471a9ee",
+      "revision": "nagisa-cgng25f-minimax-api-highlight-palette-v2",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。餐厅工作服，保留校准后的呆毛粗细和发色，统一发束高光。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng25f/cgng25f.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "f22ae4db6e38fbf082542fb57e23bdda60d1e5a914fbffab2ba011a6a5a8fa97"
+        },
+        {
+          "path": "assets/art/after48/CGNG10F.png",
+          "role": "同组形象对照",
+          "sha256": "3f9a4ec87128cb0d187d024583103a347f308aad77902b2c67c3b2d800a9764c"
+        }
+      ]
     },
     {
       "resource": "CGNG32F",
@@ -690,20 +802,19 @@
       "people": [
         "Nagisa Okazaki"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-0c0b2c70-3b19-439e-b78b-82ab153922f3.png",
+      "generator": "MiniMax API",
+      "generated_source": "output/imagegen/cgng32f-minimax-api-highlight-palette-v2.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
-        380,
-        5,
+        370,
+        9,
         1077,
         1086
       ],
-      "sha256": "d38bef3ae1aaf415804e66ddcac5c253cda480ba325f00119ffcf0ac2ffa5340",
-      "raw_generated_png_preserved": true,
+      "sha256": "7d241efc0a4b5e8bcc726dea452f8df6241952aa07660b9356dd55865746539a",
       "source_opaque_bounds": [
         356,
         73,
@@ -712,18 +823,30 @@
       ],
       "layout_reference": "CGNG30A",
       "screen_top": 55.5,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG10F.png",
-        "reference/original/images/cgng32f/cgng32f.png"
+        "reference/original/images/cgng32f/cgng32f.png",
+        "assets/art/after48/CGNG10F.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG32F.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-restaurant-natural-v2/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分"
+      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分",
+      "previous_sha256": "d38bef3ae1aaf415804e66ddcac5c253cda480ba325f00119ffcf0ac2ffa5340",
+      "revision": "nagisa-cgng32f-minimax-api-highlight-palette-v2",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。餐厅工作服，保留校准后的呆毛粗细和发色，统一发束高光。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng32f/cgng32f.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "7666096b02abc6a9eceaf89308ac8f29030f9e4fb5f0f50c3e095949f50f8b4a"
+        },
+        {
+          "path": "assets/art/after48/CGNG10F.png",
+          "role": "同组形象对照",
+          "sha256": "3f9a4ec87128cb0d187d024583103a347f308aad77902b2c67c3b2d800a9764c"
+        }
+      ]
     },
     {
       "resource": "CGNG16FZ",
@@ -734,8 +857,8 @@
       "people": [
         "Nagisa Okazaki"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-8bc1f944-b4c0-4529-84c0-248552f9e41e.png",
+      "generator": "MiniMax API",
+      "generated_source": "output/imagegen/cgng16fz-minimax-api-highlight-palette-v2.png",
       "size": [
         1448,
         1086
@@ -746,8 +869,7 @@
         1087,
         1086
       ],
-      "sha256": "17ddc080fd57ee5070dae45fe4f5f585b9a7fa3c60df29c42ba8aaeed79f560a",
-      "raw_generated_png_preserved": true,
+      "sha256": "0b6ce0fd215f2349494ff4618113a14f1f18a515ecf5beeb80ace2304e9c4164",
       "source_opaque_bounds": [
         366,
         112,
@@ -756,18 +878,30 @@
       ],
       "layout_reference": "CGNG10AZ",
       "screen_top": 84.75,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG10F.png",
-        "reference/original/images/cgng16fz/cgng16fz.png"
+        "reference/original/images/cgng16fz/cgng16fz.png",
+        "assets/art/after48/CGNG10F.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG16FZ.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-restaurant-natural-v2/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分"
+      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分",
+      "previous_sha256": "17ddc080fd57ee5070dae45fe4f5f585b9a7fa3c60df29c42ba8aaeed79f560a",
+      "revision": "nagisa-restaurant-minimax-api-highlight-palette-v2",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。餐厅工作服，保留校准后的呆毛粗细和发色，统一发束高光。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng16fz/cgng16fz.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "bda534ec502e45e846e06b55029b3f79a16efcdf9c883564c2639d67bae0280f"
+        },
+        {
+          "path": "assets/art/after48/CGNG10F.png",
+          "role": "同组形象对照",
+          "sha256": "3f9a4ec87128cb0d187d024583103a347f308aad77902b2c67c3b2d800a9764c"
+        }
+      ]
     },
     {
       "resource": "CGNG23FZ",
@@ -778,20 +912,19 @@
       "people": [
         "Nagisa Okazaki"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-6461db39-83c5-47c0-98fa-215337a617c8.png",
+      "generator": "MiniMax API",
+      "generated_source": "output/imagegen/cgng23fz-minimax-api-highlight-palette-v2.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
         366,
-        5,
+        8,
         1089,
         1086
       ],
-      "sha256": "cc13760650917b48ae9b5f947ce8ff286d17d762b5c14548f81b221024793e4f",
-      "raw_generated_png_preserved": true,
+      "sha256": "ac0ab361caddcdca06c9ee5eaf4b41d679313f35d18ea6d3732e7d4ed3b933fb",
       "source_opaque_bounds": [
         366,
         112,
@@ -800,18 +933,30 @@
       ],
       "layout_reference": "CGNG10AZ",
       "screen_top": 84.75,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG10F.png",
-        "reference/original/images/cgng23fz/cgng23fz.png"
+        "reference/original/images/cgng23fz/cgng23fz.png",
+        "assets/art/after48/CGNG10F.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-restaurant-natural-v2/CGNG23FZ.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-restaurant-natural-v2/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分"
+      "variant": "餐厅工作服统一重绘：暖栗棕发色、鲜艳原服装与自然曲线，保留各表情、朝向和交握双手差分",
+      "previous_sha256": "cc13760650917b48ae9b5f947ce8ff286d17d762b5c14548f81b221024793e4f",
+      "revision": "nagisa-cgng23fz-minimax-api-highlight-palette-v2",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。餐厅工作服，保留校准后的呆毛粗细和发色，统一发束高光。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng23fz/cgng23fz.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "63b81b58f1e421b0fca67acdd8587d2cb8c1e11afd558dd24ac789ecfd190869"
+        },
+        {
+          "path": "assets/art/after48/CGNG10F.png",
+          "role": "同组形象对照",
+          "sha256": "3f9a4ec87128cb0d187d024583103a347f308aad77902b2c67c3b2d800a9764c"
+        }
+      ]
     },
     {
       "resource": "CGAK12H",
