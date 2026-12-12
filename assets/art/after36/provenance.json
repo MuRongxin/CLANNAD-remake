@@ -17,19 +17,14 @@
       "actual_people": [
         "古河渚"
       ],
-      "prompt": "Use case: identity-preserve. One transparent adult Nagisa Furukawa visual novel sprite CGNG10C. IMAGE1 is the adopted identity and layout EDIT TARGET. IMAGE2 is the original CGNG10C summer school-uniform reference. Change only IMAGE1's blouse and necklace to the exact white sailor summer uniform in IMAGE2: white blouse, wide navy-blue sailor collar/shoulder panel with twin narrow white stripes and inner white folded collar, wine-red tied bow centered at the chest. Remove pink floral fabric, neckline ribbon and silver necklace. Retain IMAGE1's exact identifiable face, large brown eyes, tiny gentle CLOSED smile, brows, chestnut bob, red hairclips, two ahoge loops, soft neutral light, lowered arms outside the bottom crop and body proportions. Retain original summer outfit details without adding a jacket or dark turtleneck. Clean varied contours, restrained precise lines, layered hair locks with soft form and moderate selected strands; matte white cloth with coherent seams/folds. Exact same 4:3 upper-body canvas scale and location as IMAGE1, approximately1448x1086, crown and ahoge inside canvas, no legs or zoom-out. One person only on genuine transparent alpha, no backdrop, shadow plane, text, watermark, white rectangle, checkerboard or collage.",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。夏季校服，按 CGNG10C 校准脸型、发色和呆毛。",
       "layout_reference": "CGNG10D",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-a6bcfb9b-5ca2-4451-9005-e779a6e13d7e.png",
+      "generator": "Sunburst Max",
+      "generated_source": "output/imagegen/cgng10c-sunburst-max-face-shape-v2.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after35/CGNG10D.png",
-          "role": "Adopted Nagisa identity, exact upper-body framing and neutral style edit target; change costume only.",
-          "sha256": "89bed6b2a612e73ac2885c685a97b0c5e50a51292e74bbbcee74a20968243da4"
-        },
-        {
           "path": "reference/original/images/cgng10c/cgng10c.png",
-          "role": "Original exact resource: identity, acting, clothing, geometry and authored variant reference only.",
+          "role": "原版表情、姿势和服饰对照",
           "sha256": "4c9a16d46c9123e6ff112bcd6821b1a575902dc66e5580a3dd15b77f0e0f3537"
         }
       ],
@@ -38,14 +33,13 @@
         1086
       ],
       "opaque_bounds": [
-        405,
-        7,
-        1037,
+        402,
+        11,
+        1038,
         1086
       ],
-      "sha256": "ecc46d604343f9917fe588cda41f1ae48cf1ea5a3cd8fe7299cc92e35c5b313e",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "sha256": "e729a92390fccbd0e0c4c32f3e6ea3899bc186111197d494792248c0d287475f",
+      "visual_review": "沿用审阅页选定的透明立绘，保持原有画面定位。",
       "source_opaque_bounds": [
         380,
         112,
@@ -53,7 +47,14 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "ecc46d604343f9917fe588cda41f1ae48cf1ea5a3cd8fe7299cc92e35c5b313e",
+      "mode": "RGBA",
+      "revision": "nagisa-latest-adjustments",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng10c/cgng10c.png"
+      ]
     },
     {
       "resource": "CGYS14A",
@@ -197,19 +198,19 @@
         "古河渚"
       ],
       "layout_reference": "CGNG10C",
-      "prompt": "Use case: identity-preserve. One transparent adult Nagisa Furukawa visual novel sprite CGNG13C. IMAGE1 is the EDIT TARGET and adopted same-pose mother. IMAGE2 is ONLY the original exact expression reference. Change only the facial expression to the original CGNG13C: Both warm-brown eyes OPEN, brows relaxed, tiny rounded OPEN speaking mouth. Keep IMAGE1's exact face geometry, eye size, head angle, chestnut bob and layered locks, red clips, both ahoge, age and body proportions, the exact white sailor blouse, navy collar/shoulder panel with twin thin white stripes and wine-red bow; no necklace or pink fabric, arms/hands/pose, clean varied contour style and neutral soft diffuse light. Preserve all hand ownership and overlaps, no extra fingers. Do not beautify, enlarge eyes, redesign clothes/hair or make a generic smile. Hair has coherent broad/medium locks and moderate selected strands; matte soft fabric. Keep same4:3 upper-body framing and character scale/location as IMAGE1, approximately1448x1086; complete crown and ahoge remain inside, no zoom-out, no legs. One isolated person only on genuine transparent alpha. Clean antialiased edges, no background, external shadow, painted checkerboard, white rectangle, floating specks, text, logo, watermark or collage.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-59ed2512-bc39-420b-8d70-3ec5b04b371f.png",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。夏季校服，按 CGNG10C 校准脸型、发色和呆毛。",
+      "generator": "MiniMax 开源版",
+      "generated_source": "output/imagegen/cgng13c-minimax-open-recolor-v3.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after36/CGNG10C.png",
-          "role": "Adopted exact pose/costume/identity/layout edit target; facial expression changes only.",
-          "sha256": "ecc46d604343f9917fe588cda41f1ae48cf1ea5a3cd8fe7299cc92e35c5b313e"
+          "path": "reference/original/images/cgng13c/cgng13c.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "32a90eeb7f16849d7572186615f09bd11788163f96076ef27f654bf3b0ab444a"
         },
         {
-          "path": "reference/original/images/cgng13c/cgng13c.png",
-          "role": "Original exact expression and pose reference only.",
-          "sha256": "32a90eeb7f16849d7572186615f09bd11788163f96076ef27f654bf3b0ab444a"
+          "path": "assets/art/after36/CGNG10C.png",
+          "role": "同组形象对照",
+          "sha256": "e729a92390fccbd0e0c4c32f3e6ea3899bc186111197d494792248c0d287475f"
         }
       ],
       "size": [
@@ -217,14 +218,13 @@
         1086
       ],
       "opaque_bounds": [
-        404,
-        3,
-        1039,
+        400,
+        10,
+        1040,
         1086
       ],
-      "sha256": "f79d671e43526ddaa5699840c6f5c81a1c00a3e3eda8ffc0bf8ecdfcf6b124e2",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "sha256": "71c62996b838fe3c66da795633a4aabb171114607b2d4db2b35940962dbb22ae",
+      "visual_review": "沿用审阅页选定的透明立绘，保持原有画面定位。",
       "source_opaque_bounds": [
         380,
         112,
@@ -232,7 +232,15 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "f79d671e43526ddaa5699840c6f5c81a1c00a3e3eda8ffc0bf8ecdfcf6b124e2",
+      "mode": "RGBA",
+      "revision": "nagisa-cgng-summer-13c-25c-minimax-recolor-v3",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng13c/cgng13c.png",
+        "assets/art/after36/CGNG10C.png"
+      ]
     },
     {
       "resource": "CGNG14C",
@@ -245,19 +253,19 @@
         "古河渚"
       ],
       "layout_reference": "CGNG10C",
-      "prompt": "Use case: identity-preserve. One transparent adult Nagisa Furukawa visual novel sprite CGNG14C. IMAGE1 is the EDIT TARGET and adopted same-pose mother. IMAGE2 is ONLY the original exact expression reference. Change only the facial expression to the original CGNG14C: Eyes OPEN, inner brows gently raised in concern, tiny CLOSED slightly hesitant mouth; no smile. Keep IMAGE1's exact face geometry, eye size, head angle, chestnut bob and layered locks, red clips, both ahoge, age and body proportions, the exact white sailor blouse, navy collar/shoulder panel with twin thin white stripes and wine-red bow; no necklace or pink fabric, arms/hands/pose, clean varied contour style and neutral soft diffuse light. Preserve all hand ownership and overlaps, no extra fingers. Do not beautify, enlarge eyes, redesign clothes/hair or make a generic smile. Hair has coherent broad/medium locks and moderate selected strands; matte soft fabric. Keep same4:3 upper-body framing and character scale/location as IMAGE1, approximately1448x1086; complete crown and ahoge remain inside, no zoom-out, no legs. One isolated person only on genuine transparent alpha. Clean antialiased edges, no background, external shadow, painted checkerboard, white rectangle, floating specks, text, logo, watermark or collage.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-1bbeffe9-48d0-4b33-b8ec-af8103e46106.png",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。夏季校服，按 CGNG10C 校准脸型、发色和呆毛。",
+      "generator": "MiniMax 开源版",
+      "generated_source": "output/imagegen/cgng14c-minimax-open-recolor-v3.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after36/CGNG10C.png",
-          "role": "Adopted exact pose/costume/identity/layout edit target; facial expression changes only.",
-          "sha256": "ecc46d604343f9917fe588cda41f1ae48cf1ea5a3cd8fe7299cc92e35c5b313e"
+          "path": "reference/original/images/cgng14c/cgng14c.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "fd5c37c4552fbdfe683896167cd39f42d4040f4545292abe3e6f480b9141334a"
         },
         {
-          "path": "reference/original/images/cgng14c/cgng14c.png",
-          "role": "Original exact expression and pose reference only.",
-          "sha256": "fd5c37c4552fbdfe683896167cd39f42d4040f4545292abe3e6f480b9141334a"
+          "path": "assets/art/after36/CGNG10C.png",
+          "role": "同组形象对照",
+          "sha256": "e729a92390fccbd0e0c4c32f3e6ea3899bc186111197d494792248c0d287475f"
         }
       ],
       "size": [
@@ -265,14 +273,13 @@
         1086
       ],
       "opaque_bounds": [
-        404,
-        4,
-        1039,
+        403,
+        11,
+        1038,
         1086
       ],
-      "sha256": "60d459bb0e04f500b50c699e3e4a883e8876c71213b200cdb53dc5ee86ffea69",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "sha256": "ead9fc090c655b4e16e8d153f76b987482f15a8c86e5df0d1c603cc844a17725",
+      "visual_review": "沿用审阅页选定的透明立绘，保持原有画面定位。",
       "source_opaque_bounds": [
         380,
         112,
@@ -280,7 +287,15 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "60d459bb0e04f500b50c699e3e4a883e8876c71213b200cdb53dc5ee86ffea69",
+      "mode": "RGBA",
+      "revision": "nagisa-cgng-summer-13c-25c-minimax-recolor-v3",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng14c/cgng14c.png",
+        "assets/art/after36/CGNG10C.png"
+      ]
     },
     {
       "resource": "CGNG17C",
@@ -293,19 +308,19 @@
         "古河渚"
       ],
       "layout_reference": "CGNG10C",
-      "prompt": "Use case: identity-preserve. One transparent adult Nagisa Furukawa visual novel sprite CGNG17C. IMAGE1 is the EDIT TARGET and adopted same-pose mother. IMAGE2 is ONLY the original exact expression reference. Change only the facial expression to the original CGNG17C: Eyes OPEN with raised worried inner brows and tiny rounded OPEN speaking mouth. Keep IMAGE1's exact face geometry, eye size, head angle, chestnut bob and layered locks, red clips, both ahoge, age and body proportions, the exact white sailor blouse, navy collar/shoulder panel with twin thin white stripes and wine-red bow; no necklace or pink fabric, arms/hands/pose, clean varied contour style and neutral soft diffuse light. Preserve all hand ownership and overlaps, no extra fingers. Do not beautify, enlarge eyes, redesign clothes/hair or make a generic smile. Hair has coherent broad/medium locks and moderate selected strands; matte soft fabric. Keep same4:3 upper-body framing and character scale/location as IMAGE1, approximately1448x1086; complete crown and ahoge remain inside, no zoom-out, no legs. One isolated person only on genuine transparent alpha. Clean antialiased edges, no background, external shadow, painted checkerboard, white rectangle, floating specks, text, logo, watermark or collage.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-98e54563-c53f-42f0-bf37-9cd53a5de224.png",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。夏季校服，按 CGNG10C 校准脸型、发色和呆毛。",
+      "generator": "MiniMax 开源版",
+      "generated_source": "output/imagegen/cgng17c-minimax-open-recolor-v3.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after36/CGNG10C.png",
-          "role": "Adopted exact pose/costume/identity/layout edit target; facial expression changes only.",
-          "sha256": "ecc46d604343f9917fe588cda41f1ae48cf1ea5a3cd8fe7299cc92e35c5b313e"
+          "path": "reference/original/images/cgng17c/cgng17c.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "7f22e16922c3869e908059d972e4208afa3e827b081a96ee27cc8486670baf79"
         },
         {
-          "path": "reference/original/images/cgng17c/cgng17c.png",
-          "role": "Original exact expression and pose reference only.",
-          "sha256": "7f22e16922c3869e908059d972e4208afa3e827b081a96ee27cc8486670baf79"
+          "path": "assets/art/after36/CGNG10C.png",
+          "role": "同组形象对照",
+          "sha256": "e729a92390fccbd0e0c4c32f3e6ea3899bc186111197d494792248c0d287475f"
         }
       ],
       "size": [
@@ -313,14 +328,13 @@
         1086
       ],
       "opaque_bounds": [
-        402,
-        5,
+        399,
+        10,
         1040,
         1086
       ],
-      "sha256": "24c1ac06a56accdd825e51d2f107b36dd19d4906986cfe289ce9164c2fd15c5d",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "sha256": "924af5729c60a12c62cb5cdeca8b253b645b2b5627daea04e81f105b06d2dbae",
+      "visual_review": "沿用审阅页选定的透明立绘，保持原有画面定位。",
       "source_opaque_bounds": [
         380,
         112,
@@ -328,7 +342,15 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "24c1ac06a56accdd825e51d2f107b36dd19d4906986cfe289ce9164c2fd15c5d",
+      "mode": "RGBA",
+      "revision": "nagisa-cgng-summer-13c-25c-minimax-recolor-v3",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng17c/cgng17c.png",
+        "assets/art/after36/CGNG10C.png"
+      ]
     },
     {
       "resource": "CGNG23C",
@@ -341,19 +363,19 @@
         "古河渚"
       ],
       "layout_reference": "CGNG10C",
-      "prompt": "Use case: identity-preserve. One transparent adult Nagisa Furukawa visual novel sprite CGNG23C. IMAGE1 is the EDIT TARGET and adopted same-pose mother. IMAGE2 is ONLY the original exact expression reference. Change only the facial expression to the original CGNG23C: Both eyes fully CLOSED in smiling upward arcs, happy small OPEN smile. Keep IMAGE1's exact face geometry, eye size, head angle, chestnut bob and layered locks, red clips, both ahoge, age and body proportions, the exact white sailor blouse, navy collar/shoulder panel with twin thin white stripes and wine-red bow; no necklace or pink fabric, arms/hands/pose, clean varied contour style and neutral soft diffuse light. Preserve all hand ownership and overlaps, no extra fingers. Do not beautify, enlarge eyes, redesign clothes/hair or make a generic smile. Hair has coherent broad/medium locks and moderate selected strands; matte soft fabric. Keep same4:3 upper-body framing and character scale/location as IMAGE1, approximately1448x1086; complete crown and ahoge remain inside, no zoom-out, no legs. One isolated person only on genuine transparent alpha. Clean antialiased edges, no background, external shadow, painted checkerboard, white rectangle, floating specks, text, logo, watermark or collage.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-d0f27e15-6e8b-400d-862d-4219c2cf7432.png",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。夏季校服，按 CGNG10C 校准脸型、发色和呆毛。",
+      "generator": "MiniMax 开源版",
+      "generated_source": "output/imagegen/cgng23c-minimax-open-recolor-v3.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after36/CGNG10C.png",
-          "role": "Adopted exact pose/costume/identity/layout edit target; facial expression changes only.",
-          "sha256": "ecc46d604343f9917fe588cda41f1ae48cf1ea5a3cd8fe7299cc92e35c5b313e"
+          "path": "reference/original/images/cgng23c/cgng23c.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "84bff7de0a3167dd7d7c0ea281af2beeaf09132c25fb83b6e04080d45dfb1286"
         },
         {
-          "path": "reference/original/images/cgng23c/cgng23c.png",
-          "role": "Original exact expression and pose reference only.",
-          "sha256": "84bff7de0a3167dd7d7c0ea281af2beeaf09132c25fb83b6e04080d45dfb1286"
+          "path": "assets/art/after36/CGNG10C.png",
+          "role": "同组形象对照",
+          "sha256": "e729a92390fccbd0e0c4c32f3e6ea3899bc186111197d494792248c0d287475f"
         }
       ],
       "size": [
@@ -361,14 +383,13 @@
         1086
       ],
       "opaque_bounds": [
-        403,
-        5,
+        398,
+        10,
         1039,
         1086
       ],
-      "sha256": "997d9fde03038ecadc781cdf13e47f677781ebfbaadcea10a7f3f233c298a2ec",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "sha256": "a4cf7e9865696de02410fc6871155b2a9691c2215d380ae52a2a805b54e487ba",
+      "visual_review": "沿用审阅页选定的透明立绘，保持原有画面定位。",
       "source_opaque_bounds": [
         380,
         112,
@@ -376,7 +397,15 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "997d9fde03038ecadc781cdf13e47f677781ebfbaadcea10a7f3f233c298a2ec",
+      "mode": "RGBA",
+      "revision": "nagisa-cgng-summer-13c-25c-minimax-recolor-v3",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng23c/cgng23c.png",
+        "assets/art/after36/CGNG10C.png"
+      ]
     },
     {
       "resource": "CGNG25C",
@@ -389,19 +418,19 @@
         "古河渚"
       ],
       "layout_reference": "CGNG10C",
-      "prompt": "Use case: identity-preserve. One transparent adult Nagisa Furukawa visual novel sprite CGNG25C. IMAGE1 is the EDIT TARGET and adopted same-pose mother. IMAGE2 is ONLY the original exact expression reference. Change only the facial expression to the original CGNG25C: Both eyes fully CLOSED in smiling upward arcs, gentle tiny CLOSED smile. Keep IMAGE1's exact face geometry, eye size, head angle, chestnut bob and layered locks, red clips, both ahoge, age and body proportions, the exact white sailor blouse, navy collar/shoulder panel with twin thin white stripes and wine-red bow; no necklace or pink fabric, arms/hands/pose, clean varied contour style and neutral soft diffuse light. Preserve all hand ownership and overlaps, no extra fingers. Do not beautify, enlarge eyes, redesign clothes/hair or make a generic smile. Hair has coherent broad/medium locks and moderate selected strands; matte soft fabric. Keep same4:3 upper-body framing and character scale/location as IMAGE1, approximately1448x1086; complete crown and ahoge remain inside, no zoom-out, no legs. One isolated person only on genuine transparent alpha. Clean antialiased edges, no background, external shadow, painted checkerboard, white rectangle, floating specks, text, logo, watermark or collage.",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7ccfac32-2d06-4be8-9812-75f9870c0668.png",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。夏季校服，按 CGNG10C 校准脸型、发色和呆毛。",
+      "generator": "MiniMax 开源版",
+      "generated_source": "output/imagegen/cgng25c-minimax-open-recolor-v3.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after36/CGNG10C.png",
-          "role": "Adopted exact pose/costume/identity/layout edit target; facial expression changes only.",
-          "sha256": "ecc46d604343f9917fe588cda41f1ae48cf1ea5a3cd8fe7299cc92e35c5b313e"
+          "path": "reference/original/images/cgng25c/cgng25c.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "dabd20295c6ad66dd635c459a664ad28cf267083b677a0b437afe97912bfea20"
         },
         {
-          "path": "reference/original/images/cgng25c/cgng25c.png",
-          "role": "Original exact expression and pose reference only.",
-          "sha256": "dabd20295c6ad66dd635c459a664ad28cf267083b677a0b437afe97912bfea20"
+          "path": "assets/art/after36/CGNG10C.png",
+          "role": "同组形象对照",
+          "sha256": "e729a92390fccbd0e0c4c32f3e6ea3899bc186111197d494792248c0d287475f"
         }
       ],
       "size": [
@@ -409,14 +438,13 @@
         1086
       ],
       "opaque_bounds": [
-        402,
-        3,
-        1042,
+        397,
+        14,
+        1041,
         1086
       ],
-      "sha256": "a2e95916833f60a663f9a1536b36d46131b62e4c4525ff63e0d8e57c9a3cecd8",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
+      "sha256": "f1635ea6bbef8d2909824addb26d78065a757bc28634ce084efb62e83d043994",
+      "visual_review": "沿用审阅页选定的透明立绘，保持原有画面定位。",
       "source_opaque_bounds": [
         380,
         112,
@@ -424,7 +452,15 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "a2e95916833f60a663f9a1536b36d46131b62e4c4525ff63e0d8e57c9a3cecd8",
+      "mode": "RGBA",
+      "revision": "nagisa-cgng-summer-13c-25c-minimax-recolor-v3",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng25c/cgng25c.png",
+        "assets/art/after36/CGNG10C.png"
+      ]
     },
     {
       "resource": "BG144N1",
@@ -486,19 +522,18 @@
       ],
       "layout_reference": "CGNG16DZ",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-3ba5f006-fdb3-4364-a0a0-45051c92c702.png",
+      "generated_source": "output/imagegen/cgng10dz-artist-hair-v1.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
-        398,
-        1,
-        1060,
+        397,
+        10,
+        1062,
         1086
       ],
-      "sha256": "5627f7398b1badcec42e9cd2a20ecaf91d449ba7d9d202ac8ea83dcec2e94d53",
-      "raw_generated_png_preserved": true,
+      "sha256": "5b426b30b4cb2f4c23feaf988285acbd7da92a954d403ae82ddd5101c3749ac1",
       "source_opaque_bounds": [
         380,
         112,
@@ -506,18 +541,24 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-home-hair-v7/CGNG13D.png",
         "reference/original/images/cgng10dz/cgng10dz.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-home-hair-v7/CGNG10DZ.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-home-hair-v7/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "粉色花纹居家服统一重绘：修长脸型、适度蓬松发束与干净平滑上色；保留表情、朝向、交握及分开握拳差分"
+      "variant": "粉色花纹居家服统一重绘：修长脸型、适度蓬松发束与干净平滑上色；保留表情、朝向、交握及分开握拳差分",
+      "previous_sha256": "5627f7398b1badcec42e9cd2a20ecaf91d449ba7d9d202ac8ea83dcec2e94d53",
+      "revision": "nagisa-cgng10dz-artist-hair-v1",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。粉色花纹居家服，按 CGNG10DZ 校准刘海、眼周和发束。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng10dz/cgng10dz.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "614d06d37392967074cb9eda913590c02f0890913bd43253e7a000fc5941a0a9"
+        }
+      ]
     },
     {
       "resource": "CGNG13DZ",
@@ -531,19 +572,18 @@
       ],
       "layout_reference": "CGNG16DZ",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-6eda509d-9c46-4936-a668-926a943a6e95.png",
+      "generated_source": "output/imagegen/cgng13dz-pink-homewear-selected-recal-v1.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
         397,
-        1,
+        3,
         1059,
         1086
       ],
-      "sha256": "580bc9227e3c01b47f2c909559630d8737af1f3508acfb85b6ab46f6895df6ff",
-      "raw_generated_png_preserved": true,
+      "sha256": "dac436cd879d8242bdbf2d5a13b4f399899f9bd082a1a6c126d9b07258c0f96e",
       "source_opaque_bounds": [
         380,
         112,
@@ -551,18 +591,30 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-home-hair-v7/CGNG13D.png",
-        "reference/original/images/cgng13dz/cgng13dz.png"
+        "reference/original/images/cgng13dz/cgng13dz.png",
+        "assets/art/after36/CGNG10DZ.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-home-hair-v7/CGNG13DZ.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-home-hair-v7/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "粉色花纹居家服统一重绘：修长脸型、适度蓬松发束与干净平滑上色；保留表情、朝向、交握及分开握拳差分"
+      "variant": "粉色花纹居家服统一重绘：修长脸型、适度蓬松发束与干净平滑上色；保留表情、朝向、交握及分开握拳差分",
+      "previous_sha256": "580bc9227e3c01b47f2c909559630d8737af1f3508acfb85b6ab46f6895df6ff",
+      "revision": "nagisa-pink-homewear-selected-recal-v1",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。粉色花纹居家服，按 CGNG10DZ 校准刘海、眼周和发束。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng13dz/cgng13dz.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "c729ee54c0bf17bf2aa3ca0a9253d6635b792c888420807dd9b6e0868107e35e"
+        },
+        {
+          "path": "assets/art/after36/CGNG10DZ.png",
+          "role": "同组形象对照",
+          "sha256": "5b426b30b4cb2f4c23feaf988285acbd7da92a954d403ae82ddd5101c3749ac1"
+        }
+      ]
     },
     {
       "resource": "CGNG17DZ",
@@ -576,19 +628,18 @@
       ],
       "layout_reference": "CGNG16DZ",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-0a4f26f1-28c7-4a69-ae1c-2cb517c27dfc.png",
+      "generated_source": "output/imagegen/cgng17dz-pink-homewear-selected-recal-v1.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
         393,
-        1,
+        4,
         1060,
         1086
       ],
-      "sha256": "ca988d7261708d81889231a1ca42d88193d053adbea008fd3d51263fe270b562",
-      "raw_generated_png_preserved": true,
+      "sha256": "cada56c9bf0555e1ae204488155c336fb4965348ee5dc76483734db09d6fef0b",
       "source_opaque_bounds": [
         380,
         112,
@@ -596,18 +647,30 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-home-hair-v7/CGNG13D.png",
-        "reference/original/images/cgng17dz/cgng17dz.png"
+        "reference/original/images/cgng17dz/cgng17dz.png",
+        "assets/art/after36/CGNG10DZ.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-home-hair-v7/CGNG17DZ.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-home-hair-v7/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "粉色花纹居家服统一重绘：修长脸型、适度蓬松发束与干净平滑上色；保留表情、朝向、交握及分开握拳差分"
+      "variant": "粉色花纹居家服统一重绘：修长脸型、适度蓬松发束与干净平滑上色；保留表情、朝向、交握及分开握拳差分",
+      "previous_sha256": "ca988d7261708d81889231a1ca42d88193d053adbea008fd3d51263fe270b562",
+      "revision": "nagisa-pink-homewear-selected-recal-v1",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。粉色花纹居家服，按 CGNG10DZ 校准刘海、眼周和发束。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng17dz/cgng17dz.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "c89ccec37f6a743aa487151a015ef1ec4feced4c8d8f04942254f8f1baba953d"
+        },
+        {
+          "path": "assets/art/after36/CGNG10DZ.png",
+          "role": "同组形象对照",
+          "sha256": "5b426b30b4cb2f4c23feaf988285acbd7da92a954d403ae82ddd5101c3749ac1"
+        }
+      ]
     },
     {
       "resource": "CGNG25DZ",
@@ -621,19 +684,18 @@
       ],
       "layout_reference": "CGNG16DZ",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-fa49ce8c-bb5a-4493-a292-7d30303e7e50.png",
+      "generated_source": "output/imagegen/cgng25dz-pink-homewear-selected-recal-v1.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
         398,
-        0,
+        7,
         1061,
         1086
       ],
-      "sha256": "1ff6f3ff015b7f859cc05ede84fe0ba2ae465719b75af847bdd2e640a766f5d0",
-      "raw_generated_png_preserved": true,
+      "sha256": "2aa250b175445ecf5c0f0cfdecc6930bd4e1347543fdc3d43b0ec9276cbb5ba3",
       "source_opaque_bounds": [
         380,
         112,
@@ -641,18 +703,30 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-home-hair-v7/CGNG13D.png",
-        "reference/original/images/cgng25dz/cgng25dz.png"
+        "reference/original/images/cgng25dz/cgng25dz.png",
+        "assets/art/after36/CGNG10DZ.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-home-hair-v7/CGNG25DZ.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-home-hair-v7/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "粉色花纹居家服统一重绘：修长脸型、适度蓬松发束与干净平滑上色；保留表情、朝向、交握及分开握拳差分"
+      "variant": "粉色花纹居家服统一重绘：修长脸型、适度蓬松发束与干净平滑上色；保留表情、朝向、交握及分开握拳差分",
+      "previous_sha256": "1ff6f3ff015b7f859cc05ede84fe0ba2ae465719b75af847bdd2e640a766f5d0",
+      "revision": "nagisa-pink-homewear-selected-recal-v1",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。粉色花纹居家服，按 CGNG10DZ 校准刘海、眼周和发束。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng25dz/cgng25dz.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "846af171503fa04c833997ec8285e40e0747e185d5c79d7246cce1b19c35b387"
+        },
+        {
+          "path": "assets/art/after36/CGNG10DZ.png",
+          "role": "同组形象对照",
+          "sha256": "5b426b30b4cb2f4c23feaf988285acbd7da92a954d403ae82ddd5101c3749ac1"
+        }
+      ]
     },
     {
       "resource": "CGNG12D",
@@ -666,19 +740,18 @@
       ],
       "layout_reference": "CGNG10D",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-edbc31ae-10af-47e0-822a-bdcd59602aeb.png",
+      "generated_source": "output/imagegen/cgng12d-pink-homewear-selected-recal-v1.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
         404,
-        0,
+        6,
         1056,
         1086
       ],
-      "sha256": "eaad1e591af474ee33c0ffca02c17139ecba955b1044d7a71de9e1b4593ba924",
-      "raw_generated_png_preserved": true,
+      "sha256": "40b616f2b2820c3d47e984cdaca291ebf4fc5ad75377a55dc5df00be66bcd097",
       "source_opaque_bounds": [
         380,
         112,
@@ -686,18 +759,30 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-home-hair-v7/CGNG13D.png",
-        "reference/original/images/cgng12d/cgng12d.png"
+        "reference/original/images/cgng12d/cgng12d.png",
+        "assets/art/after36/CGNG10DZ.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-home-hair-v7/CGNG12D.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-home-hair-v7/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "粉色花纹居家服统一重绘：修长脸型、适度蓬松发束与干净平滑上色；保留表情、朝向、交握及分开握拳差分"
+      "variant": "粉色花纹居家服统一重绘：修长脸型、适度蓬松发束与干净平滑上色；保留表情、朝向、交握及分开握拳差分",
+      "previous_sha256": "eaad1e591af474ee33c0ffca02c17139ecba955b1044d7a71de9e1b4593ba924",
+      "revision": "nagisa-pink-homewear-selected-recal-v1",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。粉色花纹居家服，按 CGNG10DZ 校准刘海、眼周和发束。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng12d/cgng12d.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "25259ee42f207d413f4a13f725b4546eb3e74bbe701bee3de71c56a1dc30f9f2"
+        },
+        {
+          "path": "assets/art/after36/CGNG10DZ.png",
+          "role": "同组形象对照",
+          "sha256": "5b426b30b4cb2f4c23feaf988285acbd7da92a954d403ae82ddd5101c3749ac1"
+        }
+      ]
     },
     {
       "resource": "CGNG15D",
@@ -711,19 +796,18 @@
       ],
       "layout_reference": "CGNG10D",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-e67a727a-2e9a-4ae7-8ba1-41dc4467f744.png",
+      "generated_source": "output/imagegen/cgng15d-pink-homewear-selected-recal-v1.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
         403,
-        1,
+        9,
         1056,
         1086
       ],
-      "sha256": "861f179737a67f8911313115688f3b84351f59b92ab694b629901d329b304eb7",
-      "raw_generated_png_preserved": true,
+      "sha256": "70283e191e8aefb6e522cc0830f781dc88d9dc3875ad5e0aa23cc1d1f654f653",
       "source_opaque_bounds": [
         380,
         112,
@@ -731,18 +815,30 @@
         960
       ],
       "screen_top": 84.75,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-home-hair-v7/CGNG13D.png",
-        "reference/original/images/cgng15d/cgng15d.png"
+        "reference/original/images/cgng15d/cgng15d.png",
+        "assets/art/after36/CGNG10DZ.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-home-hair-v7/CGNG15D.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-home-hair-v7/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "粉色花纹居家服统一重绘：修长脸型、适度蓬松发束与干净平滑上色；保留表情、朝向、交握及分开握拳差分"
+      "variant": "粉色花纹居家服统一重绘：修长脸型、适度蓬松发束与干净平滑上色；保留表情、朝向、交握及分开握拳差分",
+      "previous_sha256": "861f179737a67f8911313115688f3b84351f59b92ab694b629901d329b304eb7",
+      "revision": "nagisa-pink-homewear-selected-recal-v1",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。粉色花纹居家服，按 CGNG10DZ 校准刘海、眼周和发束。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng15d/cgng15d.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "c79fe29d5fd639c844ee80de88b4e0440d882a1d3aeca161b0a3e3a2eea76748"
+        },
+        {
+          "path": "assets/art/after36/CGNG10DZ.png",
+          "role": "同组形象对照",
+          "sha256": "5b426b30b4cb2f4c23feaf988285acbd7da92a954d403ae82ddd5101c3749ac1"
+        }
+      ]
     },
     {
       "resource": "CGNG30D",
@@ -756,19 +852,18 @@
       ],
       "layout_reference": "CGNG31D",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-b5135df3-5d1b-4df8-bbfa-a95a95850776.png",
+      "generated_source": "output/imagegen/cgng30d-pink-homewear-selected-recal-v1.png",
       "size": [
         1448,
         1086
       ],
       "opaque_bounds": [
-        384,
-        3,
-        1057,
+        391,
+        7,
+        1059,
         1086
       ],
-      "sha256": "d8b0f9c975f78efcc54abce8524db1a2157db31364d230ecd62b8f1bcac92605",
-      "raw_generated_png_preserved": true,
+      "sha256": "b57d9a2fc83fb7b48b4375a0125a84c64143b09a5e0cd913316c0bf511fd40e9",
       "source_opaque_bounds": [
         356,
         73,
@@ -776,18 +871,30 @@
         960
       ],
       "screen_top": 55.5,
-      "screen_bottom": 720.0,
+      "screen_bottom": 720,
       "mode": "RGBA",
       "references": [
-        "assets/art/style-trials/nagisa-home-hair-v7/CGNG13D.png",
-        "reference/original/images/cgng30d/cgng30d.png"
+        "reference/original/images/cgng30d/cgng30d.png",
+        "assets/art/after36/CGNG10DZ.png"
       ],
-      "trial_alias": "assets/art/style-trials/nagisa-home-hair-v7/CGNG30D.png",
       "status": "adopted",
       "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-home-hair-v7/provenance.json",
-      "storage": "Canonical project PNG; preview alias is a symbolic link; generated raw PNG retained unchanged.",
-      "variant": "粉色花纹居家服统一重绘：修长脸型、适度蓬松发束与干净平滑上色；保留表情、朝向、交握及分开握拳差分"
+      "variant": "粉色花纹居家服统一重绘：修长脸型、适度蓬松发束与干净平滑上色；保留表情、朝向、交握及分开握拳差分",
+      "previous_sha256": "d8b0f9c975f78efcc54abce8524db1a2157db31364d230ecd62b8f1bcac92605",
+      "revision": "nagisa-pink-homewear-selected-recal-v1",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。粉色花纹居家服，按 CGNG10DZ 校准刘海、眼周和发束。",
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/cgng30d/cgng30d.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "18b2669bda969ec04c93dcaec65c098bb5bbaf9ded48be0e5327e726638e7153"
+        },
+        {
+          "path": "assets/art/after36/CGNG10DZ.png",
+          "role": "同组形象对照",
+          "sha256": "5b426b30b4cb2f4c23feaf988285acbd7da92a954d403ae82ddd5101c3749ac1"
+        }
+      ]
     },
     {
       "resource": "FGCD07",
