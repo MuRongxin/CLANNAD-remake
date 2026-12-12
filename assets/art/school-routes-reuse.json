@@ -1334,13 +1334,13 @@
     {
       "resource": "FGKY11A",
       "output": "assets/art/school-routes/FGKY11A.png",
-      "sha256": "f2ea34ef53dfd9317bd42ce2b563e5a70b3d32251c423e4f5d7e63a4740e7dcb",
+      "sha256": "dc27ceccd92930b3c7d53121b0f2b551d5a9321e3d8e833f2249210c2a9cc9bd",
       "new": true
     },
     {
       "resource": "FGKY11B",
       "output": "assets/art/school-routes/FGKY11B.png",
-      "sha256": "2793807b37800212286ff0526325a122943af78c9893a601b5176e55c55348b6",
+      "sha256": "dd59cb4f0bb7d5e8d4d5961b9100fb2bef400521b8be8ce3a03108dc3121d528",
       "new": true
     },
     {

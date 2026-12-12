@@ -1165,142 +1165,217 @@
       "resource": "FGKY08",
       "output": "assets/art/may17/FGKY08.png",
       "reference": "reference/original/images/FGKY08/FGKY08.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. One complete opaque16:9 CLANNAD remake event CG1536x864. Image1 ORIGINAL defines tilted high-angle camera, full visible pose, expression, clothes and school courtyard sunset. CHARACTER: Kyou Fujibayashi disguised by a freshly cut SHORT purple bob, violet eyes, shy/strained open eyes with lowered brows, tiny parted speaking mouth and soft blush, NO white hair ribbon in this exact image. Cream sailor school uniform with burgundy edging, navy highneck and pleated navy skirt. Natural moderate anime eye size, coherent head/neck/shoulders, torso and hips, two hands clasped in front with five correct fingers each and plausible wrist overlaps. Hair uses continuous natural roots, broad/medium locks with selected tapered strands and soft varied highlights, no dense oily white stripes or rigid plastic. Matte softly folded uniform. BACKGROUND: original warm late-afternoon school courtyard, building windows behind, two tree trunks and clipped shrubs/flowerbeds, diagonal framing from original. Preserve meaningful uneasy pose, gaze and tightly clasped hands; naturally widen scene without stretching body. Controlled refined anime painting, natural direct sunset light matching character/background. No added people, accessories, bloom, text, UI or watermark.",
+      "references": [
+        "reference/original/images/FGKY08/FGKY08.png",
+        "artifacts/review-history/kyou-cg-before-adoption/FGKY08.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGKY08/FGKY08.png",
-          "sha256": "ba9262b0752ffcd4943c1adf0e404fd2f7e7cf883a0a0996631e59a5eddf4920",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情与场景对照",
+          "sha256": "ba9262b0752ffcd4943c1adf0e404fd2f7e7cf883a0a0996631e59a5eddf4920"
+        },
+        {
+          "path": "artifacts/review-history/kyou-cg-before-adoption/FGKY08.png",
+          "role": "接入前重绘对照",
+          "sha256": "ee3b88ba4885e8ded60dadb63881dfd7b4e9b95ec1d14533d1e3aecc21f2e7b7"
         }
       ],
+      "alpha": false,
+      "variant": "杏 · 短发的决心。",
+      "prompt": "制作要求摘要：杏 · 短发的决心。按现用立绘校准杏的脸型和眼睛，保留剪短的紫发、原版神情与姿态，维持校园黄昏的光线和视角。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2da8be72-7a14-4f2f-bf97-8bd906e6d11f.png",
+      "generated_source": "output/imagegen/fgky08-kyou-current-sprite-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "ee3b88ba4885e8ded60dadb63881dfd7b4e9b95ec1d14533d1e3aecc21f2e7b7"
+      "mode": "RGB",
+      "sha256": "bf2c24e901a938714b3d5dbe367472f2fc1c79e7fc41a3b7971c858dd53fc8c7",
+      "previous_sha256": "ee3b88ba4885e8ded60dadb63881dfd7b4e9b95ec1d14533d1e3aecc21f2e7b7",
+      "revision": "fgky08-kyou-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKY09A",
       "output": "assets/art/may17/FGKY09A.png",
       "reference": "reference/original/images/FGKY09A/FGKY09A.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. One complete opaque16:9 CLANNAD remake event CG1536x864, innocent fully clothed romantic kiss. Input1 ORIGINAL specifies two characters, pose, eye state and warm courtyard lighting. CHARACTER1 Kyou Fujibayashi at left foreground with freshly cut purple bob, eyes CLOSED, blush, leaning up to kiss Tomoya, arms around his shoulder/upper back; NO white hair ribbon. Cream sailor uniform, burgundy trim and navy undershirt. CHARACTER2 Tomoya Okazaki on right, short dark blue hair, ONE visible blue eye OPEN wide in surprise, tiny sweat mark and restrained blush, cream school jacket over striped white shirt and burgundy tie. Kyou's near hand is NOT on his visible near shoulder in variantA: preserve original arms-around-him arrangement and visible far-hand/back overlap, do not add front gripping fingers. Clean expressive faces with moderate anime proportions, plausible skull/neck/shoulders and connected arms, natural hands. Continuous natural hair roots, broad/medium locks with restrained strands/soft highlights, no oily hair scratches, plastic panels or glossy cloth. BACKGROUND: original warm sunset courtyard with dense trees, sunlit leaves and school wall/entrance right; refine natural light without added bloom. Preserve original closeness and readable lip contact, expand to16:9 naturally without extending anatomy incorrectly. No nudity, erotic framing, extra people, text, UI, watermark or collage.",
+      "references": [
+        "reference/original/images/FGKY09A/FGKY09A.png",
+        "artifacts/review-history/kyou-cg-before-adoption/FGKY09A.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGKY09A/FGKY09A.png",
-          "sha256": "bb1a563db391c8b8a000f9089ffc4dabea881e59017779d2d55a24fcd66b1247",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情与场景对照",
+          "sha256": "bb1a563db391c8b8a000f9089ffc4dabea881e59017779d2d55a24fcd66b1247"
+        },
+        {
+          "path": "artifacts/review-history/kyou-cg-before-adoption/FGKY09A.png",
+          "role": "接入前重绘对照",
+          "sha256": "c21c785e7cff2d4e011ece78a732ffa53cb342a0c64b351023d23904b8dd21c1"
         }
       ],
+      "alpha": false,
+      "variant": "杏与朋也 · 惊讶的吻。",
+      "prompt": "制作要求摘要：杏与朋也 · 惊讶的吻。沿用杏的短发造型和朋也的外貌，保持拥抱的构图、两人的表情和手部动作差分，保留夕阳下的校园背景。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-c42487c0-9c36-472e-a83f-77cfff9cb105.png",
+      "generated_source": "output/imagegen/fgky09a-kyou-current-sprite-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "c21c785e7cff2d4e011ece78a732ffa53cb342a0c64b351023d23904b8dd21c1"
+      "mode": "RGB",
+      "sha256": "31282211bf9aa921fd676bdc203dcceacb6ea8778f1f5076ca8a3bfd83c1130b",
+      "previous_sha256": "c21c785e7cff2d4e011ece78a732ffa53cb342a0c64b351023d23904b8dd21c1",
+      "revision": "fgky09-kyou-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKY09B",
       "output": "assets/art/may17/FGKY09B.png",
       "reference": "reference/original/images/FGKY09B/FGKY09B.png",
-      "alpha": false,
-      "prompt": "Use case: identity-preserve. One complete opaque16:9 CLANNAD remake CG1536x864. Input1 ORIGINAL defines variantB eye/hand changes; input2 SAME-BATCH FGKY09A is the exact composition, anatomy, character design, clothes, hair and warm courtyard sunset master. Keep fully clothed Kyou with freshly cut purple bob at left kissing Tomoya at right, same connected neck/shoulders/arms and moderate natural anime proportions. Change to B: Tomoya's visible eye now CLOSED, Kyou eyes remain CLOSED, both relaxed in the soft closed-mouth kiss. Kyou now has one visible near hand resting gently on Tomoya's NEAR shoulder (left side of his chest as seen), with five correct fingers, and the other arm still around him; match input1 hand placement, don't create extra limbs. Keep no white hair ribbon, cream sailor collar/burgundy trim, Tomoya's cream school jacket/striped shirt/burgundy tie. Natural continuous hair roots, broad/medium locks and restrained soft highlights, matte cloth, no oily hatching. Background tree/courtyard sunset, character positions and crop stay identical to master. No added people, exposure, erotic framing, bloom, text, UI or watermark.",
+      "references": [
+        "reference/original/images/FGKY09B/FGKY09B.png",
+        "artifacts/review-history/kyou-cg-before-adoption/FGKY09B.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGKY09B/FGKY09B.png",
-          "sha256": "d23814cd9cc593d7c2401395171570b902d8def21664c219be259728f8c3921f",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情与场景对照",
+          "sha256": "d23814cd9cc593d7c2401395171570b902d8def21664c219be259728f8c3921f"
         },
         {
-          "path": "assets/art/may17/FGKY09A.png",
-          "sha256": "c21c785e7cff2d4e011ece78a732ffa53cb342a0c64b351023d23904b8dd21c1",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "artifacts/review-history/kyou-cg-before-adoption/FGKY09B.png",
+          "role": "接入前重绘对照",
+          "sha256": "aadfe73885ee5df735905b54eea7e43228665d05461d87f9e1f6ada9efb6dc8d"
         }
       ],
+      "alpha": false,
+      "variant": "杏与朋也 · 回应的吻。",
+      "prompt": "制作要求摘要：杏与朋也 · 回应的吻。沿用杏的短发造型和朋也的外貌，保持拥抱的构图、两人的表情和手部动作差分，保留夕阳下的校园背景。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-b4b7a462-4a33-4ceb-b579-612da57d45bf.png",
+      "generated_source": "output/imagegen/fgky09b-kyou-current-sprite-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "aadfe73885ee5df735905b54eea7e43228665d05461d87f9e1f6ada9efb6dc8d"
+      "mode": "RGB",
+      "sha256": "d4b1361853209d7cc2b02b942d57a50bbc657eb8c81ba0407b318df00074878f",
+      "previous_sha256": "aadfe73885ee5df735905b54eea7e43228665d05461d87f9e1f6ada9efb6dc8d",
+      "revision": "fgky09-kyou-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKY10A",
       "output": "assets/art/may17/FGKY10A.png",
       "reference": "reference/original/images/FGKY10A/FGKY10A.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. One complete opaque16:9 CLANNAD remake event CG1536x864. Input1 ORIGINAL locks closeup pose, identity, outfit, hands and soft daylight school-path setting. CHARACTER: Kyou Fujibayashi with shortened shoulder-length purple hair, white lace ribbon visible viewer right, violet eyes OPEN and tiny CLOSED affectionate smile, light blush; she gently holds Tomoya's arm. Tomoya is visible ONLY as his cream school-jacket shoulder/upper arm at right, his head stays outside frame. Kyou wears cream sailor jacket with white collar/burgundy edging and navy soft highneck. Both of her hands clasp his upper arm with credible five-finger anatomy and clear overlapping wrists/palms as original, no extra hands or fingers. Moderate expressive anime face, coherent skull/neck/shoulders, layered broad/medium purple locks with continuous roots and restrained varied highlights, no oily white hatching, sharp plastic hair or giant doll eyes; matte soft cloth. BACKGROUND: soft pale blue outdoor school walkway/canal edge behind left, clean bright natural daylight, intimate original closeup widened naturally to16:9 without stretching bodies; preserve arm/clasp relationship. No new characters, text, UI, watermark, bloom or collage.",
+      "references": [
+        "reference/original/images/FGKY10A/FGKY10A.png",
+        "artifacts/review-history/kyou-cg-before-adoption/FGKY10A.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGKY10A/FGKY10A.png",
-          "sha256": "af6212e534362e5b724dc4c13c8f4148973795dc42e4234579520a21812e5ee2",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情与场景对照",
+          "sha256": "af6212e534362e5b724dc4c13c8f4148973795dc42e4234579520a21812e5ee2"
+        },
+        {
+          "path": "artifacts/review-history/kyou-cg-before-adoption/FGKY10A.png",
+          "role": "接入前重绘对照",
+          "sha256": "f28dc756554c4925951208128fad2e4526e725f8d600339470e90435c2399205"
         }
       ],
+      "alpha": false,
+      "variant": "杏 · 靠在手臂上。",
+      "prompt": "制作要求摘要：杏 · 靠在手臂上。按现用立绘校准杏的五官与发色，保留短发、白色发饰和靠着手臂的姿态，保持各自的表情和结尾淡出效果。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-c2b9e320-f41e-40e5-ab50-cf5099568800.png",
+      "generated_source": "output/imagegen/fgky10a-kyou-current-sprite-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "f28dc756554c4925951208128fad2e4526e725f8d600339470e90435c2399205"
+      "mode": "RGB",
+      "sha256": "0dc26214737354b45a174031a0b430cc99a7164fdc0960fe2ae86f826d3ee660",
+      "previous_sha256": "f28dc756554c4925951208128fad2e4526e725f8d600339470e90435c2399205",
+      "revision": "fgky10-kyou-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKY10B",
       "output": "assets/art/may17/FGKY10B.png",
       "reference": "reference/original/images/FGKY10B/FGKY10B.png",
-      "alpha": false,
-      "prompt": "Use case: identity-preserve. One complete opaque16:9 CLANNAD remake CG1536x864. Input1 ORIGINAL defines B expression; input2 SAME-BATCH FGKY10A fixes all body/head proportions, short purple hair, white lace ribbon, cream sailor uniform/navy highneck, Tomoya arm, two hands and pale blue daylight school-path background. Keep Kyou holding Tomoya's cream-jacket upper arm exactly with two anatomically clear five-finger hands; Tomoya head remains out of frame at right. Change ONLY Kyou expression to ORIGINAL B: both violet eyes CLOSED in happy curved arcs, broad OPEN laughing/speaking smile, strong warm blush; keep original nose/face geometry, don't enlarge or redraw her identity. Natural hair roots and broad/medium locks, soft controlled highlights and matte cloth. Preserve background/hand poses/lighting/camera exactly, no added objects, bloom, text, UI or watermark.",
+      "references": [
+        "reference/original/images/FGKY10B/FGKY10B.png",
+        "artifacts/review-history/kyou-cg-before-adoption/FGKY10B.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGKY10B/FGKY10B.png",
-          "sha256": "84e368823d43193c6dc67811cba5e91c84a7a665050478a95851889079a8b509",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情与场景对照",
+          "sha256": "84e368823d43193c6dc67811cba5e91c84a7a665050478a95851889079a8b509"
         },
         {
-          "path": "assets/art/may17/FGKY10A.png",
-          "sha256": "f28dc756554c4925951208128fad2e4526e725f8d600339470e90435c2399205",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "artifacts/review-history/kyou-cg-before-adoption/FGKY10B.png",
+          "role": "接入前重绘对照",
+          "sha256": "53d060efd921aad0291a60ae39e48742c7357d6314af9512153bca377cb9740e"
         }
       ],
+      "alpha": false,
+      "variant": "杏 · 闭眼笑容。",
+      "prompt": "制作要求摘要：杏 · 闭眼笑容。按现用立绘校准杏的五官与发色，保留短发、白色发饰和靠着手臂的姿态，保持各自的表情和结尾淡出效果。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6fdb47b0-c54c-4f54-8944-698b482b689f.png",
+      "generated_source": "output/imagegen/fgky10b-kyou-current-sprite-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "53d060efd921aad0291a60ae39e48742c7357d6314af9512153bca377cb9740e"
+      "mode": "RGB",
+      "sha256": "fff69d95b518a92e9d4b8b819e02f907a073cf325ea70154057b4e91edb803e5",
+      "previous_sha256": "53d060efd921aad0291a60ae39e48742c7357d6314af9512153bca377cb9740e",
+      "revision": "fgky10-kyou-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKY10C",
       "output": "assets/art/may17/FGKY10C.png",
       "reference": "reference/original/images/FGKY10C/FGKY10C.png",
-      "alpha": false,
-      "prompt": "Use case: identity-preserve. One complete opaque16:9 CLANNAD remake epilogue CG1536x864. Input1 ORIGINAL defines final C brightness/fading and exact expression; input2 SAME-BATCH FGKY10B fixes ALL composition, character identity/proportions, hands/arms, shortened purple hair, white lace ribbon, cream sailor uniform, Tomoya's cream jacket upper arm at right, and school-path backdrop. Preserve Kyou eyes CLOSED in happy curved arcs and broad OPEN smiling mouth, blush and both five-finger hands wrapped naturally around his arm. Change ONLY lighting to original C's luminous fading-toward-white final frame: visibly paler highlights and reduced contrast than B, retain readable face, hand anatomy, purple hair and uniform edges, no full blank white. Do not move hands, reshape face, add fingers or add clothing. Controlled clean variable contours, layered broad/medium hair locks, restrained soft highlights, matte cloth and coherent original daylight. No new characters, bloom particles, props, text, UI, watermark or collage.",
+      "references": [
+        "reference/original/images/FGKY10C/FGKY10C.png",
+        "artifacts/review-history/kyou-cg-before-adoption/FGKY10C.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGKY10C/FGKY10C.png",
-          "sha256": "cc956795ca7a54479c40d115cb1f06f432b08739ecd3bf93c7ad6c34d01c4151",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情与场景对照",
+          "sha256": "cc956795ca7a54479c40d115cb1f06f432b08739ecd3bf93c7ad6c34d01c4151"
         },
         {
-          "path": "assets/art/may17/FGKY10B.png",
-          "sha256": "53d060efd921aad0291a60ae39e48742c7357d6314af9512153bca377cb9740e",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "artifacts/review-history/kyou-cg-before-adoption/FGKY10C.png",
+          "role": "接入前重绘对照",
+          "sha256": "4b02dd2db965c1524a41928fca1eaee05c3ca4e84fc368c1de44f3eb077c1cdb"
         }
       ],
+      "alpha": false,
+      "variant": "杏 · 结尾淡出。",
+      "prompt": "制作要求摘要：杏 · 结尾淡出。按现用立绘校准杏的五官与发色，保留短发、白色发饰和靠着手臂的姿态，保持各自的表情和结尾淡出效果。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6d3a3dc6-7c9b-407b-bc63-45b12a72306a.png",
+      "generated_source": "output/imagegen/fgky10c-kyou-current-sprite-v1.png",
       "size": [
-        1672,
+        1671,
         941
       ],
-      "sha256": "4b02dd2db965c1524a41928fca1eaee05c3ca4e84fc368c1de44f3eb077c1cdb"
+      "mode": "RGB",
+      "sha256": "898de5742a96603b1508bba3689c0185e2ad2e0df613686c14443a0ce498cf97",
+      "previous_sha256": "4b02dd2db965c1524a41928fca1eaee05c3ca4e84fc368c1de44f3eb077c1cdb",
+      "revision": "fgky10-kyou-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     }
   ],
   "newly_generated_images": 31,
