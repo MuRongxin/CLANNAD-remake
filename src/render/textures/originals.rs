@@ -56,6 +56,19 @@ impl Cache {
                 continue;
             }
             let image = result?;
+            // 原版素材模式下，背景从 G00 解出来，不经过 HD 也不经过 `used`
+            // 循环——色相指纹只能在这里算一次。
+            if let Some(name) = self.pack.name_of(key)
+                && let Ok(mut tints) = super::scene_tints().lock()
+                && !tints.contains_key(&name)
+            {
+                let tint = super::tint_of(&image);
+                eprintln!(
+                    "SCENE_TINT {name} hue={:.1} lum={:.2} valid={}",
+                    tint.hue, tint.lum, tint.valid
+                );
+                tints.insert(name, tint);
+            }
             let limit = device.limits().max_texture_dimension_2d;
             anyhow::ensure!(
                 image.width().max(image.height()) <= limit,

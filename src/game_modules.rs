@@ -1,5 +1,6 @@
 mod audio;
 mod bindings;
+mod dualscreen;
 mod fonts;
 mod render;
 mod settings;

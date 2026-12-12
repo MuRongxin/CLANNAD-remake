@@ -27,6 +27,20 @@ public final class GameActivity extends NativeActivity {
     static native void closeHdZip(long archive);
     static native void selectOriginalDirectory(String tree, boolean accelerate);
     static native byte[] openingPortrait();
+    /** 下屏点击回传。语义指令由 Rust 侧解析并复用手柄/触屏的 Action 通路。 */
+    static native void subscreenCommand(String command);
+    /**
+     * 副屏就绪回报。只有下屏真的画出过一帧才置 true，上屏靠它决定要不要让位。
+     * 单屏机上永远收不到 true，所以上屏必须保持原样。
+     */
+    static native void subscreenReady(boolean ready);
+    private final Subscreen subscreen = new Subscreen(this);
+    /** Rust 每帧推来的面板快照。 */
+    public void updateSubscreen(String panel) { subscreen.update(panel); }
+    void subscreenTap(String command) { subscreenCommand(command); }
+    /** 上屏要求下屏滚一格历史浮层。参数是「几格」，正数往下。 */
+    void nudgeSubscreen(String steps) { subscreen.nudge(steps); }
+    void notifySubscreenReady(boolean ready) { subscreenReady(ready); }
     private final OriginalAudio originalAudio = new OriginalAudio(this);
     public String openingAudioTool() { return getApplicationInfo().nativeLibraryDir + "/libclannad_op_audio.so"; }
     public String listOriginalResources(String uri, boolean artwork) throws Exception { return originalAudio.list(uri, artwork); }
@@ -119,6 +133,7 @@ public final class GameActivity extends NativeActivity {
         });
         window.getDecorView().requestApplyInsets();
         window.getDecorView().post(this::enterFullscreen);
+        subscreen.start();
     }
 
     private void enterFullscreen() {
@@ -148,10 +163,41 @@ public final class GameActivity extends NativeActivity {
         requestBack();
     }
 
+    /**
+     * 手柄输入**不在这里处理**，尽管直觉上应该在这儿。
+     *
+     * <p>{@link NativeActivity} 通过 InputEventReceiver 直接从 InputQueue 取事件交给
+     * native，完全绕过 View 的 dispatch* 通路。真机实测：这两个重写从头到尾一次都没
+     * 被调用过（这里原本还试过 dispatchGenericMotionEvent + Log.e 打点，按十字键时
+     * 一条日志都不出），所以早期写的「在这里吞掉摇杆 / 读 hat 轴」都是死代码。
+     *
+     * <p>摇杆在 Rust 侧处理：winit 把 MotionEvent 转成 {@code Touch} 时保留了
+     * device_id，手指恒为 -1、手柄是真实设备号，且手柄只发 Moved、x/y 就是归一化轴值。
+     * 见 {@code runtime::pad_command}。按键走 winit 的 KeyEvent 分支。
+     *
+     * <p>十字键也一样——但上游 winit 只读 x/y（摇杆轴），这台机器的 D-pad 走
+     * {@code ABS_HAT0X/Y}，会被整条丢掉。`vendor/winit` 里打了处补丁把 hat 补进
+     * 坐标，所以这里不需要再做任何事。
+     */
+
+
+    @Override
+    protected void onPause() {
+        subscreen.suspend();
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        subscreen.resume();
+    }
+
     @Override
     protected void onDestroy() {
         // Wake winit before NativeActivity waits for the Rust thread to return.
         requestExit();
+        subscreen.stop();
         originalAudio.close();
         hdArtwork.close();
         super.onDestroy();
