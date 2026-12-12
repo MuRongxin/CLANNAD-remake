@@ -549,34 +549,34 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Edit image1,the current matching portrait,to create the exact expression variant in original image2. Keep image1 identity,adult/child proportions,head angle,pose,hair silhouette,color,clothes,all hands and arms,bottom crop and soft neutral lighting;change ONLY eyes,eyebrows,mouth and required blush according to image2. Original18K:both eyes OPEN,small round OPEN o speaking mouth;retain original preschool sailor uniform,hat and pale blue ribbons. Image2 is the original authority for this expression and pose. Transparent3:4 RGBA PNG1086x1448,same framing,comfortable top margin,no scene,no text,no visible colored fringe. Clean variable-width contour,restrained interior lines,moderately layered hair locks with broad controlled highlights,not dense metallic white hair streaks. Ushio Okazaki is a preschool child,with chestnut bob,pale blue side ribbons,white blue-striped sailor hat,navy puff-sleeve uniform,white sailor collar and necktie. Keep child body and original hat shape.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。保留蓝白帽、白色发带和水手服，帽下刘海按汐的水手服组统一。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-51b1ad8c-c3d3-4c8e-b390-db2bc919e6ec.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-41d37328-2424-468e-b547-276e1ef87222.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGUS10K.png",
-          "role": "Exact current matching costume/pose edit target for expression continuation",
-          "sha256": "aed89e0100bedf0e00a7ade26486c95800c31e5e15ac4a8d083b4901ff65dae3"
+          "path": "reference/original/images/cgus18k/cgus18k.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "efaf0ee9e3d94038d7263fdda655fb30a991f95fe938dc236008fecaab37172d"
         },
         {
-          "path": "reference/original/images/cgus18k/cgus18k.png",
-          "role": "Original authority for this specific expression and pose,not old glossy line rendering",
-          "sha256": "efaf0ee9e3d94038d7263fdda655fb30a991f95fe938dc236008fecaab37172d"
+          "path": "assets/art/after75/CGUS10K.png",
+          "sha256": "60f6617f0ed26eab27c4d26e48dcf81f2fcb85e6ed57ab581b46e8f809f4009b",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
-        1086,
-        1448
+        1039,
+        1513
       ],
       "opaque_bounds": [
-        166,
-        294,
-        909,
-        1448
+        68,
+        269,
+        955,
+        1513
       ],
-      "sha256": "2e30516720a82e2fc959184b56e5ea7dba93d47d2477313491e4cfd93d3078aa",
+      "sha256": "d88153753bf04ebf12300d6b70881301815c2e44945cf490744dbaa062fcdf2e",
       "raw_generated_png_preserved": true,
-      "visual_review": "All ten full original inputs and full raw outputs viewed before adoption. Nine sprites composited on gray and viewed. Kyou eight teacher expressions retain exact eye/mouth/brow differences and original I arms-down versus K chin/supporting-arm pose;all costume layers preserved. Ushio sailor hat/uniform and preschool proportions retained. BG033B softer cooler sky/light differs from BG133B(original RGBA unequal);same corrected eight anonymous adults and visible preschool groups,all limbs/clothes checked in enlarged crop. Raw generator bytes unchanged.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
         407,
         369,
@@ -585,7 +585,17 @@
       ],
       "screen_top": 276.75,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "2e30516720a82e2fc959184b56e5ea7dba93d47d2477313491e4cfd93d3078aa",
+      "references": [
+        "reference/original/images/cgus18k/cgus18k.png",
+        "assets/art/after75/CGUS10K.png"
+      ],
+      "generation_reference": "reference/original/images/cgus18k/cgus18k.png",
+      "generation_reference_sha256": "efaf0ee9e3d94038d7263fdda655fb30a991f95fe938dc236008fecaab37172d",
+      "mode": "RGBA",
+      "revision": "ushio-sailor-hat-expression-v1",
+      "status": "adopted"
     }
   ],
   "verification": "assets/art/after78-verification.json"
