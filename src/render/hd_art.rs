@@ -170,7 +170,8 @@ impl Pack {
         self.entries[index].scale.unwrap_or(PACK_SCALE)
     }
 
-    #[cfg(debug_assertions)]
+    /// 图集里这张图的相对路径。副屏的色相指纹要靠它反查资源名，
+    /// 所以不能只在 debug 里可用——生产包里同样需要。
     pub(super) fn path(&self, index: usize) -> &std::path::Path {
         &self.entries[index].path
     }

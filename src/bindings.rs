@@ -83,6 +83,10 @@ pub fn mouse(button: MouseButton) -> Option<&'static str> {
 pub fn keyboard(key: &Key) -> Option<String> {
     use NamedKey::*;
     let name = match key {
+        // Android 的物理 Enter 被 winit 算成 Character("\n") 而不是 Named(Enter)，
+        // 落到下面那条 len()==1 的分支里就被 supported() 滤掉了，表现为「按键没反应」。
+        // 真机实测（RP Duo + 外接键盘）确认过。
+        Key::Character(c) if matches!(c.as_str(), "\n" | "\r") => "Enter",
         Key::Character(c) if c.len() == 1 => {
             return Some(c.to_ascii_uppercase()).filter(|s| supported(s));
         }

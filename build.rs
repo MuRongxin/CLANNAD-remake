@@ -5,6 +5,17 @@ use std::{
     process::Command,
 };
 
+/// 去掉 Windows `canonicalize()` 会加上的 `\\?\` 逐字前缀。
+///
+/// 只在需要「和拼接路径可比」的场合使用；`incbin` 那边保留原样更安全
+/// （逐字前缀能让 llvm 绕开 MAX_PATH）。其他平台本就是原样返回。
+fn plain_path(path: &Path) -> PathBuf {
+    match path.to_string_lossy().strip_prefix(r"\\?\") {
+        Some(rest) => PathBuf::from(rest),
+        None => path.to_path_buf(),
+    }
+}
+
 /// Keep native Linux asset bytes out of Rust/LLVM's constant evaluator.
 /// They remain read-only data in the executable, with the same slice API.
 struct EmbeddedBytes {
@@ -69,7 +80,14 @@ impl EmbeddedBytes {
     fn finish(mut self) {
         if self.android {
             let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
-            let paths: Vec<_> = self.files.iter().map(|p| p.to_str().unwrap()).collect();
+            // 写成拼接路径的样子，别把 `\\?\` 交出去：`packaging/android/build.py`
+            // 会拿这些路径和 `ROOT / "assets/audio"` 比 parents，前缀不一致时
+            // 比较永远为假，「原版音频不得进包」这条检查会静默失效。
+            let paths: Vec<String> = self
+                .files
+                .iter()
+                .map(|p| plain_path(p).to_string_lossy().into_owned())
+                .collect();
             fs::write(out.join("android-assets.txt"), paths.join("\n")).unwrap();
             // APK banks may losslessly encode PNGs as WebP. HD packs bind to
             // the original PNG hash, not to that transport encoding.
@@ -85,7 +103,10 @@ impl EmbeddedBytes {
             let mut hashes = String::from("&[\n");
             let mut digests = HashMap::new();
             for (source, path) in &self.art_sources {
-                let name = source.strip_prefix(&root).unwrap().to_str().unwrap();
+                // `root` 是 canonicalize 过的；Windows 上它会带上 `\\?\` 前缀，
+                // 而章节美术的 source 来自未规范化拼接。两边都规范化再比。
+                let canonical = source.canonicalize().unwrap_or_else(|_| source.clone());
+                let name = canonical.strip_prefix(&root).unwrap().to_str().unwrap();
                 let hash = digests.entry(path).or_insert_with(||
                     format!("{:x}", Sha256::digest(fs::read(path).unwrap())));
                 hashes.push_str(&format!("({name:?}, {hash:?}),\n"));

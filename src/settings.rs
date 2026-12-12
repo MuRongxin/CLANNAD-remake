@@ -4,6 +4,40 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeSet, fs, io::Write, path::Path};
 
+/// 副屏纸面的取色方式。
+///
+/// <p>只影响下屏那层纸，不动上屏演出一根线。`Auto` 从当前场景的主色相里取
+/// 一点点染上去——明度和对比度都锁死，所以「染色」不会把纸变成糖纸；
+/// `Classic` 是本体那张雾蓝卡片的颜色，色弱或单纯不喜欢动态色时用它；
+/// `Night` 是深色页，正文反色，留给玩家自己选。
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SubscreenTheme {
+    #[default]
+    Auto,
+    Classic,
+    Night,
+}
+
+impl SubscreenTheme {
+    /// 顶栏那个小色块点一下走到的下一个。顺序固定，玩家按两下就能回到原处。
+    pub fn next(self) -> Self {
+        match self {
+            Self::Auto => Self::Classic,
+            Self::Classic => Self::Night,
+            Self::Night => Self::Auto,
+        }
+    }
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Classic => "classic",
+            Self::Night => "night",
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -18,6 +52,11 @@ pub struct Settings {
     pub no_window_animation: bool,
     pub window_opacity: f32,
     pub show_date: bool,
+    /// 掌机双屏：副屏接管阅读（对白、选项、工具栏）时，上屏只留演出。
+    /// 副屏没挂上、或这里关掉，上屏照旧画完整的对白框——单屏机永远走这条。
+    pub subscreen_reader: bool,
+    /// 副屏纸面的取色方式，见 [`SubscreenTheme`]。
+    pub subscreen_theme: SubscreenTheme,
     pub skip_unread: bool,
     pub wheel_advance: bool,
     pub bindings: crate::bindings::Bindings,
@@ -41,6 +80,8 @@ impl Default for Settings {
             no_window_animation: false,
             window_opacity: 0.86,
             show_date: true,
+            subscreen_reader: true,
+            subscreen_theme: SubscreenTheme::Auto,
             skip_unread: false,
             wheel_advance: true,
             bindings: Default::default(),
