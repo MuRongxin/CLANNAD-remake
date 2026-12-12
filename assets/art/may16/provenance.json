@@ -407,55 +407,109 @@
       "resource": "FGFU05",
       "output": "assets/art/may16/FGFU05.png",
       "reference": "reference/original/images/FGFU05/FGFU05.png",
+      "references": [
+        "reference/original/images/FGFU05/FGFU05.png",
+        "artifacts/review-history/fuko-cg-before-adoption/FGFU05.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/FGFU05/FGFU05.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "d1900dae94dc5db0710113094809a892a866a5168bafb327588727686a840137"
+        },
+        {
+          "path": "artifacts/review-history/fuko-cg-before-adoption/FGFU05.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "104b841d697218655c7da02030e3aa40d2e40e2ea866312f3cf9b3e768900bbf"
+        }
+      ],
       "alpha": false,
+      "variant": "夜间教室内，风子闭眼亲吻朋也的脸颊，朋也的嘴微张。",
+      "prompt": "制作要求摘要：校准伊吹风子的灰棕发色、发根衔接、发束高光和面部神态，保留镜头构图、环境光线与动作差分。夜间教室内，风子闭眼亲吻朋也的脸颊，朋也的嘴微张。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgfu05-fuko-night-classroom-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "104b841d697218655c7da02030e3aa40d2e40e2ea866312f3cf9b3e768900bbf",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-b64c570c-9ebc-4562-82ed-5d8435c8d820.png",
-      "trial_alias": "assets/art/style-trials/fuko-standing-cheek-kiss-v4/FGFU05.png",
+      "mode": "RGB",
+      "sha256": "5b6d018db550fbcc2fec5e726e8b2055c5f7f90cd67a12de785a829451b63025",
+      "previous_sha256": "104b841d697218655c7da02030e3aa40d2e40e2ea866312f3cf9b3e768900bbf",
+      "revision": "fgfu05-06-fuko-night-classroom-v1",
       "status": "adopted",
-      "user_acceptance": "approved",
-      "variant": "Standing cheek kiss; Fuko closed eyes, Tomoya partially out of frame at right with visible local nose/mouth.",
-      "revision_provenance": "assets/art/style-trials/fuko-standing-kiss-variants-v1/provenance.json"
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGFU06A",
       "output": "assets/art/may16/FGFU06A.png",
       "reference": "reference/original/images/FGFU06A/FGFU06A.png",
+      "references": [
+        "reference/original/images/FGFU06A/FGFU06A.png",
+        "artifacts/review-history/fuko-cg-before-adoption/FGFU06A.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/FGFU06A/FGFU06A.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "f2feb78b1ab501583d273c16f1a16cab45fd56dc6ab9fef0d4812e1b7900a7d3"
+        },
+        {
+          "path": "artifacts/review-history/fuko-cg-before-adoption/FGFU06A.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "babf4e92878eec0bbee1b76f8fa7f9755a91ee79a6414473dfab467cfd35557d"
+        }
+      ],
       "alpha": false,
+      "variant": "夜间教室内，风子闭着眼与朋也接吻，脸上没有汗珠。",
+      "prompt": "制作要求摘要：校准伊吹风子的灰棕发色、发根衔接、发束高光和面部神态，保留镜头构图、环境光线与动作差分。夜间教室内，风子闭着眼与朋也接吻，脸上没有汗珠。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgfu06a-fuko-night-classroom-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "babf4e92878eec0bbee1b76f8fa7f9755a91ee79a6414473dfab467cfd35557d",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-0396527e-0c37-4c93-bfd0-24355192b577.png",
-      "trial_alias": "assets/art/style-trials/fuko-standing-kiss-variants-v1/FGFU06A.png",
+      "mode": "RGB",
+      "sha256": "f615a36e725979e53846aa810279a4dafc5413c296884e165f5b8aa804f0fab2",
+      "previous_sha256": "babf4e92878eec0bbee1b76f8fa7f9755a91ee79a6414473dfab467cfd35557d",
+      "revision": "fgfu05-06-fuko-night-classroom-v1",
       "status": "adopted",
-      "user_acceptance": "approved",
-      "variant": "Same standing composition; accidental lip contact, Fuko closed eyes without sweat.",
-      "revision_provenance": "assets/art/style-trials/fuko-standing-kiss-variants-v1/provenance.json"
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGFU06B",
       "output": "assets/art/may16/FGFU06B.png",
       "reference": "reference/original/images/FGFU06B/FGFU06B.png",
+      "references": [
+        "reference/original/images/FGFU06B/FGFU06B.png",
+        "artifacts/review-history/fuko-cg-before-adoption/FGFU06B.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/FGFU06B/FGFU06B.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "e558396c5557ea0681403c25790afb900eed4503a7365396941794b3df98c09e"
+        },
+        {
+          "path": "artifacts/review-history/fuko-cg-before-adoption/FGFU06B.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "4338c51ef490a024c7aa5b6dc06ebba5e81e67dbd6da9d4a4661570c8bfcee57"
+        }
+      ],
       "alpha": false,
+      "variant": "夜间教室内，风子与朋也接吻，眼睛微睁，脸颊泛红并有一滴汗。",
+      "prompt": "制作要求摘要：校准伊吹风子的灰棕发色、发根衔接、发束高光和面部神态，保留镜头构图、环境光线与动作差分。夜间教室内，风子与朋也接吻，眼睛微睁，脸颊泛红并有一滴汗。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgfu06b-fuko-night-classroom-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "4338c51ef490a024c7aa5b6dc06ebba5e81e67dbd6da9d4a4661570c8bfcee57",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-7e449b18-3aaf-45cf-89ca-0518a89ae474.png",
-      "trial_alias": "assets/art/style-trials/fuko-standing-kiss-variants-v1/FGFU06B.png",
+      "mode": "RGB",
+      "sha256": "782ae32a112b1cf4478af22c7bcabc368654206c89ea0ccf5c43e43168c63172",
+      "previous_sha256": "4338c51ef490a024c7aa5b6dc06ebba5e81e67dbd6da9d4a4661570c8bfcee57",
+      "revision": "fgfu05-06-fuko-night-classroom-v1",
       "status": "adopted",
-      "user_acceptance": "approved",
-      "variant": "Same lip contact; Fuko half-open amber eye, blush and one sweat bead.",
-      "revision_provenance": "assets/art/style-trials/fuko-standing-kiss-variants-v1/provenance.json"
+      "user_acceptance": "approved"
     }
   ],
   "newly_generated_images": 12,

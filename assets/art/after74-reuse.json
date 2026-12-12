@@ -94,13 +94,13 @@
     {
       "resource": "FGSB11A",
       "output": "assets/art/after74/FGSB11A.png",
-      "sha256": "71d298d8a57cb3ed847aa88145d46936a87884f563a176d5debaeb2c88b1d0e1",
+      "sha256": "8341f564f596eae176302acfc6d79773e59eadc5b437dbad0509e23dbb390e4d",
       "new": true
     },
     {
       "resource": "FGSB11B",
       "output": "assets/art/after74/FGSB11B.png",
-      "sha256": "d9c69e3ba42ee6b3470203cd78f9f935c2ba8686aa6b1b0fe2223c33fc1f3907",
+      "sha256": "97503291bb58eb604e6bce6346e758747d498f40d1316e84c8cff371aad93219",
       "new": true
     },
     {
