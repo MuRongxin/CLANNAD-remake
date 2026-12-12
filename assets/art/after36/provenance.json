@@ -904,16 +904,16 @@
       "kind": "event-cg",
       "presentation": "scene",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-755cd945-2fd3-48c1-83c7-b051bb352e1e.png",
+      "generated_source": "output/imagegen/fgcd07-yoshino-strap-v2.png",
       "size": [
         1670,
-        942
+        941
       ],
       "opaque_bounds": [
-        303,
-        13,
-        1369,
-        933
+        310,
+        15,
+        1361,
+        927
       ],
       "source_opaque_bounds": [
         0,
@@ -922,26 +922,42 @@
         960
       ],
       "mode": "RGBA",
-      "sha256": "e39458adb7ec30b3ed960270b4c914a450930a58b9cbe9730f50f224e8b5e2db",
+      "sha256": "c85277100cd36a75870f373a4d6d69d1d58d5280840cbca5c2ad016235e0773a",
       "raw_generated_png_preserved": true,
       "status": "adopted",
       "user_acceptance": "approved",
-      "trial_alias": "assets/art/style-trials/yoshino-album-cover-v6/FGCD07.png",
-      "previous_output": "assets/art/after34/FGCD01_ZH.png",
-      "previous_sha256": "463b7aa2c6b68b5e2011e951655fb67484a3f5bedd73efd870d83b1bdeb1b08d",
+      "previous_output": "artifacts/review-history/yoshino-cg-before-adoption/FGCD07.png",
+      "previous_sha256": "e39458adb7ec30b3ed960270b4c914a450930a58b9cbe9730f50f224e8b5e2db",
       "actual_people": [
         "芳野祐介"
       ],
       "picture_form": "Complete transparent jewel case with printed Love & Spanner title and artist signature",
       "baked_text": true,
-      "prompt": "Preserve the approved mature Yoshino face, raised-chin powerful singing expression, compact two-handed microphone grip, guitar and dreamy blue-violet concert lighting. Integrate hand and forearm shading with the face and neck. Route the guitar shoulder strap across the chest behind the raised left arm, fully occluded at overlap, connecting to the guitar upper horn. Preserve printed title and signature, complete case, opaque insert and genuine transparency outside. No microphone stand.",
+      "prompt": "制作要求摘要：参照芳野的立绘校准成年男性的五官和蓝黑色发束，保留银蓝色光泽、原有机位与场景受光。芳野祐介在蓝紫色舞台灯光下仰头演唱，双手握住话筒，前臂遮住胸前的吉他背带。透明唱片盒上保留 Love & Spanner 标题与艺人签名。",
       "reference_inputs": [
         {
-          "path": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-3f95e699-94ae-412a-b244-be9c3e122338.png",
-          "role": "Approved compact grip and integrated cool hand/arm rendering; local strap occlusion correction",
-          "sha256": "47d11729c0ad686591b5839adfea7aacd7f1db7b2b32f07d1e20d3ca40fad1f0"
+          "path": "reference/original/images/FGCD07/FGCD07.png",
+          "role": "原版人物、姿态和构图对照",
+          "sha256": "c7e716a5dd92502a82e4f945c98d72b483a54eaf4ba509b55581fce92d964af7"
+        },
+        {
+          "path": "artifacts/review-history/yoshino-cg-before-adoption/FGCD07.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "e39458adb7ec30b3ed960270b4c914a450930a58b9cbe9730f50f224e8b5e2db"
+        },
+        {
+          "path": "output/imagegen/fgcd07-yoshino-current-sprite-v1.png",
+          "role": "吉他背带遮挡修正前的试画",
+          "sha256": "d38a23c05e44bb33d50d350699051988f2ff7689fba618ff64215e5a7b51e42b"
         }
-      ]
+      ],
+      "references": [
+        "reference/original/images/FGCD07/FGCD07.png",
+        "artifacts/review-history/yoshino-cg-before-adoption/FGCD07.png",
+        "output/imagegen/fgcd07-yoshino-current-sprite-v1.png"
+      ],
+      "variant": "芳野祐介在蓝紫色舞台灯光下仰头演唱，双手握住话筒，前臂遮住胸前的吉他背带。透明唱片盒上保留 Love & Spanner 标题与艺人签名。",
+      "revision": "fgcd07-yoshino-strap-v2"
     }
   ],
   "verification": "assets/art/after36-verification.json"

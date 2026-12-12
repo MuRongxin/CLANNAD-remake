@@ -100,19 +100,19 @@
     {
       "resource": "FGSB02",
       "output": "assets/art/after86/FGSB02.png",
-      "sha256": "23ab9f6d0f9f4a08a20f5f0247edec8296c92b37468b9567926733a5c057f3c7",
+      "sha256": "3576632d8d8993caa8a6a816e23e6b4a8390543ba5795e9b16601c9f67afaa04",
       "new": true
     },
     {
       "resource": "FGSB12A",
       "output": "assets/art/after86/FGSB12A.png",
-      "sha256": "b1f4ca5e2091bbba959639ea974c9851bcf584cd5010eefc629c2d865f360ec4",
+      "sha256": "50ab98a517a9b4c6e45c747fefa119003c5a6d9a78717b2a5d890cd526824b05",
       "new": true
     },
     {
       "resource": "FGSB12B",
       "output": "assets/art/after86/FGSB12B.png",
-      "sha256": "fbc8faae9312fb34e987448eaf2d2b95373f803ab2dd66435ed4f35350ee51ff",
+      "sha256": "7a3b7eb2bdb3d5b319231eb97785e9d8b35d3f0fbbc22f0c95363e963bd9172b",
       "new": true
     },
     {
