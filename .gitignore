@@ -17,6 +17,7 @@
 /ui-preview/
 /upscale-review/
 /assets/art/style-trials/**/*.png
+/output/imagegen/**/*.png
 
 # Local chapter tooling and original-game probes
 /tools/chapter-explorer/
