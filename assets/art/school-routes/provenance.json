@@ -1984,48 +1984,91 @@
       "resource": "FGKY11A",
       "output": "assets/art/school-routes/FGKY11A.png",
       "reference": "reference/original/images/FGKY11A/FGKY11A.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. Asset FGKY11A. Image1 is the original identity, pose, costume and framing reference. Full opaque16:9 event CG,1920x1080. Image1 character/composition/acting reference. CHARACTERS: Ryou (not her long-haired sister), short lilac-purple bob and white lace hair ribbon, face in side profile pressed into Tomoya's chest, eyes squeezed nearly shut and TEARS flowing down visible cheek, small distressed sobbing mouth. White and navy school pinafore with brown-trim collar. Her right hand naturally grips folds of Tomoya's dark olive-green ribbed high-neck knit sweater, his hand gently holds her shoulder from lower left. Tomoya's face cropped above mouth as source, do not invent face or extra arms. Hands have natural separate fingers and believable fabric contact. Hair layers softly defined without oil lines, matte sweater and shirt. BACKGROUND: soft bright hospital window daylight, pale blurred room edges, no added props, preserve intimate close framing and crying emotion. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. ",
+      "references": [
+        "reference/original/images/FGKY11A/FGKY11A.png",
+        "artifacts/review-history/ryou-cg-before-adoption/FGKY11A.png",
+        "output/imagegen/ryou-cgry11-simple-hair/CGRY11.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGKY11A/FGKY11A.png",
-          "sha256": "c432be753447675407649b9d731b67cd86b62847b922eb0bbf052e7246680891",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情与场景对照",
+          "sha256": "c432be753447675407649b9d731b67cd86b62847b922eb0bbf052e7246680891"
+        },
+        {
+          "path": "artifacts/review-history/ryou-cg-before-adoption/FGKY11A.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "f2ea34ef53dfd9317bd42ce2b563e5a70b3d32251c423e4f5d7e63a4740e7dcb"
+        },
+        {
+          "path": "output/imagegen/ryou-cgry11-simple-hair/CGRY11.png",
+          "role": "椋的角色造型对照",
+          "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714"
         }
       ],
+      "alpha": false,
+      "variant": "日间窗边，椋闭眼哭泣，抓住朋也的毛衣。",
+      "prompt": "制作要求摘要：按藤林椋的立绘校准脸型、蓝灰色眼睛、灰紫短发和白色蕾丝发饰。保持镜头、人物姿态与各差分的表情。日间窗边，椋闭眼哭泣，抓住朋也的毛衣。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-63f37e74-5bf6-4589-bb5e-4c853b793f32.png",
+      "generated_source": "output/imagegen/fgky11a-ryou-embrace-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "f2ea34ef53dfd9317bd42ce2b563e5a70b3d32251c423e4f5d7e63a4740e7dcb"
+      "mode": "RGB",
+      "sha256": "dc27ceccd92930b3c7d53121b0f2b551d5a9321e3d8e833f2249210c2a9cc9bd",
+      "previous_sha256": "f2ea34ef53dfd9317bd42ce2b563e5a70b3d32251c423e4f5d7e63a4740e7dcb",
+      "revision": "fgky11a-ryou-embrace-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKY11B",
       "output": "assets/art/school-routes/FGKY11B.png",
       "reference": "reference/original/images/FGKY11B/FGKY11B.png",
-      "alpha": false,
-      "prompt": "Use case: identity-preserve. Asset FGKY11B. Image1 same-batch master fixes identity, hair, costume, pose and framing. Image2 original fixes the exact expression and any specified pose difference. Change only the listed variant. Change lighting ONLY to the original2 cold BLUE NIGHT variation. Preserve exactly Ryou's short purple bob, white ribbon, crying closed eyes and tears, face pressed against Tomoya's olive-green ribbed sweater, both distinct gripping/supporting hands, white/navy school pinafore, scene geometry and close framing. Background remains softly blurred hospital-window area at night. No moon, extra people, altered expression, wardrobe or new props. Polished contemporary anime visual novel art. Clean tapered outlines, refined uncluttered interior strokes, layered broad and medium hair locks, natural roots and restrained broad highlights, coherent soft cel shading, matte fabric with credible folds. Keep original character identity, facial proportions, age, gaze, exact expression, head tilt, posture, costume and visible accessories. No oily thin highlight ribbons, dense scratches, metallic hair, plastic fabric, generic replacement smile, text, UI, logos or watermark. Full opaque16:9 scene, same wide framing as master when supplied.",
+      "references": [
+        "reference/original/images/FGKY11B/FGKY11B.png",
+        "artifacts/review-history/ryou-cg-before-adoption/FGKY11B.png",
+        "output/imagegen/ryou-cgry11-simple-hair/CGRY11.png",
+        "assets/art/april16-18/BG037N.png"
+      ],
       "reference_inputs": [
         {
-          "path": "assets/art/school-routes/FGKY11A.png",
-          "sha256": "f2ea34ef53dfd9317bd42ce2b563e5a70b3d32251c423e4f5d7e63a4740e7dcb",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/FGKY11B/FGKY11B.png",
+          "role": "原版表情与场景对照",
+          "sha256": "3c095da09cce0c0d3f1942a9a3275d01132bcc14dd158636ff5d861db8738b57"
         },
         {
-          "path": "reference/original/images/FGKY11B/FGKY11B.png",
-          "sha256": "3c095da09cce0c0d3f1942a9a3275d01132bcc14dd158636ff5d861db8738b57",
-          "role": "original-game identity, variant and composition reference"
+          "path": "artifacts/review-history/ryou-cg-before-adoption/FGKY11B.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "2793807b37800212286ff0526325a122943af78c9893a601b5176e55c55348b6"
+        },
+        {
+          "path": "output/imagegen/ryou-cgry11-simple-hair/CGRY11.png",
+          "role": "椋的角色造型对照",
+          "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714"
+        },
+        {
+          "path": "assets/art/april16-18/BG037N.png",
+          "sha256": "c97e61dabc9bf6e705775915c526158063a48026b9be305344c3a9191ad8f5bc",
+          "role": "公园夜景对照"
         }
       ],
+      "alpha": false,
+      "variant": "夜间公园长椅，椋闭眼哭泣，抓住朋也的毛衣，背景为夜晚树影。",
+      "prompt": "制作要求摘要：按藤林椋的立绘校准脸型、蓝灰色眼睛、灰紫短发和白色蕾丝发饰。保持镜头、人物姿态与各差分的表情。夜间公园长椅，椋闭眼哭泣，抓住朋也的毛衣，背景为夜晚树影。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-754433d3-d89c-40fa-8fef-81668e040de1.png",
+      "generated_source": "output/imagegen/fgky11b-ryou-embrace-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "2793807b37800212286ff0526325a122943af78c9893a601b5176e55c55348b6"
+      "mode": "RGB",
+      "sha256": "dd59cb4f0bb7d5e8d4d5961b9100fb2bef400521b8be8ce3a03108dc3121d528",
+      "previous_sha256": "2793807b37800212286ff0526325a122943af78c9893a601b5176e55c55348b6",
+      "revision": "fgky11a-ryou-embrace-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGSB10",

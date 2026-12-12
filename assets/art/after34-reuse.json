@@ -615,49 +615,49 @@
     {
       "resource": "FGCD01_ZH",
       "output": "assets/art/after34/FGCD01_ZH.png",
-      "sha256": "463b7aa2c6b68b5e2011e951655fb67484a3f5bedd73efd870d83b1bdeb1b08d",
+      "sha256": "8755ecb916def3944c183832caab9b0ecd5ce8120c20fabbe4ee83e281e959ab",
       "new": true
     },
     {
       "resource": "FGCD02_ZH",
       "output": "assets/art/after34/FGCD01_ZH.png",
-      "sha256": "463b7aa2c6b68b5e2011e951655fb67484a3f5bedd73efd870d83b1bdeb1b08d",
+      "sha256": "8755ecb916def3944c183832caab9b0ecd5ce8120c20fabbe4ee83e281e959ab",
       "new": true
     },
     {
       "resource": "FGCD03_ZH",
       "output": "assets/art/after34/FGCD01_ZH.png",
-      "sha256": "463b7aa2c6b68b5e2011e951655fb67484a3f5bedd73efd870d83b1bdeb1b08d",
+      "sha256": "8755ecb916def3944c183832caab9b0ecd5ce8120c20fabbe4ee83e281e959ab",
       "new": true
     },
     {
       "resource": "FGCD04_ZH",
       "output": "assets/art/after34/FGCD01_ZH.png",
-      "sha256": "463b7aa2c6b68b5e2011e951655fb67484a3f5bedd73efd870d83b1bdeb1b08d",
+      "sha256": "8755ecb916def3944c183832caab9b0ecd5ce8120c20fabbe4ee83e281e959ab",
       "new": true
     },
     {
       "resource": "FGCD05_ZH",
       "output": "assets/art/after34/FGCD01_ZH.png",
-      "sha256": "463b7aa2c6b68b5e2011e951655fb67484a3f5bedd73efd870d83b1bdeb1b08d",
+      "sha256": "8755ecb916def3944c183832caab9b0ecd5ce8120c20fabbe4ee83e281e959ab",
       "new": true
     },
     {
       "resource": "FGCD06_ZH",
       "output": "assets/art/after34/FGCD01_ZH.png",
-      "sha256": "463b7aa2c6b68b5e2011e951655fb67484a3f5bedd73efd870d83b1bdeb1b08d",
+      "sha256": "8755ecb916def3944c183832caab9b0ecd5ce8120c20fabbe4ee83e281e959ab",
       "new": true
     },
     {
       "resource": "FGSB03",
       "output": "assets/art/after34/FGSB03.png",
-      "sha256": "0fe1322d38063389e66f98905b966870c9c89e1b94ff7c83ec236244758c900f",
+      "sha256": "3ec81852220c57406c2af371827782dc1488edf82fc59e57d9b1ed3bb23dddc7",
       "new": true
     },
     {
       "resource": "FGSB06",
       "output": "assets/art/after34/FGSB06.png",
-      "sha256": "cafa09cd91f98a8de52c65199ef1f231691efd20eca3ca32e4d1c92839cb585f",
+      "sha256": "47489013c11fd54beedb5feb3becf55cc2867f60514529a167ee1dc986e2833f",
       "new": true
     }
   ]
