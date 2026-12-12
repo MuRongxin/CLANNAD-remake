@@ -3945,24 +3945,44 @@
       "resource": "FGNG05",
       "output": "assets/art/may04-06/FGNG05.png",
       "reference": "reference/original/images/FGNG05/FGNG05.png",
+      "previous_revision": "nagisa-first-kiss-clean-foreground-v1",
       "references": [
-        "reference/original/images/FGNG05/FGNG05.png"
+        "reference/original/images/FGNG05/FGNG05.png",
+        "artifacts/review-history/nagisa-cg-before-adoption/FGNG05.png",
+        "assets/art/chapter-two/CGNG10.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/FGNG05/FGNG05.png",
+          "role": "原版表情与场景对照",
+          "sha256": "fe39900eabc3cf2dc6ac96bed3ed5734decac916661144acab8727493489efef"
+        },
+        {
+          "path": "artifacts/review-history/nagisa-cg-before-adoption/FGNG05.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "b32acde8f3c3753eca8a274871fd21800b848d96650f2a846024f0c3bc3866ba"
+        },
+        {
+          "path": "assets/art/chapter-two/CGNG10.png",
+          "role": "古河渚现用立绘形象对照",
+          "sha256": "11034bd87d21d9b2294d6e52233facb80bc1eb72ae1fac03cc4ac800d89b4533"
+        }
       ],
       "alpha": false,
-      "variant": "移除左侧人物，高对比鲜艳明亮调色",
+      "variant": "渚与朋也在公园接吻。",
+      "prompt": "制作要求摘要：渚与朋也在公园接吻。人物：参照现用立绘校准古河渚的形象、栗棕发色与发束。保留两人靠近的角度与衣着。背景：保持公园树木、道路与日光，沿用干净的前景。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgng05-nagisa-park-v1.png",
       "size": [
         1672,
         941
       ],
       "mode": "RGB",
-      "sha256": "b32acde8f3c3753eca8a274871fd21800b848d96650f2a846024f0c3bc3866ba",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-a5d53d38-d405-454c-8fb1-2b9416c0f1ef.png",
-      "storage": "One canonical project PNG; generator location is a symbolic link to it.",
-      "trial_alias": "assets/art/style-trials/nagisa-first-kiss-clean-foreground-v1/FGNG05.png",
+      "sha256": "5b5c4bc478513cf254014dd5c52018d618b1914c59aac1787a0e6d8d37896242",
+      "previous_sha256": "b32acde8f3c3753eca8a274871fd21800b848d96650f2a846024f0c3bc3866ba",
+      "revision": "fgng05-nagisa-park-v1",
       "status": "adopted",
-      "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/nagisa-first-kiss-clean-foreground-v1/provenance.json"
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM02",
@@ -4005,145 +4025,211 @@
       "output": "assets/art/may04-06/FGYK01A.png",
       "reference": "reference/original/images/FGYK01A/FGYK01A.png",
       "references": [
-        "reference/original/images/FGYK01A/FGYK01A.png"
+        "reference/original/images/FGYK01A/FGYK01A.png",
+        "artifacts/review-history/kouko-yukine-cg-before-adoption/FGYK01A.png",
+        "assets/art/april16-18/CGYK10.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGYK01A/FGYK01A.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
+          "role": "原版表情与场景对照",
           "sha256": "e9f0040ab7ad12f78bc7509b6e31cb806c9b5b982e9bdbe3d1b2cfc53ef69418"
+        },
+        {
+          "path": "artifacts/review-history/kouko-yukine-cg-before-adoption/FGYK01A.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "f38bf4242ccf4246b21642c0df173745f0ab82953a2dd344d0f1fb966daf6dec"
+        },
+        {
+          "path": "assets/art/april16-18/CGYK10.png",
+          "role": "现用立绘形象对照",
+          "sha256": "33409c1f7d2e84d825a235d484c5ff830f7196077649556800ace6418eacab62"
         }
       ],
       "alpha": false,
-      "variant": "CHARACTERS: Yukine Miyazawa ALONE, one single young woman centered, long brown hair, blue OPEN quiet eyes, pink buttoned cardigan over white pointed-collar blouse, seated with hands folded in lap. No other person anywhere. They are Yukine and anonymous friends, not Sunohara or Yoshino. BACKGROUND: pale cream-white vignette, delicate nostalgic colored-pencil watercolor memory, no furniture.",
-      "prompt": "Use case: identity-preserve / illustration-story. One complete opaque CLANNAD remake event CG FGYK01A. IMAGE 1 is the original scene, identity, exact expressions, costumes and count reference. CHARACTERS: Yukine Miyazawa ALONE, one single young woman centered, long brown hair, blue OPEN quiet eyes, pink buttoned cardigan over white pointed-collar blouse, seated with hands folded in lap. No other person anywhere. They are Yukine and anonymous friends, not Sunohara or Yoshino. BACKGROUND: pale cream-white vignette, delicate nostalgic colored-pencil watercolor memory, no furniture. Preserve original single composition. One scene only, NEVER a montage of variants, duplicate people, diptych or collage. Refined natural anime proportions, credible connected necks/arms/hands, expressive eyes, clean controlled tapered lines, broad/medium overlapping hair locks and selective soft highlights, matte cloth. Gentle warm light matching original memory vignette. Expand composition naturally to 16:9 1920x1080 without stretching or adding new people. No UI, text or watermark.",
+      "variant": "回忆中的有纪宁独自坐着，睁眼望向前方。",
+      "prompt": "制作要求摘要：回忆中的有纪宁独自坐着，睁眼望向前方。人物：依照有纪宁现用立绘校准浅灰棕长发、发束高光与脸型，保持本张的眼神、动作和服装。背景：保持回忆画面的浅色背景、柔和笔触和该张人物数量、站位。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgyk01a-yukine-current-sprite-v1.png",
       "size": [
         1672,
         941
       ],
       "mode": "RGB",
-      "sha256": "f38bf4242ccf4246b21642c0df173745f0ab82953a2dd344d0f1fb966daf6dec",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ce84ae4f-c597-473a-8182-b41135a776b8.png",
-      "storage": "One canonical project PNG; generator location is a symbolic link to it."
+      "sha256": "d10e798ca7d843aad83a81b551f82a2e41d948dd61a1ae0d4ab6b656ad496f8b",
+      "previous_sha256": "f38bf4242ccf4246b21642c0df173745f0ab82953a2dd344d0f1fb966daf6dec",
+      "revision": "fgyk01-yukine-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGYK01B",
       "output": "assets/art/may04-06/FGYK01B.png",
       "reference": "reference/original/images/FGYK01B/FGYK01B.png",
       "references": [
-        "assets/art/may04-06/FGYK01A.png",
-        "reference/original/images/FGYK01B/FGYK01B.png"
+        "reference/original/images/FGYK01B/FGYK01B.png",
+        "artifacts/review-history/kouko-yukine-cg-before-adoption/FGYK01B.png",
+        "assets/art/april16-18/CGYK10.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may04-06/FGYK01A.png",
-          "role": "preceding memory-scene variant; preserve the seated girl, outfits, composition and pale vignette",
-          "sha256": "f38bf4242ccf4246b21642c0df173745f0ab82953a2dd344d0f1fb966daf6dec"
+          "path": "reference/original/images/FGYK01B/FGYK01B.png",
+          "role": "原版表情与场景对照",
+          "sha256": "1f944f19c9e95b0a8bd41e90af67054b892248eafca6e3352070bf8c51bb2952"
         },
         {
-          "path": "reference/original/images/FGYK01B/FGYK01B.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "1f944f19c9e95b0a8bd41e90af67054b892248eafca6e3352070bf8c51bb2952"
+          "path": "artifacts/review-history/kouko-yukine-cg-before-adoption/FGYK01B.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "15f9eda82fe16552cdca45d132f0896f20487ceb8232985c7ccfc8baafd926ea"
+        },
+        {
+          "path": "assets/art/april16-18/CGYK10.png",
+          "role": "现用立绘形象对照",
+          "sha256": "33409c1f7d2e84d825a235d484c5ff830f7196077649556800ace6418eacab62"
         }
       ],
       "alpha": false,
-      "variant": "CHARACTERS: Exactly THREE people: Yukine centered with CLOSED smiling eyes, blonde male friend in orange sweater on left, green-haired male friend in dark sweater on right, both smiling closed eyes; preserve both friends arms and original friendly shoulder gesture. They are Yukine and anonymous friends, not Sunohara or Yoshino. BACKGROUND: pale cream-white vignette, delicate nostalgic colored-pencil watercolor memory, no furniture.",
-      "prompt": "Use case: compositing / identity-preserve. Produce ONE complete event CG FGYK01B. IMAGE 1: preceding remake memory scene to edit; IMAGE 2: exact original target group composition, identities, expressions and gestures. Keep the girl Yukine and the existing friends, their recognizable faces, matte garments and gentle colored-pencil/watercolor drawing. Add only the friends newly present in IMAGE2, changing Yukine eyes to the original CLOSED soft smile. No duplication of scenes or alternative versions in the image. CHARACTERS: Exactly THREE people: Yukine centered with CLOSED smiling eyes, blonde male friend in orange sweater on left, green-haired male friend in dark sweater on right, both smiling closed eyes; preserve both friends arms and original friendly shoulder gesture. They are Yukine and anonymous friends, not Sunohara or Yoshino. BACKGROUND: pale cream-white vignette, delicate nostalgic colored-pencil watercolor memory, no furniture. Match original arrangement and correct connected arms, hands and fingers. Preserve gentle pale cream-white memory background and soft vignette, warm diffuse light. Opaque 16:9 1920x1080. No montage, comic panels, UI, text or watermark.",
+      "variant": "有纪宁坐在两位朋友中间，闭眼微笑。",
+      "prompt": "制作要求摘要：有纪宁坐在两位朋友中间，闭眼微笑。人物：依照有纪宁现用立绘校准浅灰棕长发、发束高光与脸型，保持本张的眼神、动作和服装。背景：保持回忆画面的浅色背景、柔和笔触和该张人物数量、站位。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgyk01b-yukine-current-sprite-v1.png",
       "size": [
         1672,
         941
       ],
       "mode": "RGB",
-      "sha256": "15f9eda82fe16552cdca45d132f0896f20487ceb8232985c7ccfc8baafd926ea",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-880610b3-9ffc-4586-8361-7b887f1a8228.png",
-      "storage": "One canonical project PNG; generator location is a symbolic link to it."
+      "sha256": "28ba3f65272bea97d24bd97d3a270c679262bf3d035d0cade40f322ce7a794d0",
+      "previous_sha256": "15f9eda82fe16552cdca45d132f0896f20487ceb8232985c7ccfc8baafd926ea",
+      "revision": "fgyk01-yukine-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGYK01C",
       "output": "assets/art/may04-06/FGYK01C.png",
       "reference": "reference/original/images/FGYK01C/FGYK01C.png",
       "references": [
-        "assets/art/may04-06/FGYK01C.png",
-        "reference/original/images/FGYK01C/FGYK01C.png"
+        "reference/original/images/FGYK01C/FGYK01C.png",
+        "artifacts/review-history/kouko-yukine-cg-before-adoption/FGYK01C.png",
+        "assets/art/april16-18/CGYK10.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/may04-06/FGYK01C.png",
-          "role": "edit target; preceding five-friend remake version",
-          "sha256": "b5d9787bbc30867b23ee65ee9d879614f7d7307b31ddfabdb317ac086ea88fb8",
-          "retained": false,
-          "note": "Input version is superseded in place after this edit; this SHA identifies historical input bytes without retaining another PNG."
+          "path": "reference/original/images/FGYK01C/FGYK01C.png",
+          "role": "原版表情与场景对照",
+          "sha256": "feb47c87a755c67ad264ec4eb75234787f0a8f2e6ec1d7422ab15dbfb4a53e53"
         },
         {
-          "path": "reference/original/images/FGYK01C/FGYK01C.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
-          "sha256": "feb47c87a755c67ad264ec4eb75234787f0a8f2e6ec1d7422ab15dbfb4a53e53"
+          "path": "artifacts/review-history/kouko-yukine-cg-before-adoption/FGYK01C.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "d87ba3ebf691229ab97ed4749dc7f8a80ba5a5abf788de507dae9f6d63ab9bd6"
+        },
+        {
+          "path": "assets/art/april16-18/CGYK10.png",
+          "role": "现用立绘形象对照",
+          "sha256": "33409c1f7d2e84d825a235d484c5ff830f7196077649556800ace6418eacab62"
         }
       ],
       "alpha": false,
-      "variant": "CHARACTERS: Exactly FIVE people: same three seated foreground friends as original, plus TWO friendly boys standing behind, one dark-haired in cream jacket left and one brown-haired in gray-blue hoodie right. Preserve smiles, all poses and gestures, right foreground boy pointing down-left. They are Yukine and anonymous friends, not Sunohara or Yoshino. BACKGROUND: pale cream-white vignette, delicate nostalgic colored-pencil watercolor memory, no furniture.",
-      "prompt": "Use case: precise-object-edit. IMAGE1 is the current five-friend memory CG to edit. IMAGE2 is original FGYK01C, used ONLY to restore the rear-left boy's cap and collar. Make one narrow correction: the boy standing at the BACK LEFT (behind the seated orange-sweater blond friend) must wear the light cream/beige baseball CAP visible in Image2, dark teal band/underside and short forward brim over his original visible bangs, plus the muted gray-teal high folded collar at his neck. Preserve his open joyful eyes and open smiling mouth. Keep ALL FIVE people exactly in place, other four characters, their expressions, hair, clothing, hands, arms, body proportions and overlaps unchanged; do not change rear-right boy or add a sixth person. Keep existing pale warm watercolor/pencil memory vignette, framing, and full 16:9 canvas unchanged. No collage, text, UI or watermark.",
+      "variant": "有纪宁与四位朋友的五人合影。",
+      "prompt": "制作要求摘要：有纪宁与四位朋友的五人合影。人物：依照有纪宁现用立绘校准浅灰棕长发、发束高光与脸型，保持本张的眼神、动作和服装。背景：保持回忆画面的浅色背景、柔和笔触和该张人物数量、站位。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgyk01c-yukine-current-sprite-v1.png",
       "size": [
         1672,
         941
       ],
       "mode": "RGB",
-      "sha256": "d87ba3ebf691229ab97ed4749dc7f8a80ba5a5abf788de507dae9f6d63ab9bd6",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-04921014-004f-4806-9123-b23cfe382601.png",
-      "storage": "One canonical project PNG; generator location is a symbolic link to it."
+      "sha256": "e30e215833c156754d9c3e654cbc619deb6db6d1770d0b48266addb82e5a7ac1",
+      "previous_sha256": "d87ba3ebf691229ab97ed4749dc7f8a80ba5a5abf788de507dae9f6d63ab9bd6",
+      "revision": "fgyk01-yukine-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGYK02",
       "output": "assets/art/may04-06/FGYK02.png",
       "reference": "reference/original/images/FGYK02/FGYK02.png",
       "references": [
-        "reference/original/images/FGYK02/FGYK02.png"
+        "reference/original/images/FGYK02/FGYK02.png",
+        "artifacts/review-history/kouko-yukine-cg-before-adoption/FGYK02.png",
+        "assets/art/april16-18/CGYK10.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGYK02/FGYK02.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
+          "role": "原版表情与场景对照",
           "sha256": "b4d8cbeef354c3b7447c65aa8325163341d65a68af6c80e280c1c175ed486f69"
+        },
+        {
+          "path": "artifacts/review-history/kouko-yukine-cg-before-adoption/FGYK02.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "8efa9b01af17a40a80372c6b33674b13195a82657598e5cc430aa33d77fbc6e1"
+        },
+        {
+          "path": "assets/art/april16-18/CGYK10.png",
+          "role": "现用立绘形象对照",
+          "sha256": "33409c1f7d2e84d825a235d484c5ff830f7196077649556800ace6418eacab62"
         }
       ],
       "alpha": false,
-      "variant": "CHARACTERS: Yukine sitting on a step in school uniform, long brown hair hanging down, cream sailor jacket and dark skirt, seen from back/side. Foreground crowd of friends is cropped mostly at shoulders: blonde young woman in red sweater and short red skirt left-center, male figures in gray hoodies/dark pants at edges. Preserve each original visible pose, crop, hands and clothing. None is identifiable as Sunohara/Yoshino. BACKGROUND: urban steps/walkway beside a chain-link fence, somber diffuse muted daylight, memory vignette. No extra faces or missing limbs.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake complete opaque scene FGYK02. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. CHARACTERS: Yukine sitting on a step in school uniform, long brown hair hanging down, cream sailor jacket and dark skirt, seen from back/side. Foreground crowd of friends is cropped mostly at shoulders: blonde young woman in red sweater and short red skirt left-center, male figures in gray hoodies/dark pants at edges. Preserve each original visible pose, crop, hands and clothing. None is identifiable as Sunohara/Yoshino. BACKGROUND: urban steps/walkway beside a chain-link fence, somber diffuse muted daylight, memory vignette. No extra faces or missing limbs. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Preserve original camera/props and character-environment lighting, expand sides naturally to opaque 16:9 1920x1080, no stretched bodies. No text, UI, logo, watermark, collage or extra people.",
+      "variant": "有纪宁穿校服坐在台阶上，朋友们围在她身边。",
+      "prompt": "制作要求摘要：有纪宁穿校服坐在台阶上，朋友们围在她身边。人物：依照有纪宁现用立绘校准浅灰棕长发、发束高光与脸型，保持本张的眼神、动作和服装。背景：保留台阶、树影、围拢的人群和前景遮挡。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgyk02-yukine-current-sprite-v1.png",
       "size": [
         1672,
         941
       ],
       "mode": "RGB",
-      "sha256": "8efa9b01af17a40a80372c6b33674b13195a82657598e5cc430aa33d77fbc6e1",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-07f3381f-6c52-454c-976a-eece2619c969.png",
-      "storage": "One canonical project PNG; generator location is a symbolic link to it."
+      "sha256": "73eb154dcd9ac42957984950138be9f6a5d96ffcad19349cf754ccb1286a5743",
+      "previous_sha256": "8efa9b01af17a40a80372c6b33674b13195a82657598e5cc430aa33d77fbc6e1",
+      "revision": "fgyk02-03-yukine-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGYK03",
       "output": "assets/art/may04-06/FGYK03.png",
       "reference": "reference/original/images/FGYK03/FGYK03.png",
+      "previous_revision": "yukine-kiss-character-polish-v1",
       "references": [
-        "reference/original/images/FGYK03/FGYK03.png"
+        "reference/original/images/FGYK03/FGYK03.png",
+        "artifacts/review-history/kouko-yukine-cg-before-adoption/FGYK03.png",
+        "assets/art/april16-18/CGYK10.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/FGYK03/FGYK03.png",
+          "role": "原版表情与场景对照",
+          "sha256": "5491ebb7278a8f035f6222390d438387feae5271a7f35beae98b61734c7fa603"
+        },
+        {
+          "path": "artifacts/review-history/kouko-yukine-cg-before-adoption/FGYK03.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "c1b49e1a79b3df3c93984a87bc34cf453579cfc984788c52b9a6c298670d5519"
+        },
+        {
+          "path": "assets/art/april16-18/CGYK10.png",
+          "role": "现用立绘形象对照",
+          "sha256": "33409c1f7d2e84d825a235d484c5ff830f7196077649556800ace6418eacab62"
+        }
       ],
       "alpha": false,
-      "variant": "有纪宁人物优化，保留睁眼害羞神态",
+      "variant": "有纪宁睁着眼睛，脸上带着羞涩的神情，朋也靠近她。",
+      "prompt": "制作要求摘要：有纪宁睁着眼睛，脸上带着羞涩的神情，朋也靠近她。人物：依照有纪宁现用立绘校准浅灰棕长发、发束高光与脸型，保持本张的眼神、动作和服装。背景：保留户外光线、背景和双人近景取景。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgyk03-yukine-current-sprite-v1.png",
       "size": [
         1672,
         941
       ],
       "mode": "RGB",
-      "sha256": "c1b49e1a79b3df3c93984a87bc34cf453579cfc984788c52b9a6c298670d5519",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-4af52e74-762f-4e64-9b80-cda431163998.png",
-      "storage": "One canonical project PNG; generator location is a symbolic link to it.",
-      "trial_alias": "assets/art/style-trials/yukine-kiss-character-polish-v1/FGYK03.png",
+      "sha256": "a0922949700ad76a479f4541c6931fb3b3da78cfa959924a32036b13994cda39",
+      "previous_sha256": "c1b49e1a79b3df3c93984a87bc34cf453579cfc984788c52b9a6c298670d5519",
+      "revision": "fgyk02-03-yukine-current-sprite-v1",
       "status": "adopted",
-      "user_acceptance": "approved",
-      "revision_provenance": "assets/art/style-trials/yukine-kiss-character-polish-v1/provenance.json"
+      "user_acceptance": "approved"
     }
   ]
 }

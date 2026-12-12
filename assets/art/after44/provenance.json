@@ -178,47 +178,62 @@
     },
     {
       "resource": "FGNG10A",
-      "kind": "scene",
-      "alpha": false,
       "output": "assets/art/after44/FGNG10A.png",
       "reference": "reference/original/images/FGNG10A/FGNG10A.png",
-      "prompt": "Use case: illustration-story. One complete opaque16:9 graduation event CG FGNG10A. IMAGE1 is ORIGINAL composition/acting/setting reference. IMAGE2 is adopted Nagisa portrait used ONLY for her recognizable facial identity, chestnut hair/amber eyes and uniform colors, NOT its frontal pose/crop or transparent backdrop. Rebuild IMAGE1 faithfully with NATURAL anatomy: Nagisa alone seen from a low viewpoint, original gentle Dutch angle, torso leaning diagonally from lower-left toward head upper-right; softly windblown chestnut bob, two ahoge and double red hairclips on viewer-right, amber eyes OPEN with original attentive earnest gaze, TINY OPEN speech mouth and faint natural blush, NO tears. BOTH HANDS gently CLASPED together at chest as original, precise interleaving/contact and five fingers each, relaxed aligned wrists, natural elbow/shoulder volumes; elegant normal-length neck correctly joining shoulders, no broken neck or inflated fingers. Cream sailor school uniform, white sailor collar with wine-red double trim, dark navy high-neck inner layer, matching cuffs, silver buttons, blue/gold school crest and small visible navy skirt section at lower-left; retain original sleeve/fold directions. Character is not a flat pasted sprite. Background separately: spring cherry blossom branches spread above/behind her, clear pale blue sky and white clouds, leafy green trees lower-left and pink blossoms lower-right, open air and depth, no classroom, stage, crowd or invented diploma/bouquet. Widen environment to16:9 without stretching body or cropping face/hands. Refined varied-weight anime contours, expressive eyes with coherent shading, layered coherent hair clumps and selective soft highlights, matte cloth, detailed hand-painted cherry blossoms. Soft luminous spring daylight from upper-left/front, coherent gentle highlights/shadows across skin, hair, clothes and background; no metallic hair bands or harsh plastic cloth. Natural consistent head/torso/hand proportions, no tiny shoulders or oversized head. No text/UI/logos/watermark, border, collage, extra limbs/people or photo-realism.",
+      "kind": "scene",
       "people": [
         "古河渚"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-b4bcc0ab-c0f6-4117-a71c-df5d97fc9988.png",
-      "reference_inputs": [
-        {
-          "path": "reference/original/images/FGNG10A/FGNG10A.png",
-          "role": "original complete low-angle CG composition, exact acting/hand pose and spring environment",
-          "sha256": "a3870d71b04ba6d7f952fabdef7ed96a3ddba01326381887c3d1c6eb9e0dd772"
-        },
-        {
-          "path": "assets/art/chapter-two/CGNG10.png",
-          "role": "adopted Nagisa facial/hair/uniform identity only, no pose or background transfer",
-          "sha256": "be5852712bd9056f607c1a5b7a83e539ecc6a271a32ad7e5c45c96821596fb55"
-        }
+      "source_opaque_bounds": [
+        0,
+        0,
+        1280,
+        960
       ],
-      "size": [
-        1672,
-        941
-      ],
+      "raw_generated_png_preserved": true,
       "opaque_bounds": [
         0,
         0,
         1672,
         941
       ],
-      "sha256": "9cada07cd50fa283278ea95126c95306ee3c9525b1b787e6d176d615a3893660",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
-      "source_opaque_bounds": [
-        0,
-        0,
-        1280,
-        960
-      ]
+      "references": [
+        "reference/original/images/FGNG10A/FGNG10A.png",
+        "artifacts/review-history/nagisa-cg-before-adoption/FGNG10A.png",
+        "assets/art/chapter-two/CGNG10.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/FGNG10A/FGNG10A.png",
+          "role": "原版表情与场景对照",
+          "sha256": "a3870d71b04ba6d7f952fabdef7ed96a3ddba01326381887c3d1c6eb9e0dd772"
+        },
+        {
+          "path": "artifacts/review-history/nagisa-cg-before-adoption/FGNG10A.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "9cada07cd50fa283278ea95126c95306ee3c9525b1b787e6d176d615a3893660"
+        },
+        {
+          "path": "assets/art/chapter-two/CGNG10.png",
+          "role": "古河渚现用立绘形象对照",
+          "sha256": "11034bd87d21d9b2294d6e52233facb80bc1eb72ae1fac03cc4ac800d89b4533"
+        }
+      ],
+      "alpha": false,
+      "variant": "毕业时，渚睁着眼睛开口说话。",
+      "prompt": "制作要求摘要：毕业时，渚睁着眼睛开口说话。人物：参照现用立绘校准古河渚的形象、栗棕发色与发束。保持交握的双手和校服，区分每张的眼神、泪水与嘴形。背景：保留樱花、蓝天及仰视构图。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgng10a-nagisa-graduation-v1.png",
+      "size": [
+        1672,
+        941
+      ],
+      "mode": "RGB",
+      "sha256": "28ca3a09004a672e334ca082fe62c51bd06c2dd2a3c7168cf6b35766b3de332b",
+      "previous_sha256": "9cada07cd50fa283278ea95126c95306ee3c9525b1b787e6d176d615a3893660",
+      "revision": "fgng10-nagisa-graduation-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "BG044AH",
@@ -410,224 +425,299 @@
     },
     {
       "resource": "FGNG10B",
-      "kind": "scene",
-      "alpha": false,
       "output": "assets/art/after44/FGNG10B.png",
       "reference": "reference/original/images/FGNG10B/FGNG10B.png",
-      "prompt": "Use case: identity-preserve. One complete opaque16:9 graduation event CG FGNG10B. IMAGE1 is newly adopted EXACT SAME COMPLETE CG EDIT TARGET; IMAGE2 is ONLY the original precise facial acting/tears reference. Change ONLY Nagisa's face to: both amber eyes OPEN at the same size, original quietly attentive gaze, TINY CLOSED nearly straight mouth; NO open speech mouth and NO tears, keep original faint blush. Preserve IMAGE1 recognizable Nagisa identity and every unchanged element: low viewpoint/Dutch angle and diagonal torso, natural neck-to-shoulder connection and body proportions, same windblown chestnut hair/two ahoge/red double clips, exact clasped hands and finger contacts at chest/five digits each/relaxed wrists, cream sailor uniform/navy inner layer/white wine-red-trimmed collar/cuffs/crest/silver buttons/skirt edge, sleeve folds and all background cherry branches/blossoms/sky/green trees in exact locations. No pose, hand, shoulder, head-size or camera changes; subtle facial acting only, not a pasted replacement head. Preserve refined varied-weight anime contours, coherent hair volumes with selective controlled soft highlights, matte cloth and luminous soft spring daylight upper-left/front coherently on character and background. No metallic parallel hair bands, glossy plastic cloth, extra people/limbs/fingers, diploma/bouquet, text/UI/logo/watermark, borders or collage.",
+      "kind": "scene",
       "people": [
         "古河渚"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-b0b2c0c5-31af-4181-8403-de10163f6a0e.png",
-      "reference_inputs": [
-        {
-          "path": "assets/art/after44/FGNG10A.png",
-          "role": "adopted identical character/room mother EDIT TARGET; preserve unchanged composition and design",
-          "sha256": "9cada07cd50fa283278ea95126c95306ee3c9525b1b787e6d176d615a3893660"
-        },
-        {
-          "path": "reference/original/images/FGNG10B/FGNG10B.png",
-          "role": "original exact expression, curtain or pose reference",
-          "sha256": "0c33ab200c5ecf78e5c7c7d79ae10fd9d7b70c1b5da383aeff852312b77f9d38"
-        }
+      "source_opaque_bounds": [
+        0,
+        0,
+        1280,
+        960
       ],
-      "size": [
-        1672,
-        941
-      ],
+      "raw_generated_png_preserved": true,
       "opaque_bounds": [
         0,
         0,
         1672,
         941
       ],
-      "sha256": "dc6313a1f4fcdfae0c9fd8a3b9da43fca0610c1ea69f5e296f138bbdf644eeb4",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
-      "source_opaque_bounds": [
-        0,
-        0,
-        1280,
-        960
-      ]
+      "references": [
+        "reference/original/images/FGNG10B/FGNG10B.png",
+        "artifacts/review-history/nagisa-cg-before-adoption/FGNG10B.png",
+        "assets/art/chapter-two/CGNG10.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/FGNG10B/FGNG10B.png",
+          "role": "原版表情与场景对照",
+          "sha256": "0c33ab200c5ecf78e5c7c7d79ae10fd9d7b70c1b5da383aeff852312b77f9d38"
+        },
+        {
+          "path": "artifacts/review-history/nagisa-cg-before-adoption/FGNG10B.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "dc6313a1f4fcdfae0c9fd8a3b9da43fca0610c1ea69f5e296f138bbdf644eeb4"
+        },
+        {
+          "path": "assets/art/chapter-two/CGNG10.png",
+          "role": "古河渚现用立绘形象对照",
+          "sha256": "11034bd87d21d9b2294d6e52233facb80bc1eb72ae1fac03cc4ac800d89b4533"
+        }
+      ],
+      "alpha": false,
+      "variant": "毕业时，渚睁眼静静地看着前方，嘴唇闭合。",
+      "prompt": "制作要求摘要：毕业时，渚睁眼静静地看着前方，嘴唇闭合。人物：参照现用立绘校准古河渚的形象、栗棕发色与发束。保持交握的双手和校服，区分每张的眼神、泪水与嘴形。背景：保留樱花、蓝天及仰视构图。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgng10b-nagisa-graduation-v1.png",
+      "size": [
+        1672,
+        941
+      ],
+      "mode": "RGB",
+      "sha256": "64cc4c5e4ffabb60e111f02c56b7152499bfa86ec82b370feaf035a6de730b7d",
+      "previous_sha256": "dc6313a1f4fcdfae0c9fd8a3b9da43fca0610c1ea69f5e296f138bbdf644eeb4",
+      "revision": "fgng10-nagisa-graduation-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGNG10C",
-      "kind": "scene",
-      "alpha": false,
       "output": "assets/art/after44/FGNG10C.png",
       "reference": "reference/original/images/FGNG10C/FGNG10C.png",
-      "prompt": "Use case: identity-preserve. One complete opaque16:9 graduation event CG FGNG10C. IMAGE1 is newly adopted EXACT SAME COMPLETE CG EDIT TARGET; IMAGE2 is ONLY the original precise facial acting/tears reference. Change ONLY Nagisa's face to: both amber eyes OPEN with visible small clear TEARS pooled at the lower/outer eyelids, tiny OPEN speaking mouth, tender emotional expression, no closed smile or fully closed eyes. Preserve IMAGE1 recognizable Nagisa identity and every unchanged element: low viewpoint/Dutch angle and diagonal torso, natural neck-to-shoulder connection and body proportions, same windblown chestnut hair/two ahoge/red double clips, exact clasped hands and finger contacts at chest/five digits each/relaxed wrists, cream sailor uniform/navy inner layer/white wine-red-trimmed collar/cuffs/crest/silver buttons/skirt edge, sleeve folds and all background cherry branches/blossoms/sky/green trees in exact locations. No pose, hand, shoulder, head-size or camera changes; subtle facial acting only, not a pasted replacement head. Preserve refined varied-weight anime contours, coherent hair volumes with selective controlled soft highlights, matte cloth and luminous soft spring daylight upper-left/front coherently on character and background. No metallic parallel hair bands, glossy plastic cloth, extra people/limbs/fingers, diploma/bouquet, text/UI/logo/watermark, borders or collage.",
+      "kind": "scene",
       "people": [
         "古河渚"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-74a47fe0-306b-44c6-a168-575a31dcd235.png",
-      "reference_inputs": [
-        {
-          "path": "assets/art/after44/FGNG10A.png",
-          "role": "adopted identical character/room mother EDIT TARGET; preserve unchanged composition and design",
-          "sha256": "9cada07cd50fa283278ea95126c95306ee3c9525b1b787e6d176d615a3893660"
-        },
-        {
-          "path": "reference/original/images/FGNG10C/FGNG10C.png",
-          "role": "original exact expression, curtain or pose reference",
-          "sha256": "9bc03cd576cbbf3eedc0aa02e7e1836e23162fe4edac86a7a4b6bf4ef815790d"
-        }
-      ],
-      "size": [
-        1671,
-        941
-      ],
-      "opaque_bounds": [
-        0,
-        0,
-        1671,
-        941
-      ],
-      "sha256": "e76637100023fc21e48102308eea2c822ff095fae17554e2c7159ea9a7b5dc43",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
       "source_opaque_bounds": [
         0,
         0,
         1280,
         960
-      ]
+      ],
+      "raw_generated_png_preserved": true,
+      "opaque_bounds": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "references": [
+        "reference/original/images/FGNG10C/FGNG10C.png",
+        "artifacts/review-history/nagisa-cg-before-adoption/FGNG10C.png",
+        "assets/art/chapter-two/CGNG10.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/FGNG10C/FGNG10C.png",
+          "role": "原版表情与场景对照",
+          "sha256": "9bc03cd576cbbf3eedc0aa02e7e1836e23162fe4edac86a7a4b6bf4ef815790d"
+        },
+        {
+          "path": "artifacts/review-history/nagisa-cg-before-adoption/FGNG10C.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "e76637100023fc21e48102308eea2c822ff095fae17554e2c7159ea9a7b5dc43"
+        },
+        {
+          "path": "assets/art/chapter-two/CGNG10.png",
+          "role": "古河渚现用立绘形象对照",
+          "sha256": "11034bd87d21d9b2294d6e52233facb80bc1eb72ae1fac03cc4ac800d89b4533"
+        }
+      ],
+      "alpha": false,
+      "variant": "毕业时，渚眼中含泪，张口说话。",
+      "prompt": "制作要求摘要：毕业时，渚眼中含泪，张口说话。人物：参照现用立绘校准古河渚的形象、栗棕发色与发束。保持交握的双手和校服，区分每张的眼神、泪水与嘴形。背景：保留樱花、蓝天及仰视构图。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgng10c-nagisa-graduation-v1.png",
+      "size": [
+        1672,
+        941
+      ],
+      "mode": "RGB",
+      "sha256": "4e636ecf4085fc29f0aa9be9e86048a69e632da4f49ff32f7f8390b9b4146999",
+      "previous_sha256": "e76637100023fc21e48102308eea2c822ff095fae17554e2c7159ea9a7b5dc43",
+      "revision": "fgng10-nagisa-graduation-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGNG10D",
-      "kind": "scene",
-      "alpha": false,
       "output": "assets/art/after44/FGNG10D.png",
       "reference": "reference/original/images/FGNG10D/FGNG10D.png",
-      "prompt": "Use case: identity-preserve. One complete opaque16:9 graduation event CG FGNG10D. IMAGE1 is newly adopted EXACT SAME COMPLETE CG EDIT TARGET; IMAGE2 is ONLY the original precise facial acting/tears reference. Change ONLY Nagisa's face to: both eyes mostly CLOSED with original narrow crying slits, visible clear TEARS pooling and running down cheeks, tiny OPEN crying/speaking mouth and gently raised worried brows; original bowed/emotional face, not a happy closed-eye smile. Preserve IMAGE1 recognizable Nagisa identity and every unchanged element: low viewpoint/Dutch angle and diagonal torso, natural neck-to-shoulder connection and body proportions, same windblown chestnut hair/two ahoge/red double clips, exact clasped hands and finger contacts at chest/five digits each/relaxed wrists, cream sailor uniform/navy inner layer/white wine-red-trimmed collar/cuffs/crest/silver buttons/skirt edge, sleeve folds and all background cherry branches/blossoms/sky/green trees in exact locations. No pose, hand, shoulder, head-size or camera changes; subtle facial acting only, not a pasted replacement head. Preserve refined varied-weight anime contours, coherent hair volumes with selective controlled soft highlights, matte cloth and luminous soft spring daylight upper-left/front coherently on character and background. No metallic parallel hair bands, glossy plastic cloth, extra people/limbs/fingers, diploma/bouquet, text/UI/logo/watermark, borders or collage.",
+      "kind": "scene",
       "people": [
         "古河渚"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-0a4246c5-dcd8-4950-8048-48bfa12334f6.png",
-      "reference_inputs": [
-        {
-          "path": "assets/art/after44/FGNG10A.png",
-          "role": "adopted identical character/room mother EDIT TARGET; preserve unchanged composition and design",
-          "sha256": "9cada07cd50fa283278ea95126c95306ee3c9525b1b787e6d176d615a3893660"
-        },
-        {
-          "path": "reference/original/images/FGNG10D/FGNG10D.png",
-          "role": "original exact expression, curtain or pose reference",
-          "sha256": "53f1ba4f17f72e3c977cd8a4186ad2c160de16c7b5c7ada828e16d10b819bb8e"
-        }
-      ],
-      "size": [
-        1671,
-        941
-      ],
-      "opaque_bounds": [
-        0,
-        0,
-        1671,
-        941
-      ],
-      "sha256": "502461ec53e172db5681ef1742e6d120dd6b935e794187b428885ddb40f4d825",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
       "source_opaque_bounds": [
         0,
         0,
         1280,
         960
-      ]
+      ],
+      "raw_generated_png_preserved": true,
+      "opaque_bounds": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "references": [
+        "reference/original/images/FGNG10D/FGNG10D.png",
+        "artifacts/review-history/nagisa-cg-before-adoption/FGNG10D.png",
+        "assets/art/chapter-two/CGNG10.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/FGNG10D/FGNG10D.png",
+          "role": "原版表情与场景对照",
+          "sha256": "53f1ba4f17f72e3c977cd8a4186ad2c160de16c7b5c7ada828e16d10b819bb8e"
+        },
+        {
+          "path": "artifacts/review-history/nagisa-cg-before-adoption/FGNG10D.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "502461ec53e172db5681ef1742e6d120dd6b935e794187b428885ddb40f4d825"
+        },
+        {
+          "path": "assets/art/chapter-two/CGNG10.png",
+          "role": "古河渚现用立绘形象对照",
+          "sha256": "11034bd87d21d9b2294d6e52233facb80bc1eb72ae1fac03cc4ac800d89b4533"
+        }
+      ],
+      "alpha": false,
+      "variant": "毕业时，渚含泪眯起双眼，开口说话。",
+      "prompt": "制作要求摘要：毕业时，渚含泪眯起双眼，开口说话。人物：参照现用立绘校准古河渚的形象、栗棕发色与发束。保持交握的双手和校服，区分每张的眼神、泪水与嘴形。背景：保留樱花、蓝天及仰视构图。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgng10d-nagisa-graduation-v1.png",
+      "size": [
+        1672,
+        941
+      ],
+      "mode": "RGB",
+      "sha256": "288a432a81afab81002936d97a3c9f7e4e44f3b41773e9c96370bb6bc9d34d6e",
+      "previous_sha256": "502461ec53e172db5681ef1742e6d120dd6b935e794187b428885ddb40f4d825",
+      "revision": "fgng10-nagisa-graduation-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGNG10E",
-      "kind": "scene",
-      "alpha": false,
       "output": "assets/art/after44/FGNG10E.png",
       "reference": "reference/original/images/FGNG10E/FGNG10E.png",
-      "prompt": "Use case: identity-preserve. One complete opaque16:9 graduation event CG FGNG10E. IMAGE1 is newly adopted EXACT SAME COMPLETE CG EDIT TARGET; IMAGE2 is ONLY the original precise facial acting/tears reference. Change ONLY Nagisa's face to: both amber eyes OPEN and moist with small clear TEARS at lower lids, TINY CLOSED gently smiling mouth and restrained tender relieved expression, no open mouth or fully closed eyes. Preserve IMAGE1 recognizable Nagisa identity and every unchanged element: low viewpoint/Dutch angle and diagonal torso, natural neck-to-shoulder connection and body proportions, same windblown chestnut hair/two ahoge/red double clips, exact clasped hands and finger contacts at chest/five digits each/relaxed wrists, cream sailor uniform/navy inner layer/white wine-red-trimmed collar/cuffs/crest/silver buttons/skirt edge, sleeve folds and all background cherry branches/blossoms/sky/green trees in exact locations. No pose, hand, shoulder, head-size or camera changes; subtle facial acting only, not a pasted replacement head. Preserve refined varied-weight anime contours, coherent hair volumes with selective controlled soft highlights, matte cloth and luminous soft spring daylight upper-left/front coherently on character and background. No metallic parallel hair bands, glossy plastic cloth, extra people/limbs/fingers, diploma/bouquet, text/UI/logo/watermark, borders or collage.",
+      "kind": "scene",
       "people": [
         "古河渚"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-0070d43d-b0dc-4650-9682-650a9014a20d.png",
-      "reference_inputs": [
-        {
-          "path": "assets/art/after44/FGNG10A.png",
-          "role": "adopted identical character/room mother EDIT TARGET; preserve unchanged composition and design",
-          "sha256": "9cada07cd50fa283278ea95126c95306ee3c9525b1b787e6d176d615a3893660"
-        },
-        {
-          "path": "reference/original/images/FGNG10E/FGNG10E.png",
-          "role": "original exact expression, curtain or pose reference",
-          "sha256": "65c76143f16b592c0ab7313477931619aefb7ae88d6156f17ac6b4a8f87cdd78"
-        }
+      "source_opaque_bounds": [
+        0,
+        0,
+        1280,
+        960
       ],
-      "size": [
-        1671,
-        941
-      ],
+      "raw_generated_png_preserved": true,
       "opaque_bounds": [
         0,
         0,
         1671,
         941
       ],
-      "sha256": "dd1e2de37593c811221676fb708b925d7e0da4292627ff619df9d66de8fd3859",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
-      "source_opaque_bounds": [
-        0,
-        0,
-        1280,
-        960
-      ]
+      "references": [
+        "reference/original/images/FGNG10E/FGNG10E.png",
+        "artifacts/review-history/nagisa-cg-before-adoption/FGNG10E.png",
+        "assets/art/chapter-two/CGNG10.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/FGNG10E/FGNG10E.png",
+          "role": "原版表情与场景对照",
+          "sha256": "65c76143f16b592c0ab7313477931619aefb7ae88d6156f17ac6b4a8f87cdd78"
+        },
+        {
+          "path": "artifacts/review-history/nagisa-cg-before-adoption/FGNG10E.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "dd1e2de37593c811221676fb708b925d7e0da4292627ff619df9d66de8fd3859"
+        },
+        {
+          "path": "assets/art/chapter-two/CGNG10.png",
+          "role": "古河渚现用立绘形象对照",
+          "sha256": "11034bd87d21d9b2294d6e52233facb80bc1eb72ae1fac03cc4ac800d89b4533"
+        }
+      ],
+      "alpha": false,
+      "variant": "毕业时，渚睁眼含泪微笑。",
+      "prompt": "制作要求摘要：毕业时，渚睁眼含泪微笑。人物：参照现用立绘校准古河渚的形象、栗棕发色与发束。保持交握的双手和校服，区分每张的眼神、泪水与嘴形。背景：保留樱花、蓝天及仰视构图。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgng10e-nagisa-graduation-v1.png",
+      "size": [
+        1671,
+        941
+      ],
+      "mode": "RGB",
+      "sha256": "c78972d6dcf47f39e6d1b489eb9c5a91809bceed157eece1a9735435b88c7ed2",
+      "previous_sha256": "dd1e2de37593c811221676fb708b925d7e0da4292627ff619df9d66de8fd3859",
+      "revision": "fgng10-nagisa-graduation-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGNG11",
-      "kind": "scene",
-      "alpha": false,
       "output": "assets/art/after44/FGNG11.png",
       "reference": "reference/original/images/FGNG11/FGNG11.png",
-      "prompt": "Use case: illustration-story. One complete opaque16:9 closing graduation CG FGNG11. IMAGE2 is ORIGINAL exact TWO-PERSON COMPOSITION, acting, clothing and held-hands reference. IMAGE1 is adopted same-scene Nagisa CG used ONLY for her facial/hair/uniform identity, refined drawing and spring palette, NOT its solo pose or camera. Depict exactly TWO young adult characters walking side by side beneath cherry blossoms in the source low, gently tilted close viewpoint. TOMOYA at LEFT foreground: recognizable masculine face, dark NAVY-BLUE side-parted layered hair and long fringe, eyes CLOSED with gentle closed-lip smile, cream school blazer with lapels, white pale-blue pinstriped shirt and wine-red tie, broad natural shoulder/chest/neck junction; keep source profile turned toward Nagisa. NAGISA at RIGHT: chestnut bob/two ahoge/double red hairclips on viewer-left side as original perspective, both eyes CLOSED in warm joyful arcs and small OPEN smiling speech mouth; cream sailor uniform, navy high-neck inner layer, white collar with wine-red double trim, blue-gold crest and silver buttons. Preserve natural relative heights, adult proportions and each person's separate neck/shoulders/arms, no tiny shoulders or oversized heads. Their INNER HANDS gently held together in LOWER-RIGHT FOREGROUND exactly as original, with clear natural thumb/finger overlaps, five fingers per hand and coherent wrist-to-forearm connections; do not fuse wrists, add fingers/arms, exaggerate hand size or turn it into an embrace. Keep original warm shared movement and close framing; widen scene to16:9 without stretching bodies, retain both faces and their joined hands fully readable. Background separately: airy luminous spring cherry trees, pink blossoms above/behind, pale blue sky/green depth and gentle drifting petals, no rear view, graduation crowd, stage, classroom, diploma or bouquet. Refined confident anime contours, expressive distinct male/female faces, coherent layered hair clumps with controlled soft shine and selective fine strands, matte soft clothing with believable folds. Soft luminous spring daylight upper-left/front, coherent skin/hair/cloth/background highlights and shadows, no metallic parallel white hair bands, flat pasted sprites, plastic cloth or heavy bloom. No text/UI/logo/watermark, frame/border, photo-realism or collage.",
+      "kind": "scene",
       "people": [
         "冈崎朋也",
         "古河渚"
       ],
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-8207e419-a0b5-4e5f-a686-ef11cc5072e4.png",
-      "reference_inputs": [
-        {
-          "path": "assets/art/after44/FGNG10A.png",
-          "role": "adopted identical character/room mother EDIT TARGET; preserve unchanged composition and design",
-          "sha256": "9cada07cd50fa283278ea95126c95306ee3c9525b1b787e6d176d615a3893660"
-        },
-        {
-          "path": "reference/original/images/FGNG11/FGNG11.png",
-          "role": "original exact expression, curtain or pose reference",
-          "sha256": "d2ba6fa58e8a12e2fa4cc9b788fa0a9fbc71722272aa4616ff5fb6cbd7212246"
-        }
+      "source_opaque_bounds": [
+        0,
+        0,
+        1280,
+        960
       ],
-      "size": [
-        1672,
-        941
-      ],
+      "raw_generated_png_preserved": true,
       "opaque_bounds": [
         0,
         0,
         1672,
         941
       ],
-      "sha256": "98bc0c0ca1b17eb1f0aa2c65d7275a8e42a0fbe037d12a118c7fd4f53d47a9f2",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Generated raw PNG viewed before adoption; original identity, expression, pose, clothing, geometry and lighting checked; raw bytes preserved.",
-      "source_opaque_bounds": [
-        0,
-        0,
-        1280,
-        960
-      ]
+      "references": [
+        "reference/original/images/FGNG11/FGNG11.png",
+        "artifacts/review-history/nagisa-cg-before-adoption/FGNG11.png",
+        "assets/art/chapter-two/CGNG10.png"
+      ],
+      "reference_inputs": [
+        {
+          "path": "reference/original/images/FGNG11/FGNG11.png",
+          "role": "原版表情与场景对照",
+          "sha256": "d2ba6fa58e8a12e2fa4cc9b788fa0a9fbc71722272aa4616ff5fb6cbd7212246"
+        },
+        {
+          "path": "artifacts/review-history/nagisa-cg-before-adoption/FGNG11.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "98bc0c0ca1b17eb1f0aa2c65d7275a8e42a0fbe037d12a118c7fd4f53d47a9f2"
+        },
+        {
+          "path": "assets/art/chapter-two/CGNG10.png",
+          "role": "古河渚现用立绘形象对照",
+          "sha256": "11034bd87d21d9b2294d6e52233facb80bc1eb72ae1fac03cc4ac800d89b4533"
+        }
+      ],
+      "alpha": false,
+      "variant": "毕业时，朋也与渚在樱花树下相依。",
+      "prompt": "制作要求摘要：毕业时，朋也与渚在樱花树下相依。人物：参照现用立绘校准古河渚的形象、栗棕发色与发束。保留两人相依的姿势、双手和制服。背景：保留樱花树、天空与毕业场景的光照。",
+      "generator": "built-in image_gen",
+      "generated_source": "output/imagegen/fgng11-nagisa-graduation-pair-v1.png",
+      "size": [
+        1672,
+        941
+      ],
+      "mode": "RGB",
+      "sha256": "a329251841dea90eef60675ab30ee84017696124177e01bbd223c0c2cdbf9f20",
+      "previous_sha256": "98bc0c0ca1b17eb1f0aa2c65d7275a8e42a0fbe037d12a118c7fd4f53d47a9f2",
+      "revision": "fgng11-nagisa-graduation-pair-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     }
   ],
   "verification": "assets/art/after44-verification.json"

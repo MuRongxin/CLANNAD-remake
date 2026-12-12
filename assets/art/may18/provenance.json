@@ -246,48 +246,85 @@
       "resource": "FGFU07A",
       "output": "assets/art/may18/FGFU07A.png",
       "reference": "reference/original/images/FGFU07A/FGFU07A.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. Asset: full opaque 16:9 1920x1080 CLANNAD wedding crowd CG FGFU07A. Image1 original composition, cast, costume, expression and occlusion reference, redraw at high modern anime quality, expand horizontally carefully. Modern polished CLANNAD anime visual novel illustration, confident tapered contours, refined uncluttered interior lines, soft coherent cel shading, matte clothes, layered broad and medium hair locks with selected fine strands and broad restrained highlights. No oily narrow white hair ribbons, dense scratches, rigid plastic facets, blurry paint, text, UI or watermark. CHARACTERS: Kouko Ibuki center foreground adult short light-brown bob, eyes gently CLOSED and small closed happy smile, pink rose crown and sheer pink veil, charcoal button-front shirt with pale outlined collar. Groom Yoshino Yusuke behind her left: ADULT man, short side-swept blue-black hair with naturally distributed roots and layered broad/medium locks, silver-blue visible lustre with differentiated highlights/midtones/deep occlusion; no single-point radial swirl, no complete bright ring, oily parallel scratch ribbons or matte blur. His eyes closed, calm affectionate smile, blue collared casual/denim jacket as source, hand/arm arrangement consistent with original. Keep age and male jaw distinct from the teenagers. Surrounding school friends preserve the original identities, locations and overlaps: Sunohara blond boy at far left, masculine face and closed grinning toothy mouth, cream school blazer, striped shirt and burgundy tie; Nagisa auburn-haired girl front-left laughing with closed eyes and raised open hand, cream sailor uniform; short lilac-haired open-eyed girl behind her and purple-haired girls partly visible behind groom/veil; golden-brown-haired girl with antenna strands at right laughing eyes closed. Foreground is only several guests' cropped BACKS OF HEADS framing bride, no duplicated faces or invented limbs. No need to show body parts hidden in original. Matte uniforms and translucent veil, anatomically connected shoulders, wrists and distinct fingers. BACKGROUND: school courtyard with brick-and-window facade and leafy trees, coherent sunlit spring daylight, readable window perspective; warm celebratory soft light matching all people. Preserve rose veil overlap without washing out faces; multiple unique guests, no crowd cloning. Single finished scene, no panels or text.",
+      "references": [
+        "reference/original/images/FGFU07A/FGFU07A.png",
+        "artifacts/review-history/kouko-yukine-cg-before-adoption/FGFU07A.png",
+        "assets/art/april26/CGKO10.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGFU07A/FGFU07A.png",
-          "sha256": "8d238b7e6b312305c309656ed09579b3209d6945f9b2a80f249c2ef3be2ce4c2",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情与场景对照",
+          "sha256": "8d238b7e6b312305c309656ed09579b3209d6945f9b2a80f249c2ef3be2ce4c2"
+        },
+        {
+          "path": "artifacts/review-history/kouko-yukine-cg-before-adoption/FGFU07A.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "ab33cf37c908187a8a5e56717078a1008409837d2aed3ca40dc4651a010d817b"
+        },
+        {
+          "path": "assets/art/april26/CGKO10.png",
+          "role": "现用立绘形象对照",
+          "sha256": "14cadef1ebb8c240e0fcd391866af7f9380e7db5d3cc49d12fb385b7d6f1c239"
         }
       ],
+      "alpha": false,
+      "variant": "婚礼合影中，戴着花冠与头纱的公子闭眼微笑。",
+      "prompt": "制作要求摘要：婚礼合影中，戴着花冠与头纱的公子闭眼微笑。人物：依照公子现用立绘校准浅栗棕色短发、眼睛与脸型，保留原有的表情、姿势和服装。保持芳野祐介及周围宾客的表情和遮挡关系。背景：保持婚礼现场的彩带、光线和群像构图。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-8692f37f-e87d-48b6-829c-c1aa64b49d83.png",
+      "generated_source": "output/imagegen/fgfu07a-kouko-current-sprite-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "ab33cf37c908187a8a5e56717078a1008409837d2aed3ca40dc4651a010d817b"
+      "mode": "RGB",
+      "sha256": "e79ca09c5a0528d02de3766b25b9fdc11a235ae4fa399af572794067c08b4ef0",
+      "previous_sha256": "ab33cf37c908187a8a5e56717078a1008409837d2aed3ca40dc4651a010d817b",
+      "revision": "fgfu07-kouko-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGFU07B",
       "output": "assets/art/may18/FGFU07B.png",
       "reference": "reference/original/images/FGFU07B/FGFU07B.png",
-      "alpha": false,
-      "prompt": "Use case: identity-preserve. Full opaque 16:9 CLANNAD FGFU07B event CG. Image1 exact finished same-batch master wedding crowd; Image2 original expression variant. Change ONLY bride Kouko's eyes from closed to BOTH OPEN, reddish-brown eyes and tiny closed gentle happy smile as Image2. Lock her face geometry and all surrounding people, groom Yoshino's closed eyes and adult face, Sunohara's toothy masculine grin, clothes, rose crown, veil, every guest's pose, foreground backs of heads, courtyard trees and school facade, camera, framing and sunlight. No new smile, no duplicate faces, no changed costumes or rescaled heads. Preserve clean tapered linework, layered hair with restrained broad highlights, matte uniforms, Yoshino visible blue lustre with natural roots and no radial highlight ring. No text or watermark.",
+      "references": [
+        "reference/original/images/FGFU07B/FGFU07B.png",
+        "artifacts/review-history/kouko-yukine-cg-before-adoption/FGFU07B.png",
+        "assets/art/april26/CGKO10.png"
+      ],
       "reference_inputs": [
         {
-          "path": "assets/art/may18/FGFU07A.png",
-          "sha256": "ab33cf37c908187a8a5e56717078a1008409837d2aed3ca40dc4651a010d817b",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/FGFU07B/FGFU07B.png",
+          "role": "原版表情与场景对照",
+          "sha256": "0d6f985cbdd162eb1a5641b54cdd64ad32603a4ba319a3fbdc914611be59da23"
         },
         {
-          "path": "reference/original/images/FGFU07B/FGFU07B.png",
-          "sha256": "0d6f985cbdd162eb1a5641b54cdd64ad32603a4ba319a3fbdc914611be59da23",
-          "role": "original-game identity, variant and composition reference"
+          "path": "artifacts/review-history/kouko-yukine-cg-before-adoption/FGFU07B.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "57b1c33412dbca1bb71863770f6e2fdb681ff8c761c04f1c643bbeb8fa6daa7d"
+        },
+        {
+          "path": "assets/art/april26/CGKO10.png",
+          "role": "现用立绘形象对照",
+          "sha256": "14cadef1ebb8c240e0fcd391866af7f9380e7db5d3cc49d12fb385b7d6f1c239"
         }
       ],
+      "alpha": false,
+      "variant": "婚礼合影中，戴着花冠与头纱的公子睁眼微笑。",
+      "prompt": "制作要求摘要：婚礼合影中，戴着花冠与头纱的公子睁眼微笑。人物：依照公子现用立绘校准浅栗棕色短发、眼睛与脸型，保留原有的表情、姿势和服装。保持芳野祐介及周围宾客的表情和遮挡关系。背景：保持婚礼现场的彩带、光线和群像构图。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e5275363-6b95-4f4d-8f95-ee8f2078c04b.png",
+      "generated_source": "output/imagegen/fgfu07b-kouko-current-sprite-v1.png",
       "size": [
-        1671,
+        1672,
         941
       ],
-      "sha256": "57b1c33412dbca1bb71863770f6e2fdb681ff8c761c04f1c643bbeb8fa6daa7d"
+      "mode": "RGB",
+      "sha256": "cef1604a0ac4a85a479f94f96eac85042d4adf26bb19a8b8bdadfaaf7338e8e0",
+      "previous_sha256": "57b1c33412dbca1bb71863770f6e2fdb681ff8c761c04f1c643bbeb8fa6daa7d",
+      "revision": "fgfu07-kouko-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGFU08A",
@@ -329,27 +366,43 @@
       "resource": "FGFU08B",
       "output": "assets/art/may18/FGFU08B.png",
       "reference": "reference/original/images/FGFU08B/FGFU08B.png",
-      "alpha": false,
-      "prompt": "Use case: precise-object-edit. Full opaque 16:9 FGFU08B CG. Image1 same-batch master, Image2 original end variant. Change ONLY this narrative beat: Fuko has vanished entirely from LEFT side, leaving luminous empty white space; remove her body, hat, hair, arms and shadow completely. Kouko remains at EXACT same right-side position, scale, side-profile gaze, rose crown, pink translucent veil, charcoal blouse and flowing gray skirt. She now holds the SAME wooden star alone between her TWO hands at her chest, fingers distinct and anatomically credible; remove Fuko's hands. Preserve Kouko expression, light and pose from master, as original2. Modern polished CLANNAD anime visual novel illustration, confident tapered contours, refined uncluttered interior lines, soft coherent cel shading, matte clothes, layered broad and medium hair locks with selected fine strands and broad restrained highlights. No oily narrow white hair ribbons, dense scratches, rigid plastic facets, blurry paint, text, UI or watermark. Background intentionally empty glowing WHITE, no extra people or location.",
+      "references": [
+        "reference/original/images/FGFU08B/FGFU08B.png",
+        "artifacts/review-history/kouko-yukine-cg-before-adoption/FGFU08B.png",
+        "assets/art/april26/CGKO10.png"
+      ],
       "reference_inputs": [
         {
-          "path": "assets/art/may18/FGFU08A.png",
-          "sha256": "193ec2d7163dc2a4bf2ef2010e7971b349718540a5038e279f6a80861b0d7eeb",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/FGFU08B/FGFU08B.png",
+          "role": "原版表情与场景对照",
+          "sha256": "b26de3ea8c052fe6ea1648bf7cbfe8cefa6e99e15c67999db7f1990b77468b97"
         },
         {
-          "path": "reference/original/images/FGFU08B/FGFU08B.png",
-          "sha256": "b26de3ea8c052fe6ea1648bf7cbfe8cefa6e99e15c67999db7f1990b77468b97",
-          "role": "original-game identity, variant and composition reference"
+          "path": "artifacts/review-history/kouko-yukine-cg-before-adoption/FGFU08B.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "152d49b6d656aa73b7a1356e43fd80d2aa40e5f0e7ca0df7cd14df9228426e8d"
+        },
+        {
+          "path": "assets/art/april26/CGKO10.png",
+          "role": "现用立绘形象对照",
+          "sha256": "14cadef1ebb8c240e0fcd391866af7f9380e7db5d3cc49d12fb385b7d6f1c239"
         }
       ],
+      "alpha": false,
+      "variant": "风子消失后，公子独自站在画面右侧，手里捧着木海星。",
+      "prompt": "制作要求摘要：风子消失后，公子独自站在画面右侧，手里捧着木海星。人物：依照公子现用立绘校准浅栗棕色短发、眼睛与脸型，保留原有的表情、姿势和服装。背景：保持左侧留白和右侧公子的侧身构图。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6756890c-5c19-40c1-a603-571f3a38ef70.png",
+      "generated_source": "output/imagegen/fgfu08b-kouko-current-sprite-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "152d49b6d656aa73b7a1356e43fd80d2aa40e5f0e7ca0df7cd14df9228426e8d"
+      "mode": "RGB",
+      "sha256": "c7795a7d1922856933e75c07d78070130dac2f2ebbe3ae7583d74d838b7dffc1",
+      "previous_sha256": "152d49b6d656aa73b7a1356e43fd80d2aa40e5f0e7ca0df7cd14df9228426e8d",
+      "revision": "fgfu08-kouko-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     }
   ],
   "newly_generated_images": 10,

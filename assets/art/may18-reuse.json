@@ -20,13 +20,13 @@
     {
       "resource": "FGFU07A",
       "output": "assets/art/may18/FGFU07A.png",
-      "sha256": "ab33cf37c908187a8a5e56717078a1008409837d2aed3ca40dc4651a010d817b",
+      "sha256": "e79ca09c5a0528d02de3766b25b9fdc11a235ae4fa399af572794067c08b4ef0",
       "new": true
     },
     {
       "resource": "FGFU07B",
       "output": "assets/art/may18/FGFU07B.png",
-      "sha256": "57b1c33412dbca1bb71863770f6e2fdb681ff8c761c04f1c643bbeb8fa6daa7d",
+      "sha256": "cef1604a0ac4a85a479f94f96eac85042d4adf26bb19a8b8bdadfaaf7338e8e0",
       "new": true
     },
     {
@@ -38,7 +38,7 @@
     {
       "resource": "FGFU08B",
       "output": "assets/art/may18/FGFU08B.png",
-      "sha256": "152d49b6d656aa73b7a1356e43fd80d2aa40e5f0e7ca0df7cd14df9228426e8d",
+      "sha256": "c7795a7d1922856933e75c07d78070130dac2f2ebbe3ae7583d74d838b7dffc1",
       "new": true
     },
     {

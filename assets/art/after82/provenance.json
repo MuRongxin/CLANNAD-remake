@@ -369,14 +369,17 @@
         "Tomoya Okazaki",
         "Ushio Okazaki"
       ],
-      "prompt": "Create one polished full opaque CLANNAD event CG FGNG18A,faithfully reconstructing the supplied ORIGINAL in widescreen16:9. ACTUAL CHARACTERS:adult father Tomoya Okazaki and his small preschool daughter Ushio,not Nagisa. Preserve the original central grouping/camera:Tomoya is seen from BEHIND,face hidden,blue-haired head bent toward the child,kneeling on the snowy ground while protectively hugging her against his chest. His brown waist-length winter jacket,blue jeans,two brown boots with the visible soles and folded kneeling legs,and plain gray-lavender scarf with its two tails hanging down his back retain their exact original arrangement. His visible adult hand cups/supports the side/back of Ushio's head by her white earmuff;the other arm supports her body with the original occlusion. Draw coherent shoulders/elbows/wrists,knees/ankles and visible fingers;no extra or merged hands/limbs/feet,no distorted boot soles. Ushio is SMALL with the original brown bob,visible yellow ribbon behind her hair/ear area in THIS CG,white earmuffs,red fur-trim winter coat,beige geometric-pattern scarf with long fringed end,white trousers and the small tan boot visible at the right. Preserve each visible limb/foot and occlusion from the original,do not transplant a different sprite costume. EXACT A EXPRESSION:Ushio's eyes CLOSED in weak tired lines,flushed cheeks,tiny slightly OPEN mouth,head angled back toward her father;no broad smile or added tears. Tomoya's face stays hidden. BACKGROUND:the original almost-white empty snowy space with faint falling flakes and soft blue-gray contact shadows beneath the kneeling bodies;no invented buildings,people,medical props or dramatic scenery. Keep original quiet vulnerable emotion. Hair uses broad/medium layered locks and restrained tapered detail with soft natural highlights;refined expressive anime faces,clean varied contours,matte fabric/fur/woven scarf textures and convincing anatomy. Coherent diffuse cold snow lighting across both people and ground,not glossy/metallic. Expand sides naturally to16:9,keep the entire original visible figures/boots/scarves in frame with comfortable margins. One opaque landscape PNG about1672x941,no text/UI/logo/watermark/collage.",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-62349c3f-b31c-4ecb-90f4-c875ab80821a.png",
       "reference_inputs": [
         {
           "path": "reference/original/images/FGNG18A/FGNG18A.png",
-          "role": "Original authority for both actual characters,precise kneeling embrace/anatomical occlusion,winter costume,closed eyes and white snow setting",
+          "role": "原版表情与场景对照",
           "sha256": "2184ea642c2da86886a21b03b77c4a4dac05e53d615c8191f8c3195fe1d9a6f3"
+        },
+        {
+          "path": "artifacts/review-history/ushio-cg-before-adoption/FGNG18A.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "e57d39f2be73ec49afcc8247ddd3a56167463658686e96af4ffe97152cb99d10"
         }
       ],
       "source_g00": "g00/FGNG18A.g00",
@@ -397,9 +400,20 @@
         1280,
         960
       ],
-      "sha256": "e57d39f2be73ec49afcc8247ddd3a56167463658686e96af4ffe97152cb99d10",
+      "sha256": "2568420db1f2384ab9411d423eeea7fad6515235cd079a9b8269e6559db603cb",
       "raw_generated_png_preserved": true,
-      "visual_review": "All eight full original inputs and full raw outputs viewed. Four child winter portraits also viewed on gray:distinct round-o,round-vulnerable tiny-o,worried tiny-horizontal-open and half-lidded reassured open-smile expressions;pink-red headband,white earmuffs,red fur-trim coat,beige patterned scarf and original preschool proportions retained. Two fullCGs show actualTomoya/Ushio,notNagisa:closed/open eyes,back-view kneeling embrace,supporting hand,two adult boots and visible child boot,scarves/clothes/occlusion and blank snow setting checked in full and enlarged hand/face/knees/boots crops. Seasonal street retains bare foreground tree,green evergreens,falling snow and bare asphalt;apartment exterior is cool/pale without falling or accumulated snow. No CPU edits to final raw PNGs."
+      "references": [
+        "reference/original/images/FGNG18A/FGNG18A.png",
+        "artifacts/review-history/ushio-cg-before-adoption/FGNG18A.png"
+      ],
+      "variant": "朋也跪在雪地里抱着汐，汐双眼闭合。",
+      "prompt": "制作要求摘要：朋也跪在雪地里抱着汐，汐双眼闭合。人物：按汐的冬装立绘校准短发、脸型与衣着，保持闭眼的表情和父亲从背面抱住她的姿态。背景：保留雪地、脚下阴影和画面留白。",
+      "generated_source": "output/imagegen/fgng18a-ushio-event-v1.png",
+      "mode": "RGB",
+      "previous_sha256": "e57d39f2be73ec49afcc8247ddd3a56167463658686e96af4ffe97152cb99d10",
+      "revision": "ushio-event-cgs-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGNG18B",
@@ -411,19 +425,17 @@
         "Tomoya Okazaki",
         "Ushio Okazaki"
       ],
-      "prompt": "Edit image1,the newly selected full father/daughter snow-embrace CG,to create exact original FGNG18B shown by image2. Change ONLY Ushio's facial acting:her eyes are now OPEN,looking weakly upward toward her father's hidden face as in original image2,with the same flushed cheeks and tiny slightly OPEN mouth. Keep the face/head angle and preschool identity;no added tears or broad smile. Preserve EVERYTHING ELSE from image1:adult Tomoya's hidden face/blue hair/back-view kneeling pose,brown jacket,gray-lavender scarf and two back tails,jeans and two adult boots/soles;Ushio's small body,yellow ribbon,white earmuffs,red fur-trim coat,beige patterned fringed scarf,white trousers/visible small tan boot;supporting hand and every original finger/limb/occlusion,white snowy setting/contact shadows/snowfall and16:9 composition. Do not move bodies or redraw into a new pose. Keep refined anime illustration,coherent diffuse snow light,matte cloth and anatomy. One opaque landscape PNG1672x941,no text/UI/logo/watermark.",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-8697f363-43c6-462f-8b2c-cbc26f2d5bea.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after82/FGNG18A.png",
-          "role": "Exact selected new kneeling-embrace CG edit target;retain all anatomy/costumes/scarves/hands/boots/snow/framing",
-          "sha256": "e57d39f2be73ec49afcc8247ddd3a56167463658686e96af4ffe97152cb99d10"
+          "path": "reference/original/images/FGNG18B/FGNG18B.png",
+          "role": "原版表情与场景对照",
+          "sha256": "a6dcb455e218162e3012f49916481ec6de9a1b30c4b714f8009cbedd83690ae9"
         },
         {
-          "path": "reference/original/images/FGNG18B/FGNG18B.png",
-          "role": "Original authority for Ushio OPEN eyes/gaze/tiny mouth variantB",
-          "sha256": "a6dcb455e218162e3012f49916481ec6de9a1b30c4b714f8009cbedd83690ae9"
+          "path": "artifacts/review-history/ushio-cg-before-adoption/FGNG18B.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "3e2529d32aab2e0d60e127cb6740a4379ea02efa7a64b47529bd669d02887b4e"
         }
       ],
       "source_g00": "g00/FGNG18B.g00",
@@ -444,9 +456,20 @@
         1280,
         960
       ],
-      "sha256": "3e2529d32aab2e0d60e127cb6740a4379ea02efa7a64b47529bd669d02887b4e",
+      "sha256": "eea0a6da4587958185fe3dcea687059034ba706972b54c3089577422c7aa5ac4",
       "raw_generated_png_preserved": true,
-      "visual_review": "All eight full original inputs and full raw outputs viewed. Four child winter portraits also viewed on gray:distinct round-o,round-vulnerable tiny-o,worried tiny-horizontal-open and half-lidded reassured open-smile expressions;pink-red headband,white earmuffs,red fur-trim coat,beige patterned scarf and original preschool proportions retained. Two fullCGs show actualTomoya/Ushio,notNagisa:closed/open eyes,back-view kneeling embrace,supporting hand,two adult boots and visible child boot,scarves/clothes/occlusion and blank snow setting checked in full and enlarged hand/face/knees/boots crops. Seasonal street retains bare foreground tree,green evergreens,falling snow and bare asphalt;apartment exterior is cool/pale without falling or accumulated snow. No CPU edits to final raw PNGs."
+      "references": [
+        "reference/original/images/FGNG18B/FGNG18B.png",
+        "artifacts/review-history/ushio-cg-before-adoption/FGNG18B.png"
+      ],
+      "variant": "朋也跪在雪地里抱着汐，汐睁开眼睛，抬眼看向父亲。",
+      "prompt": "制作要求摘要：朋也跪在雪地里抱着汐，汐睁开眼睛，抬眼看向父亲。人物：按汐的冬装立绘校准短发、脸型与衣着，保留睁眼向上看的神情与原有的拥抱动作。背景：与闭眼差分保持一致的雪地、阴影和画面留白。",
+      "generated_source": "output/imagegen/fgng18b-ushio-event-v1.png",
+      "mode": "RGB",
+      "previous_sha256": "3e2529d32aab2e0d60e127cb6740a4379ea02efa7a64b47529bd669d02887b4e",
+      "revision": "ushio-event-cgs-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     }
   ],
   "verification": "assets/art/after82-verification.json"
