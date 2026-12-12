@@ -15,6 +15,8 @@ pub enum SliderTarget {
     Audio(AudioBus),
     Duck,
     Character(usize),
+    GamepadDeadzone,
+    GamepadScroll,
 }
 #[derive(Clone, Copy, Debug)]
 pub enum ResetScope {
@@ -62,6 +64,8 @@ impl Ui {
             SliderTarget::Audio(bus) => self.settings.audio.volumes[bus.index()],
             SliderTarget::Duck => self.settings.audio.bgm_duck_volume,
             SliderTarget::Character(i) => self.settings.audio.character_volumes[i],
+            SliderTarget::GamepadDeadzone => self.settings.gamepad.deadzone,
+            SliderTarget::GamepadScroll => self.settings.gamepad.scroll_speed,
         }
     }
     pub(super) fn slider_change(target: SliderTarget, delta: f32) -> SettingChange {
@@ -75,10 +79,16 @@ impl Ui {
             SliderTarget::Audio(bus) => SettingChange::AudioVolume(bus, delta),
             SliderTarget::Duck => SettingChange::DuckVolume(delta),
             SliderTarget::Character(i) => SettingChange::CharacterVolume(i, delta),
+            SliderTarget::GamepadDeadzone => SettingChange::GamepadDeadzone(delta),
+            SliderTarget::GamepadScroll => SettingChange::GamepadScroll(delta),
         }
     }
     pub(super) fn slider_range(target: SliderTarget) -> (f32, f32, f32) {
-        if matches!(target, SliderTarget::FontSize(_)) {
+        if target == SliderTarget::GamepadDeadzone {
+            (0.1, 0.6, 0.01)
+        } else if target == SliderTarget::GamepadScroll {
+            (2., 30., 1.)
+        } else if matches!(target, SliderTarget::FontSize(_)) {
             (crate::fonts::MIN_FONT_SIZE as f32, crate::fonts::MAX_FONT_SIZE as f32, 1.)
         } else if matches!(target, SliderTarget::FontColor(..)) {
             (0., 255., 1.)
@@ -137,6 +147,11 @@ impl Ui {
         true
     }
     pub(super) fn settings_key(&mut self, key: &Key) -> Option<Signal> {
+        if self.hd_import.prompt.is_some() && matches!(key, Key::Named(NamedKey::PageUp | NamedKey::PageDown)) {
+            let delta = if matches!(key, Key::Named(NamedKey::PageUp)) { -1 } else { 1 };
+            self.hd_control(super::hd_import::Control::Page(delta));
+            return Some(Signal::None);
+        }
         if let Some(signal) = self.font_size_key(key) { return Some(signal); }
         if self.capture_key(key) {
             return Some(Signal::None);
@@ -237,7 +252,7 @@ impl Ui {
             Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown) => {
                 self.move_settings_focus(&controls, key)
             }
-            _ if self.panel.reset.is_some() => {}
+            _ if self.panel.reset.is_some() || self.hd_import.prompt.is_some() => {}
             _ => return None,
         }
         Some(Signal::None)
@@ -270,6 +285,10 @@ impl Ui {
     }
     pub(super) fn draw_settings_overlay(&mut self, f: &mut Frame) {
         if !matches!(self.view, View::Settings | View::Fonts) {
+            return;
+        }
+        if self.hd_import.prompt.is_some() {
+            self.draw_hd_confirmation(f);
             return;
         }
         if let Some(scope) = self.panel.reset {
@@ -341,6 +360,7 @@ impl Ui {
                 self.settings.audio.character_volumes = d.audio.character_volumes;
                 self.settings.audio.character_enabled = d.audio.character_enabled;
             }
+            ResetScope::Page(4) if self.controller.system_pad => self.settings.gamepad = d.gamepad,
             ResetScope::Page(_) => self.settings.bindings = d.bindings,
         }
         self.apply_settings();

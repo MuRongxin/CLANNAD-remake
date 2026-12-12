@@ -15,6 +15,8 @@ use std::{path::PathBuf, time::Instant};
 mod archive;
 mod achievements;
 mod bindings;
+mod gamepad;
+mod hd_import;
 use bindings::BindingAction;
 pub use bindings::HeldInput;
 mod calendar;
@@ -72,6 +74,8 @@ pub enum View {
 }
 #[derive(Clone, Debug)]
 pub enum Action {
+    Controller(gamepad::Control),
+    Hd(hd_import::Control),
     LegacyImport(legacy_import::Control),
     Start(bool),
     StartAfterStory,
@@ -210,6 +214,7 @@ pub struct Ui {
     pub settings: Settings,
     settings_path: PathBuf,
     artwork: original_art::Selection,
+    hd_import: hd_import::State,
     settings_tab: usize,
     settings_design: settings_design::State,
     settings_preview_started: Instant,
@@ -220,13 +225,15 @@ pub struct Ui {
     read_progress_path: PathBuf,
     pub skipping: bool,
     inputs: bindings::InputState,
+    controller: gamepad::State,
     skip_held: bool,
     skip_blocked: bool,
     read_dirty: bool,
 }
 impl Ui {
     pub fn cursor_visible(&self) -> bool {
-        self.view != View::Play || !self.director.state.effects.cursor_hidden
+        !self.controller.presentation.gamepad
+            && (self.view != View::Play || !self.director.state.effects.cursor_hidden)
     }
     pub fn new(save_dir: PathBuf) -> anyhow::Result<Self> {
         let mut engine = Engine::parse(include_str!("../assets/story/opening.json"))?;
@@ -327,6 +334,7 @@ impl Ui {
             settings,
             settings_path,
             artwork: Default::default(),
+            hd_import: Default::default(),
             settings_tab: 0,
             settings_design: settings_design::State::default(),
             settings_preview_started: Instant::now(),
@@ -337,6 +345,7 @@ impl Ui {
             read_progress_path,
             skipping: false,
             inputs: Default::default(),
+            controller: Default::default(),
             skip_held: false,
             skip_blocked: false,
             read_dirty: false,
@@ -671,6 +680,14 @@ impl Ui {
         signal
     }
     fn perform_inner(&mut self, action: Action) -> Signal {
+        if self.hd_import.prompt.is_some() {
+            match action {
+                Action::Hd(control) => self.hd_control(control),
+                Action::Back | Action::ReturnFromSettings => self.hd_control(hd_import::Control::Cancel),
+                _ => {}
+            }
+            return Signal::None;
+        }
         if self.view == View::History && self.history.rewinding() {
             match action {
                 Action::Back | Action::CloseHistory | Action::FinishHistoryJump => self.finish_history_jump(),
@@ -681,6 +698,7 @@ impl Ui {
             return Signal::None;
         }
         match action {
+            Action::Hd(control) => self.hd_control(control),
             Action::Timeline(control) => self.timeline_control(control),
             Action::StartAfterStory => return self.start_after_story(),
             Action::Start(preview) => {
@@ -1054,6 +1072,7 @@ impl Ui {
                 self.settings_design.select_shortcut(index);
             }
             Action::Binding(action) => self.edit_binding(action),
+            Action::Controller(control) => self.controller_control(control),
             Action::ToggleDialogue => self.toggle_dialogue(),
             Action::ReturnFromSettings => {
                 self.font_dropdown = None;
@@ -1072,6 +1091,7 @@ impl Ui {
                 }
             }
             Action::RequestReset(scope) => {
+                self.controller_control(gamepad::Control::Cancel);
                 self.inputs.edit = None;
                 self.font_dropdown = None;
                 self.finish_slider();
@@ -1178,6 +1198,7 @@ impl Ui {
     }
     pub fn update(&mut self) {
         self.poll_artwork();
+        self.poll_hd_import();
         self.legacy_import_tick();
         let now = Instant::now();
         let micros = now
@@ -1652,6 +1673,7 @@ impl Ui {
     }
 
     pub fn frame(&mut self) -> Frame {
+        self.controller_leave_page();
         if self.menu.needs_sync(self.view) {
             self.menu_view_changed();
         }
