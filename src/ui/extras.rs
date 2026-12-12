@@ -30,7 +30,7 @@ fn row(index: usize) -> Rect {
 #[derive(Default)]
 pub(super) struct State {
     pub progress: f32,
-    focus: Option<usize>,
+    pub(super) focus: Option<usize>,
     scenery: [f32; ENTRIES.len()],
 }
 

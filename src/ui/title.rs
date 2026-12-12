@@ -415,7 +415,7 @@ impl TitleState {
     fn phase(&self, start: u64, duration: u64) -> f32 {
         (self.elapsed_ms.saturating_sub(start) as f32 / duration as f32).min(1.)
     }
-    fn focused(&self) -> Option<usize> {
+    pub(super) fn focused(&self) -> Option<usize> {
         if let Some((index, _)) = self.pending {
             Some(index)
         } else {

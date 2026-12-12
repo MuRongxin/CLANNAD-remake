@@ -1257,3 +1257,34 @@ mod tests {
         std::fs::remove_dir_all(path).unwrap();
     }
 }
+
+#[cfg(any(windows, test))]
+impl State {
+    pub(super) fn row_focused(&self, index: usize) -> bool {
+        matches!(&self.stage, Stage::Preview(p) if p.focused == Some(index))
+    }
+
+    pub(super) fn selected(&self, index: usize) -> Option<bool> {
+        match &self.stage {
+            Stage::Preview(p) => Some(p.selected.contains(&index)),
+            _ => None,
+        }
+    }
+
+    pub(super) fn scroll_available(&self) -> (bool, bool) {
+        let (offset, count) = match &self.stage {
+            Stage::Preview(p) => (p.scroll, p.plan.slots.len()),
+            Stage::Done { failures, scroll } => (*scroll, failures.len()),
+            _ => return (false, false),
+        };
+        (offset > 0, offset + VISIBLE_ROWS < count)
+    }
+
+    pub(super) fn scroll_accessible(&mut self, delta: isize) {
+        match &mut self.stage {
+            Stage::Preview(p) => p.scroll(delta),
+            Stage::Done { failures, scroll } => scroll_list(scroll, failures.len(), delta),
+            _ => {}
+        }
+    }
+}

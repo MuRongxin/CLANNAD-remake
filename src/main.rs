@@ -81,7 +81,28 @@ impl WindowGrip {
     }
 }
 
+#[cfg(windows)]
+fn screen_reader_running() -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{SPI_GETSCREENREADER, SystemParametersInfoW};
+    let mut active = 0_i32;
+    // SPI_GETSCREENREADER writes a single Win32 BOOL to the supplied pointer.
+    unsafe {
+        SystemParametersInfoW(SPI_GETSCREENREADER, 0, (&raw mut active).cast(), 0) != 0 && active != 0
+    }
+}
+
+#[cfg(windows)]
+type AppEvent = accesskit_winit::Event;
+#[cfg(not(windows))]
+type AppEvent = ();
+
 struct App {
+    #[cfg(windows)]
+    adapter: Option<accesskit_winit::Adapter>,
+    #[cfg(windows)]
+    proxy: winit::event_loop::EventLoopProxy<AppEvent>,
+    #[cfg(windows)]
+    access: ui::accessibility::Tree,
     renderer: Option<render::Renderer>,
     ui: Ui,
     next_frame: Instant,
@@ -298,7 +319,30 @@ impl App {
         self.stage_started = Instant::now();
     }
 }
-impl ApplicationHandler for App {
+impl ApplicationHandler<AppEvent> for App {
+    #[cfg(windows)]
+    fn user_event(&mut self, events: &ActiveEventLoop, event: AppEvent) {
+        use accesskit_winit::WindowEvent as AccessEvent;
+        let Some(renderer) = &self.renderer else { return };
+        if renderer.window.id() != event.window_id { return; }
+        renderer.window.request_redraw();
+        match event.window_event {
+            AccessEvent::InitialTreeRequested | AccessEvent::AccessibilityDeactivated => {
+                self.access = Default::default();
+            }
+            AccessEvent::ActionRequested(request) => {
+                if let Some(setup) = &mut self.audio_setup {
+                    if !self.awaiting_startup_title && self.access.setup_request(setup, request) {
+                        events.exit();
+                    }
+                } else {
+                    let signal = self.access.perform(&mut self.ui, request);
+                    self.signal(signal, events);
+                }
+            }
+        }
+    }
+
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if self.renderer.is_some() {
             return;
@@ -374,6 +418,12 @@ impl ApplicationHandler for App {
                 }
                 eprintln!("Renderer: {}", renderer.adapter_name);
                 self.ui.reset_frame_clock();
+                #[cfg(windows)]
+                {
+                    self.adapter = Some(accesskit_winit::Adapter::with_event_loop_proxy(
+                        events, &renderer.window, self.proxy.clone(),
+                    ));
+                }
                 renderer.window.set_visible(true);
                 renderer.window.request_redraw();
                 self.renderer = Some(renderer);
@@ -385,6 +435,10 @@ impl ApplicationHandler for App {
         }
     }
     fn window_event(&mut self, events: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        #[cfg(windows)]
+        if let (Some(adapter), Some(renderer)) = (&mut self.adapter, &self.renderer) {
+            adapter.process_event(&renderer.window, &event);
+        }
         if self.setup_event(&event, events) {
             return;
         }
@@ -528,6 +582,20 @@ impl ApplicationHandler for App {
                 {
                     return;
                 }
+                #[cfg(windows)]
+                if !event.repeat {
+                    if let Some(signal) = self.access.key(&mut self.ui, &event.logical_key) {
+                        self.signal(signal, events);
+                        return;
+                    }
+                    // Readers use Ctrl to silence speech. Don't advance the
+                    // story when the system explicitly reports one running.
+                    if event.logical_key == Key::Named(NamedKey::Control)
+                        && self.ui.view == View::Play && screen_reader_running()
+                    {
+                        return;
+                    }
+                }
                 if !event.repeat
                     && let Some(name) = bindings::keyboard(&event.logical_key)
                     && self.ui.hold_skip_input(&name, held)
@@ -641,6 +709,17 @@ impl ApplicationHandler for App {
                             events.exit();
                             return;
                         }
+                    }
+                    #[cfg(windows)]
+                    if let Some(adapter) = &mut self.adapter {
+                        adapter.update_if_active(|| {
+                            let geometry = renderer.geometry();
+                            if let Some(setup) = self.audio_setup.as_ref().filter(|_| showing_setup) {
+                                self.access.setup(setup, &frame, geometry)
+                            } else {
+                                self.access.update(&self.ui, &frame, geometry)
+                            }
+                        });
                     }
                     if self.audio_setup.is_none()
                         && (self.ui.view != View::Title || self.ui.title_menu_ready())
@@ -850,7 +929,7 @@ fn run() -> Result<()> {
             .context("未知场景，可用开场场景名称或剧情节点编号")?;
         launch_actions.push(Action::Jump(node));
     }
-    let mut builder = EventLoop::builder();
+    let mut builder = EventLoop::<AppEvent>::with_user_event();
     #[cfg(target_os = "linux")]
     if std::env::args().any(|a| a == "--x11") {
         use winit::platform::x11::EventLoopBuilderExtX11;
@@ -863,6 +942,12 @@ fn run() -> Result<()> {
     }
     let event_loop = builder.build().context("无法创建桌面窗口事件循环")?;
     let mut app = App {
+        #[cfg(windows)]
+        adapter: None,
+        #[cfg(windows)]
+        proxy: event_loop.create_proxy(),
+        #[cfg(windows)]
+        access: Default::default(),
         renderer: None,
         ui,
         next_frame: Instant::now(),

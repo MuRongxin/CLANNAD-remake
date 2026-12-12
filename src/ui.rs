@@ -1,3 +1,5 @@
+#[cfg(any(windows, test))]
+pub(crate) mod accessibility;
 mod progress;
 pub(crate) mod audio_setup;
 use crate::{

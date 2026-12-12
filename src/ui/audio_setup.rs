@@ -12,7 +12,7 @@ const ACCENT: [u8; 4] = [56, 98, 73, 255];
 const INK: [u8; 4] = [45, 66, 55, 255];
 const MUTED: [u8; 4] = [104, 118, 107, 255];
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Control {
+pub(super) enum Control {
     Input,
     Choose,
     Auto,
@@ -342,7 +342,27 @@ impl State {
         }
         false
     }
-    fn activate(&mut self, control: Control) -> bool {
+    #[cfg(windows)]
+    pub(super) fn accessible_controls(&self) -> impl Iterator<Item = (Control, Rect, String, bool, Option<bool>)> + '_ {
+        self.buttons.iter().map(|&(control, rect)| {
+            let name = match control {
+                Control::Input => format!("原版游戏位置，{}", self.path),
+                Control::Choose => "选择游戏目录".into(),
+                Control::Auto => "自动查找".into(),
+                Control::Import => "游戏资源加速".into(),
+                Control::Help => "如何找到游戏目录".into(),
+                Control::Details => "查看详情".into(),
+                Control::Quit => "退出游戏".into(),
+                Control::Check => "检查目录".into(),
+                Control::Cancel => "取消检查".into(),
+                Control::Candidate(i) => self.candidates[i].display().to_string(),
+            };
+            let checked = (control == Control::Import).then_some(self.import_audio);
+            (control, rect, name, FOCUS[self.focus] == control, checked)
+        })
+    }
+
+    pub(super) fn activate(&mut self, control: Control) -> bool {
         match control {
             Control::Input => {
                 self.focus = 0;
