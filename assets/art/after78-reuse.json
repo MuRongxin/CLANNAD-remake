@@ -154,49 +154,49 @@
     {
       "resource": "CGUS10A",
       "output": "assets/art/after76/CGUS10A.png",
-      "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892",
+      "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
       "new": false
     },
     {
       "resource": "CGUS10K",
       "output": "assets/art/after75/CGUS10K.png",
-      "sha256": "aed89e0100bedf0e00a7ade26486c95800c31e5e15ac4a8d083b4901ff65dae3",
+      "sha256": "60f6617f0ed26eab27c4d26e48dcf81f2fcb85e6ed57ab581b46e8f809f4009b",
       "new": false
     },
     {
       "resource": "CGUS11A",
       "output": "assets/art/after76/CGUS11A.png",
-      "sha256": "911783b171bb6b0a5c5294fde7565cc25d710ae13355c6749c10c3979651865a",
+      "sha256": "9a0f5d4ef11ef4bfeaf938b6580858828ced068c0450af4f1a8a7e9b54e32404",
       "new": false
     },
     {
       "resource": "CGUS11K",
       "output": "assets/art/after75/CGUS11K.png",
-      "sha256": "78679a345d96fc78f35f76dd4c752a521a110a6237a7e905b906378c54eac581",
+      "sha256": "309097fcba640d793adb93fbc404c9cc25e90411a8bb15ef07d3bfd2dad15efc",
       "new": false
     },
     {
       "resource": "CGUS18A",
       "output": "assets/art/after77/CGUS18A.png",
-      "sha256": "0d68b820d79b273296b0cba6f4d9e7659ad9809230a53307e85dc4a54e9aae50",
+      "sha256": "01aeff1af27cd637ca1fd6f0478ac5b4ff93ed884145e8ed92c635206c429b5c",
       "new": false
     },
     {
       "resource": "CGUS18K",
       "output": "assets/art/after78/CGUS18K.png",
-      "sha256": "2e30516720a82e2fc959184b56e5ea7dba93d47d2477313491e4cfd93d3078aa",
+      "sha256": "d88153753bf04ebf12300d6b70881301815c2e44945cf490744dbaa062fcdf2e",
       "new": true
     },
     {
       "resource": "CGUS19A",
       "output": "assets/art/after76/CGUS19A.png",
-      "sha256": "b0a62378ee10674cf4eeaaf99b5bb50990481e2a4c7c13520b9db5c1d765988b",
+      "sha256": "02e2de15113f2d7a2242ce9f25467f69a015623abc04db0e08f706850704394b",
       "new": false
     },
     {
       "resource": "CGUS19K",
       "output": "assets/art/after75/CGUS19K.png",
-      "sha256": "6231126ad6998cc0ddcec5627043bbecfcd7878e3fd782701e06c7723d568540",
+      "sha256": "de6a45f1e0d7314a61e128a79e360104cc61dd2a8c0ac4ab9cff38fa1cf8b727",
       "new": false
     },
     {

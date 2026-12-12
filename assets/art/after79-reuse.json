@@ -46,13 +46,13 @@
     {
       "resource": "CGUS12C",
       "output": "assets/art/after79/CGUS12C.png",
-      "sha256": "83e9ded24f105c93b9146bbbafebbbb97895141a0b1d3903423e313763252ac9",
+      "sha256": "2f05c94d3c26eb6b1b7b0c73c3e75c7e941accf1e070a6e5ff00bad4c6a1acaa",
       "new": true
     },
     {
       "resource": "CGUS23C",
       "output": "assets/art/after79/CGUS23C.png",
-      "sha256": "0c109191187f06b4b4e8147dc281f487368a09d9c54c94bfb37b7712dcd466f4",
+      "sha256": "8e1a47b052865db83a3a86592b05961d0a06608c165e49e1f7afd86920bc4f9f",
       "new": true
     }
   ]
