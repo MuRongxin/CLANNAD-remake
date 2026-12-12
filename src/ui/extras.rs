@@ -3,7 +3,7 @@ use super::settings_design::{color, line, rounded_all_corners};
 use super::*;
 use crate::{
     fonts::TITLE_MENU_FACE,
-    render::{TITLE_BACKGROUND_TEXTURE, TITLE_WORDMARK_TEXTURE, scene_texture},
+    render::{TITLE_BACKGROUND_TEXTURE, TITLE_WORDMARK_TEXTURE, UiIcon, scene_texture},
 };
 use winit::keyboard::{Key, NamedKey};
 
@@ -44,6 +44,18 @@ pub(super) fn label(
     rgb: [u8; 3],
     alpha: f32,
 ) {
+    ui_label(f, id, value, rect, size, rgb, alpha);
+    f.text.last_mut().unwrap().set_fixed_font(face);
+}
+fn ui_label(
+    f: &mut Frame,
+    id: &str,
+    value: &str,
+    rect: Rect,
+    size: f32,
+    rgb: [u8; 3],
+    alpha: f32,
+) {
     f.text(
         id,
         value,
@@ -51,7 +63,6 @@ pub(super) fn label(
         size,
         [rgb[0], rgb[1], rgb[2], (alpha * 255.) as u8],
     );
-    f.text.last_mut().unwrap().set_fixed_font(face);
 }
 pub(super) fn cover(f: &mut Frame, resource: &str, rect: Rect, anchor: f32, alpha: f32) {
     if alpha <= 0. {
@@ -239,13 +250,12 @@ impl Ui {
             return;
         }
         let dx = x + 9. * (1. - ink);
-        label(
+        ui_label(
             f,
             "extras.back",
             "←  返回标题",
             [1128. + x, 38., 132., 40.],
             16.,
-            SERIF,
             MUTED_GREEN,
             ink,
         );
@@ -259,13 +269,12 @@ impl Ui {
             GREEN,
             ink,
         );
-        label(
+        ui_label(
             f,
             "extras.cn",
             "特别收录",
             [785. + dx, 268., 170., 40.],
             24.,
-            SERIF,
             GREEN,
             ink,
         );
@@ -306,11 +315,7 @@ impl Ui {
             } else if matches!(action, Action::Open(View::Achievements)) {
                 achievements::icon(f, "light", [785. + dx, y + 22., 34., 34.], tint);
             } else if matches!(action, Action::Open(View::LegacyImport)) {
-                let x = 802. + dx;
-                line(f, [x, y + 23.], [x, y + 43.], tint);
-                line(f, [x - 6., y + 37.], [x, y + 43.], tint);
-                line(f, [x + 6., y + 37.], [x, y + 43.], tint);
-                line(f, [x - 14., y + 49.], [x + 14., y + 49.], tint);
+                f.icon([783. + dx, y + 20., 38., 38.], UiIcon::ImportSaves, tint);
             } else {
                 for side in [0., 1.] {
                     let left = 786. + dx + side * 15.;
@@ -325,23 +330,21 @@ impl Ui {
                 }
             }
             let tx = 843. + dx + 4. * self.extras.scenery[i];
-            label(
+            ui_label(
                 f,
                 &format!("extras.cn{i}"),
                 cn,
                 [tx, y + 8., 300., 41.],
                 25.,
-                SERIF,
                 GREEN,
                 ink,
             );
-            label(
+            ui_label(
                 f,
                 &format!("extras.en{i}"),
                 en,
                 [tx, y + 40., 300., 23.],
                 18.,
-                ROMAN,
                 MUTED_GREEN,
                 ink,
             );
@@ -358,5 +361,33 @@ impl Ui {
                 action: Action::Back,
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extras_entry_typography_uses_ui_preferences() {
+        let (mut ui, directory) = super::super::tests::temporary_ui("extras-ui-font");
+        ui.settings.no_window_animation = true;
+        ui.font_preferences.ui = "Noto Sans CJK SC".into();
+        ui.font_preferences.ui_size = 18;
+        ui.perform(Action::Open(View::Extras));
+        ui.extras.progress = 1.;
+        let frame = ui.frame();
+        for text in frame.text.iter().filter(|text| {
+            text.id.starts_with("extras.cn") || text.id.starts_with("extras.en") || text.id == "extras.back"
+        }) {
+            assert_eq!(text.font, crate::fonts::FontTarget::Ui);
+            assert!((text.effective_size(&frame.fonts) - text.size * 0.9).abs() < 0.001,
+                "{} must follow the UI size instead of a fixed design font", text.id);
+        }
+        let mut icon = Frame::default();
+        icon.icon([0., 0., 38., 38.], UiIcon::ImportSaves, [1.; 4]);
+        assert!(frame.quads.iter().any(|quad| quad.texture == icon.quads[0].texture && quad.uv == icon.quads[0].uv));
+        assert!(ui.buttons.iter().any(|button| matches!(button.action, Action::Open(View::LegacyImport))));
+        let _ = std::fs::remove_dir_all(directory);
     }
 }

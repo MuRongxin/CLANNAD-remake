@@ -435,6 +435,43 @@ mod tests {
     }
 
     #[test]
+    fn direct_and_unpacked_layers_share_coverage_and_fallback() {
+        use super::super::super::{Catalogue, Pack as Library, digest};
+        let fixture = Fixture::new();
+        let selected = Mount::select(&Selection::default(), vec![fixture.part_a()], false).unwrap();
+        let source = "assets/a.png";
+        let mut catalogue = Catalogue::default();
+        catalogue.add(source, &digest(STANDARD), [1, 1]);
+        let mut library = Library::load(&catalogue, &[], &fixture.root, &[]);
+        let direct = selected.pack.unwrap();
+        assert!(!direct.attach(&mut library, &catalogue));
+        assert_eq!(library.coverage().quad, 1);
+        assert_eq!(library.decode(0, 4).unwrap().1, 4);
+        let mut stale = Catalogue::default();
+        stale.add(source, &digest(b"changed"), [1, 1]);
+        let mut empty = Library::load(&stale, &[], &fixture.root, &[]);
+        direct.attach(&mut empty, &stale);
+        assert_eq!(empty.coverage().missing(), 1);
+        let mut low = Vec::new();
+        WebPEncoder::new_lossless(&mut low)
+            .write_image(&[17; 16], 2, 2, image::ExtendedColorType::Rgba8)
+            .unwrap();
+        let mut entry = library.slots[0][0].entry.clone();
+        entry.sha256 = digest(&low);
+        entry.path = PathBuf::from(format!("{}.webp", entry.sha256));
+        entry.size = [2, 2];
+        entry.bytes = low.len() as u64;
+        entry.scale = Some(2);
+        let folder = fixture.root.canonicalize().unwrap();
+        fs::write(folder.join(&entry.path), low).unwrap();
+        library.add(0, &folder, entry);
+        assert_eq!(library.coverage().quad, 1);
+        library.slots[0][0].failed.store(true, Ordering::Relaxed);
+        assert_eq!(library.coverage().double, 1);
+        assert_eq!(library.decode(0, 4).unwrap().1, 2);
+    }
+
+    #[test]
     fn partial_and_multi_select_append_aliases_persist_and_restore() {
         let fixture = Fixture::new();
         let a = fixture.part_a();

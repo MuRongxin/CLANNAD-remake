@@ -21,6 +21,7 @@ pub struct Settings {
     pub skip_unread: bool,
     pub wheel_advance: bool,
     pub bindings: crate::bindings::Bindings,
+    pub gamepad: clannad_remake::gamepad::Config,
     pub click_skip_transitions: bool,
     pub reduce_cpu: bool,
     pub hd_art: bool,
@@ -45,6 +46,7 @@ impl Default for Settings {
             skip_unread: false,
             wheel_advance: true,
             bindings: Default::default(),
+            gamepad: Default::default(),
             click_skip_transitions: false,
             reduce_cpu: false,
             hd_art: true,
@@ -74,6 +76,7 @@ impl Settings {
         self.window_size = self.window_size.min(WINDOW_SIZES.len() - 1);
         self.audio.normalize();
         self.bindings.normalize();
+        self.gamepad.normalize();
     }
     pub fn auto_wait_ms(&self, characters: usize) -> u64 {
         let (per_char, minimum) = [(140, 600), (70, 300), (0, 100)][self.auto_speed.min(2)];

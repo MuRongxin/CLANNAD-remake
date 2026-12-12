@@ -148,7 +148,7 @@ impl State {
 
 struct Dialog {
     question: String,
-    detail: &'static str,
+    detail: String,
     accept: &'static str,
     yes: Action,
     no: Action,
@@ -214,14 +214,14 @@ fn speaking_character(node: &Node) -> Option<usize> {
         "椋" => Some(6),
         "春原" => Some(7),
         "美佐枝" => Some(8),
-        "秋生" | "古河・父" | "＄名前＿秋生" => Some(9),
+        "秋生" | "古河·父" | "古河・父" | "＄名前＿秋生" => Some(9),
         "早苗" => Some(10),
         "公子" => Some(11),
         "芽衣" => Some(12),
         "幸村" => Some(13),
         "芳野" => Some(14),
         "胜平" | "勝平" => Some(15),
-        "直幸" | "親父" => Some(16),
+        "直幸" | "父亲" | "親父" => Some(16),
         "牡丹" | "ボタン" => Some(17),
         _ => None,
     }
@@ -335,7 +335,7 @@ impl Ui {
                 ""
             } else {
                 "当前阅读位置将自动保存。"
-            },
+            }.into(),
             accept,
             yes,
             no: Action::Back,
@@ -425,7 +425,7 @@ impl Ui {
         };
         Dialog {
             question,
-            detail,
+            detail: detail.into(),
             accept,
             yes: Action::ConfirmReset,
             no: Action::CancelReset,
@@ -472,6 +472,43 @@ impl Ui {
         frame.begin_overlay();
         frame.rect([0., 0., 1280., 720.], [0.016, 0.035, 0.049, 0.61]);
         self.draw_confirmation(frame, self.reset_dialog(scope));
+    }
+
+    pub(super) fn draw_hd_confirmation(&mut self, frame: &mut Frame) {
+        use super::hd_import::Control;
+        let Some(prompt) = &self.hd_import.prompt else { return };
+        let page = prompt.page;
+        let pages = prompt.pages.len();
+        let dialog = Dialog {
+            question: prompt.title.into(),
+            detail: prompt.pages[page].clone(),
+            accept: "选择资源包",
+            yes: Action::Hd(Control::Pick),
+            no: Action::Hd(Control::Cancel),
+            portrait: None,
+            danger: false,
+        };
+        let (card, cancel, _) = dialog.layout();
+        self.buttons.clear();
+        self.panel.sliders.clear();
+        self.panel.focus.get_or_insert(cancel);
+        frame.begin_overlay();
+        frame.rect([0., 0., 1280., 720.], [0.016, 0.035, 0.049, 0.61]);
+        self.draw_confirmation(frame, dialog);
+        if pages > 1 {
+            for (offset, label, delta, enabled) in [
+                (20., "上一页", -1, page > 0),
+                (114., "下一页", 1, page + 1 < pages),
+            ] {
+                let rect = [card[0]+offset, cancel[1], 86., 40.];
+                self.settings_button(frame, if delta < 0 { "hd_previous" } else { "hd_next" },
+                    label, rect, Action::Hd(Control::Page(delta)), enabled, false);
+                if self.panel.focus == Some(rect) {
+                    frame.rect(rect, [0.25, 0.50, 0.48, 1.]);
+                    frame.quads.last_mut().unwrap().rounding = [4., 2.];
+                }
+            }
+        }
     }
 
     fn draw_confirmation(&mut self, frame: &mut Frame, dialog: Dialog) {
@@ -526,7 +563,9 @@ impl Ui {
         frame.rect([x, y + 31., 3., 30.], color(accent, 1.));
         frame.rect(card, color(line, 0.9));
         frame.quads.last_mut().unwrap().rounding = [24., 1.];
-        let heading_id = if self.panel.reset.is_some() {
+        let heading_id = if self.hd_import.prompt.is_some() {
+            "hd_import_heading"
+        } else if self.panel.reset.is_some() {
             "reset_heading"
         } else {
             "panel_heading"

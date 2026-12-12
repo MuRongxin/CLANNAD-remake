@@ -39,7 +39,7 @@ struct HdCache {
     pack: Arc<hd_art::Pack>,
     entries: Vec<Option<usize>>,
     requests: mpsc::Sender<HdRequest>,
-    results: mpsc::Receiver<(HdKey, Result<RgbaImage>)>,
+    results: mpsc::Receiver<(HdKey, Result<(RgbaImage, u32)>)>,
     pending: HashSet<HdKey>,
     unavailable: HashSet<usize>,
     textures: HashMap<HdKey, HdTexture>,
@@ -55,13 +55,10 @@ impl HdCache {
             .name("hd-artwork".into())
             .spawn(move || {
                 while let Ok(HdRequest { key, standard }) = work.recv() {
-                    let result = (|| -> Result<RgbaImage> {
+                    let result = (|| -> Result<(RgbaImage, u32)> {
                         let bytes = standard.load()?;
-                        worker_pack.decode(key.entry, bytes.as_ref(), key.edge)
+                        worker_pack.decode_checked(key.entry, bytes.as_ref(), key.edge)
                     })();
-                    if result.is_err() {
-                        worker_pack.mark_incomplete();
-                    }
                     if completed.send((key, result)).is_err() {
                         break;
                     }
@@ -139,7 +136,7 @@ impl TextureCache {
             layout,
             sampler,
             bytes,
-            hd: hd_art::installed().and_then(|pack| HdCache::new(pack, &sources)),
+            hd: HdCache::new(hd_art::installed(), &sources),
             artwork_paths: sources,
             original_pack: None,
             originals: HashMap::new(),
@@ -162,12 +159,8 @@ impl TextureCache {
         // A new selection is an immutable generation. Dropping the old cache
         // also disconnects its worker; late results cannot cross generations.
         let installed = hd_art::installed();
-        if match (&self.hd, &installed) {
-            (Some(cache), Some(pack)) => !Arc::ptr_eq(&cache.pack, pack),
-            (None, None) => false,
-            _ => true,
-        } {
-            self.hd = installed.and_then(|pack| HdCache::new(pack, &self.artwork_paths));
+        if self.hd.as_ref().is_some_and(|cache| !Arc::ptr_eq(&cache.pack, &installed)) {
+            self.hd = HdCache::new(installed, &self.artwork_paths);
         }
         self.prepare_originals(device, queue, quads, original_pack);
         self.thumbnails.prepare(device, queue, &self.layout, &self.sampler, quads, &self.bytes, self.frame);
@@ -193,7 +186,7 @@ impl TextureCache {
             while let Ok((key, result)) = hd.results.try_recv() {
                 hd.pending.remove(&key);
                 match result {
-                    Ok(image) if active.contains(&key) => {
+                    Ok((image, scale)) if active.contains(&key) => {
                         #[cfg(debug_assertions)]
                         eprintln!(
                             "HD artwork: {} ({}x{})",
@@ -206,7 +199,7 @@ impl TextureCache {
                             HdTexture {
                                 bytes: u64::from(image.width()) * u64::from(image.height()) * 4,
                                 group: upload(device, queue, &self.layout, &self.sampler, &image),
-                                scale: hd.pack.scale(key.entry),
+                                scale,
                                 last_used: self.frame,
                             },
                         );
@@ -378,6 +371,7 @@ impl TextureCache {
             } else {
                 match hd {
                     Some(texture) if texture.scale == 4 => "4x",
+                    Some(texture) if texture.scale == 2 => "2x",
                     Some(_) => "1x-pack",
                     None => "standard",
                 }

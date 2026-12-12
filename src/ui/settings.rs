@@ -34,6 +34,8 @@ pub enum SettingChange {
     ContinueVoice,
     CharacterVolume(usize, f32),
     CharacterEnabled(usize),
+    GamepadDeadzone(f32),
+    GamepadScroll(f32),
 }
 
 const SAMPLE: &str = "这条长长的坡道，\n我们一起攀登吧。";
@@ -243,9 +245,7 @@ impl Ui {
             );
         }
         Self::settings_label(f, "hd_art_label", "高清素材", row_y(2));
-        if cfg!(target_os = "macos") {
-            self.draw_hd_import_controls(f, row_y(2), original);
-        } else if original {
+        if original {
             f.text.last_mut().unwrap().color = MUTED;
             let enabled = crate::render::hd_art::available() && self.settings.hd_art;
             self.labeled_settings_toggle(
@@ -264,23 +264,9 @@ impl Ui {
                 MUTED,
             );
         } else {
-            let available = crate::render::hd_art::available();
-            self.settings_toggle(
-                f,
-                "hd_art",
-                375.,
-                row_y(2),
-                available && self.settings.hd_art,
-                SettingChange::HdArt,
-            );
-            if !available {
-                f.text(
-                    "hd_art_missing",
-                    "未安装高清包",
-                    [505., row_y(2) + 9., 225., 30.],
-                    16.,
-                    MUTED,
-                );
+            self.draw_hd_controls(f, row_y(2));
+            if self.hd_import.direct_panel_visible() {
+                self.draw_hd_import_controls(f, 463.);
             }
         }
         Self::settings_label(f, "transition_speed_label", "场景转场", row_y(3));

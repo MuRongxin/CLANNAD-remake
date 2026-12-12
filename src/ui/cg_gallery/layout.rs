@@ -1,6 +1,5 @@
 use super::*;
 use crate::render::{CG_THUMBNAILS_TEXTURE, TITLE_WORDMARK_TEXTURE};
-use crate::ui::extras::{ROMAN, SERIF, label};
 use crate::ui::settings_design::{color, line};
 
 pub(super) const RAIL: f32 = 266.;
@@ -35,7 +34,7 @@ impl Palette {
     }
 }
 fn word(f: &mut Frame, id: &str, value: &str, r: Rect, size: f32, ink: [u8; 3]) {
-    label(f, id, value, r, size, SERIF, ink, 1.);
+    f.text(id, value, r, size, [ink[0], ink[1], ink[2], 255]);
 }
 fn hot(buttons: &mut Vec<Button>, rect: Rect, c: Control) {
     buttons.push(Button {
@@ -404,16 +403,45 @@ impl State {
             );
         }
         self.strip(f, buttons, p, [207., 648., 862., 55.]);
-        label(
+        word(
             f,
             "album.full.count",
             &format!("{:02}  /  {:02}", self.shown() + 1, group.frames.len()),
             [1143., 657., 125., 38.],
             23.,
-            ROMAN,
             p.ink,
-            1.,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gallery_typography_follows_ui_settings() {
+        let path = std::env::temp_dir().join(format!("gallery-font-{}", std::process::id()));
+        let mut state = State::load(&path);
+        for full in [false, true] {
+            state.full = full;
+            let mut fonts = crate::fonts::FontPreferences::default();
+            fonts.ui_size = 18;
+            let mut frame = Frame::with_fonts(fonts);
+            let mut buttons = Vec::new();
+            let palette = Palette::new(false);
+            if full {
+                state.viewer(&mut frame, &mut buttons, &palette);
+                assert!(frame.text.iter().any(|text| text.id == "album.full.count"));
+            } else {
+                state.page(&mut frame, &mut buttons, &palette, (-1., -1.));
+            }
+            assert!(!frame.text.is_empty());
+            for text in &frame.text {
+                assert_eq!(text.font, crate::fonts::FontTarget::Ui);
+                assert!((text.effective_size(&frame.fonts) - text.size * 0.9).abs() < 0.001,
+                    "{} must follow the UI font preferences", text.id);
+            }
+        }
     }
 }
 impl Ui {

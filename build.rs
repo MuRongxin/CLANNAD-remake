@@ -1,3 +1,4 @@
+use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
     env, fs,
@@ -287,6 +288,8 @@ fn main() {
     let external_art = env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos");
     let canonical_base = external_art.then(|| base.canonicalize().expect("source checkout root"));
     println!("cargo:rerun-if-changed=build_support/resource_descriptor.rs");
+    // Match the optional ZIPs to this build, including file aliases.
+    let mut hd = String::from("pub static HD_SOURCES: &[(&str, &str, [u32; 2])] = &[\n");
     for (i, file) in arts.iter().enumerate() {
         println!("cargo:rerun-if-changed={}", file.display());
         // The source checkout contains internal symlink aliases. Emit the
@@ -307,6 +310,10 @@ fn main() {
         let height = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
         let resource = file.file_stem().unwrap().to_str().unwrap();
         let path = file.strip_prefix(&base).unwrap().to_str().unwrap();
+        if path.starts_with("assets/art/") {
+            let hash = format!("{:x}", Sha256::digest(fs::read(read_path).unwrap()));
+            hd.push_str(&format!("({path:?}, {hash:?}, [{width}, {height}]),\n"));
+        }
         let rect = if resource.starts_with("CG") {
             let line = layouts
                 .lines()
@@ -336,6 +343,8 @@ fn main() {
         };
         source.push_str(&format!("Art {{resource:{resource:?},texture:{},path:{path:?},bytes:{data},size:[{width}.,{height}.],sprite_rect:{rect:?}}},\n", i+17));
     }
+    hd.push_str("];\n");
+    fs::write(PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("hd_sources.rs"), hd).unwrap();
     source.push_str(
         r#"];
 pub fn art(resource:&str)->Option<&'static Art>{

@@ -23,6 +23,8 @@ impl Ui {
                 self.font_preferences.set_color(target, kind, color);
             }
             TextSpeed(delta) => self.settings.text_speed += delta,
+            GamepadDeadzone(delta) => self.settings.gamepad.deadzone += delta,
+            GamepadScroll(delta) => self.settings.gamepad.scroll_speed += delta,
             InstantText => self.settings.instant_text = !self.settings.instant_text,
             AutoSpeed(speed) => self.settings.auto_speed = speed.min(2),
             TransitionSpeed(speed) => {
@@ -43,15 +45,11 @@ impl Ui {
             }
             OriginalArt(false) => self.cancel_artwork_selection(),
             HdArt => {
-                if self.settings.original_art {
+                if self.settings.original_art || self.hd_import.busy() {
                     return Signal::None;
                 }
                 if !crate::render::hd_art::available() {
-                    if cfg!(target_os = "macos") {
-                        self.notify("请下载官方高清素材 ZIP，再点击选择资源包");
-                    } else {
-                        self.notify("请到游戏发布页下载高清素材包，解压到 assets 后重启游戏");
-                    }
+                    self.open_hd_import();
                     return Signal::None;
                 }
                 self.settings.hd_art = !self.settings.hd_art;
@@ -206,7 +204,12 @@ impl Ui {
     }
 
     pub fn wheel(&mut self, y: f32) -> Signal {
-        if self.hd_import.help || y == 0. {
+        if self.hd_import.help { return Signal::None; }
+        if self.hd_import.prompt.is_some() && y != 0. {
+            self.hd_control(super::hd_import::Control::Page(if y > 0. { -1 } else { 1 }));
+            return Signal::None;
+        }
+        if y == 0. {
             return Signal::None;
         }
         if self.view == View::Timeline {
