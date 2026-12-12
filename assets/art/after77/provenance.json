@@ -424,34 +424,34 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Edit image1,the current matching character/costume portrait,to create an exact expression variant. Image2 is the ORIGINAL authority for expression,pose,costume and bottom crop. Keep image1 character identity,head/body scale,placement,head angle,hair silhouette,wardrobe,color,detail and soft neutral lighting. Change only the eyebrows,eyes,mouth and blush required by image2. Original12A:both eyes open,slightly raised eyebrows,tiny CLOSED neutral mouth. Transparent3:4 RGBA portrait1086x1448 with the same bottom crop,comfortable top margin;no scene,no text,no shadows on background. Clean variable-width contour,restrained fine interior lines,layered moderate-density hair locks and broad curved highlights,no metallic white strand-rakes. Ushio Okazaki is a preschool child:keep child proportions,short chestnut bob and original ribbon colors. No adult growth or changed clothes.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。绿色格纹衬衫、浅黄领口和发带，延续自然的肩袖、衣褶和儿童身形。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-85044118-2476-443a-800c-b471a1fd88e1.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-918a91a3-2a94-43d6-bb5f-429a1b12c3d0.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGUS10A.png",
-          "role": "Exact current matching portrait edit target,extending the same costume expression set",
-          "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892"
+          "path": "reference/original/images/cgus12a/cgus12a.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "61bc1ab50241ec487c41f7aef35c7cb9431ef503cda44dfd1a5664700e966217"
         },
         {
-          "path": "reference/original/images/cgus12a/cgus12a.png",
-          "role": "Original authority for this specific expression and pose,not old glossy rendering",
-          "sha256": "61bc1ab50241ec487c41f7aef35c7cb9431ef503cda44dfd1a5664700e966217"
+          "path": "assets/art/after76/CGUS10A.png",
+          "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
-        1086,
-        1448
+        1039,
+        1513
       ],
       "opaque_bounds": [
-        180,
-        290,
-        906,
-        1448
+        150,
+        271,
+        904,
+        1513
       ],
-      "sha256": "76e5490d9adf00534fe51f204ae9d62740f680303aa05538e4664d4a788b6088",
+      "sha256": "bc543d4445fb8c2615e15e4f1541312fd556580e559bd8ffc576948409c57a98",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all10 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all8 sprites. Fuko five front-expression variants,continuous hair roots,exact open/closed eyes/mouths and blush,hoodie/checkshirt/backbow reviewed individually. Ushio actual A check shirt and C DANGO pajamas/ribbons,preschool proportions retained. Two apartment variants omit only source-absent fan and retain three dango plushes,lighting and geometry. Raw generator bytes unchanged.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
         444,
         375,
@@ -460,7 +460,17 @@
       ],
       "screen_top": 281.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "76e5490d9adf00534fe51f204ae9d62740f680303aa05538e4664d4a788b6088",
+      "references": [
+        "reference/original/images/cgus12a/cgus12a.png",
+        "assets/art/after76/CGUS10A.png"
+      ],
+      "generation_reference": "reference/original/images/cgus12a/cgus12a.png",
+      "generation_reference_sha256": "61bc1ab50241ec487c41f7aef35c7cb9431ef503cda44dfd1a5664700e966217",
+      "mode": "RGBA",
+      "revision": "ushio-green-shirt-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGUS18A",
@@ -471,34 +481,34 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Edit image1,the current matching character/costume portrait,to create an exact expression variant. Image2 is the ORIGINAL authority for expression,pose,costume and bottom crop. Keep image1 character identity,head/body scale,placement,head angle,hair silhouette,wardrobe,color,detail and soft neutral lighting. Change only the eyebrows,eyes,mouth and blush required by image2. Original18A:both eyes open,small round OPEN speaking mouth. Transparent3:4 RGBA portrait1086x1448 with the same bottom crop,comfortable top margin;no scene,no text,no shadows on background. Clean variable-width contour,restrained fine interior lines,layered moderate-density hair locks and broad curved highlights,no metallic white strand-rakes. Ushio Okazaki is a preschool child:keep child proportions,short chestnut bob and original ribbon colors. No adult growth or changed clothes.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。绿色格纹衬衫、浅黄领口和发带，延续自然的肩袖、衣褶和儿童身形。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-9b436c4a-b765-4da8-ad43-032d80f140d0.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-91d4a901-319f-434b-be0c-45bb13133748.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGUS10A.png",
-          "role": "Exact current matching portrait edit target,extending the same costume expression set",
-          "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892"
+          "path": "reference/original/images/cgus18a/cgus18a.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "f9a4c1981ffe3ee676af477a6b5d6c930d4c7e44bb27efcb0fc4fc815ccb44e0"
         },
         {
-          "path": "reference/original/images/cgus18a/cgus18a.png",
-          "role": "Original authority for this specific expression and pose,not old glossy rendering",
-          "sha256": "f9a4c1981ffe3ee676af477a6b5d6c930d4c7e44bb27efcb0fc4fc815ccb44e0"
+          "path": "assets/art/after76/CGUS10A.png",
+          "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
-        1086,
-        1448
+        1039,
+        1513
       ],
       "opaque_bounds": [
-        178,
-        290,
-        907,
-        1448
+        163,
+        272,
+        909,
+        1513
       ],
-      "sha256": "0d68b820d79b273296b0cba6f4d9e7659ad9809230a53307e85dc4a54e9aae50",
+      "sha256": "01aeff1af27cd637ca1fd6f0478ac5b4ff93ed884145e8ed92c635206c429b5c",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all10 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all8 sprites. Fuko five front-expression variants,continuous hair roots,exact open/closed eyes/mouths and blush,hoodie/checkshirt/backbow reviewed individually. Ushio actual A check shirt and C DANGO pajamas/ribbons,preschool proportions retained. Two apartment variants omit only source-absent fan and retain three dango plushes,lighting and geometry. Raw generator bytes unchanged.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
         444,
         375,
@@ -507,7 +517,17 @@
       ],
       "screen_top": 281.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "0d68b820d79b273296b0cba6f4d9e7659ad9809230a53307e85dc4a54e9aae50",
+      "references": [
+        "reference/original/images/cgus18a/cgus18a.png",
+        "assets/art/after76/CGUS10A.png"
+      ],
+      "generation_reference": "reference/original/images/cgus18a/cgus18a.png",
+      "generation_reference_sha256": "f9a4c1981ffe3ee676af477a6b5d6c930d4c7e44bb27efcb0fc4fc815ccb44e0",
+      "mode": "RGBA",
+      "revision": "ushio-green-shirt-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGUS19C",
@@ -518,19 +538,19 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Edit image1,the current matching character/costume portrait,to create an exact expression variant. Image2 is the ORIGINAL authority for expression,pose,costume and bottom crop. Keep image1 character identity,head/body scale,placement,head angle,hair silhouette,wardrobe,color,detail and soft neutral lighting. Change only the eyebrows,eyes,mouth and blush required by image2. Original19C:both eyes open,tiny gentle CLOSED-mouth smile;retain actual yellow DANGO-print pajamas,pink collar and pale blue ribbons. Transparent3:4 RGBA portrait1086x1448 with the same bottom crop,comfortable top margin;no scene,no text,no shadows on background. Clean variable-width contour,restrained fine interior lines,layered moderate-density hair locks and broad curved highlights,no metallic white strand-rakes. Ushio Okazaki is a preschool child:keep child proportions,short chestnut bob and original ribbon colors. No adult growth or changed clothes.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。黄色团子睡衣、粉色领口和白色发带，保留发顶暖色片状高光，刘海使用整块栗棕明暗面，减少细白条。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-4596db32-5198-4f10-b2cd-c0fde9a01c9b.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-736d3500-2fd5-4a14-b418-e12a00cb0ac3.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after75/CGUS10C.png",
-          "role": "Exact current matching portrait edit target,extending the same costume expression set",
-          "sha256": "04b9f6266d890a6603998182d88f6b50c91a39f36dff5c44a100e625185fa62c"
+          "path": "reference/original/images/cgus19c/cgus19c.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "4c7fa05292483a6e0f88e67bac6b8bbce00ca9d4badb0e71f3c443eb52287478"
         },
         {
-          "path": "reference/original/images/cgus19c/cgus19c.png",
-          "role": "Original authority for this specific expression and pose,not old glossy rendering",
-          "sha256": "4c7fa05292483a6e0f88e67bac6b8bbce00ca9d4badb0e71f3c443eb52287478"
+          "path": "assets/art/after75/CGUS10C.png",
+          "sha256": "f7390dfe52e8f901d9bef74ec00e8bd2ca70dda4732217b0635ceb0d76617ac7",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
@@ -538,14 +558,14 @@
         1448
       ],
       "opaque_bounds": [
-        180,
-        290,
-        907,
+        153,
+        303,
+        947,
         1448
       ],
-      "sha256": "56d3ce4f6541559067a73d3fc33484b8d8a7a132ec3825983fa54e66d75ec0dd",
+      "sha256": "9ff4994264381492d5b651eb51f85d6b04a3d5abcc8877c7a115489a21d79994",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all10 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all8 sprites. Fuko five front-expression variants,continuous hair roots,exact open/closed eyes/mouths and blush,hoodie/checkshirt/backbow reviewed individually. Ushio actual A check shirt and C DANGO pajamas/ribbons,preschool proportions retained. Two apartment variants omit only source-absent fan and retain three dango plushes,lighting and geometry. Raw generator bytes unchanged.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
         444,
         375,
@@ -554,7 +574,17 @@
       ],
       "screen_top": 281.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "56d3ce4f6541559067a73d3fc33484b8d8a7a132ec3825983fa54e66d75ec0dd",
+      "references": [
+        "reference/original/images/cgus19c/cgus19c.png",
+        "assets/art/after75/CGUS10C.png"
+      ],
+      "generation_reference": "reference/original/images/cgus19c/cgus19c.png",
+      "generation_reference_sha256": "4c7fa05292483a6e0f88e67bac6b8bbce00ca9d4badb0e71f3c443eb52287478",
+      "mode": "RGBA",
+      "revision": "ushio-dango-pajamas-clean-hair-v3",
+      "status": "adopted"
     }
   ],
   "verification": "assets/art/after77-verification.json"
