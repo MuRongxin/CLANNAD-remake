@@ -161,22 +161,37 @@
       "resource": "FGTM03A",
       "output": "assets/art/may08/FGTM03A.png",
       "reference": "reference/original/images/FGTM03A/FGTM03A.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. One complete opaque 16:9 CLANNAD narrative event CG FGTM03A. Image 1 is the original-game reference for the two characters, fully clothed uniforms, exact gentle kiss, camera angle and empty classroom. Redraw with clean varied outlines, coherent refined anime facial anatomy and soft cel shading, natural moderate eye proportions and believable neck/shoulder/hand structure.\nCHARACTERS: Tomoya Okazaki at left foreground, youthful boy with short layered dark blue hair, source-visible eye open and softly surprised, cream school blazer with silver buttons, pale fine-striped high-collar shirt and wine-red tie. Tomoyo Sakagami leans toward him from the right, long flowing silver-gray hair, black headband, NO glasses, eyes lowered/near-closed, soft blush, a quiet brief closed-mouth kiss as in source. Her cream sailor uniform remains fully worn with white collar/double wine-red edging, soft dark navy high turtleneck, wine-red cuffs, silver buttons and navy skirt. Her one visible hand rests flat on his upper chest as in reference, five coherent fingers and natural wrist. Preserve the original overlap of heads, hair, arms and bodies; no additional hands, exposed torso or changed action. Keep teenage identities without doll faces or adult glamour. Hair uses broad/medium layered locks, selected tapered strand detail and soft varied highlights; no greasy fine white ribbons, dense hatching or metallic panels. Fabrics matte and softly folded.\nSCENE: empty daylight school classroom, simple wood seats/desks and gray metal frames behind them, pale window light from upper-left. Preserve the source's tilted diagonal close two-person composition, correct chair perspective and natural mutual contact. Both people stay fully clothed; no erotic framing or added props. Match light across faces, clothing and furniture. Expand the sides to 16:9 without cutting the important heads, chest hand or hair. Full-bleed opaque high-resolution 1672x941 or exact 16:9 PNG, no UI, border, text, logo or watermark.",
+      "references": [
+        "reference/original/images/FGTM03A/FGTM03A.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM03A.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGTM03A/FGTM03A.png",
-          "sha256": "4e73277b937b560c6192797f7188671502a220a5c1218673d19782d62f3e651c",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与场景对照",
+          "sha256": "4e73277b937b560c6192797f7188671502a220a5c1218673d19782d62f3e651c"
+        },
+        {
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM03A.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "cbd6b9528c77f97f32dc6c140dc21b9a919a44f0f70c1c524787ecea1882db23"
         }
       ],
+      "alpha": false,
+      "variant": "空教室里，智代和朋也穿着校服，闭眼相吻。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。空教室里，智代和朋也穿着校服，闭眼相吻。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-aae6b102-3957-4322-9c6f-b63355f04d84.png",
+      "generated_source": "output/imagegen/fgtm03a-tomoyo-spring-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "cbd6b9528c77f97f32dc6c140dc21b9a919a44f0f70c1c524787ecea1882db23"
+      "mode": "RGB",
+      "sha256": "6c470d7109436f48faf1fad49ac9ccb0d1fd858335e66fb6d0bc6932b2a1f5cc",
+      "previous_sha256": "cbd6b9528c77f97f32dc6c140dc21b9a919a44f0f70c1c524787ecea1882db23",
+      "revision": "fgtm02-tomoyo-spring-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "CGTM11G",

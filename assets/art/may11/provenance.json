@@ -632,53 +632,73 @@
       "resource": "FGFU04A",
       "output": "assets/art/may11/FGFU04A.png",
       "reference": "reference/original/images/FGFU04A/FGFU04A.png",
-      "alpha": false,
-      "prompt": "Create production CLANNAD remake full event CG FGFU04A, one 16:9 1672x941 anime painting. Image1 is exact character action, expressions, clothes and festival camera. Image2 supports ONLY Nagisa face/hair identity and modern line quality, NOT its lounge clothes or frontal pose. Primary people separately: petite Fuko Ibuki on LEFT/front, gray-brown long straight hair, amber eyes, original youthful innocent face with small parted neutral/confused mouth, not an adult glamorous face. Hair must have continuous natural roots into bangs, overlapping larger/mid locks and sparse tapered strands, NO horizontal scalp seam, cap-like hairpiece, dense white streaks or oily shine. Nagisa Furukawa on RIGHT, auburn shoulder hair, two distinctive long ahoge, red clips, amber eyes, concerned calling-out face with OPEN mouth and slight blush. Nagisa leans close and wraps both arms around Fuko's shoulders/upper arm as original; reconstruct two anatomically distinct visible hands with correct finger counts/wrists, gentle contact, no merged arms or added Fuko hands. Both wear original modest cream sailor jackets, white collars/cuffs with burgundy trim, navy high-neck layers and dark pleated skirts, matte cotton with folds following bodies. Keep original head-neck-shoulder connections and modest natural proportions rather than giant eyes or doll heads. Background separately: Dutch-angle sunny school-festival courtyard with brick/cream school building, trees, white booth canopy left and anonymous visitors seen from back/sides; preserve crowd layering and walking space. Natural daylight matching both characters and surroundings; no new named cameo, fantasy glints or text overlays. Preserve main pose and composition, clean fine anime rendering, no watermark/border.",
+      "references": [
+        "reference/original/images/FGFU04A/FGFU04A.png",
+        "artifacts/review-history/fuko-cg-before-adoption/FGFU04A.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGFU04A/FGFU04A.png",
-          "sha256": "7047bc62bcd3c0746bbc31dba2c05dfe4759cd9c72010b4671f0ab72eb4d023c",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与场景对照",
+          "sha256": "7047bc62bcd3c0746bbc31dba2c05dfe4759cd9c72010b4671f0ab72eb4d023c"
         },
         {
-          "path": "assets/art/may10/CGNG10E.png",
-          "sha256": "9dfa3e77aa27d58b42f4f60f027319c624a113da9e1641bdd0e1d999aee92191",
-          "role": "existing remake character identity or setting; costume, expression, objects and lighting follow the original variant"
+          "path": "artifacts/review-history/fuko-cg-before-adoption/FGFU04A.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "49f4b35912fc74a29b87a7a3d28b3ba1e11bf0e01b208f80d739607efde6ac7a"
         }
       ],
+      "alpha": false,
+      "variant": "学园祭斜向构图中，渚从右侧抱住风子。风子微微张口，渚开口说话。",
+      "prompt": "制作要求摘要：校准伊吹风子的灰棕发色、发根衔接、发束高光和面部神态，保留镜头构图、环境光线与动作差分。学园祭斜向构图中，渚从右侧抱住风子。风子微微张口，渚开口说话。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-533d9fdf-6c7a-4354-b20a-f8c47b041dab.png",
+      "generated_source": "output/imagegen/fgfu04a-fuko-nagisa-festival-v2.png",
       "size": [
-        1672,
+        1671,
         941
       ],
-      "sha256": "49f4b35912fc74a29b87a7a3d28b3ba1e11bf0e01b208f80d739607efde6ac7a"
+      "mode": "RGB",
+      "sha256": "f1444649f5881dba07dbd0472cc59de14d06f7590a6d96a2172a8514d431e67a",
+      "previous_sha256": "49f4b35912fc74a29b87a7a3d28b3ba1e11bf0e01b208f80d739607efde6ac7a",
+      "revision": "fgfu04a-fuko-nagisa-festival-v2",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGFU04B",
       "output": "assets/art/may11/FGFU04B.png",
       "reference": "reference/original/images/FGFU04B/FGFU04B.png",
-      "alpha": false,
-      "prompt": "Use case: identity-preserve. Image1 original B defines exact solo pose and composition. Image2 new A master defines same finished Fuko and festival scene. ONLY Fuko in foreground now, positioned center-right as original B, petite innocent face, amber eyes, graybrown long hair with continuous roots and bangs flowing from crown, no cap seam, layered large/medium locks with restrained highlights. Fuko holds her OWN two hands clasped over highneck collar/upperchest, natural two wrists and five fingers per hand. Tiny closed/parted puzzled mouth as original. REMOVE foreground Nagisa completely and all her arms, no ghost body. Original anonymous brownhaired girl partly cropped bottom-left remains background only. Cream sailoruniform whitecollar/cuffs burgundytrim navyhighneck navypleatedskirt, mattecloth/modestproportions. Same Dutch-angle sunny courtyard, tent left, school rear and anonymous festivalcrowd, no duplicate Fuko.16:9.",
+      "references": [
+        "reference/original/images/FGFU04B/FGFU04B.png",
+        "artifacts/review-history/fuko-cg-before-adoption/FGFU04B.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGFU04B/FGFU04B.png",
-          "sha256": "0da5f0ce61f666edef835ca218578ae36180194e8678e61a39d36da67ea6258c",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与场景对照",
+          "sha256": "0da5f0ce61f666edef835ca218578ae36180194e8678e61a39d36da67ea6258c"
         },
         {
-          "path": "assets/art/may11/FGFU04A.png",
-          "sha256": "49f4b35912fc74a29b87a7a3d28b3ba1e11bf0e01b208f80d739607efde6ac7a",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "artifacts/review-history/fuko-cg-before-adoption/FGFU04B.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "a714e7562b054d581e03bedb1c2af2c7d1acff9d88108f4be7b06346e877932e"
         }
       ],
+      "alpha": false,
+      "variant": "学园祭斜向构图中，风子独自望向前方，双手轻叠在领口前。按原版校准头部角度和视线，重画双手与发束高光。",
+      "prompt": "制作要求摘要：校准伊吹风子的灰棕发色、发根衔接、发束高光和面部神态，保留镜头构图、环境光线与动作差分。学园祭斜向构图中，风子独自望向前方，双手轻叠在领口前。按原版校准头部角度和视线，重画双手与发束高光。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-fcb555cb-62c7-48a3-8fd2-c4c7a2b04b1a.png",
+      "generated_source": "output/imagegen/fgfu04b-fuko-festival-v2.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "a714e7562b054d581e03bedb1c2af2c7d1acff9d88108f4be7b06346e877932e"
+      "mode": "RGB",
+      "sha256": "5de89d10c94379769eaa0946160c9d9482618b789ccc9a198417e1cffa613277",
+      "previous_sha256": "a714e7562b054d581e03bedb1c2af2c7d1acff9d88108f4be7b06346e877932e",
+      "revision": "fgfu04b-fuko-festival-v2",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGNG07A",

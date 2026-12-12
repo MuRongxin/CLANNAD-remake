@@ -82,19 +82,19 @@
     {
       "resource": "FGFU01A",
       "output": "assets/art/april16-18/FGFU01A.png",
-      "sha256": "a1e215767ba7de0ba294262d1ab73cac6edaa93fe7c11bfce7d3e62d74955ea8",
+      "sha256": "4ba5229fa0bcb55c5a7c8a0f86d8ebc9c9de4b03033b3903b8d33c6d5b3d7345",
       "new": false
     },
     {
       "resource": "FGTM01C",
       "output": "assets/art/may01-02/FGTM01C.png",
-      "sha256": "ed37c4641ae05c3224cf51709f67fa6a2b2c9769acb55edfb916dc0f5baab61f",
+      "sha256": "ca6cb6a666fff7b374fa7fc9b2600b9e9ffbb41cc4c8129ce0e7f949db080459",
       "new": false
     },
     {
       "resource": "FGKY02B",
       "output": "assets/art/may04-06/FGKY02B.png",
-      "sha256": "aab888aa15d99e207c2a5adeae265b9b472f2049265ef44ecf99cd7b6251c187",
+      "sha256": "52bd9e6847a3ede80a15f53205f53a91a6e2896fffa6a54be9b3618d19114c74",
       "new": false
     },
     {
@@ -130,7 +130,7 @@
     {
       "resource": "FGSB09",
       "output": "assets/art/april29/FGSB09.png",
-      "sha256": "607541db3d3d4fc8c7dd5f14e714a1495e790995c3c034765bf9119858161bee",
+      "sha256": "b6c8bc67d0111a3ff4a41d4a8bd77e9bfe3c8047e7e9d2064a7d454fa172f92f",
       "new": false
     },
     {
