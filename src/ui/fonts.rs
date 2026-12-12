@@ -8,18 +8,18 @@ use winit::keyboard::{Key, NamedKey};
 mod size;
 pub(super) use size::SizeEditor;
 
-const VISIBLE_FONTS: usize = 5;
+pub(super) const VISIBLE_FONTS: usize = 5;
 const OPTION_HEIGHT: f32 = 31.;
 const FONT_SELECTOR: Rect = [248., 346., 365., 39.];
 const FONT_EDITOR: Rect = [116., 279., 1048., 174.];
 
 #[derive(Default)]
 pub(super) struct Browser {
-    query: String,
+    pub(super) query: String,
     preedit: String,
     caret_started: Option<Instant>,
-    all: bool,
-    matches: Vec<usize>,
+    pub(super) all: bool,
+    pub(super) matches: Vec<usize>,
 }
 
 impl Ui {

@@ -66,7 +66,7 @@ fn disc(f: &mut Frame, cx: f32, cy: f32, radius: f32, tint: [f32; 4], border: f3
     );
 }
 
-fn visible_title<'a>(state: &State, item: &'a Definition) -> &'a str {
+pub(super) fn visible_title<'a>(state: &State, item: &'a Definition) -> &'a str {
     if state.secret(item) {
         "尚未揭晓的故事"
     } else {

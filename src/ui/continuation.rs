@@ -130,9 +130,9 @@ static AFTER_CHAPTERS: LazyLock<Vec<ReviewChapter>> = LazyLock::new(|| {
 });
 
 pub(super) struct Browser {
-    chapter: Option<usize>,
+    pub(super) chapter: Option<usize>,
     offset: usize,
-    query: String,
+    pub(super) query: String,
     preedit: String,
     focused: bool,
     matches: Vec<&'static Checkpoint>,
@@ -2170,5 +2170,26 @@ mod may18_tests {
         assert!(ui.director.state.calendar.is_none());
         assert!(ui.review_mode);
         std::fs::remove_dir_all(path).ok();
+    }
+}
+
+#[cfg(any(target_os = "android", test))]
+impl Ui {
+    pub(super) fn reader_review(&self, action: &Action) -> Option<String> {
+        match action {
+            Action::ReviewChapter(Some(i)) => AFTER_CHAPTERS.get(*i).map(|c| c.title.to_owned()),
+            Action::ReviewChapter(None) => Some("全部章节".into()),
+            Action::ReviewGroup(i) => REVIEW_GROUP_LABELS.get(*i).map(|s| s.to_string()),
+            Action::Calendar(_) | Action::Jump(_) if self.view == View::Continue => self
+                .review_entries()
+                .iter()
+                .find(|entry| match action {
+                    Action::Jump(id) => &entry.node_id == id,
+                    Action::Calendar(id) => entry.calendar.as_ref() == Some(id),
+                    _ => false,
+                })
+                .map(|entry| format!("{}，{}", entry.label, entry.detail)),
+            _ => None,
+        }
     }
 }

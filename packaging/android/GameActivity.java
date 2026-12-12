@@ -21,6 +21,32 @@ public final class GameActivity extends NativeActivity {
         GameAccessibility provider = accessibility;
         return provider != null && provider.postUpdate();
     }
+    private static native void accessibleTextChanged(long nodeId, String value);
+    private android.app.AlertDialog textEditor;
+
+    public void editAccessibleText(long nodeId, String label, String initial, boolean numeric) {
+        runOnUiThread(() -> {
+            if (isDestroyed() || isFinishing() || textEditor != null) return;
+            android.widget.EditText input = new android.widget.EditText(this);
+            input.setSingleLine();
+            input.setHint(label);
+            if (numeric) input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+            input.setText(initial);
+            input.selectAll();
+            textEditor = new android.app.AlertDialog.Builder(this)
+                    .setTitle(label)
+                    .setView(input)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(android.R.string.ok, (dialog, button) ->
+                            accessibleTextChanged(nodeId, input.getText().toString()))
+                    .setOnDismissListener(dialog -> textEditor = null)
+                    .create();
+            textEditor.show();
+            input.requestFocus();
+            textEditor.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        });
+    }
+
     private static native void requestExit();
     private static native void requestBack();
     private static native void setInsets(int left, int top, int right, int bottom);
@@ -159,6 +185,7 @@ public final class GameActivity extends NativeActivity {
 
     @Override
     protected void onDestroy() {
+        if (textEditor != null) textEditor.dismiss();
         if (accessibility != null) {
             accessibility.close();
             accessibility = null;

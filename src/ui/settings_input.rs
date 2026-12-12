@@ -34,7 +34,7 @@ pub(super) struct PanelState {
     pub sliders: Vec<SliderHit>,
     pub dragging: Option<SliderHit>,
     pub reset: Option<ResetScope>,
-    shift: bool,
+    pub(super) shift: bool,
     ctrl: bool,
 }
 fn same_rect(a: Rect, b: Rect) -> bool {

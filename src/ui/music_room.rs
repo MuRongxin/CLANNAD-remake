@@ -652,3 +652,91 @@ fn transport(f: &mut Frame, x: f32, y: f32, kind: Transport, rgb: [u8; 3]) {
         }
     }
 }
+
+#[cfg(any(target_os = "android", test))]
+impl State {
+    pub(super) fn reader_track(&self, control: &Control) -> (String, Option<bool>) {
+        match *control {
+            Control::Track(i) => {
+                let heard = if self.heard.contains(TRACKS[i].theme) {
+                    "已听"
+                } else {
+                    "未听"
+                };
+                let action = if self.current == i && self.playing {
+                    "暂停"
+                } else {
+                    "播放"
+                };
+                (
+                    format!("{action}《{}》，{heard}", TRACKS[i].title),
+                    Some(self.current == i),
+                )
+            }
+            Control::Toggle => (
+                format!(
+                    "{}《{}》",
+                    if self.playing { "暂停" } else { "播放" },
+                    TRACKS[self.current].title
+                ),
+                None,
+            ),
+            Control::Step(d) => (if d < 0 { "上一曲" } else { "下一曲" }.into(), None),
+            Control::Heard(only) => (
+                if only {
+                    "只显示已听曲目"
+                } else {
+                    "全部曲目"
+                }
+                .into(),
+                Some(only == self.only_heard),
+            ),
+            Control::Mute => (
+                if self.muted || self.volume == 0. {
+                    "取消静音"
+                } else {
+                    "静音"
+                }
+                .into(),
+                None,
+            ),
+        }
+    }
+
+    pub(super) fn reader_track_page(&self) -> (bool, bool, Rect) {
+        (
+            self.offset > 0,
+            self.offset + VISIBLE < self.visible_tracks().len(),
+            SCROLL,
+        )
+    }
+
+    pub(super) fn reader_player(&self, seek: bool) -> (f32, f32, Rect) {
+        if seek {
+            (
+                self.pos as f32 / 1000.,
+                TRACKS[self.current].duration_ms.saturating_sub(1) as f32 / 1000.,
+                SEEK,
+            )
+        } else {
+            (self.volume * 100., 100., VOLUME)
+        }
+    }
+}
+
+#[cfg(any(target_os = "android", test))]
+impl Ui {
+    pub(super) fn adjust_player(&mut self, seek: bool, value: f32) {
+        let s = &mut self.music_room;
+        if seek {
+            s.pos = ((value * 1000.) as u64).min(TRACKS[s.current].duration_ms.saturating_sub(1));
+            if let Err(e) = self.audio.album_seek(s.pos) {
+                self.notify(format!("无法定位曲目：{e}"));
+            }
+        } else {
+            s.volume = value / 100.;
+            s.muted = false;
+            self.audio.album_volume(s.volume);
+        }
+    }
+}

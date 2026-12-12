@@ -645,7 +645,7 @@ impl Ui {
         s.trace.set(Some(Origin::Node(s.current)));
         self.toast = None;
     }
-    fn play_from_timeline(&mut self, i: usize) {
+    pub(super) fn play_from_timeline(&mut self, i: usize) {
         let node = &MAP.nodes[i];
         let mut director = self.director.clone();
         let bookmark = self
@@ -1560,5 +1560,132 @@ mod tests {
             .collect();
         assert_eq!(branches, HashSet::from([0, 1]));
         std::fs::remove_dir_all(dir).unwrap();
+    }
+}
+
+#[cfg(any(target_os = "android", test))]
+impl Timeline {
+    fn reader_node(&self, i: usize) -> String {
+        let status = if self.current == i {
+            "当前位置"
+        } else if self.bookmarks.contains_key(&i) {
+            "已走过"
+        } else {
+            "未走过"
+        };
+        format!(
+            "{}，{}，{}，{status}",
+            MAP.days[MAP.points[i].group].name,
+            MAP.routes[MAP.route_ids[i]].name,
+            MAP.nodes[i].title
+        )
+    }
+
+    pub(super) fn reader_control(&self, c: &Control) -> (String, Option<bool>) {
+        let mut selected = None;
+        let label = match *c {
+            Control::Pick(i) => {
+                selected = Some(self.selected == Some(i));
+                format!("查看节点，{}", self.reader_node(i))
+            }
+            Control::Fold(i) => format!(
+                "{}分支，{}",
+                if self.folded.contains(&i) {
+                    "展开"
+                } else {
+                    "折叠"
+                },
+                MAP.nodes[i].title
+            ),
+            Control::Answer(i, j) => {
+                selected = Some(self.pinned == Some((i, j)));
+                let row = &MAP.points[i].rows[j];
+                format!("查看选项去向，{}", MAP.nodes[i].options[row.option].text)
+            }
+            Control::Library => if self.library {
+                "返回路线图"
+            } else {
+                "共通段落"
+            }
+            .into(),
+            Control::Passage(i) => format!("查看共通段落，{}", self.reader_node(i)),
+            Control::Target(i) => format!("定位关联节点，{}", self.reader_node(i)),
+            Control::Focus(i) => format!("定位路线，{}", self.reader_node(i)),
+            Control::DetailPage(d) => if d < 0 {
+                "上一页详情"
+            } else {
+                "下一页详情"
+            }
+            .into(),
+            Control::Fit => "总览全部路线".into(),
+            Control::Zoom(k) => if k > 1. {
+                "放大时间线"
+            } else {
+                "缩小时间线"
+            }
+            .into(),
+            Control::Reset => format!("还原缩放，当前 {:.0}%", self.zoom * 100.),
+            Control::Locate => "定位当前剧情".into(),
+            Control::Route(route) => {
+                selected = Some(self.browsing == route);
+                route.map_or_else(
+                    || "全部路线".into(),
+                    |i| format!("路线，{}", MAP.routes[i].name),
+                )
+            }
+            Control::Directory => if self.directory {
+                "收起路线目录"
+            } else {
+                "展开路线目录"
+            }
+            .into(),
+            Control::Blank => "关闭节点详情".into(),
+            Control::Exit => "退出时间线".into(),
+        };
+        (label, selected)
+    }
+
+    pub(super) fn reader_detail(&self) -> Option<(usize, String, f32)> {
+        let i = self.selected.filter(|_| self.details && !self.library)?;
+        Some((i, self.reader_node(i), self.bottom()))
+    }
+
+    pub(super) fn reader_scroll(&self, directory: bool) -> (bool, bool) {
+        if directory && self.directory {
+            (
+                self.directory_offset > 0.,
+                self.directory_offset < self.directory_height() - (self.bottom() - 175.),
+            )
+        } else if !directory && self.library {
+            (
+                self.library_scroll > 0.,
+                self.library_scroll < self.library_height,
+            )
+        } else {
+            (false, false)
+        }
+    }
+
+    pub(super) fn reader_pan(&mut self, directory: bool, direction: isize) {
+        if directory && self.directory {
+            self.scroll_directory(direction as f32 * 300.);
+        } else if self.library {
+            self.library_scroll =
+                (self.library_scroll + direction as f32 * 380.).clamp(0., self.library_height);
+        }
+    }
+
+    pub(super) fn reader_adjacent(&self, next: bool) -> Option<usize> {
+        if self.library {
+            return None;
+        }
+        let at = self.selected.unwrap_or(self.current);
+        let visible =
+            |&i: &usize| self.visible[i] && self.browsing.is_none_or(|r| MAP.route_ids[i] == r);
+        if next {
+            (at + 1..MAP.nodes.len()).find(visible)
+        } else {
+            (0..at).rev().find(visible)
+        }
     }
 }

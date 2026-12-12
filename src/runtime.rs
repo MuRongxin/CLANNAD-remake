@@ -530,6 +530,11 @@ impl ApplicationHandler for App {
                 {
                     return;
                 }
+                #[cfg(target_os = "android")]
+                if !event.repeat && let Some(signal) = self.access.key(&mut self.ui, &event.logical_key) {
+                    self.signal(signal, events);
+                    return;
+                }
                 if !event.repeat
                     && let Some(name) = bindings::keyboard(&event.logical_key)
                     && self.ui.hold_skip_input(&name, held)
@@ -727,6 +732,7 @@ impl App {
         self.active = active;
         self.next_frame = Instant::now();
         if active {
+            wake_android();
             if self.original_audio.ready && !self.ui.audio.set_stream_active(true) {
                 self.ui.start_audio();
             }
@@ -925,7 +931,7 @@ impl ApplicationHandler for AndroidStartup {
             if BACK_REQUESTED.swap(false, std::sync::atomic::Ordering::AcqRel) {
                 game.android_back(events);
             }
-            for request in crate::android_accessibility::take_requests() {
+            for request in crate::android_accessibility::take_requests(game.active && self.surface_ready && game.original_audio.ready) {
                 if game.active && self.surface_ready && game.original_audio.ready {
                     let signal = game.access.tree.perform(&mut game.ui, request);
                     game.signal(signal, events);

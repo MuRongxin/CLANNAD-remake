@@ -32,12 +32,14 @@ struct Mailbox {
     initial: bool,
     update: Option<TreeUpdate>,
     requests: Vec<ActionRequest>,
+    edit: Option<ActionRequest>,
 }
 
 static MAIL: Mutex<Mailbox> = Mutex::new(Mailbox {
     initial: false,
     update: None,
     requests: Vec::new(),
+    edit: None,
 });
 static ACTIVE: AtomicBool = AtomicBool::new(false);
 static EXPLORING: AtomicBool = AtomicBool::new(false);
@@ -62,8 +64,15 @@ pub(crate) fn exploring() -> bool {
     EXPLORING.load(Ordering::Acquire)
 }
 
-pub(crate) fn take_requests() -> Vec<ActionRequest> {
-    std::mem::take(&mut MAIL.lock().unwrap().requests)
+pub(crate) fn take_requests(active: bool) -> Vec<ActionRequest> {
+    let mut mail = MAIL.lock().unwrap();
+    let mut requests = std::mem::take(&mut mail.requests);
+    // Dialogs temporarily take focus from NativeActivity. Only deliver their
+    // result after resume. Background button presses are still discarded.
+    if active {
+        requests.extend(mail.edit.take());
+    }
+    requests
 }
 
 #[derive(Default)]
@@ -73,6 +82,18 @@ pub(crate) struct Bridge {
 }
 
 impl Bridge {
+    pub(crate) fn key(
+        &mut self,
+        ui: &mut Ui,
+        key: &winit::keyboard::Key,
+    ) -> Option<crate::ui::Signal> {
+        if ACTIVE.load(Ordering::Acquire) {
+            self.tree.key(ui, key)
+        } else {
+            None
+        }
+    }
+
     pub(crate) fn present(&mut self, ui: &Ui, frame: &Frame, geometry: (f32, f32, f32)) {
         if !ACTIVE.load(Ordering::Acquire) {
             return;
@@ -202,4 +223,52 @@ extern "system" fn Java_org_springhill_clannadremake_GameAccessibility_hover<'a>
         Ok(())
     })
     .resolve::<LogErrorAndDefault>()
+}
+
+// AccessKit's Android range support handles numeric SetValue. For free-form
+// input, let the system supply the IME, selection and TalkBack editing UI.
+pub(crate) fn edit(id: NodeId, title: &str, value: &str, number: bool) {
+    use ::jni::objects::JValue;
+    let result = android_bridge::with_env(|env, activity| {
+        let name = env.new_string(title)?;
+        let text = env.new_string(value)?;
+        env.call_method(
+            activity,
+            "editAccessibleText",
+            "(JLjava/lang/String;Ljava/lang/String;Z)V",
+            &[
+                JValue::Long(id.0 as i64),
+                JValue::Object(&name),
+                JValue::Object(&text),
+                JValue::Bool(number.into()),
+            ],
+        )?;
+        Ok(())
+    });
+    if let Err(error) = result {
+        eprintln!("Cannot open accessible text editor: {error}");
+    }
+}
+
+#[unsafe(no_mangle)]
+extern "system" fn Java_org_springhill_clannadremake_GameActivity_accessibleTextChanged(
+    mut env: ::jni::JNIEnv,
+    _: ::jni::objects::JClass,
+    id: i64,
+    text: ::jni::objects::JString,
+) {
+    if !ACTIVE.load(Ordering::Acquire) {
+        return;
+    }
+    let Ok(text) = env.get_string(&text) else {
+        return;
+    };
+    let value: String = text.into();
+    MAIL.lock().unwrap().edit = Some(ActionRequest {
+        action: accesskit::Action::SetValue,
+        target_tree: accesskit::TreeId::ROOT,
+        target_node: NodeId(id as u64),
+        data: Some(accesskit::ActionData::Value(value.into_boxed_str())),
+    });
+    wake_android();
 }

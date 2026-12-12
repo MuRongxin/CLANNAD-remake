@@ -433,3 +433,84 @@ mod tests {
         fs::remove_dir_all(path).unwrap();
     }
 }
+
+#[cfg(any(target_os = "android", test))]
+impl State {
+    pub(super) fn reader_mode(&self) -> (usize, bool, bool) {
+        (self.group, self.full, self.clean)
+    }
+
+    pub(super) fn reader_picture(&self, control: &Control) -> (String, Option<bool>) {
+        match *control {
+            Control::Group(i) => {
+                let g = &ALBUM.groups[i];
+                let count = g
+                    .frames
+                    .iter()
+                    .filter(|id| self.seen.contains(**id))
+                    .count();
+                (
+                    format!(
+                        "{}，{}，共 {} 张，已看 {count} 张",
+                        g.section,
+                        g.title,
+                        g.frames.len()
+                    ),
+                    Some(i == self.group),
+                )
+            }
+            Control::Frame(i) => {
+                let seen = self.seen.contains(self.current().frames[i]);
+                (
+                    format!("第 {} 张，{}", i + 1, if seen { "已看" } else { "未看" }),
+                    Some(i == self.shown()),
+                )
+            }
+            Control::Step(d) => (if d < 0 { "上一张" } else { "下一张" }.into(), None),
+            Control::Rotate => (
+                if self.playing {
+                    "停止轮播"
+                } else {
+                    "开始轮播"
+                }
+                .into(),
+                None,
+            ),
+            Control::Enlarge => ("全屏查看".into(), None),
+            Control::Clean => (
+                if self.clean {
+                    "显示操作按钮"
+                } else {
+                    "隐藏操作按钮"
+                }
+                .into(),
+                None,
+            ),
+        }
+    }
+
+    pub(super) fn reader_album(&self) -> (String, bool, bool, Option<Rect>) {
+        let current = format!(
+            "{}，第 {} 张，共 {} 张",
+            self.current().title,
+            self.shown() + 1,
+            self.current().frames.len()
+        );
+        (
+            current,
+            !self.full && self.offset > 0,
+            !self.full && self.offset + VISIBLE < ALBUM.groups.len(),
+            (self.full && !self.clean && self.last_frame.is_some()).then_some(COMPARE),
+        )
+    }
+
+    pub(super) fn reader_gallery_page(&mut self, delta: isize) {
+        self.scroll(delta * VISIBLE as isize);
+    }
+
+    pub(super) fn reader_compare(&mut self) {
+        if self.full && !self.clean && self.last_frame.is_some() {
+            self.compare_key = !self.compare_key;
+        }
+    }
+}

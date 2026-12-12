@@ -427,3 +427,77 @@ fn lock_records(file: &fs::File) -> std::io::Result<()> {
         }
     }
 }
+
+#[cfg(any(target_os = "android", test))]
+impl State {
+    pub(super) fn reader_memory(&self) -> bool {
+        self.browser.memory
+    }
+
+    pub(super) fn reader_achievement(&self, control: Control) -> (String, Option<bool>) {
+        let b = &self.browser;
+        match control {
+            Control::Category(c) => {
+                let label = CATEGORIES
+                    .iter()
+                    .find(|(category, _)| *category == c)
+                    .map_or("全部", |(_, name)| *name);
+                (format!("成就分类，{label}"), Some(c == b.category))
+            }
+            Control::Filter(filter) => {
+                let label = match filter {
+                    Filter::All => "全部",
+                    Filter::Unlocked => "已解锁",
+                    Filter::Locked => "未解锁",
+                };
+                (format!("筛选，{label}"), Some(b.filter == filter))
+            }
+            Control::Sort => (
+                if b.recent {
+                    "按默认顺序排列"
+                } else {
+                    "按最近解锁排列"
+                }
+                .into(),
+                None,
+            ),
+            Control::Pick(id) => {
+                let item = CATALOG
+                    .iter()
+                    .find(|a| a.id == id)
+                    .expect("visible achievement");
+                let status = if self.is_unlocked(id) {
+                    "已解锁"
+                } else {
+                    "未解锁"
+                };
+                (
+                    format!("{}，{status}", layout::visible_title(self, item)),
+                    Some(b.selected == Some(id)),
+                )
+            }
+            Control::Reveal => ("揭晓隐藏成就".into(), None),
+            Control::Memory => ("查看回忆".into(), None),
+            Control::ClearFilters => ("清除筛选条件".into(), None),
+        }
+    }
+
+    pub(super) fn reader_achievement_pages(&self) -> (bool, bool, Rect) {
+        let b = &self.browser;
+        (
+            !b.memory && b.top > 0,
+            !b.memory && b.top + VISIBLE_ROWS < self.visible().len(),
+            layout::LIST,
+        )
+    }
+
+    pub(super) fn reader_achievement_scroll(&mut self, delta: isize) {
+        if !self.browser.memory {
+            self.browser.top = self
+                .browser
+                .top
+                .saturating_add_signed(delta * VISIBLE_ROWS as isize)
+                .min(self.visible().len().saturating_sub(VISIBLE_ROWS));
+        }
+    }
+}
