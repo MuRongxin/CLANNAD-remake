@@ -31,6 +31,20 @@ pub(crate) struct Pack {
 }
 
 impl Pack {
+    /// 这张原版图对应的资源名（`BG001`），与剧本里 `bg BG001` 同名。
+    ///
+    /// 副屏的色相指纹按资源名索引，所以要从这层把名字带出去——
+    /// 上层只有 `Key { file, cut, face }`，看不出是哪张背景。
+    pub(crate) fn name_of(&self, key: Key) -> Option<String> {
+        let file = self.files.get(key.file)?;
+        Some(
+            file.path
+                .file_stem()?
+                .to_string_lossy()
+                .to_ascii_uppercase(),
+        )
+    }
+
     pub fn open(root: &Path, cancel: &AtomicBool) -> Result<Self> {
         let mut files = Vec::new();
         let mut by_name = HashMap::new();

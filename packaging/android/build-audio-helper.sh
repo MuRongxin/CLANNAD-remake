@@ -3,7 +3,12 @@
 set -euo pipefail
 out=$(mkdir -p "$1" && cd "$1" && pwd)
 ndk=$(cd "$2" && pwd)
-export PATH="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) host=windows-x86_64 ;;
+    Darwin) host=darwin-x86_64 ;;
+    *) host=linux-x86_64 ;;
+esac
+export PATH="$ndk/toolchains/llvm/prebuilt/$host/bin:$PATH"
 recipe=$(sha256sum "$0" | cut -d' ' -f1)-$(sha256sum "$ndk/source.properties" | cut -d' ' -f1)
 version=8.1.4
 archive="ffmpeg-$version.tar.xz"

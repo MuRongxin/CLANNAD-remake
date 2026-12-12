@@ -17,6 +17,154 @@ mod originals;
 const HD_CACHE_BYTES: u64 = 256 * 1024 * 1024;
 const HD_PENDING_LIMIT: usize = 2;
 
+/// 场景色相指纹：资源名（`BG031`）→ 主色相 + 平均亮度。
+///
+/// 副屏的「色相染纸」只需要这两个数，不需要像素本身。在贴图**首次上传**
+/// 时顺手算一次（2304 个采样点，不到 0.1 ms），之后整场剧情都命中缓存——
+/// 换场景不会重新解码图，也不会给渲染线程加活。
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct SceneTint {
+    /// 主色相，0..360 度。
+    pub hue: f32,
+    /// 平均相对亮度，0..1。
+    pub lum: f32,
+    /// 本色浓度：参与投票的那批像素的平均饱和度。
+    /// 用来决定下屏染多深——灰雨场和夕阳不该染得一样重。
+    pub chroma: f32,
+    /// 算不出来（纯黑、纯白、灰度图）时为 false。
+    pub valid: bool,
+}
+
+static SCENE_TINTS: std::sync::OnceLock<std::sync::Mutex<HashMap<String, SceneTint>>> =
+    std::sync::OnceLock::new();
+
+fn scene_tints() -> &'static std::sync::Mutex<HashMap<String, SceneTint>> {
+    SCENE_TINTS.get_or_init(|| std::sync::Mutex::new(HashMap::new()))
+}
+
+/// 按资源名查指纹。查不到时返回 `None`，副屏保持上一次的颜色而不是闪一下。
+pub(crate) fn scene_tint(name: &str) -> Option<SceneTint> {
+    if name.is_empty() {
+        return None;
+    }
+    let map = scene_tints().lock().ok()?;
+    map.get(name)
+        .or_else(|| map.get(art_key(name)))
+        .copied()
+        .filter(|tint| tint.valid)
+}
+
+/// `assets/art/may01-02/BG031.png` → `BG031`。
+fn art_key(path: &str) -> &str {
+    path.rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(path)
+        .split('.')
+        .next()
+        .unwrap_or(path)
+}
+
+fn linear(channel: f32) -> f32 {
+    if channel <= 0.039_28 {
+        channel / 12.92
+    } else {
+        ((channel + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+fn hue_of(r: f32, g: f32, b: f32, max: f32, min: f32) -> f32 {
+    let delta = max - min;
+    if delta <= f32::EPSILON {
+        return 0.;
+    }
+    let h = if max == r {
+        ((g - b) / delta).rem_euclid(6.)
+    } else if max == g {
+        (b - r) / delta + 2.
+    } else {
+        (r - g) / delta + 4.
+    };
+    (h * 60.).rem_euclid(360.)
+}
+
+/// 64×36 均匀取样：够代表整幅画面，又不至于在低端 SoC 上卡一下。
+///
+/// 取的是**色调最浓的那两成像素**的加权平均色相，不是直方图峰值。
+/// 峰值会让「蓝天占四分之一」的画面被天空吃掉，取平均才像这张图的整体氛围；
+/// 只取前两成，则是为了不让大面积灰路面、白天空把色相拉平。
+fn tint_of(image: &RgbaImage) -> SceneTint {
+    const GRID_W: u32 = 64;
+    const GRID_H: u32 = 36;
+    let (image_w, image_h) = (image.width().max(1), image.height().max(1));
+
+    let mut colored: Vec<(f32, f32, f32)> = Vec::with_capacity((GRID_W * GRID_H) as usize);
+    let mut luminance = 0f32;
+    let mut samples = 0f32;
+
+    for row in 0..GRID_H {
+        let y = (((row as f32 + 0.5) / GRID_H as f32) * image_h as f32) as u32;
+        let y = y.min(image_h - 1);
+        for column in 0..GRID_W {
+            let x = (((column as f32 + 0.5) / GRID_W as f32) * image_w as f32) as u32;
+            let x = x.min(image_w - 1);
+            let [r, g, b, _] = image.get_pixel(x, y).0;
+            let (r, g, b) = (r as f32 / 255., g as f32 / 255., b as f32 / 255.);
+            let max = r.max(g).max(b);
+            let min = r.min(g).min(b);
+            let saturation = if max <= f32::EPSILON {
+                0.
+            } else {
+                (max - min) / max
+            };
+            // 接近黑、接近白、接近灰的像素没有可用的色相——它们只会把
+            // 平均色拉平，最后算出一个「什么都不是」的灰。
+            if saturation > 0.08 && max > 0.12 {
+                let weight = saturation * saturation * max;
+                colored.push((hue_of(r, g, b, max, min), saturation, weight));
+            }
+            luminance += 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+            samples += 1.;
+        }
+    }
+
+    let lum = if samples > 0. { luminance / samples } else { 0. };
+    if colored.is_empty() {
+        return SceneTint {
+            hue: 0.,
+            lum,
+            chroma: 0.,
+            valid: false,
+        };
+    }
+    // 按权重取前两成，再做圆周平均：单靠一个峰值会在跨色相的场景里跳来跳去。
+    colored.sort_unstable_by(|a, b| b.2.total_cmp(&a.2));
+    let keep = (colored.len() as f32 * 0.2).ceil() as usize;
+    let keep = keep.clamp(1, colored.len());
+    let mut x = 0f32;
+    let mut y = 0f32;
+    let mut weight = 0f32;
+    let mut saturation = 0f32;
+    for &(hue, item_saturation, item) in &colored[..keep] {
+        let angle = hue.to_radians();
+        x += angle.cos() * item;
+        y += angle.sin() * item;
+        saturation += item_saturation * item;
+        weight += item;
+    }
+    let hue = if weight > f32::EPSILON {
+        y.atan2(x).to_degrees().rem_euclid(360.)
+    } else {
+        colored[0].0
+    };
+
+    SceneTint {
+        hue,
+        lum,
+        chroma: if weight > f32::EPSILON { saturation / weight } else { 0. },
+        valid: true,
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct HdKey {
     entry: usize,
@@ -211,10 +359,16 @@ impl TextureCache {
                 0
             };
             hd.textures.retain(|key, _| key.edge == hd.edge);
-            let active = quads
-                .iter()
-                .filter_map(|quad| hd.key(quad))
-                .collect::<HashSet<_>>();
+            // 一边收集活跃的 HD key，一边记住「图集条目 → 普通贴图索引」：
+            // 色相指纹要靠它换回 `artwork_paths` 里的资源名。
+            let mut active = HashSet::new();
+            let mut entry_texture = HashMap::new();
+            for quad in quads {
+                if let Some(key) = hd.key(quad) {
+                    active.insert(key);
+                    entry_texture.insert(key.entry, quad.texture);
+                }
+            }
             while let Ok((key, result)) = hd.results.try_recv() {
                 hd.pending.remove(&key);
                 match result {
@@ -226,6 +380,35 @@ impl TextureCache {
                             image.width(),
                             image.height()
                         );
+                        // 背景默认走 HD 路径：这一支才是真正在屏上的那张图，
+                        // 指纹必须在这里算，否则 `used` 循环根本不会碰它。
+                        // 资源名优先从 `artwork_paths` 反查（打包资源和 HD 图共用
+                        // 一套索引），查不到再退回图集自己的相对路径。
+                        let mut stem = entry_texture
+                            .get(&key.entry)
+                            .copied()
+                            .and_then(|texture| self.artwork_paths.get(texture).copied().flatten())
+                            .map(art_key)
+                            .filter(|stem| !stem.is_empty())
+                            .map(str::to_owned);
+                        if stem.is_none() {
+                            let path = hd.pack.path(key.entry).to_string_lossy().into_owned();
+                            let fallback = art_key(&path);
+                            if !fallback.is_empty() {
+                                stem = Some(fallback.to_owned());
+                            }
+                        }
+                        if let Some(stem) = stem
+                            && let Ok(mut tints) = scene_tints().lock()
+                            && !tints.contains_key(&stem)
+                        {
+                            let tint = tint_of(&image);
+                            eprintln!(
+                                "SCENE_TINT {} hue={:.1} lum={:.2} valid={}",
+                                stem, tint.hue, tint.lum, tint.valid
+                            );
+                            tints.insert(stem, tint);
+                        }
                         hd.textures.insert(
                             key,
                             HdTexture {
@@ -315,6 +498,22 @@ impl TextureCache {
                     image::Rgba([255, 255, 255, 255]),
                 ))
             };
+            // 场景色相指纹：只在首次上传时算一次，副屏纸色靠它取。
+            // 同一场剧情里重复进出的背景不会重新解码，也不会重算。
+            if let Some(path) = self.artwork_paths.get(index).copied().flatten()
+                && !path.is_empty()
+                && let Ok(mut tints) = scene_tints().lock()
+            {
+                let key = art_key(path);
+                if !key.is_empty() && !tints.contains_key(key) {
+                    let tint = tint_of(image.as_ref());
+                    eprintln!(
+                        "SCENE_TINT {} hue={:.1} lum={:.2} valid={}",
+                        key, tint.hue, tint.lum, tint.valid
+                    );
+                    tints.insert(key.to_owned(), tint);
+                }
+            }
             self.groups[index] = Some(upload(device, queue, &self.layout, &self.sampler, &image));
         }
         let mut resident = self.groups.iter().filter(|g| g.is_some()).count();

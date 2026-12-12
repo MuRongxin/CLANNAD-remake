@@ -2,7 +2,7 @@ mod frost;
 pub(crate) mod layout;
 pub(crate) mod hd_art;
 pub(crate) mod original_art;
-mod textures;
+pub(crate) mod textures;
 use crate::fonts::{self, FontPreferences, FontTarget, TextMode};
 use anyhow::{Context, Result};
 use bytemuck::{Pod, Zeroable};

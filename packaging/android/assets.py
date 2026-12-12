@@ -10,6 +10,25 @@ import tempfile
 BANK_LIMIT = 512 * 1024 * 1024
 
 
+def _encode_webp(path, staging):
+    """无损 WebP。优先 cwebp，Windows 上默认没有该命令，退回 Pillow（参数一一对应）。"""
+    try:
+        subprocess.run(["cwebp", "-quiet", "-lossless", "-exact", "-m", "2",
+                        "-q", "40", path, "-o", staging], check=True)
+        return
+    except FileNotFoundError:
+        pass
+    try:
+        from PIL import Image
+    except ImportError as error:
+        raise SystemExit(
+            "需要 cwebp 或 Pillow 之一来生成美术 bank：pip install pillow"
+        ) from error
+    with Image.open(path) as image:
+        image.load()
+        image.save(staging, "WEBP", lossless=True, exact=True, method=2, quality=40)
+
+
 def lossless_art(path, cache):
     key = sha256(path.read_bytes()).hexdigest()
     dest = cache / (key + ".webp")
@@ -17,8 +36,7 @@ def lossless_art(path, cache):
         with tempfile.NamedTemporaryFile(dir=cache, delete=False) as output:
             staging = Path(output.name)
         try:
-            subprocess.run(["cwebp", "-quiet", "-lossless", "-exact", "-m", "2",
-                            "-q", "40", path, "-o", staging], check=True)
+            _encode_webp(path, staging)
             staging.replace(dest)
         finally:
             staging.unlink(missing_ok=True)
