@@ -60622,14 +60622,19 @@
     "people": [
       "Ushio Okazaki (five-year-old child)"
     ],
-    "prompt": "Use case: illustration-story. Asset type: one transparent portrait sprite CGUS10 for CLANNAD remake. Original CGUS10 is identity, age, expression, costume, pose and visible-crop authority. Redraw five-year-old Ushio Okazaki, unmistakably a small young child: short straight chestnut-brown bob with coherent crown roots and layered fringe, warm brown/amber eyes, two small white hair ribbons behind ears. Original quiet front-facing pose with a slight gentle head angle, OPEN eyes, tiny CLOSED neutral mouth, faint cheek warmth, no smile/sweat/tears. Preserve original navy soft sailor outfit, wide white collar with blue double piping, light blue-white hanging necktie, short softly puffed sleeves and exact visible upper torso/upper arms crop. No visible hands added if below the source crop. Refine coherent child skull/ears/short neck/shoulders and gentle moderate anime facial proportions; keep childlike face and small shoulders, no adult anatomy, doll eyes or exaggerated pointy chin. Hair with large and medium connected locks and restrained soft highlights, no dense bright comb-lines/oily shine. Matte soft cloth, clean expressive linework and polished hand-painted anime shading. Gentle neutral diffuse light, no golden sunset or blue nighttime cast. Clean truly transparent RGBA, no background, floor shadow, text/UI/collage or extra objects. Portrait3:4 head-to-lower-torso framing, whole crown and ribbons visible, no hat, backpack or extra gestures. Actual child-size on screen will be set by source alpha bounds in code, do not mimic adult proportions.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。深蓝水手服、白色发带，栗色短发按风子短片状高光的画法处理，保留自然分束。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e4adf5f4-a762-4112-b8eb-27a8dee3ba62.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-d114b1d1-54cd-4734-9d96-ea3bcdbfae65.png",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgus10/cgus10.png",
-        "role": "Original identity/pose/expression/costume/scene authority",
+        "role": "原版姿势、取景与表情核对",
         "sha256": "0d63f3e171e0a4f2d9307df3b7860e793b1405ef5ca59578619257fe7a04b9b7"
+      },
+      {
+        "path": "assets/art/april16-18/CGFU10.png",
+        "sha256": "030bba65c1b5e29b8e1fc11ce9a489dc775dded2de92d4f924e2095ee811aef7",
+        "role": "仅参考发束上的短片状高光画法"
       }
     ],
     "size": [
@@ -60637,14 +60642,14 @@
       1448
     ],
     "opaque_bounds": [
-      186,
-      294,
-      909,
+      161,
+      307,
+      941,
       1448
     ],
-    "sha256": "24e253ae6f30bd2f561c51060d6c4b2496081116a4ff32ecb7b08f3d8949c121",
+    "sha256": "b309ad867e1a76722a63ba25b3c43e699519923fd75ec7d6126df7b2ad413fad",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption.  Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       444,
       375,
@@ -60652,8 +60657,18 @@
       960
     ],
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving child screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "24e253ae6f30bd2f561c51060d6c4b2496081116a4ff32ecb7b08f3d8949c121",
+    "references": [
+      "reference/original/images/cgus10/cgus10.png",
+      "assets/art/april16-18/CGFU10.png"
+    ],
+    "generation_reference": "reference/original/images/cgus10/cgus10.png",
+    "generation_reference_sha256": "0d63f3e171e0a4f2d9307df3b7860e793b1405ef5ca59578619257fe7a04b9b7",
+    "mode": "RGBA",
+    "revision": "ushio-cgus10-fuko-highlight-v1",
+    "status": "adopted"
   },
   {
     "resource": "BG101A",
@@ -60832,34 +60847,34 @@
     "people": [
       "Ushio Okazaki (five-year-old child)"
     ],
-    "prompt": "Use case: precise-object-edit. Asset type: transparent child portrait CGUS12 for CLANNAD. Image1 selected new CGUS10 is EDIT TARGET, image2 ORIGINAL cgus12 is exact expression authority. Change ONLY face expression: OPEN warm brown eyes with the original slightly concerned questioning brows and tiny CLOSED subdued mouth, gently uncertain rather than smiling; no tears. Keep the identical five-year-old Ushio identity/age, skull/ears/short neck/shoulders, child body/pose/camera/scale and head-to-lower-torso crop. Preserve exact short chestnut bob/connected crown roots/fringe/white side ribbons, navy soft sailor outfit/white collar and blue double piping/light blue-white tie/short puff sleeves, all folds, matte painted anime rendering and gentle neutral diffuse light. Keep hands outside original crop, no hat/backpack/props/background/UI/collage or new gesture/extra limbs. Do not alter hair, costume, body or drawing outside face, do not add anything absent in original expression. Same portrait3:4 transparent PNG/clean alpha.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。深蓝水手服、白色发带，栗色短发按风子短片状高光的画法处理，保留自然分束。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-5675a139-3812-4fc7-86ea-838120075132.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-ad757868-c207-4db8-84d3-5b36994193fa.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "24e253ae6f30bd2f561c51060d6c4b2496081116a4ff32ecb7b08f3d8949c121"
+        "path": "reference/original/images/cgus12/cgus12.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "94198160ae0b7b37819ad1c1ac4922524d70b708ef53739f4c686d3b6a9d82cd"
       },
       {
-        "path": "reference/original/images/cgus12/cgus12.png",
-        "role": "Original exact variant authority",
-        "sha256": "94198160ae0b7b37819ad1c1ac4922524d70b708ef53739f4c686d3b6a9d82cd"
+        "path": "assets/art/after70/CGUS10.png",
+        "sha256": "b309ad867e1a76722a63ba25b3c43e699519923fd75ec7d6126df7b2ad413fad",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1055,
+      1491
     ],
     "opaque_bounds": [
-      185,
-      292,
-      909,
-      1448
+      126,
+      314,
+      930,
+      1491
     ],
-    "sha256": "bd6bf05ecaff90b2d9aca4411ba761fa51862533178e8891186ea3dab9a46cc7",
+    "sha256": "27d1103ca43b2f02504e5ae532ee5bade3d0d141c395abca9756e406f1de3190",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption. OPEN warm brown eyes with the original slightly concerned questioning brows and tiny CLOSED subdued mouth, gently uncertain rather than smiling; no tears. Same selected child identity/anatomy/costume/hair/ribbons/pose/neutral light/crop and clean alpha. Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       444,
       375,
@@ -60867,8 +60882,18 @@
       960
     ],
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving child screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "bd6bf05ecaff90b2d9aca4411ba761fa51862533178e8891186ea3dab9a46cc7",
+    "references": [
+      "reference/original/images/cgus12/cgus12.png",
+      "assets/art/after70/CGUS10.png"
+    ],
+    "generation_reference": "reference/original/images/cgus12/cgus12.png",
+    "generation_reference_sha256": "94198160ae0b7b37819ad1c1ac4922524d70b708ef53739f4c686d3b6a9d82cd",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS15",
@@ -60879,34 +60904,34 @@
     "people": [
       "Ushio Okazaki (five-year-old child)"
     ],
-    "prompt": "Use case: precise-object-edit. Asset type: transparent child portrait CGUS15 for CLANNAD. Image1 selected new CGUS10 is EDIT TARGET, image2 ORIGINAL cgus15 is exact expression authority. Change ONLY face expression: Original worried face about to cry: OPEN brown eyes with subtly lowered upper lids, inner brows raised into a sad arc and tiny CLOSED wavering/downturned mouth; eyes moist but NO falling tears or new sweat. Keep the identical five-year-old Ushio identity/age, skull/ears/short neck/shoulders, child body/pose/camera/scale and head-to-lower-torso crop. Preserve exact short chestnut bob/connected crown roots/fringe/white side ribbons, navy soft sailor outfit/white collar and blue double piping/light blue-white tie/short puff sleeves, all folds, matte painted anime rendering and gentle neutral diffuse light. Keep hands outside original crop, no hat/backpack/props/background/UI/collage or new gesture/extra limbs. Do not alter hair, costume, body or drawing outside face, do not add anything absent in original expression. Same portrait3:4 transparent PNG/clean alpha.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。深蓝水手服、白色发带，栗色短发按风子短片状高光的画法处理，保留自然分束。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-c1ae70ee-7be7-481c-a2b3-f9cea26b6041.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-027664dd-cddf-4f1f-97cc-55f6199a0412.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "24e253ae6f30bd2f561c51060d6c4b2496081116a4ff32ecb7b08f3d8949c121"
+        "path": "reference/original/images/cgus15/cgus15.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "02e20326010ec1f2f3adbf133492f576232d16baa9fed2f84a60deee8fc4af0a"
       },
       {
-        "path": "reference/original/images/cgus15/cgus15.png",
-        "role": "Original exact variant authority",
-        "sha256": "02e20326010ec1f2f3adbf133492f576232d16baa9fed2f84a60deee8fc4af0a"
+        "path": "assets/art/after70/CGUS10.png",
+        "sha256": "b309ad867e1a76722a63ba25b3c43e699519923fd75ec7d6126df7b2ad413fad",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1055,
+      1491
     ],
     "opaque_bounds": [
-      183,
-      291,
-      909,
-      1448
+      123,
+      314,
+      938,
+      1491
     ],
-    "sha256": "5c6a3de48d550bf82cde3510dba588182b93b0ec55ecbd11e5cfef3fe23e43c2",
+    "sha256": "95460a8ec3a21614aae00c0bc6fba35f2a2276c53ca91fffe2b3220143974e9f",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption. Original worried face about to cry: OPEN brown eyes with subtly lowered upper lids, inner brows raised into a sad arc and tiny CLOSED wavering/downturned mouth; eyes moist but NO falling tears or new sweat. Same selected child identity/anatomy/costume/hair/ribbons/pose/neutral light/crop and clean alpha. Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       444,
       375,
@@ -60914,8 +60939,18 @@
       960
     ],
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving child screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "5c6a3de48d550bf82cde3510dba588182b93b0ec55ecbd11e5cfef3fe23e43c2",
+    "references": [
+      "reference/original/images/cgus15/cgus15.png",
+      "assets/art/after70/CGUS10.png"
+    ],
+    "generation_reference": "reference/original/images/cgus15/cgus15.png",
+    "generation_reference_sha256": "02e20326010ec1f2f3adbf133492f576232d16baa9fed2f84a60deee8fc4af0a",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS10HR",
@@ -60926,19 +60961,19 @@
     "people": [
       "Ushio Okazaki (five-year-old child)"
     ],
-    "prompt": "Use case: precise-object-edit. Asset type: one transparent child portrait CGUS10HR for CLANNAD. Image1 selected new CGUS10 is EDIT TARGET. Image2 ORIGINAL cgus10hr is exact hat/backpack authority. Add ONLY original white sailor sun hat with blue-violet band/brim and fine white horizontal stripes, and the two original muted salmon-pink backpack shoulder straps over the navy outfit on both sides. Hat must sit naturally on the SAME head, covering original upper crown as source; no zoom, head/face/body shift, new hat shape or adult proportions. Backpack body stays hidden behind her as original, no backpack in front or additional luggage/hand gesture. Keep exact selected five-year-old Ushio identity and OPEN brown eyes/tiny CLOSED calm neutral mouth, skull/ear/short neck/shoulder geometry, bob/fringe/white side ribbons, navy soft sailor outfit/white-blue collar/light tie/short puff sleeves, crop/camera/scale, matte painting and neutral diffuse light. H/R are source hat/backpack, not zoom. Same portrait3:4 clean transparent PNG. No hands, extra limbs, scenery/text/UI/collage or invented objects.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。按用户确认的半身取景保留完整帽顶、粉色书包肩带、领带、袖口及少量前臂。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-cc6bfc72-00f4-4b29-b211-878af317cdd6.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-5c0874c3-e5e0-481b-ba9c-5058195962c2.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "24e253ae6f30bd2f561c51060d6c4b2496081116a4ff32ecb7b08f3d8949c121"
+        "path": "reference/original/images/cgus10hr/cgus10hr.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "b5283cf527eed809273dca5a92784f5c6aa21b2ffc36afb296218e6ddf6c3fe3"
       },
       {
-        "path": "reference/original/images/cgus10hr/cgus10hr.png",
-        "role": "Original exact variant authority",
-        "sha256": "b5283cf527eed809273dca5a92784f5c6aa21b2ffc36afb296218e6ddf6c3fe3"
+        "path": "assets/art/after75/CGUS10K.png",
+        "sha256": "60f6617f0ed26eab27c4d26e48dcf81f2fcb85e6ed57ab581b46e8f809f4009b",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
@@ -60946,14 +60981,14 @@
       1448
     ],
     "opaque_bounds": [
-      151,
-      288,
-      907,
+      150,
+      281,
+      910,
       1448
     ],
-    "sha256": "be9da4335b6ff933657a56ee67b065ae1c9ddcbf106e66c53ee2ceec2663fe80",
+    "sha256": "6abb6b0bdf1b2904a6eb189327d7414d1defb6d758031ca3b55b42a5858d0d64",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption. Original white/blue sailor hat and muted pink backpack straps, same selected calm10 face/child anatomy/outfit/pose/crop/neutral light. Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       407,
       369,
@@ -60961,8 +60996,18 @@
       960
     ],
     "screen_top": 276.75,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving child screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "be9da4335b6ff933657a56ee67b065ae1c9ddcbf106e66c53ee2ceec2663fe80",
+    "references": [
+      "reference/original/images/cgus10hr/cgus10hr.png",
+      "assets/art/after75/CGUS10K.png"
+    ],
+    "generation_reference": "reference/original/images/cgus10hr/cgus10hr.png",
+    "generation_reference_sha256": "b5283cf527eed809273dca5a92784f5c6aa21b2ffc36afb296218e6ddf6c3fe3",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-backpack-reference-crop-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS16",
@@ -60973,19 +61018,19 @@
     "people": [
       "Ushio Okazaki (five-year-old child)"
     ],
-    "prompt": "Use case: precise-object-edit. Asset type: transparent child portrait CGUS16 for CLANNAD. Image1 selected new CGUS10 is EDIT TARGET, image2 ORIGINAL cgus16 is exact expression authority. Change ONLY face expression: Original tearful restrained-crying face: lowered half-lidded/downcast brown eyes, raised inner sad brows and tiny CLOSED wavering mouth, small clear tears gathered at both lower outer eye corners as source. No open sobbing mouth or long tear streams. Keep the identical five-year-old Ushio identity/age, skull/ears/short neck/shoulders, child body/pose/camera/scale and head-to-lower-torso crop. Preserve exact short chestnut bob/connected crown roots/fringe/white side ribbons, navy soft sailor outfit/white collar and blue double piping/light blue-white tie/short puff sleeves, all folds, matte painted anime rendering and gentle neutral diffuse light. Keep hands outside original crop, no hat/backpack/props/background/UI/collage or new gesture/extra limbs. Do not alter hair, costume, body or drawing outside face, do not add anything absent in original expression. Same portrait3:4 transparent PNG/clean alpha.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。深蓝水手服、白色发带，栗色短发按风子短片状高光的画法处理，保留自然分束。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-625b2918-e1a4-4c7d-9c7d-86de5c703c6b.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-8308e144-3994-42b3-be45-4358dfca3ef3.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "24e253ae6f30bd2f561c51060d6c4b2496081116a4ff32ecb7b08f3d8949c121"
+        "path": "reference/original/images/cgus16/cgus16.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "bbe88c19f5bd7c783cbdc5e84756661202ece29c56c70f727f9808d21b199ad0"
       },
       {
-        "path": "reference/original/images/cgus16/cgus16.png",
-        "role": "Original exact variant authority",
-        "sha256": "bbe88c19f5bd7c783cbdc5e84756661202ece29c56c70f727f9808d21b199ad0"
+        "path": "assets/art/after70/CGUS10.png",
+        "sha256": "b309ad867e1a76722a63ba25b3c43e699519923fd75ec7d6126df7b2ad413fad",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
@@ -60993,14 +61038,14 @@
       1448
     ],
     "opaque_bounds": [
-      185,
-      294,
-      908,
+      158,
+      307,
+      943,
       1448
     ],
-    "sha256": "57f0b213b15e85d3046e5764df4cfa716ee0e0fa796d5f62b100d6d53768804e",
+    "sha256": "4b2c610cdbc15b9bd258c96a71058ea0aab41b22a3082679e5742004ed083900",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption. Original tearful restrained-crying face: lowered half-lidded/downcast brown eyes, raised inner sad brows and tiny CLOSED wavering mouth, small clear tears gathered at both lower outer eye corners as source. No open sobbing mouth or long tear streams. Same selected child identity/anatomy/costume/hair/ribbons/pose/neutral light/crop and clean alpha. Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       444,
       375,
@@ -61008,8 +61053,18 @@
       960
     ],
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving child screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "57f0b213b15e85d3046e5764df4cfa716ee0e0fa796d5f62b100d6d53768804e",
+    "references": [
+      "reference/original/images/cgus16/cgus16.png",
+      "assets/art/after70/CGUS10.png"
+    ],
+    "generation_reference": "reference/original/images/cgus16/cgus16.png",
+    "generation_reference_sha256": "bbe88c19f5bd7c783cbdc5e84756661202ece29c56c70f727f9808d21b199ad0",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS18",
@@ -61020,34 +61075,34 @@
     "people": [
       "Ushio Okazaki (five-year-old child)"
     ],
-    "prompt": "Use case: precise-object-edit. Asset type: transparent child portrait CGUS18 for CLANNAD. Image1 selected new CGUS10 is EDIT TARGET, image2 ORIGINAL cgus18 is exact expression authority. Change ONLY face expression: Original OPEN brown eyes, mildly intent brows and small round OPEN o-shaped speaking/effort mouth with dark interior and soft pink. No adult anger or extra pushing hands. Keep the identical five-year-old Ushio identity/age, skull/ears/short neck/shoulders, child body/pose/camera/scale and head-to-lower-torso crop. Preserve exact short chestnut bob/connected crown roots/fringe/white side ribbons, navy soft sailor outfit/white collar and blue double piping/light blue-white tie/short puff sleeves, all folds, matte painted anime rendering and gentle neutral diffuse light. Keep hands outside original crop, no hat/backpack/props/background/UI/collage or new gesture/extra limbs. Do not alter hair, costume, body or drawing outside face, do not add anything absent in original expression. Same portrait3:4 transparent PNG/clean alpha.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。深蓝水手服、白色发带，栗色短发按风子短片状高光的画法处理，保留自然分束。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-3ccbcf8b-dd5b-4f78-804b-05e3bed3a770.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-b8adc414-1ce1-4930-888d-935056a5964e.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "24e253ae6f30bd2f561c51060d6c4b2496081116a4ff32ecb7b08f3d8949c121"
+        "path": "reference/original/images/cgus18/cgus18.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "0c521cf5d5028042d47408bd0f005bcaf05eea7c081f2d729e172d77050208c6"
       },
       {
-        "path": "reference/original/images/cgus18/cgus18.png",
-        "role": "Original exact variant authority",
-        "sha256": "0c521cf5d5028042d47408bd0f005bcaf05eea7c081f2d729e172d77050208c6"
+        "path": "assets/art/after70/CGUS10.png",
+        "sha256": "b309ad867e1a76722a63ba25b3c43e699519923fd75ec7d6126df7b2ad413fad",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1055,
+      1491
     ],
     "opaque_bounds": [
-      184,
-      292,
-      908,
-      1448
+      130,
+      314,
+      935,
+      1491
     ],
-    "sha256": "2982742810bf7db43afd8856a975f307727158f27d0b9b2b8e5563535994d242",
+    "sha256": "75e0bbd347e03bca748c94af16a60311036bb6d6b042ac9f78d44366991deb64",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption. Original OPEN brown eyes, mildly intent brows and small round OPEN o-shaped speaking/effort mouth with dark interior and soft pink. No adult anger or extra pushing hands. Same selected child identity/anatomy/costume/hair/ribbons/pose/neutral light/crop and clean alpha. Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       444,
       375,
@@ -61055,8 +61110,18 @@
       960
     ],
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving child screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "2982742810bf7db43afd8856a975f307727158f27d0b9b2b8e5563535994d242",
+    "references": [
+      "reference/original/images/cgus18/cgus18.png",
+      "assets/art/after70/CGUS10.png"
+    ],
+    "generation_reference": "reference/original/images/cgus18/cgus18.png",
+    "generation_reference_sha256": "0c521cf5d5028042d47408bd0f005bcaf05eea7c081f2d729e172d77050208c6",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS19",
@@ -61067,19 +61132,19 @@
     "people": [
       "Ushio Okazaki (five-year-old child)"
     ],
-    "prompt": "Use case: precise-object-edit. Asset type: transparent child portrait CGUS19 for CLANNAD. Image1 selected new CGUS10 is EDIT TARGET, image2 ORIGINAL cgus19 is exact expression authority. Change ONLY face expression: Original OPEN bright brown eyes, relaxed gentle brows and tiny CLOSED soft content smile, faint cheek warmth. No broad grin/teeth or closed eyes. Keep the identical five-year-old Ushio identity/age, skull/ears/short neck/shoulders, child body/pose/camera/scale and head-to-lower-torso crop. Preserve exact short chestnut bob/connected crown roots/fringe/white side ribbons, navy soft sailor outfit/white collar and blue double piping/light blue-white tie/short puff sleeves, all folds, matte painted anime rendering and gentle neutral diffuse light. Keep hands outside original crop, no hat/backpack/props/background/UI/collage or new gesture/extra limbs. Do not alter hair, costume, body or drawing outside face, do not add anything absent in original expression. Same portrait3:4 transparent PNG/clean alpha.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。深蓝水手服、白色发带，栗色短发按风子短片状高光的画法处理，保留自然分束。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-dd6d3b7a-27d8-47d2-9cd9-258e0b2ae11e.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-0bf6b1e8-0781-4107-a847-250d400a610a.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "24e253ae6f30bd2f561c51060d6c4b2496081116a4ff32ecb7b08f3d8949c121"
+        "path": "reference/original/images/cgus19/cgus19.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "53787bfad28cffeb287978c6e0a77259c7ece825072b1c8e8c5b79b020af855f"
       },
       {
-        "path": "reference/original/images/cgus19/cgus19.png",
-        "role": "Original exact variant authority",
-        "sha256": "53787bfad28cffeb287978c6e0a77259c7ece825072b1c8e8c5b79b020af855f"
+        "path": "assets/art/after70/CGUS10.png",
+        "sha256": "b309ad867e1a76722a63ba25b3c43e699519923fd75ec7d6126df7b2ad413fad",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
@@ -61087,14 +61152,14 @@
       1448
     ],
     "opaque_bounds": [
-      185,
-      294,
-      909,
+      160,
+      306,
+      942,
       1448
     ],
-    "sha256": "67299a04d0a8bde423e8854e3b5e6b298b8d71003ab249fddadb99bad9f9be0e",
+    "sha256": "3dac0435b70ec6ca614ec0e7cd4416bd26ca265e2f59c64f3d3ce6aec908c246",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption. Original OPEN bright brown eyes, relaxed gentle brows and tiny CLOSED soft content smile, faint cheek warmth. No broad grin/teeth or closed eyes. Same selected child identity/anatomy/costume/hair/ribbons/pose/neutral light/crop and clean alpha. Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       444,
       375,
@@ -61102,8 +61167,18 @@
       960
     ],
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving child screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "67299a04d0a8bde423e8854e3b5e6b298b8d71003ab249fddadb99bad9f9be0e",
+    "references": [
+      "reference/original/images/cgus19/cgus19.png",
+      "assets/art/after70/CGUS10.png"
+    ],
+    "generation_reference": "reference/original/images/cgus19/cgus19.png",
+    "generation_reference_sha256": "53787bfad28cffeb287978c6e0a77259c7ece825072b1c8e8c5b79b020af855f",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS23",
@@ -61114,34 +61189,34 @@
     "people": [
       "Ushio Okazaki (five-year-old child)"
     ],
-    "prompt": "Use case: precise-object-edit. Asset type: transparent child portrait CGUS23 for CLANNAD. Image1 selected new CGUS10 is EDIT TARGET, image2 ORIGINAL cgus23 is exact expression authority. Change ONLY face expression: Original OPEN brown eyes and mildly worried brows, tiny narrow OPEN uncertain mouth with a little soft pink. Original fatigued/hesitant expression, not smiling; no invented sweat/heat symbols or tears. Keep the identical five-year-old Ushio identity/age, skull/ears/short neck/shoulders, child body/pose/camera/scale and head-to-lower-torso crop. Preserve exact short chestnut bob/connected crown roots/fringe/white side ribbons, navy soft sailor outfit/white collar and blue double piping/light blue-white tie/short puff sleeves, all folds, matte painted anime rendering and gentle neutral diffuse light. Keep hands outside original crop, no hat/backpack/props/background/UI/collage or new gesture/extra limbs. Do not alter hair, costume, body or drawing outside face, do not add anything absent in original expression. Same portrait3:4 transparent PNG/clean alpha.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。深蓝水手服、白色发带，栗色短发按风子短片状高光的画法处理，保留自然分束。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-730c5767-5cfd-4661-972a-e1317036ea66.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-11b7d462-285c-4e5f-bedd-91157331810b.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "24e253ae6f30bd2f561c51060d6c4b2496081116a4ff32ecb7b08f3d8949c121"
+        "path": "reference/original/images/cgus23/cgus23.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "45b99f6f0708672639c406b2175b9692b284814c78c3f6de97ae28cf6653b80e"
       },
       {
-        "path": "reference/original/images/cgus23/cgus23.png",
-        "role": "Original exact variant authority",
-        "sha256": "45b99f6f0708672639c406b2175b9692b284814c78c3f6de97ae28cf6653b80e"
+        "path": "assets/art/after70/CGUS10.png",
+        "sha256": "b309ad867e1a76722a63ba25b3c43e699519923fd75ec7d6126df7b2ad413fad",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1055,
+      1491
     ],
     "opaque_bounds": [
-      185,
-      293,
-      909,
-      1448
+      133,
+      314,
+      938,
+      1491
     ],
-    "sha256": "be61cc0cc27691166f828aa7d542bb7db52927a47187f455b45d3cf0d4e33e7e",
+    "sha256": "b35f270837799a682aaac3339a65b55ac05305c2fda0f53da7c90706cd824742",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption. Original OPEN brown eyes and mildly worried brows, tiny narrow OPEN uncertain mouth with a little soft pink. Original fatigued/hesitant expression, not smiling; no invented sweat/heat symbols or tears. Same selected child identity/anatomy/costume/hair/ribbons/pose/neutral light/crop and clean alpha. Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       444,
       375,
@@ -61149,8 +61224,18 @@
       960
     ],
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving child screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "be61cc0cc27691166f828aa7d542bb7db52927a47187f455b45d3cf0d4e33e7e",
+    "references": [
+      "reference/original/images/cgus23/cgus23.png",
+      "assets/art/after70/CGUS10.png"
+    ],
+    "generation_reference": "reference/original/images/cgus23/cgus23.png",
+    "generation_reference_sha256": "45b99f6f0708672639c406b2175b9692b284814c78c3f6de97ae28cf6653b80e",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS12HR",
@@ -61161,34 +61246,34 @@
     "people": [
       "Ushio Okazaki (five-year-old child)"
     ],
-    "prompt": "Use case: precise-object-edit. Asset type: one transparent child portrait CGUS12HR for CLANNAD. Image1 selected CGUS10HR is EDIT TARGET, image2 ORIGINAL cgus12hr is exact expression authority. Change ONLY face expression: OPEN warm brown eyes with the original slightly concerned questioning brows and tiny CLOSED subdued mouth, gently uncertain rather than smiling; no tears. Preserve the exact selected original white-blue sailor sun hat and every band/stripe/brim edge, two muted pink backpack straps and hidden backpack body, identical five-year-old Ushio identity/age/skull/ears/short neck/shoulders, bob/fringe/white ribbons, navy soft sailor outfit/white-blue collar/light tie/short puff sleeves, pose/camera/scale and head-to-lower-torso crop. Same matte painted anime rendering/neutral diffuse light and clean transparent alpha. No changes outside face, no hands/extra limbs/new gestures, props/scenery/text/UI/collage. H/R means hat/backpack, not zoom. Same portrait3:4 transparent PNG.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。按用户确认的半身取景保留完整帽顶、粉色书包肩带、领带、袖口及少量前臂。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-660ccf0d-8f78-4d7d-8b05-c26e3a8a3fc3.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-9db0c9c6-596a-4b07-99b9-d5d4d5c7ba84.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10HR.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "be9da4335b6ff933657a56ee67b065ae1c9ddcbf106e66c53ee2ceec2663fe80"
+        "path": "reference/original/images/cgus12hr/cgus12hr.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "1ab376d03e735240d51e403c4e12d20e55455a308a02baa7e67927ee46d2aefc"
       },
       {
-        "path": "reference/original/images/cgus12hr/cgus12hr.png",
-        "role": "Original exact variant authority",
-        "sha256": "1ab376d03e735240d51e403c4e12d20e55455a308a02baa7e67927ee46d2aefc"
+        "path": "assets/art/after70/CGUS10HR.png",
+        "sha256": "6abb6b0bdf1b2904a6eb189327d7414d1defb6d758031ca3b55b42a5858d0d64",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1055,
+      1491
     ],
     "opaque_bounds": [
-      149,
-      285,
+      127,
+      286,
       908,
-      1448
+      1491
     ],
-    "sha256": "716ea8a3df1f3cf57a221ed6330e875fe53138467f17387fc142ab925b6cea90",
+    "sha256": "a0a125abd421e8431477d124fdb54ccec5bb34a8b68187956e36002e171cec09",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption. OPEN warm brown eyes with the original slightly concerned questioning brows and tiny CLOSED subdued mouth, gently uncertain rather than smiling; no tears. Same selected child anatomy/hat/pink straps/outfit/ribbons/crop/neutral light, no hands added. Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       407,
       369,
@@ -61196,8 +61281,18 @@
       960
     ],
     "screen_top": 276.75,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving child screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "716ea8a3df1f3cf57a221ed6330e875fe53138467f17387fc142ab925b6cea90",
+    "references": [
+      "reference/original/images/cgus12hr/cgus12hr.png",
+      "assets/art/after70/CGUS10HR.png"
+    ],
+    "generation_reference": "reference/original/images/cgus12hr/cgus12hr.png",
+    "generation_reference_sha256": "1ab376d03e735240d51e403c4e12d20e55455a308a02baa7e67927ee46d2aefc",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-backpack-reference-crop-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS15HR",
@@ -61208,19 +61303,19 @@
     "people": [
       "Ushio Okazaki (five-year-old child)"
     ],
-    "prompt": "Use case: precise-object-edit. Asset type: one transparent child portrait CGUS15HR for CLANNAD. Image1 selected CGUS10HR is EDIT TARGET, image2 ORIGINAL cgus15hr is exact expression authority. Change ONLY face expression: Original worried face about to cry: OPEN brown eyes with subtly lowered upper lids, inner brows raised into a sad arc and tiny CLOSED wavering/downturned mouth; eyes moist but NO falling tears or new sweat. Preserve the exact selected original white-blue sailor sun hat and every band/stripe/brim edge, two muted pink backpack straps and hidden backpack body, identical five-year-old Ushio identity/age/skull/ears/short neck/shoulders, bob/fringe/white ribbons, navy soft sailor outfit/white-blue collar/light tie/short puff sleeves, pose/camera/scale and head-to-lower-torso crop. Same matte painted anime rendering/neutral diffuse light and clean transparent alpha. No changes outside face, no hands/extra limbs/new gestures, props/scenery/text/UI/collage. H/R means hat/backpack, not zoom. Same portrait3:4 transparent PNG.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。按用户确认的半身取景保留完整帽顶、粉色书包肩带、领带、袖口及少量前臂。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-553fda65-7f7d-4179-b931-efb2745cf127.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-a7beac83-13fe-4a64-970c-d6305ec071f7.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10HR.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "be9da4335b6ff933657a56ee67b065ae1c9ddcbf106e66c53ee2ceec2663fe80"
+        "path": "reference/original/images/cgus15hr/cgus15hr.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "315e9e82a360f38664a0dce94b039f8dbcaf5adbeffd975c2da57c30b8fb416a"
       },
       {
-        "path": "reference/original/images/cgus15hr/cgus15hr.png",
-        "role": "Original exact variant authority",
-        "sha256": "315e9e82a360f38664a0dce94b039f8dbcaf5adbeffd975c2da57c30b8fb416a"
+        "path": "assets/art/after70/CGUS10HR.png",
+        "sha256": "6abb6b0bdf1b2904a6eb189327d7414d1defb6d758031ca3b55b42a5858d0d64",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
@@ -61228,14 +61323,14 @@
       1448
     ],
     "opaque_bounds": [
-      150,
-      286,
-      907,
+      149,
+      280,
+      910,
       1448
     ],
-    "sha256": "48ebdcaa2cc93480d8374d8cb83d1ed3031065e95223596ffdc89aac5a6f894a",
+    "sha256": "d26561fbd070bfb982d81ee44720ade426a8f7c2b744b191b6540d80297213c9",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption. Original worried face about to cry: OPEN brown eyes with subtly lowered upper lids, inner brows raised into a sad arc and tiny CLOSED wavering/downturned mouth; eyes moist but NO falling tears or new sweat. Same selected child anatomy/hat/pink straps/outfit/ribbons/crop/neutral light, no hands added. Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       407,
       369,
@@ -61243,8 +61338,18 @@
       960
     ],
     "screen_top": 276.75,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving child screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "48ebdcaa2cc93480d8374d8cb83d1ed3031065e95223596ffdc89aac5a6f894a",
+    "references": [
+      "reference/original/images/cgus15hr/cgus15hr.png",
+      "assets/art/after70/CGUS10HR.png"
+    ],
+    "generation_reference": "reference/original/images/cgus15hr/cgus15hr.png",
+    "generation_reference_sha256": "315e9e82a360f38664a0dce94b039f8dbcaf5adbeffd975c2da57c30b8fb416a",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-backpack-reference-crop-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS19HR",
@@ -61255,19 +61360,19 @@
     "people": [
       "Ushio Okazaki (five-year-old child)"
     ],
-    "prompt": "Use case: precise-object-edit. Asset type: one transparent child portrait CGUS19HR for CLANNAD. Image1 selected CGUS10HR is EDIT TARGET, image2 ORIGINAL cgus19hr is exact expression authority. Change ONLY face expression: Original OPEN bright brown eyes, relaxed gentle brows and tiny CLOSED soft content smile, faint cheek warmth. No broad grin/teeth or closed eyes. Preserve the exact selected original white-blue sailor sun hat and every band/stripe/brim edge, two muted pink backpack straps and hidden backpack body, identical five-year-old Ushio identity/age/skull/ears/short neck/shoulders, bob/fringe/white ribbons, navy soft sailor outfit/white-blue collar/light tie/short puff sleeves, pose/camera/scale and head-to-lower-torso crop. Same matte painted anime rendering/neutral diffuse light and clean transparent alpha. No changes outside face, no hands/extra limbs/new gestures, props/scenery/text/UI/collage. H/R means hat/backpack, not zoom. Same portrait3:4 transparent PNG.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。按用户确认的半身取景保留完整帽顶、粉色书包肩带、领带、袖口及少量前臂。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-b606df4e-7289-4868-877c-431865eabd6c.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-1def1f8f-d89c-4571-83d1-e6d7e058350d.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10HR.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "be9da4335b6ff933657a56ee67b065ae1c9ddcbf106e66c53ee2ceec2663fe80"
+        "path": "reference/original/images/cgus19hr/cgus19hr.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "d2a12767544ff6acca9489c103e63dbca5747c6cbae00ea832897647a469d30e"
       },
       {
-        "path": "reference/original/images/cgus19hr/cgus19hr.png",
-        "role": "Original exact variant authority",
-        "sha256": "d2a12767544ff6acca9489c103e63dbca5747c6cbae00ea832897647a469d30e"
+        "path": "assets/art/after70/CGUS10HR.png",
+        "sha256": "6abb6b0bdf1b2904a6eb189327d7414d1defb6d758031ca3b55b42a5858d0d64",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
@@ -61275,14 +61380,14 @@
       1448
     ],
     "opaque_bounds": [
-      150,
-      288,
-      907,
+      148,
+      281,
+      912,
       1448
     ],
-    "sha256": "1826c3020044a94847e44d76c8cfa1bd854f2b554843d54a085c038d7f529eb8",
+    "sha256": "82c6c827bdffcbb833b807c9a09e1e60e7295ec6c5593a7242c683f37b3051d3",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption. Original OPEN bright brown eyes, relaxed gentle brows and tiny CLOSED soft content smile, faint cheek warmth. No broad grin/teeth or closed eyes. Same selected child anatomy/hat/pink straps/outfit/ribbons/crop/neutral light, no hands added. Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       407,
       369,
@@ -61290,8 +61395,18 @@
       960
     ],
     "screen_top": 276.75,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving child screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "1826c3020044a94847e44d76c8cfa1bd854f2b554843d54a085c038d7f529eb8",
+    "references": [
+      "reference/original/images/cgus19hr/cgus19hr.png",
+      "assets/art/after70/CGUS10HR.png"
+    ],
+    "generation_reference": "reference/original/images/cgus19hr/cgus19hr.png",
+    "generation_reference_sha256": "d2a12767544ff6acca9489c103e63dbca5747c6cbae00ea832897647a469d30e",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-backpack-reference-crop-v1",
+    "status": "adopted"
   },
   {
     "resource": "BG061",
@@ -61346,34 +61461,34 @@
     "people": [
       "Ushio Okazaki (five-year-old child)"
     ],
-    "prompt": "Use case: precise-object-edit. Asset type: one transparent child portrait CGUS13 for CLANNAD. Image1 selected CGUS10 is EDIT TARGET; image2 ORIGINAL cgus13 is exact expression authority. Change ONLY face expression: Original OPEN brown eyes, slightly raised inner worried/appealing brows, tiny narrow OPEN uncertain speaking mouth with subtle pink/dark interior, faint cheek warmth, no tears. Keep identical five-year-old Ushio identity and child skull/ears/short neck/shoulders, body/pose/camera/scale and head-to-lower-torso crop. Preserve exact chestnut bob/connected crown roots/fringe/white side ribbons, navy soft sailor outfit/white collar with blue double piping/light blue-white tie/short puff sleeves, same matte painted anime drawing and gentle neutral diffuse light. No hat or backpack added. No other changes, no hands/raising-arm gesture/robot/turtle/food/new props or visible backpack body, extra limbs, scenery/text/UI/collage. Same portrait3:4 clean transparent RGBA.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。深蓝水手服、白色发带，栗色短发按风子短片状高光的画法处理，保留自然分束。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ee399291-f47c-4899-a1b2-66bf8536d7cb.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-5d23f3f2-b6c0-4664-bf63-6ddd579fea1e.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "24e253ae6f30bd2f561c51060d6c4b2496081116a4ff32ecb7b08f3d8949c121"
+        "path": "reference/original/images/cgus13/cgus13.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "d65827f220e8f84a37794bdac964be96340befd6cebbe2d0060d306ce2975be2"
       },
       {
-        "path": "reference/original/images/cgus13/cgus13.png",
-        "role": "Original exact variant authority",
-        "sha256": "d65827f220e8f84a37794bdac964be96340befd6cebbe2d0060d306ce2975be2"
+        "path": "assets/art/after70/CGUS10.png",
+        "sha256": "b309ad867e1a76722a63ba25b3c43e699519923fd75ec7d6126df7b2ad413fad",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1055,
+      1491
     ],
     "opaque_bounds": [
-      182,
-      293,
-      910,
-      1448
+      123,
+      312,
+      935,
+      1491
     ],
-    "sha256": "a5c92f6b470787a89e49afc627951cf170f3cb413c4a9702c1a4fe1269eba345",
+    "sha256": "1b31402c7b19de7bc0868f1a2da6a4ec715a6ffcd12c3ab3387d4a0c3d61a3d3",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption. Original OPEN brown eyes, slightly raised inner worried/appealing brows, tiny narrow OPEN uncertain speaking mouth with subtle pink/dark interior, faint cheek warmth, no tears. No hat or backpack added. Same selected child/body/clothing/hair/ribbons/pose/crop/neutral light and clean alpha. Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       444,
       375,
@@ -61381,8 +61496,18 @@
       960
     ],
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving child screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "a5c92f6b470787a89e49afc627951cf170f3cb413c4a9702c1a4fe1269eba345",
+    "references": [
+      "reference/original/images/cgus13/cgus13.png",
+      "assets/art/after70/CGUS10.png"
+    ],
+    "generation_reference": "reference/original/images/cgus13/cgus13.png",
+    "generation_reference_sha256": "d65827f220e8f84a37794bdac964be96340befd6cebbe2d0060d306ce2975be2",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS13HR",
@@ -61393,19 +61518,19 @@
     "people": [
       "Ushio Okazaki (five-year-old child)"
     ],
-    "prompt": "Use case: precise-object-edit. Asset type: one transparent child portrait CGUS13HR for CLANNAD. Image1 selected CGUS10HR is EDIT TARGET; image2 ORIGINAL cgus13hr is exact expression authority. Change ONLY face expression: Original OPEN brown eyes, slightly raised inner worried/appealing brows, tiny narrow OPEN uncertain speaking mouth with subtle pink/dark interior, no tears. Keep identical five-year-old Ushio identity and child skull/ears/short neck/shoulders, body/pose/camera/scale and head-to-lower-torso crop. Preserve exact chestnut bob/connected crown roots/fringe/white side ribbons, navy soft sailor outfit/white collar with blue double piping/light blue-white tie/short puff sleeves, same matte painted anime drawing and gentle neutral diffuse light. Preserve exact selected white-blue sailor hat, brim/bands/stripes and two muted pink backpack shoulder straps, backpack body stays hidden. No other changes, no hands/raising-arm gesture/robot/turtle/food/new props or visible backpack body, extra limbs, scenery/text/UI/collage. Same portrait3:4 clean transparent RGBA.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。按用户确认的半身取景保留完整帽顶、粉色书包肩带、领带、袖口及少量前臂。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-216a10a2-95b6-4713-b000-55aaf4f1e1af.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-ee374a06-e67c-4028-9e7c-21a4dd5df1cf.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10HR.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "be9da4335b6ff933657a56ee67b065ae1c9ddcbf106e66c53ee2ceec2663fe80"
+        "path": "reference/original/images/cgus13hr/cgus13hr.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "53fa62390d6fe7277a0ce5275292d4525c3c0f46f9f3a83dc36fd5ea5cdf73c6"
       },
       {
-        "path": "reference/original/images/cgus13hr/cgus13hr.png",
-        "role": "Original exact variant authority",
-        "sha256": "53fa62390d6fe7277a0ce5275292d4525c3c0f46f9f3a83dc36fd5ea5cdf73c6"
+        "path": "assets/art/after70/CGUS10HR.png",
+        "sha256": "6abb6b0bdf1b2904a6eb189327d7414d1defb6d758031ca3b55b42a5858d0d64",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
@@ -61413,14 +61538,14 @@
       1448
     ],
     "opaque_bounds": [
-      150,
-      285,
-      907,
+      149,
+      281,
+      909,
       1448
     ],
-    "sha256": "f9db3dbbde6c7d9065439d115f3bae05810817e598cd2760295efc6dcb31117b",
+    "sha256": "853449cc7598b640c65fda8fe4916ad96598b9f86dc887b52e5983a9fb037ef2",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption. Original OPEN brown eyes, slightly raised inner worried/appealing brows, tiny narrow OPEN uncertain speaking mouth with subtle pink/dark interior, no tears. Preserve exact selected white-blue sailor hat, brim/bands/stripes and two muted pink backpack shoulder straps, backpack body stays hidden. Same selected child/body/clothing/hair/ribbons/pose/crop/neutral light and clean alpha. Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       407,
       369,
@@ -61428,8 +61553,18 @@
       960
     ],
     "screen_top": 276.75,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving child screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "f9db3dbbde6c7d9065439d115f3bae05810817e598cd2760295efc6dcb31117b",
+    "references": [
+      "reference/original/images/cgus13hr/cgus13hr.png",
+      "assets/art/after70/CGUS10HR.png"
+    ],
+    "generation_reference": "reference/original/images/cgus13hr/cgus13hr.png",
+    "generation_reference_sha256": "53fa62390d6fe7277a0ce5275292d4525c3c0f46f9f3a83dc36fd5ea5cdf73c6",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-backpack-reference-crop-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS18HR",
@@ -61440,19 +61575,19 @@
     "people": [
       "Ushio Okazaki (five-year-old child)"
     ],
-    "prompt": "Use case: precise-object-edit. Asset type: one transparent child portrait CGUS18HR for CLANNAD. Image1 selected CGUS10HR is EDIT TARGET; image2 ORIGINAL cgus18hr is exact expression authority. Change ONLY face expression: Original OPEN brown eyes and gently attentive near-neutral brows, small round OPEN o-shaped speaking/cheer mouth, no smile teeth, anger or tears. Keep identical five-year-old Ushio identity and child skull/ears/short neck/shoulders, body/pose/camera/scale and head-to-lower-torso crop. Preserve exact chestnut bob/connected crown roots/fringe/white side ribbons, navy soft sailor outfit/white collar with blue double piping/light blue-white tie/short puff sleeves, same matte painted anime drawing and gentle neutral diffuse light. Preserve exact selected white-blue sailor hat, brim/bands/stripes and two muted pink backpack shoulder straps, backpack body stays hidden. No other changes, no hands/raising-arm gesture/robot/turtle/food/new props or visible backpack body, extra limbs, scenery/text/UI/collage. Same portrait3:4 clean transparent RGBA.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。按用户确认的半身取景保留完整帽顶、粉色书包肩带、领带、袖口及少量前臂。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-b5706043-b5bb-4f3f-b391-97a8f2a01042.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-f05aac9a-2779-4026-a665-4ac74adf6167.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10HR.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "be9da4335b6ff933657a56ee67b065ae1c9ddcbf106e66c53ee2ceec2663fe80"
+        "path": "reference/original/images/cgus18hr/cgus18hr.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "6863ecccd3aeae6f792c1523a773ec369f187ea753a57713c20af03ac4506118"
       },
       {
-        "path": "reference/original/images/cgus18hr/cgus18hr.png",
-        "role": "Original exact variant authority",
-        "sha256": "6863ecccd3aeae6f792c1523a773ec369f187ea753a57713c20af03ac4506118"
+        "path": "assets/art/after70/CGUS10HR.png",
+        "sha256": "6abb6b0bdf1b2904a6eb189327d7414d1defb6d758031ca3b55b42a5858d0d64",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
@@ -61461,13 +61596,13 @@
     ],
     "opaque_bounds": [
       150,
-      283,
-      908,
+      281,
+      910,
       1448
     ],
-    "sha256": "cb7463d4aabde529c3ed2b2d52cc6c555ed1d40a4dcb6fce4900c016fc1159dd",
+    "sha256": "d7f4c03d93bd20c831ab445ca9ad367d280e47e9265c7637b59923ae8debd5f7",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption. Original OPEN brown eyes and gently attentive near-neutral brows, small round OPEN o-shaped speaking/cheer mouth, no smile teeth, anger or tears. Preserve exact selected white-blue sailor hat, brim/bands/stripes and two muted pink backpack shoulder straps, backpack body stays hidden. Same selected child/body/clothing/hair/ribbons/pose/crop/neutral light and clean alpha. Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       407,
       369,
@@ -61475,8 +61610,18 @@
       960
     ],
     "screen_top": 276.75,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving child screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "cb7463d4aabde529c3ed2b2d52cc6c555ed1d40a4dcb6fce4900c016fc1159dd",
+    "references": [
+      "reference/original/images/cgus18hr/cgus18hr.png",
+      "assets/art/after70/CGUS10HR.png"
+    ],
+    "generation_reference": "reference/original/images/cgus18hr/cgus18hr.png",
+    "generation_reference_sha256": "6863ecccd3aeae6f792c1523a773ec369f187ea753a57713c20af03ac4506118",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-backpack-reference-crop-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS21",
@@ -61487,19 +61632,19 @@
     "people": [
       "Ushio Okazaki (five-year-old child)"
     ],
-    "prompt": "Use case: precise-object-edit. Asset type: one transparent child portrait CGUS21 for CLANNAD. Image1 selected CGUS10 is EDIT TARGET; image2 ORIGINAL cgus21 is exact expression authority. Change ONLY face expression: Original OPEN brown eyes looking slightly upward, gently lifted/curved brows and tiny OPEN dot-like asking mouth; faint cheek warmth, no tears/sweat or dramatic surprise. Keep identical five-year-old Ushio identity and child skull/ears/short neck/shoulders, body/pose/camera/scale and head-to-lower-torso crop. Preserve exact chestnut bob/connected crown roots/fringe/white side ribbons, navy soft sailor outfit/white collar with blue double piping/light blue-white tie/short puff sleeves, same matte painted anime drawing and gentle neutral diffuse light. No hat or backpack added. No other changes, no hands/raising-arm gesture/robot/turtle/food/new props or visible backpack body, extra limbs, scenery/text/UI/collage. Same portrait3:4 clean transparent RGBA.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。深蓝水手服、白色发带，栗色短发按风子短片状高光的画法处理，保留自然分束。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6d9e846a-df06-4258-adf4-e869c4f780e7.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-2bf7705d-58b6-40b4-b571-5dab45144fae.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "24e253ae6f30bd2f561c51060d6c4b2496081116a4ff32ecb7b08f3d8949c121"
+        "path": "reference/original/images/cgus21/cgus21.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "8228184fac86fb3ea566fce55c5e6cd61dd2e229240e8650b321dc917a32ee57"
       },
       {
-        "path": "reference/original/images/cgus21/cgus21.png",
-        "role": "Original exact variant authority",
-        "sha256": "8228184fac86fb3ea566fce55c5e6cd61dd2e229240e8650b321dc917a32ee57"
+        "path": "assets/art/after70/CGUS10.png",
+        "sha256": "b309ad867e1a76722a63ba25b3c43e699519923fd75ec7d6126df7b2ad413fad",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
@@ -61507,14 +61652,14 @@
       1448
     ],
     "opaque_bounds": [
-      184,
-      293,
-      908,
+      159,
+      306,
+      942,
       1448
     ],
-    "sha256": "9ab89ba0811056954de2deba59c82f8f45fafb5fe045f5d28568e69b781ebdd4",
+    "sha256": "5ce47183d0667824bfbdcbb49b160d35df0a75c5ee0b92c942c4ffc0e235c1e9",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption. Original OPEN brown eyes looking slightly upward, gently lifted/curved brows and tiny OPEN dot-like asking mouth; faint cheek warmth, no tears/sweat or dramatic surprise. No hat or backpack added. Same selected child/body/clothing/hair/ribbons/pose/crop/neutral light and clean alpha. Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       444,
       375,
@@ -61522,8 +61667,18 @@
       960
     ],
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving child screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "9ab89ba0811056954de2deba59c82f8f45fafb5fe045f5d28568e69b781ebdd4",
+    "references": [
+      "reference/original/images/cgus21/cgus21.png",
+      "assets/art/after70/CGUS10.png"
+    ],
+    "generation_reference": "reference/original/images/cgus21/cgus21.png",
+    "generation_reference_sha256": "8228184fac86fb3ea566fce55c5e6cd61dd2e229240e8650b321dc917a32ee57",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "BG061A",
@@ -61815,19 +61970,19 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Use case: identity-preserve. Asset type: one transparent portrait3:4 Ushio Okazaki expression variant for CLANNAD. Image1 selected CGUS10HR is EDIT TARGET: preserve identity, five-year-old child proportions, pose/crop/scale, chestnut bob with white side ribbons, white hat with blue band/trim, navy puff-sleeved sailor dress with white-blue collar and pale blue tie, muted salmon-pink backpack straps (bag remains hidden), whole selected drawing/neutral diffuse lighting and transparent matte. Image2 original exact variant is expression authority ONLY. Change ONLY brows/eyes/mouth to the specified original expression, keep all other features and costume unchanged. No new hands/gesture/robot/props, no background/UI/text/collage, genuinely transparent RGBA. Runtime supplies sunset tint; do not bake orange or directional rim light. Original open brown eyes, slightly questioning/concerned brows, tiny OPEN rounded mouth; do not turn this into a smile or closed mouth.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。按用户确认的半身取景保留完整帽顶、粉色书包肩带、领带、袖口及少量前臂。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e2bfe38c-962d-4d25-904a-1e9a201d47cb.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-62be874f-6ec1-4e97-aed8-47dca45a0d9f.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10HR.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "be9da4335b6ff933657a56ee67b065ae1c9ddcbf106e66c53ee2ceec2663fe80"
+        "path": "reference/original/images/cgus14hr/cgus14hr.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "c314d10600d73fbafde7b6a982132ce9dc087bd52e37b0391e361c804bb67057"
       },
       {
-        "path": "reference/original/images/cgus14hr/cgus14hr.png",
-        "role": "Original exact variant authority",
-        "sha256": "c314d10600d73fbafde7b6a982132ce9dc087bd52e37b0391e361c804bb67057"
+        "path": "assets/art/after70/CGUS10HR.png",
+        "sha256": "6abb6b0bdf1b2904a6eb189327d7414d1defb6d758031ca3b55b42a5858d0d64",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
@@ -61835,14 +61990,14 @@
       1448
     ],
     "opaque_bounds": [
-      149,
-      285,
-      907,
+      148,
+      280,
+      911,
       1448
     ],
-    "sha256": "09ef5d5a01146d8169cdd8590ca39abce8e8e623717e09b132c8e7e2123e9e41",
+    "sha256": "91ee4a510044b29691af508a3d263bcc81cbe99f5103bd791e2d7adc6ad920ed",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption.  Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       407,
       369,
@@ -61850,8 +62005,18 @@
       960
     ],
     "screen_top": 276.75,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "09ef5d5a01146d8169cdd8590ca39abce8e8e623717e09b132c8e7e2123e9e41",
+    "references": [
+      "reference/original/images/cgus14hr/cgus14hr.png",
+      "assets/art/after70/CGUS10HR.png"
+    ],
+    "generation_reference": "reference/original/images/cgus14hr/cgus14hr.png",
+    "generation_reference_sha256": "c314d10600d73fbafde7b6a982132ce9dc087bd52e37b0391e361c804bb67057",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-backpack-reference-crop-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS23HR",
@@ -61862,34 +62027,34 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Use case: identity-preserve. Asset type: one transparent portrait3:4 Ushio Okazaki expression variant for CLANNAD. Image1 selected CGUS10HR is EDIT TARGET: preserve identity, five-year-old child proportions, pose/crop/scale, chestnut bob with white side ribbons, white hat with blue band/trim, navy puff-sleeved sailor dress with white-blue collar and pale blue tie, muted salmon-pink backpack straps (bag remains hidden), whole selected drawing/neutral diffuse lighting and transparent matte. Image2 original exact variant is expression authority ONLY. Change ONLY brows/eyes/mouth to the specified original expression, keep all other features and costume unchanged. No new hands/gesture/robot/props, no background/UI/text/collage, genuinely transparent RGBA. Runtime supplies sunset tint; do not bake orange or directional rim light. Original open brown eyes, mildly uncertain/tired slightly raised inner brows, tiny OPEN horizontal mouth; no tears or sweat, no smile.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。按用户确认的半身取景保留完整帽顶、粉色书包肩带、领带、袖口及少量前臂。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-d890edd2-805a-4018-8abf-0d6573109e15.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-4e8a9043-54d2-400d-be73-cc636ddf114e.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10HR.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "be9da4335b6ff933657a56ee67b065ae1c9ddcbf106e66c53ee2ceec2663fe80"
+        "path": "reference/original/images/cgus23hr/cgus23hr.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "d42b7cd7db08552817bf540bb8651ae9fccb8415406a37ab84ce70f858030ca6"
       },
       {
-        "path": "reference/original/images/cgus23hr/cgus23hr.png",
-        "role": "Original exact variant authority",
-        "sha256": "d42b7cd7db08552817bf540bb8651ae9fccb8415406a37ab84ce70f858030ca6"
+        "path": "assets/art/after70/CGUS10HR.png",
+        "sha256": "6abb6b0bdf1b2904a6eb189327d7414d1defb6d758031ca3b55b42a5858d0d64",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1055,
+      1491
     ],
     "opaque_bounds": [
-      150,
-      287,
-      909,
-      1448
+      121,
+      288,
+      910,
+      1491
     ],
-    "sha256": "8e7f7d47b8893c9bdea8870a4182b6296089d658c411b92d34d1a7a74d70694f",
+    "sha256": "5f8c52bfa97d96230c42d49769e243a9350d624ed5ab963e414398ead6d86725",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption.  Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       407,
       369,
@@ -61897,8 +62062,18 @@
       960
     ],
     "screen_top": 276.75,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "8e7f7d47b8893c9bdea8870a4182b6296089d658c411b92d34d1a7a74d70694f",
+    "references": [
+      "reference/original/images/cgus23hr/cgus23hr.png",
+      "assets/art/after70/CGUS10HR.png"
+    ],
+    "generation_reference": "reference/original/images/cgus23hr/cgus23hr.png",
+    "generation_reference_sha256": "d42b7cd7db08552817bf540bb8651ae9fccb8415406a37ab84ce70f858030ca6",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-backpack-reference-crop-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS25HR",
@@ -61909,34 +62084,34 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Use case: identity-preserve. Asset type: one transparent portrait3:4 Ushio Okazaki expression variant for CLANNAD. Image1 selected CGUS10HR is EDIT TARGET: preserve identity, five-year-old child proportions, pose/crop/scale, chestnut bob with white side ribbons, white hat with blue band/trim, navy puff-sleeved sailor dress with white-blue collar and pale blue tie, muted salmon-pink backpack straps (bag remains hidden), whole selected drawing/neutral diffuse lighting and transparent matte. Image2 original exact variant is expression authority ONLY. Change ONLY brows/eyes/mouth to the specified original expression, keep all other features and costume unchanged. No new hands/gesture/robot/props, no background/UI/text/collage, genuinely transparent RGBA. Runtime supplies sunset tint; do not bake orange or directional rim light. Original BOTH eyes CLOSED into happy upward arcs, relaxed happy brows and small OPEN cheerful smiling mouth. Preserve clear closed eyelids, no open pupils, no tears.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。按用户确认的半身取景保留完整帽顶、粉色书包肩带、领带、袖口及少量前臂。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-6e8fbbae-b6db-4338-bc64-d3d09fa28e88.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-eff3e79f-906b-4ee0-92f9-95623e3021b1.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10HR.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "be9da4335b6ff933657a56ee67b065ae1c9ddcbf106e66c53ee2ceec2663fe80"
+        "path": "reference/original/images/cgus25hr/cgus25hr.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "1715921ea621c09a5c491873d8f2018abf0713b2f6ef56b84065f8f9630a5a4c"
       },
       {
-        "path": "reference/original/images/cgus25hr/cgus25hr.png",
-        "role": "Original exact variant authority",
-        "sha256": "1715921ea621c09a5c491873d8f2018abf0713b2f6ef56b84065f8f9630a5a4c"
+        "path": "assets/art/after70/CGUS10HR.png",
+        "sha256": "6abb6b0bdf1b2904a6eb189327d7414d1defb6d758031ca3b55b42a5858d0d64",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1055,
+      1491
     ],
     "opaque_bounds": [
-      150,
+      119,
       287,
-      909,
-      1448
+      902,
+      1491
     ],
-    "sha256": "dbc98dd4e36ad6953d1203fc59a7052cda3820131cab4b044b5580878b859d42",
+    "sha256": "6a65eb7e310bf5db535c4732086e9ec112e7875969b6c5c8aa3ab332d5bd2f4c",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption.  Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       407,
       369,
@@ -61944,8 +62119,18 @@
       960
     ],
     "screen_top": 276.75,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "dbc98dd4e36ad6953d1203fc59a7052cda3820131cab4b044b5580878b859d42",
+    "references": [
+      "reference/original/images/cgus25hr/cgus25hr.png",
+      "assets/art/after70/CGUS10HR.png"
+    ],
+    "generation_reference": "reference/original/images/cgus25hr/cgus25hr.png",
+    "generation_reference_sha256": "1715921ea621c09a5c491873d8f2018abf0713b2f6ef56b84065f8f9630a5a4c",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-backpack-reference-crop-v1",
+    "status": "adopted"
   },
   {
     "resource": "FGSB20",
@@ -62085,19 +62270,19 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Use case: identity-preserve. Asset type: one transparent portrait3:4 CGUS11HR Ushio variant. Image1 selected CGUS25HR is EDIT TARGET; image2 ORIGINAL CGUS11HR is exact expression authority. Change ONLY OPEN smiling mouth to source tiny CLOSED happy smile line. Preserve BOTH closed happy eyelid arcs/brows and all other selected drawing unchanged: five-year-old child proportions/pose/crop/scale, chestnutbob/whiteribbons, white-bluehat, navy puff-sleeved sailordress white-bluecollar/lighttie, mutedsalmonpinkbackpackstraps(hiddenbagbody), neutraldiffuselighting/alpha. No teeth/tongue/openmouth/pupils/tears/newhands/gesture/props. Genuinely transparent RGBA, no background/UI/text/collage; no baked sunset/nightlight.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。按用户确认的半身取景保留完整帽顶、粉色书包肩带、领带、袖口及少量前臂。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2d8c7336-26c0-4daf-ba30-2bc260e3b63f.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-88982cf9-9977-4fb8-9961-f41df85fce71.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after72/CGUS25HR.png",
-        "role": "Selected edit target, preserve unchanged drawing",
-        "sha256": "dbc98dd4e36ad6953d1203fc59a7052cda3820131cab4b044b5580878b859d42"
+        "path": "reference/original/images/cgus11hr/cgus11hr.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "f49dcf5a6e6c44b206a1110a6dc2ee929ea3fc2db5a741c55e64c1ae5ddec41d"
       },
       {
-        "path": "reference/original/images/cgus11hr/cgus11hr.png",
-        "role": "Original exact variant authority",
-        "sha256": "f49dcf5a6e6c44b206a1110a6dc2ee929ea3fc2db5a741c55e64c1ae5ddec41d"
+        "path": "assets/art/after70/CGUS10HR.png",
+        "sha256": "6abb6b0bdf1b2904a6eb189327d7414d1defb6d758031ca3b55b42a5858d0d64",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
@@ -62105,14 +62290,14 @@
       1448
     ],
     "opaque_bounds": [
-      151,
-      284,
-      908,
+      149,
+      282,
+      911,
       1448
     ],
-    "sha256": "e040928a23d7d88d5fa4c4cc015b31b7c3da3c9390c18c5c1da4ff5086d142fd",
+    "sha256": "b939548d3b0ac5e3d13b85d5679f8dd889ca33361f3d359acf2973ae38424305",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full raw PNG viewed before adoption.  Raw bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       407,
       369,
@@ -62120,8 +62305,18 @@
       960
     ],
     "screen_top": 276.75,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving child screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "e040928a23d7d88d5fa4c4cc015b31b7c3da3c9390c18c5c1da4ff5086d142fd",
+    "references": [
+      "reference/original/images/cgus11hr/cgus11hr.png",
+      "assets/art/after70/CGUS10HR.png"
+    ],
+    "generation_reference": "reference/original/images/cgus11hr/cgus11hr.png",
+    "generation_reference_sha256": "f49dcf5a6e6c44b206a1110a6dc2ee929ea3fc2db5a741c55e64c1ae5ddec41d",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-backpack-reference-crop-v1",
+    "status": "adopted"
   },
   {
     "resource": "BG108",
@@ -63353,19 +63548,19 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Use case: precise-object-edit. Asset CGUS10C, Ushio Okazaki yellow dango pajamas sprite. Image1 is current Ushio10 exact edit target; image2 original10C exact wardrobe authority. Change ONLY costume: replace navy sailor uniform/collar/necktie with original soft pale yellow long-sleeved button-front pajamas, pink round standing collar, pale buttons and small scattered round dango plush motifs with simple two-line eyes and tiny pink DANGO lettering matching source design. Keep current Ushio preschool child identity/age, brown bob/bangs, white side ribbons, brown OPEN eyes/gaze, tiny CLOSED neutral mouth, blush, head angle, shoulder width, arms at sides, exact pose/crop/proportions and hair silhouette. No hat. Refined clean anime contours, layered brown locks/soft controlled highlights, matte pajama fabric. Soft neutral morning indoor light without strong window rim. Exactly one transparent RGBA 3:4 portrait same1086x1448 layout as image1, no background/floorshadow/checkerboard/specks/text outside clothing/UI/watermark.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。黄色团子睡衣、粉色领口和白色发带，保留发顶暖色片状高光，刘海使用整块栗棕明暗面，减少细白条。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-8990e1e7-ad28-4b17-9532-b51336cfdfc0.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-9078c6d9-6f7c-4b8b-adfc-68432403f851.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10.png",
-        "role": "Selected same-pose/costume edit target; preserve unchanged details",
-        "sha256": "24e253ae6f30bd2f561c51060d6c4b2496081116a4ff32ecb7b08f3d8949c121"
+        "path": "reference/original/images/cgus10c/cgus10c.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "6888ffbe9819449dabd90fbc699099aae9e8067d533e04842e6adca7583009ea"
       },
       {
-        "path": "reference/original/images/cgus10c/cgus10c.png",
-        "role": "Original exact identity/pose/expression/costume/scene authority",
-        "sha256": "6888ffbe9819449dabd90fbc699099aae9e8067d533e04842e6adca7583009ea"
+        "path": "assets/art/after70/CGUS10.png",
+        "sha256": "b309ad867e1a76722a63ba25b3c43e699519923fd75ec7d6126df7b2ad413fad",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
@@ -63373,14 +63568,14 @@
       1448
     ],
     "opaque_bounds": [
-      183,
-      292,
-      908,
+      159,
+      305,
+      944,
       1448
     ],
-    "sha256": "04b9f6266d890a6603998182d88f6b50c91a39f36dff5c44a100e625185fa62c",
+    "sha256": "f7390dfe52e8f901d9bef74ec00e8bd2ca70dda4732217b0635ceb0d76617ac7",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full original inputs and full raw PNG viewed before adoption. Gray alpha contacts viewed for all20 sprites; final kindergarten crowd also inspected enlarged. Raw generator bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       444,
       375,
@@ -63388,8 +63583,18 @@
       960
     ],
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "04b9f6266d890a6603998182d88f6b50c91a39f36dff5c44a100e625185fa62c",
+    "references": [
+      "reference/original/images/cgus10c/cgus10c.png",
+      "assets/art/after70/CGUS10.png"
+    ],
+    "generation_reference": "reference/original/images/cgus10c/cgus10c.png",
+    "generation_reference_sha256": "6888ffbe9819449dabd90fbc699099aae9e8067d533e04842e6adca7583009ea",
+    "mode": "RGBA",
+    "revision": "ushio-dango-pajamas-clean-hair-v3",
+    "status": "adopted"
   },
   {
     "resource": "CGUS10K",
@@ -63400,34 +63605,34 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Use case: precise-object-edit. Asset CGUS10K, Ushio kindergarten-uniform-with-hat sprite. Image1 current Ushio10 is exact edit target; image2 original10K exact hat/costume authority. Add ONLY original white preschool sunhat with broad navy-blue band and double narrow white/navy brim stripes; brim arches naturally just above forehead/bangs, crown rises modestly over skull, keep both side ribbons as source visible. Keep all original source costume: navy short puff sleeves, white sailor collar with blue edge/double thin white border, white tie, gathered waist. Keep current little preschool girl's exact face, brown OPEN eyes, tiny CLOSED neutral mouth, brown bob/bangs, head angle, body proportions, down arms/crop and soft neutral daylight. Clean refined anime, natural soft matte fabric, coherent hat perspective, no extra straps not visible in original. One isolated transparent RGBA3:4 portrait about1086x1448, same current character size and bottomcrop with headmargin sufficient for hat; no adult proportions, background, floor shadow, checkerboard, specks, UI or watermark.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。保留蓝白帽、白色发带和水手服，帽下刘海按汐的水手服组统一。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-c366aa06-8539-4fe2-b87c-25bee128bd78.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-a84d96a0-9636-4928-9c27-612f08effa28.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10.png",
-        "role": "Selected same-pose/costume edit target; preserve unchanged details",
-        "sha256": "24e253ae6f30bd2f561c51060d6c4b2496081116a4ff32ecb7b08f3d8949c121"
+        "path": "reference/original/images/cgus10k/cgus10k.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "d3d439f3ac92348a460c877f005cb915819edb752d6ef781e018b2b8b0a45cff"
       },
       {
-        "path": "reference/original/images/cgus10k/cgus10k.png",
-        "role": "Original exact identity/pose/expression/costume/scene authority",
-        "sha256": "d3d439f3ac92348a460c877f005cb915819edb752d6ef781e018b2b8b0a45cff"
+        "path": "assets/art/after70/CGUS10.png",
+        "sha256": "b309ad867e1a76722a63ba25b3c43e699519923fd75ec7d6126df7b2ad413fad",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1055,
+      1491
     ],
     "opaque_bounds": [
-      169,
-      297,
-      908,
-      1448
+      80,
+      271,
+      950,
+      1491
     ],
-    "sha256": "aed89e0100bedf0e00a7ade26486c95800c31e5e15ac4a8d083b4901ff65dae3",
+    "sha256": "60f6617f0ed26eab27c4d26e48dcf81f2fcb85e6ed57ab581b46e8f809f4009b",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full original inputs and full raw PNG viewed before adoption. Gray alpha contacts viewed for all20 sprites; final kindergarten crowd also inspected enlarged. Raw generator bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       407,
       369,
@@ -63435,8 +63640,18 @@
       960
     ],
     "screen_top": 276.75,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "aed89e0100bedf0e00a7ade26486c95800c31e5e15ac4a8d083b4901ff65dae3",
+    "references": [
+      "reference/original/images/cgus10k/cgus10k.png",
+      "assets/art/after70/CGUS10.png"
+    ],
+    "generation_reference": "reference/original/images/cgus10k/cgus10k.png",
+    "generation_reference_sha256": "d3d439f3ac92348a460c877f005cb915819edb752d6ef781e018b2b8b0a45cff",
+    "mode": "RGBA",
+    "revision": "ushio-cgus10k-sailor-hat-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS11K",
@@ -63447,34 +63662,34 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Use case: precise-object-edit. Asset CGUS11K transparent Ushio kindergarten uniform/hat expression variant. Image1 selectedCGUS10K is EXACT same-drawing edit target; image2 originalCGUS11K is facial expression authority. Change ONLY eyes/brows/mouth/blush: BOTH eyes CLOSED as happy arcs,eyebrows gently lifted,very small CLOSED warm smile,source blush. Keep selected little preschool girl identity/age,face geometry,brown bob/bangs,white ribbons,white-and-blue hat with exact bands/brim/crown,navy puff-sleeve sailor uniform/white-edged collar/white tie,arms down,crop/body proportions,framing,soft neutral daytime illumination. No hands/props or costume changes. Clean refined layered hair/matte fabric,unchanged face size and hair silhouette. Exactly one isolated transparent RGBA3:4 PNG about1086x1448,no background/floor shadow/checkerboard/specks/text/UI/watermark.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。保留蓝白帽、白色发带和水手服，帽下刘海按汐的水手服组统一。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-15460a80-111a-4745-a8dd-b55108272b8e.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-7d48e235-49a9-453d-b6b2-b8352da01910.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after75/CGUS10K.png",
-        "role": "Selected same-pose/costume edit target; preserve unchanged details",
-        "sha256": "aed89e0100bedf0e00a7ade26486c95800c31e5e15ac4a8d083b4901ff65dae3"
+        "path": "reference/original/images/cgus11k/cgus11k.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "10cac5dbcddf5f13a7d910e4a8432837809079f09a12d323c3ec1c5e77e35a26"
       },
       {
-        "path": "reference/original/images/cgus11k/cgus11k.png",
-        "role": "Original exact identity/pose/expression/costume/scene authority",
-        "sha256": "10cac5dbcddf5f13a7d910e4a8432837809079f09a12d323c3ec1c5e77e35a26"
+        "path": "assets/art/after75/CGUS10K.png",
+        "sha256": "60f6617f0ed26eab27c4d26e48dcf81f2fcb85e6ed57ab581b46e8f809f4009b",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1039,
+      1513
     ],
     "opaque_bounds": [
-      167,
-      295,
-      909,
-      1448
+      66,
+      273,
+      945,
+      1513
     ],
-    "sha256": "78679a345d96fc78f35f76dd4c752a521a110a6237a7e905b906378c54eac581",
+    "sha256": "309097fcba640d793adb93fbc404c9cc25e90411a8bb15ef07d3bfd2dad15efc",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full original inputs and full raw PNG viewed before adoption. Gray alpha contacts viewed for all20 sprites; final kindergarten crowd also inspected enlarged. Raw generator bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       407,
       369,
@@ -63482,8 +63697,18 @@
       960
     ],
     "screen_top": 276.75,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "78679a345d96fc78f35f76dd4c752a521a110a6237a7e905b906378c54eac581",
+    "references": [
+      "reference/original/images/cgus11k/cgus11k.png",
+      "assets/art/after75/CGUS10K.png"
+    ],
+    "generation_reference": "reference/original/images/cgus11k/cgus11k.png",
+    "generation_reference_sha256": "10cac5dbcddf5f13a7d910e4a8432837809079f09a12d323c3ec1c5e77e35a26",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-hat-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS19K",
@@ -63494,34 +63719,34 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Use case: precise-object-edit. Asset CGUS19K Ushio expression variant. Image1 selected current same-costume parent is EXACT edit target;image2 originalCGUS19K exact facial expression authority. Change ONLY face eyes/brows/mouth: Both brown eyes OPEN,relaxed brows and tiny source gently smiling mouth,retain its very subtle shape/size exactly from image2;not broad laugh. Keep white/blue preschool sunhat,navy uniform/white sailor collar/tie,short puff sleeves unchanged. Keep selected preschool child identity/age,face geometry,brown bob/bangs,white side ribbons,head/shoulders,arms-downpose,crop/body proportions,framing and soft neutral daylight. Do not rebeautify face/enlargeeyes or transfer costumes. Clean refined anime,layered hair with moderate broad highlights,soft matte cloth. One isolated genuinely transparentRGBA3:4 PNG about1086x1448,no background/floor shadow/checkerboard/specks/text outside existing clothing pattern/UI/watermark.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。保留蓝白帽、白色发带和水手服，帽下刘海按汐的水手服组统一。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-3f4eacbb-0283-47f6-ad4a-9296f8e09523.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-ab8d7189-e293-4c29-a947-f715fcb077eb.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after75/CGUS10K.png",
-        "role": "Selected same-pose/costume edit target; preserve unchanged details",
-        "sha256": "aed89e0100bedf0e00a7ade26486c95800c31e5e15ac4a8d083b4901ff65dae3"
+        "path": "reference/original/images/cgus19k/cgus19k.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "833b18e749337b67ae1af5614c113a4a6742c86584b08bc2fa337ef20eb261e4"
       },
       {
-        "path": "reference/original/images/cgus19k/cgus19k.png",
-        "role": "Original exact identity/pose/expression/costume/scene authority",
-        "sha256": "833b18e749337b67ae1af5614c113a4a6742c86584b08bc2fa337ef20eb261e4"
+        "path": "assets/art/after75/CGUS10K.png",
+        "sha256": "60f6617f0ed26eab27c4d26e48dcf81f2fcb85e6ed57ab581b46e8f809f4009b",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1039,
+      1513
     ],
     "opaque_bounds": [
-      163,
-      293,
-      908,
-      1448
+      64,
+      273,
+      939,
+      1513
     ],
-    "sha256": "6231126ad6998cc0ddcec5627043bbecfcd7878e3fd782701e06c7723d568540",
+    "sha256": "de6a45f1e0d7314a61e128a79e360104cc61dd2a8c0ac4ab9cff38fa1cf8b727",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full original inputs and full raw PNG viewed before adoption. Gray alpha contacts viewed for all20 sprites; final kindergarten crowd also inspected enlarged. Raw generator bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       407,
       369,
@@ -63529,8 +63754,18 @@
       960
     ],
     "screen_top": 276.75,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "6231126ad6998cc0ddcec5627043bbecfcd7878e3fd782701e06c7723d568540",
+    "references": [
+      "reference/original/images/cgus19k/cgus19k.png",
+      "assets/art/after75/CGUS10K.png"
+    ],
+    "generation_reference": "reference/original/images/cgus19k/cgus19k.png",
+    "generation_reference_sha256": "833b18e749337b67ae1af5614c113a4a6742c86584b08bc2fa337ef20eb261e4",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-hat-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS21C",
@@ -63541,19 +63776,19 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Use case: precise-object-edit. Asset CGUS21C Ushio expression variant. Image1 selected current same-costume parent is EXACT edit target;image2 originalCGUS21C exact facial expression authority. Change ONLY face eyes/brows/mouth: Both brown eyes OPEN with original slightly rounder uncertain/curious gaze,raised inner brows and tiny OPEN round o-shaped mouth,source blush. Keep pale yellow dango-print pajamas,pink stand collar,buttons/printed motifs unchanged;NO hat. Keep selected preschool child identity/age,face geometry,brown bob/bangs,white side ribbons,head/shoulders,arms-downpose,crop/body proportions,framing and soft neutral daylight. Do not rebeautify face/enlargeeyes or transfer costumes. Clean refined anime,layered hair with moderate broad highlights,soft matte cloth. One isolated genuinely transparentRGBA3:4 PNG about1086x1448,no background/floor shadow/checkerboard/specks/text outside existing clothing pattern/UI/watermark.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。黄色团子睡衣、粉色领口和白色发带，保留发顶暖色片状高光，刘海使用整块栗棕明暗面，减少细白条。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-4e626896-4293-4e72-942a-1cc6a950bde2.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-181a321e-a21c-417f-b753-848aa462454c.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after75/CGUS10C.png",
-        "role": "Selected same-pose/costume edit target; preserve unchanged details",
-        "sha256": "04b9f6266d890a6603998182d88f6b50c91a39f36dff5c44a100e625185fa62c"
+        "path": "reference/original/images/cgus21c/cgus21c.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "e16b82a7d3abea83524280f48f172f3511492e192ae74b9abaa537dfc19de6d5"
       },
       {
-        "path": "reference/original/images/cgus21c/cgus21c.png",
-        "role": "Original exact identity/pose/expression/costume/scene authority",
-        "sha256": "e16b82a7d3abea83524280f48f172f3511492e192ae74b9abaa537dfc19de6d5"
+        "path": "assets/art/after75/CGUS10C.png",
+        "sha256": "f7390dfe52e8f901d9bef74ec00e8bd2ca70dda4732217b0635ceb0d76617ac7",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
@@ -63561,14 +63796,14 @@
       1448
     ],
     "opaque_bounds": [
-      177,
-      290,
-      907,
+      155,
+      305,
+      949,
       1448
     ],
-    "sha256": "6e119df638b908ddcc65ab42bdd719417bf3310681ea2e71799da14dd86e4f3b",
+    "sha256": "9d9f93bfb0d7ae127f423e48763a161147b5c1d8e257187e2b2ca3ae28b56d53",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full original inputs and full raw PNG viewed before adoption. Gray alpha contacts viewed for all20 sprites; final kindergarten crowd also inspected enlarged. Raw generator bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       444,
       375,
@@ -63576,8 +63811,18 @@
       960
     ],
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "6e119df638b908ddcc65ab42bdd719417bf3310681ea2e71799da14dd86e4f3b",
+    "references": [
+      "reference/original/images/cgus21c/cgus21c.png",
+      "assets/art/after75/CGUS10C.png"
+    ],
+    "generation_reference": "reference/original/images/cgus21c/cgus21c.png",
+    "generation_reference_sha256": "e16b82a7d3abea83524280f48f172f3511492e192ae74b9abaa537dfc19de6d5",
+    "mode": "RGBA",
+    "revision": "ushio-dango-pajamas-clean-hair-v3",
+    "status": "adopted"
   },
   {
     "resource": "CGUS21K",
@@ -63588,34 +63833,34 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Use case: precise-object-edit. Asset CGUS21K transparent Ushio kindergarten uniform/hat expression variant. Image1 selectedCGUS10K is EXACT same-drawing edit target; image2 originalCGUS21K is facial expression authority. Change ONLY eyes/brows/mouth/blush: Both brown eyes OPEN with original somewhat rounder surprised/uncertain gaze,raised inner eyebrows,and tiny OPEN round o-shaped mouth;do not turn into a smile. Keep selected little preschool girl identity/age,face geometry,brown bob/bangs,white ribbons,white-and-blue hat with exact bands/brim/crown,navy puff-sleeve sailor uniform/white-edged collar/white tie,arms down,crop/body proportions,framing,soft neutral daytime illumination. No hands/props or costume changes. Clean refined layered hair/matte fabric,unchanged face size and hair silhouette. Exactly one isolated transparent RGBA3:4 PNG about1086x1448,no background/floor shadow/checkerboard/specks/text/UI/watermark.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。保留蓝白帽、白色发带和水手服，帽下刘海按汐的水手服组统一。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-12f950c5-4c3f-4ccf-b0f2-7a3e95b36584.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-006b851d-0a55-433a-9572-147b289dad93.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after75/CGUS10K.png",
-        "role": "Selected same-pose/costume edit target; preserve unchanged details",
-        "sha256": "aed89e0100bedf0e00a7ade26486c95800c31e5e15ac4a8d083b4901ff65dae3"
+        "path": "reference/original/images/cgus21k/cgus21k.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "b968d629ebf83f07a9fbd37011f85cf3c3b6a57fac10473235375af6e1217171"
       },
       {
-        "path": "reference/original/images/cgus21k/cgus21k.png",
-        "role": "Original exact identity/pose/expression/costume/scene authority",
-        "sha256": "b968d629ebf83f07a9fbd37011f85cf3c3b6a57fac10473235375af6e1217171"
+        "path": "assets/art/after75/CGUS10K.png",
+        "sha256": "60f6617f0ed26eab27c4d26e48dcf81f2fcb85e6ed57ab581b46e8f809f4009b",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1039,
+      1513
     ],
     "opaque_bounds": [
-      169,
-      296,
-      909,
-      1448
+      61,
+      273,
+      940,
+      1513
     ],
-    "sha256": "01441113b94cab95fe0aa2463099dfbea76ce86b2482fe2a67b7122b66923934",
+    "sha256": "1d850245f94dbd0e039bd040147384b879dc9f4cda9bca3c5a81375a7073236f",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full original inputs and full raw PNG viewed before adoption. Gray alpha contacts viewed for all20 sprites; final kindergarten crowd also inspected enlarged. Raw generator bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       407,
       369,
@@ -63623,8 +63868,18 @@
       960
     ],
     "screen_top": 276.75,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "01441113b94cab95fe0aa2463099dfbea76ce86b2482fe2a67b7122b66923934",
+    "references": [
+      "reference/original/images/cgus21k/cgus21k.png",
+      "assets/art/after75/CGUS10K.png"
+    ],
+    "generation_reference": "reference/original/images/cgus21k/cgus21k.png",
+    "generation_reference_sha256": "b968d629ebf83f07a9fbd37011f85cf3c3b6a57fac10473235375af6e1217171",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-hat-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGFU10C",
@@ -64185,34 +64440,34 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Use case: precise-object-edit. Asset CGUS10A Ushio Okazaki green checked casual-shirt portrait. Image1 current Ushio10 is exact identity/face/hair/pose/framing edit target;image2 original10A exact wardrobe/ribbon authority. Change ONLY wardrobe and ribbon color: replace navy sailoruniform/white collar/tie with original soft green small-check long-sleeved button-front shirt,plain pale yellow pointed shirt collar and pale oval buttons;side hair ribbons become warm light cream/pale yellow matching source. No hat,apron or new accessories. Preserve current preschool little girl age/face geometry,brown OPEN eyes,gaze,tiny CLOSED neutral mouth,light blush,brown bob/bangs/headshape,shoulders,arms down,crop/bodyproportions and same3:4 framing. Refined clean anime hair in layered locks with moderate broad soft highlights,coherent fine checked fabric and soft neutral daylight,no baked sunset. One isolated genuine transparentRGBA3:4 portrait about1086x1448,no background/floorshadow/checkerboard/specks/text/UI/watermark.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。绿色格纹衬衫、浅黄领口和发带，延续自然的肩袖、衣褶和儿童身形。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-d960b440-5baf-46ec-b404-9d3523a94a73.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-5de1bb56-f91d-44e9-be60-a96824921e5b.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after70/CGUS10.png",
-        "role": "Selected identity/face/hair/pose edit target;change wardrobe only",
-        "sha256": "24e253ae6f30bd2f561c51060d6c4b2496081116a4ff32ecb7b08f3d8949c121"
+        "path": "reference/original/images/cgus10a/cgus10a.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "ae209cdaac93701dc9d3e2b0fc16886f29f7eda744277cced3a629e55b7930b2"
       },
       {
-        "path": "reference/original/images/cgus10a/cgus10a.png",
-        "role": "Original exact A wardrobe/ribbon and source pose/expression authority",
-        "sha256": "ae209cdaac93701dc9d3e2b0fc16886f29f7eda744277cced3a629e55b7930b2"
+        "path": "assets/art/after70/CGUS10.png",
+        "sha256": "b309ad867e1a76722a63ba25b3c43e699519923fd75ec7d6126df7b2ad413fad",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1055,
+      1491
     ],
     "opaque_bounds": [
-      183,
-      293,
+      162,
+      269,
       906,
-      1448
+      1491
     ],
-    "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892",
+    "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       444,
       375,
@@ -64220,8 +64475,18 @@
       960
     ],
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892",
+    "references": [
+      "reference/original/images/cgus10a/cgus10a.png",
+      "assets/art/after70/CGUS10.png"
+    ],
+    "generation_reference": "reference/original/images/cgus10a/cgus10a.png",
+    "generation_reference_sha256": "ae209cdaac93701dc9d3e2b0fc16886f29f7eda744277cced3a629e55b7930b2",
+    "mode": "RGBA",
+    "revision": "ushio-cgus10a-sleeve-relaxation-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS11A",
@@ -64232,34 +64497,34 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Use case: precise-object-edit. Asset CGUS11A Ushio Okazaki green-check casual-shirt expression variant. Image1 newly accepted10A is EXACT same-drawing edit target;image2 originalCGUS11A exact face expression authority. Change ONLY eyes,brows,mouth/blush: Both eyes CLOSED soft happy arcs,relaxed gently lifted brows and tiny CLOSED warm smile,source blush. Keep preschool child identity/age/facegeometry,brown bob/fringe,cream pale-yellow side ribbons,nohat,green small-check button-front longsleeve shirt/pale yellow pointed collar/pale ovalbuttons,arms down/bodyproportions/crop/framing/neutralsoftlight. No addedgesture,props,costumechange or rebeautification. Clean refined anime,moderate layered hair/soft broad highlights,coherent matte checked fabric. Same3:4 genuine transparentRGBA about1086x1448,no background/floorshadow/checkerboard/specks/text/UI/watermark.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。绿色格纹衬衫、浅黄领口和发带，延续自然的肩袖、衣褶和儿童身形。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7912f085-8930-4d35-a5ca-138af921e1e5.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-d32e6619-1680-4b5b-adb8-4dd0e846783b.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after76/CGUS10A.png",
-        "role": "Newly accepted same-pose/costume edit target,preserve unchanged details",
-        "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892"
+        "path": "reference/original/images/cgus11a/cgus11a.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "71d2c01428e9c3c8302038ba711ab47a5ab1197b646d081e75aba5fadfaeaf12"
       },
       {
-        "path": "reference/original/images/cgus11a/cgus11a.png",
-        "role": "Original exact expression and per-variant performance authority",
-        "sha256": "71d2c01428e9c3c8302038ba711ab47a5ab1197b646d081e75aba5fadfaeaf12"
+        "path": "assets/art/after76/CGUS10A.png",
+        "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1055,
+      1491
     ],
     "opaque_bounds": [
-      183,
-      292,
-      906,
-      1448
+      160,
+      267,
+      907,
+      1491
     ],
-    "sha256": "911783b171bb6b0a5c5294fde7565cc25d710ae13355c6749c10c3979651865a",
+    "sha256": "9a0f5d4ef11ef4bfeaf938b6580858828ced068c0450af4f1a8a7e9b54e32404",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       444,
       375,
@@ -64267,8 +64532,18 @@
       960
     ],
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "911783b171bb6b0a5c5294fde7565cc25d710ae13355c6749c10c3979651865a",
+    "references": [
+      "reference/original/images/cgus11a/cgus11a.png",
+      "assets/art/after76/CGUS10A.png"
+    ],
+    "generation_reference": "reference/original/images/cgus11a/cgus11a.png",
+    "generation_reference_sha256": "71d2c01428e9c3c8302038ba711ab47a5ab1197b646d081e75aba5fadfaeaf12",
+    "mode": "RGBA",
+    "revision": "ushio-cgus11a-relaxed-sleeves-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS19A",
@@ -64279,34 +64554,34 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Use case: precise-object-edit. Asset CGUS19A Ushio Okazaki green-check casual-shirt expression variant. Image1 newly accepted10A is EXACT same-drawing edit target;image2 originalCGUS19A exact face expression authority. Change ONLY eyes,brows,mouth/blush: Both brown eyes OPEN with relaxed source gaze/brows,and tiny CLOSED gentle smiling mouth,source blush;do not turn it into open laugh. Keep preschool child identity/age/facegeometry,brown bob/fringe,cream pale-yellow side ribbons,nohat,green small-check button-front longsleeve shirt/pale yellow pointed collar/pale ovalbuttons,arms down/bodyproportions/crop/framing/neutralsoftlight. No addedgesture,props,costumechange or rebeautification. Clean refined anime,moderate layered hair/soft broad highlights,coherent matte checked fabric. Same3:4 genuine transparentRGBA about1086x1448,no background/floorshadow/checkerboard/specks/text/UI/watermark.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。绿色格纹衬衫、浅黄领口和发带，延续自然的肩袖、衣褶和儿童身形。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-3e082fd6-34e5-4353-bfe8-40a29d67e20d.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-2c2c4ace-8df0-4364-aa29-a24e61feb311.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after76/CGUS10A.png",
-        "role": "Newly accepted same-pose/costume edit target,preserve unchanged details",
-        "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892"
+        "path": "reference/original/images/cgus19a/cgus19a.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "335a76af2fe3d4eefce3189b20b9e444e2fcd853f5e27525a0b827c6203fc716"
       },
       {
-        "path": "reference/original/images/cgus19a/cgus19a.png",
-        "role": "Original exact expression and per-variant performance authority",
-        "sha256": "335a76af2fe3d4eefce3189b20b9e444e2fcd853f5e27525a0b827c6203fc716"
+        "path": "assets/art/after76/CGUS10A.png",
+        "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1039,
+      1513
     ],
     "opaque_bounds": [
-      183,
-      293,
+      158,
+      272,
       908,
-      1448
+      1513
     ],
-    "sha256": "b0a62378ee10674cf4eeaaf99b5bb50990481e2a4c7c13520b9db5c1d765988b",
+    "sha256": "02e2de15113f2d7a2242ce9f25467f69a015623abc04db0e08f706850704394b",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       444,
       375,
@@ -64314,8 +64589,18 @@
       960
     ],
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "b0a62378ee10674cf4eeaaf99b5bb50990481e2a4c7c13520b9db5c1d765988b",
+    "references": [
+      "reference/original/images/cgus19a/cgus19a.png",
+      "assets/art/after76/CGUS10A.png"
+    ],
+    "generation_reference": "reference/original/images/cgus19a/cgus19a.png",
+    "generation_reference_sha256": "335a76af2fe3d4eefce3189b20b9e444e2fcd853f5e27525a0b827c6203fc716",
+    "mode": "RGBA",
+    "revision": "ushio-green-shirt-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS24A",
@@ -64326,34 +64611,34 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Use case: precise-object-edit. Asset CGUS24A Ushio Okazaki green-check casual-shirt speaking smile. Image1 newly accepted10A is EXACT edit target;image2 original24A is exact expression authority. Change ONLY face eyes/brows/mouth: both brown eyes OPEN but upper lids lowered to original gentle half-open/soft relaxed shape,subtly raised source brows,tiny OPEN friendly smiling speaking mouth with small pink interior,source blush. Not10A neutral/closedmouth,not19A tinyclosed smile,not broad laugh or angry face. Preserve preschool identity/facegeometry/age,brown bob/fringe,cream side ribbons,green fine-check button longsleeve shirt,pale yellow pointed collar/pale ovalbuttons,armsdown/bodyproportions/crop/framing/neutral softlight. Clean refined anime,moderate hairlock detail/soft highlights/matte checkedcloth. Same3:4 genuinely transparentRGBA about1086x1448,no hat/newgesture/props/background/floorshadow/checkerboard/specks/text/UI/watermark.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。绿色格纹衬衫、浅黄领口和发带，延续自然的肩袖、衣褶和儿童身形。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-bb4f16fc-fbb8-4ada-8091-f6603156c0be.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-c259b6dd-7f73-4c6d-9743-a3c53a797fe0.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after76/CGUS10A.png",
-        "role": "Newly accepted same-pose/costume edit target,preserve unchanged details",
-        "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892"
+        "path": "reference/original/images/cgus24a/cgus24a.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "8fd67bfd47f6e510d3ddbe3a49cb4bdeecd548455ccae52d8f66cdf11728c4fc"
       },
       {
-        "path": "reference/original/images/cgus24a/cgus24a.png",
-        "role": "Original exact expression and per-variant performance authority",
-        "sha256": "8fd67bfd47f6e510d3ddbe3a49cb4bdeecd548455ccae52d8f66cdf11728c4fc"
+        "path": "assets/art/after76/CGUS10A.png",
+        "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1039,
+      1513
     ],
     "opaque_bounds": [
-      182,
-      294,
-      905,
-      1448
+      159,
+      272,
+      911,
+      1513
     ],
-    "sha256": "5d2d44119bb6d8aac31fc81b653d4fcdf7d03e1fde42eb6cd7086b88c84c875e",
+    "sha256": "eecec5bf873f8151400962e7ef4c9c905419449176912fb629b098eac2d2fe28",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       444,
       375,
@@ -64361,8 +64646,18 @@
       960
     ],
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "5d2d44119bb6d8aac31fc81b653d4fcdf7d03e1fde42eb6cd7086b88c84c875e",
+    "references": [
+      "reference/original/images/cgus24a/cgus24a.png",
+      "assets/art/after76/CGUS10A.png"
+    ],
+    "generation_reference": "reference/original/images/cgus24a/cgus24a.png",
+    "generation_reference_sha256": "8fd67bfd47f6e510d3ddbe3a49cb4bdeecd548455ccae52d8f66cdf11728c4fc",
+    "mode": "RGBA",
+    "revision": "ushio-green-shirt-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "BG044B",
@@ -64732,34 +65027,34 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Edit image1,the current matching character/costume portrait,to create an exact expression variant. Image2 is the ORIGINAL authority for expression,pose,costume and bottom crop. Keep image1 character identity,head/body scale,placement,head angle,hair silhouette,wardrobe,color,detail and soft neutral lighting. Change only the eyebrows,eyes,mouth and blush required by image2. Original12A:both eyes open,slightly raised eyebrows,tiny CLOSED neutral mouth. Transparent3:4 RGBA portrait1086x1448 with the same bottom crop,comfortable top margin;no scene,no text,no shadows on background. Clean variable-width contour,restrained fine interior lines,layered moderate-density hair locks and broad curved highlights,no metallic white strand-rakes. Ushio Okazaki is a preschool child:keep child proportions,short chestnut bob and original ribbon colors. No adult growth or changed clothes.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。绿色格纹衬衫、浅黄领口和发带，延续自然的肩袖、衣褶和儿童身形。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-85044118-2476-443a-800c-b471a1fd88e1.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-918a91a3-2a94-43d6-bb5f-429a1b12c3d0.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after76/CGUS10A.png",
-        "role": "Exact current matching portrait edit target,extending the same costume expression set",
-        "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892"
+        "path": "reference/original/images/cgus12a/cgus12a.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "61bc1ab50241ec487c41f7aef35c7cb9431ef503cda44dfd1a5664700e966217"
       },
       {
-        "path": "reference/original/images/cgus12a/cgus12a.png",
-        "role": "Original authority for this specific expression and pose,not old glossy rendering",
-        "sha256": "61bc1ab50241ec487c41f7aef35c7cb9431ef503cda44dfd1a5664700e966217"
+        "path": "assets/art/after76/CGUS10A.png",
+        "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1039,
+      1513
     ],
     "opaque_bounds": [
-      180,
-      290,
-      906,
-      1448
+      150,
+      271,
+      904,
+      1513
     ],
-    "sha256": "76e5490d9adf00534fe51f204ae9d62740f680303aa05538e4664d4a788b6088",
+    "sha256": "bc543d4445fb8c2615e15e4f1541312fd556580e559bd8ffc576948409c57a98",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full original inputs and all10 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all8 sprites. Fuko five front-expression variants,continuous hair roots,exact open/closed eyes/mouths and blush,hoodie/checkshirt/backbow reviewed individually. Ushio actual A check shirt and C DANGO pajamas/ribbons,preschool proportions retained. Two apartment variants omit only source-absent fan and retain three dango plushes,lighting and geometry. Raw generator bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       444,
       375,
@@ -64767,8 +65062,18 @@
       960
     ],
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "76e5490d9adf00534fe51f204ae9d62740f680303aa05538e4664d4a788b6088",
+    "references": [
+      "reference/original/images/cgus12a/cgus12a.png",
+      "assets/art/after76/CGUS10A.png"
+    ],
+    "generation_reference": "reference/original/images/cgus12a/cgus12a.png",
+    "generation_reference_sha256": "61bc1ab50241ec487c41f7aef35c7cb9431ef503cda44dfd1a5664700e966217",
+    "mode": "RGBA",
+    "revision": "ushio-green-shirt-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS18A",
@@ -64779,34 +65084,34 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Edit image1,the current matching character/costume portrait,to create an exact expression variant. Image2 is the ORIGINAL authority for expression,pose,costume and bottom crop. Keep image1 character identity,head/body scale,placement,head angle,hair silhouette,wardrobe,color,detail and soft neutral lighting. Change only the eyebrows,eyes,mouth and blush required by image2. Original18A:both eyes open,small round OPEN speaking mouth. Transparent3:4 RGBA portrait1086x1448 with the same bottom crop,comfortable top margin;no scene,no text,no shadows on background. Clean variable-width contour,restrained fine interior lines,layered moderate-density hair locks and broad curved highlights,no metallic white strand-rakes. Ushio Okazaki is a preschool child:keep child proportions,short chestnut bob and original ribbon colors. No adult growth or changed clothes.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。绿色格纹衬衫、浅黄领口和发带，延续自然的肩袖、衣褶和儿童身形。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-9b436c4a-b765-4da8-ad43-032d80f140d0.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-91d4a901-319f-434b-be0c-45bb13133748.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after76/CGUS10A.png",
-        "role": "Exact current matching portrait edit target,extending the same costume expression set",
-        "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892"
+        "path": "reference/original/images/cgus18a/cgus18a.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "f9a4c1981ffe3ee676af477a6b5d6c930d4c7e44bb27efcb0fc4fc815ccb44e0"
       },
       {
-        "path": "reference/original/images/cgus18a/cgus18a.png",
-        "role": "Original authority for this specific expression and pose,not old glossy rendering",
-        "sha256": "f9a4c1981ffe3ee676af477a6b5d6c930d4c7e44bb27efcb0fc4fc815ccb44e0"
+        "path": "assets/art/after76/CGUS10A.png",
+        "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1039,
+      1513
     ],
     "opaque_bounds": [
-      178,
-      290,
-      907,
-      1448
+      163,
+      272,
+      909,
+      1513
     ],
-    "sha256": "0d68b820d79b273296b0cba6f4d9e7659ad9809230a53307e85dc4a54e9aae50",
+    "sha256": "01aeff1af27cd637ca1fd6f0478ac5b4ff93ed884145e8ed92c635206c429b5c",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full original inputs and all10 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all8 sprites. Fuko five front-expression variants,continuous hair roots,exact open/closed eyes/mouths and blush,hoodie/checkshirt/backbow reviewed individually. Ushio actual A check shirt and C DANGO pajamas/ribbons,preschool proportions retained. Two apartment variants omit only source-absent fan and retain three dango plushes,lighting and geometry. Raw generator bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       444,
       375,
@@ -64814,8 +65119,18 @@
       960
     ],
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "0d68b820d79b273296b0cba6f4d9e7659ad9809230a53307e85dc4a54e9aae50",
+    "references": [
+      "reference/original/images/cgus18a/cgus18a.png",
+      "assets/art/after76/CGUS10A.png"
+    ],
+    "generation_reference": "reference/original/images/cgus18a/cgus18a.png",
+    "generation_reference_sha256": "f9a4c1981ffe3ee676af477a6b5d6c930d4c7e44bb27efcb0fc4fc815ccb44e0",
+    "mode": "RGBA",
+    "revision": "ushio-green-shirt-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS19C",
@@ -64826,19 +65141,19 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Edit image1,the current matching character/costume portrait,to create an exact expression variant. Image2 is the ORIGINAL authority for expression,pose,costume and bottom crop. Keep image1 character identity,head/body scale,placement,head angle,hair silhouette,wardrobe,color,detail and soft neutral lighting. Change only the eyebrows,eyes,mouth and blush required by image2. Original19C:both eyes open,tiny gentle CLOSED-mouth smile;retain actual yellow DANGO-print pajamas,pink collar and pale blue ribbons. Transparent3:4 RGBA portrait1086x1448 with the same bottom crop,comfortable top margin;no scene,no text,no shadows on background. Clean variable-width contour,restrained fine interior lines,layered moderate-density hair locks and broad curved highlights,no metallic white strand-rakes. Ushio Okazaki is a preschool child:keep child proportions,short chestnut bob and original ribbon colors. No adult growth or changed clothes.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。黄色团子睡衣、粉色领口和白色发带，保留发顶暖色片状高光，刘海使用整块栗棕明暗面，减少细白条。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-4596db32-5198-4f10-b2cd-c0fde9a01c9b.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-736d3500-2fd5-4a14-b418-e12a00cb0ac3.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after75/CGUS10C.png",
-        "role": "Exact current matching portrait edit target,extending the same costume expression set",
-        "sha256": "04b9f6266d890a6603998182d88f6b50c91a39f36dff5c44a100e625185fa62c"
+        "path": "reference/original/images/cgus19c/cgus19c.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "4c7fa05292483a6e0f88e67bac6b8bbce00ca9d4badb0e71f3c443eb52287478"
       },
       {
-        "path": "reference/original/images/cgus19c/cgus19c.png",
-        "role": "Original authority for this specific expression and pose,not old glossy rendering",
-        "sha256": "4c7fa05292483a6e0f88e67bac6b8bbce00ca9d4badb0e71f3c443eb52287478"
+        "path": "assets/art/after75/CGUS10C.png",
+        "sha256": "f7390dfe52e8f901d9bef74ec00e8bd2ca70dda4732217b0635ceb0d76617ac7",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
@@ -64846,14 +65161,14 @@
       1448
     ],
     "opaque_bounds": [
-      180,
-      290,
-      907,
+      153,
+      303,
+      947,
       1448
     ],
-    "sha256": "56d3ce4f6541559067a73d3fc33484b8d8a7a132ec3825983fa54e66d75ec0dd",
+    "sha256": "9ff4994264381492d5b651eb51f85d6b04a3d5abcc8877c7a115489a21d79994",
     "raw_generated_png_preserved": true,
-    "visual_review": "Full original inputs and all10 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all8 sprites. Fuko five front-expression variants,continuous hair roots,exact open/closed eyes/mouths and blush,hoodie/checkshirt/backbow reviewed individually. Ushio actual A check shirt and C DANGO pajamas/ribbons,preschool proportions retained. Two apartment variants omit only source-absent fan and retain three dango plushes,lighting and geometry. Raw generator bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       444,
       375,
@@ -64861,8 +65176,18 @@
       960
     ],
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "56d3ce4f6541559067a73d3fc33484b8d8a7a132ec3825983fa54e66d75ec0dd",
+    "references": [
+      "reference/original/images/cgus19c/cgus19c.png",
+      "assets/art/after75/CGUS10C.png"
+    ],
+    "generation_reference": "reference/original/images/cgus19c/cgus19c.png",
+    "generation_reference_sha256": "4c7fa05292483a6e0f88e67bac6b8bbce00ca9d4badb0e71f3c443eb52287478",
+    "mode": "RGBA",
+    "revision": "ushio-dango-pajamas-clean-hair-v3",
+    "status": "adopted"
   },
   {
     "resource": "BG033B",
@@ -65357,34 +65682,34 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Edit image1,the current matching portrait,to create the exact expression variant in original image2. Keep image1 identity,adult/child proportions,head angle,pose,hair silhouette,color,clothes,all hands and arms,bottom crop and soft neutral lighting;change ONLY eyes,eyebrows,mouth and required blush according to image2. Original18K:both eyes OPEN,small round OPEN o speaking mouth;retain original preschool sailor uniform,hat and pale blue ribbons. Image2 is the original authority for this expression and pose. Transparent3:4 RGBA PNG1086x1448,same framing,comfortable top margin,no scene,no text,no visible colored fringe. Clean variable-width contour,restrained interior lines,moderately layered hair locks with broad controlled highlights,not dense metallic white hair streaks. Ushio Okazaki is a preschool child,with chestnut bob,pale blue side ribbons,white blue-striped sailor hat,navy puff-sleeve uniform,white sailor collar and necktie. Keep child body and original hat shape.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。保留蓝白帽、白色发带和水手服，帽下刘海按汐的水手服组统一。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-51b1ad8c-c3d3-4c8e-b390-db2bc919e6ec.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-41d37328-2424-468e-b547-276e1ef87222.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after75/CGUS10K.png",
-        "role": "Exact current matching costume/pose edit target for expression continuation",
-        "sha256": "aed89e0100bedf0e00a7ade26486c95800c31e5e15ac4a8d083b4901ff65dae3"
+        "path": "reference/original/images/cgus18k/cgus18k.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "efaf0ee9e3d94038d7263fdda655fb30a991f95fe938dc236008fecaab37172d"
       },
       {
-        "path": "reference/original/images/cgus18k/cgus18k.png",
-        "role": "Original authority for this specific expression and pose,not old glossy line rendering",
-        "sha256": "efaf0ee9e3d94038d7263fdda655fb30a991f95fe938dc236008fecaab37172d"
+        "path": "assets/art/after75/CGUS10K.png",
+        "sha256": "60f6617f0ed26eab27c4d26e48dcf81f2fcb85e6ed57ab581b46e8f809f4009b",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
-      1086,
-      1448
+      1039,
+      1513
     ],
     "opaque_bounds": [
-      166,
-      294,
-      909,
-      1448
+      68,
+      269,
+      955,
+      1513
     ],
-    "sha256": "2e30516720a82e2fc959184b56e5ea7dba93d47d2477313491e4cfd93d3078aa",
+    "sha256": "d88153753bf04ebf12300d6b70881301815c2e44945cf490744dbaa062fcdf2e",
     "raw_generated_png_preserved": true,
-    "visual_review": "All ten full original inputs and full raw outputs viewed before adoption. Nine sprites composited on gray and viewed. Kyou eight teacher expressions retain exact eye/mouth/brow differences and original I arms-down versus K chin/supporting-arm pose;all costume layers preserved. Ushio sailor hat/uniform and preschool proportions retained. BG033B softer cooler sky/light differs from BG133B(original RGBA unequal);same corrected eight anonymous adults and visible preschool groups,all limbs/clothes checked in enlarged crop. Raw generator bytes unchanged.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "source_opaque_bounds": [
       407,
       369,
@@ -65392,8 +65717,18 @@
       960
     ],
     "screen_top": 276.75,
-    "screen_bottom": 720,
-    "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "2e30516720a82e2fc959184b56e5ea7dba93d47d2477313491e4cfd93d3078aa",
+    "references": [
+      "reference/original/images/cgus18k/cgus18k.png",
+      "assets/art/after75/CGUS10K.png"
+    ],
+    "generation_reference": "reference/original/images/cgus18k/cgus18k.png",
+    "generation_reference_sha256": "efaf0ee9e3d94038d7263fdda655fb30a991f95fe938dc236008fecaab37172d",
+    "mode": "RGBA",
+    "revision": "ushio-sailor-hat-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "BG044BH",
@@ -65488,19 +65823,19 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Edit image1,the current matching Ushio pajama portrait,to create the expression in original image2. Keep image1 preschool-child proportions,body/head angle,hair silhouette,chestnut bob,BLUE side ribbons,yellow DANGO-print pajamas with pink collar and pale oval buttons,framing,bottom crop and soft neutral lighting. Change only the eyebrows,eyes and mouth required by original image2. Both eyes OPEN,slightly raised eyebrows,tiny CLOSED neutral mouth;match exact original12C. Transparent3:4 RGBA PNG1086x1448,same comfortable top margin and bottom crop,no scene/no text. Clean variable-width contour,restrained fine interior lines,moderately layered hair with broad soft curved highlights,no metallic strand-rakes. Ushio is a preschool child;do not age her up or change clothes.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。黄色团子睡衣、粉色领口和白色发带，保留发顶暖色片状高光，刘海使用整块栗棕明暗面，减少细白条。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-402197be-5b9b-4fcc-9a95-98c0e923f86a.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-3bccbf9b-b61b-4dbf-8b5b-666d2c7d6aed.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after75/CGUS10C.png",
-        "role": "Exact current matching pajama portrait edit target",
-        "sha256": "04b9f6266d890a6603998182d88f6b50c91a39f36dff5c44a100e625185fa62c"
+        "path": "reference/original/images/cgus12c/cgus12c.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "035e8c69be4ad6795881d22ec7dc17f479b487acf5a7cb9ac34d9c01bb97e656"
       },
       {
-        "path": "reference/original/images/cgus12c/cgus12c.png",
-        "role": "Original authority for this exact eye/mouth/brow expression",
-        "sha256": "035e8c69be4ad6795881d22ec7dc17f479b487acf5a7cb9ac34d9c01bb97e656"
+        "path": "assets/art/after75/CGUS10C.png",
+        "sha256": "f7390dfe52e8f901d9bef74ec00e8bd2ca70dda4732217b0635ceb0d76617ac7",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
@@ -65508,9 +65843,9 @@
       1448
     ],
     "opaque_bounds": [
-      183,
-      289,
-      909,
+      155,
+      304,
+      946,
       1448
     ],
     "source_opaque_bounds": [
@@ -65519,12 +65854,22 @@
       839,
       960
     ],
-    "sha256": "83e9ded24f105c93b9146bbbafebbbb97895141a0b1d3903423e313763252ac9",
+    "sha256": "2f05c94d3c26eb6b1b7b0c73c3e75c7e941accf1e070a6e5ff00bad4c6a1acaa",
     "raw_generated_png_preserved": true,
-    "visual_review": "Four complete original inputs and complete raw outputs viewed;two child sprites also viewed composited on gray. Retain original child proportions,pajama print,blue ribbons,raised-brow acting and closed12C versus open23C mouth. Backgrounds retain original exposed tatami,small futon edge,three dango plushes,no table/fan and day versus sunset light. No CPU edits.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original alpha>=128 bounds mapped to screen at0.75, preserving preschool child height;raw PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "83e9ded24f105c93b9146bbbafebbbb97895141a0b1d3903423e313763252ac9",
+    "references": [
+      "reference/original/images/cgus12c/cgus12c.png",
+      "assets/art/after75/CGUS10C.png"
+    ],
+    "generation_reference": "reference/original/images/cgus12c/cgus12c.png",
+    "generation_reference_sha256": "035e8c69be4ad6795881d22ec7dc17f479b487acf5a7cb9ac34d9c01bb97e656",
+    "mode": "RGBA",
+    "revision": "ushio-dango-pajamas-clean-hair-v3",
+    "status": "adopted"
   },
   {
     "resource": "CGUS23C",
@@ -65535,19 +65880,19 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Edit image1,the current matching Ushio pajama portrait,to create the expression in original image2. Keep image1 preschool-child proportions,body/head angle,hair silhouette,chestnut bob,BLUE side ribbons,yellow DANGO-print pajamas with pink collar and pale oval buttons,framing,bottom crop and soft neutral lighting. Change only the eyebrows,eyes and mouth required by original image2. Both eyes OPEN,inner eyebrows raised with a gentle worried/tired look and a tiny OPEN oval speaking mouth;match original23C. Do not add tears,bandages or exaggerated distress. Transparent3:4 RGBA PNG1086x1448,same comfortable top margin and bottom crop,no scene/no text. Clean variable-width contour,restrained fine interior lines,moderately layered hair with broad soft curved highlights,no metallic strand-rakes. Ushio is a preschool child;do not age her up or change clothes.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。黄色团子睡衣、粉色领口和白色发带，保留发顶暖色片状高光，刘海使用整块栗棕明暗面，减少细白条。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-fe864d48-7e5e-44e3-93d0-5392ad129d42.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-11a83bd8-b6c0-4693-8972-fc8c24e374a3.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after75/CGUS10C.png",
-        "role": "Exact current matching pajama portrait edit target",
-        "sha256": "04b9f6266d890a6603998182d88f6b50c91a39f36dff5c44a100e625185fa62c"
+        "path": "reference/original/images/cgus23c/cgus23c.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "13131b935c9b3995a7f0969a2e26fbe03c290daff6abcb248c7ec9c5d5e0162b"
       },
       {
-        "path": "reference/original/images/cgus23c/cgus23c.png",
-        "role": "Original authority for this exact eye/mouth/brow expression",
-        "sha256": "13131b935c9b3995a7f0969a2e26fbe03c290daff6abcb248c7ec9c5d5e0162b"
+        "path": "assets/art/after75/CGUS10C.png",
+        "sha256": "f7390dfe52e8f901d9bef74ec00e8bd2ca70dda4732217b0635ceb0d76617ac7",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "size": [
@@ -65555,9 +65900,9 @@
       1448
     ],
     "opaque_bounds": [
-      177,
-      289,
-      911,
+      151,
+      302,
+      952,
       1448
     ],
     "source_opaque_bounds": [
@@ -65566,12 +65911,22 @@
       839,
       960
     ],
-    "sha256": "0c109191187f06b4b4e8147dc281f487368a09d9c54c94bfb37b7712dcd466f4",
+    "sha256": "8e1a47b052865db83a3a86592b05961d0a06608c165e49e1f7afd86920bc4f9f",
     "raw_generated_png_preserved": true,
-    "visual_review": "Four complete original inputs and complete raw outputs viewed;two child sprites also viewed composited on gray. Retain original child proportions,pajama print,blue ribbons,raised-brow acting and closed12C versus open23C mouth. Backgrounds retain original exposed tatami,small futon edge,three dango plushes,no table/fan and day versus sunset light. No CPU edits.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original alpha>=128 bounds mapped to screen at0.75, preserving preschool child height;raw PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "0c109191187f06b4b4e8147dc281f487368a09d9c54c94bfb37b7712dcd466f4",
+    "references": [
+      "reference/original/images/cgus23c/cgus23c.png",
+      "assets/art/after75/CGUS10C.png"
+    ],
+    "generation_reference": "reference/original/images/cgus23c/cgus23c.png",
+    "generation_reference_sha256": "13131b935c9b3995a7f0969a2e26fbe03c290daff6abcb248c7ec9c5d5e0162b",
+    "mode": "RGBA",
+    "revision": "ushio-dango-pajamas-clean-hair-v3",
+    "status": "adopted"
   },
   {
     "resource": "BG044BN1H",
@@ -65747,14 +66102,19 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Create one faithful modern CLANNAD transparent portrait CGUS18B of preschool Ushio Okazaki from the supplied ORIGINAL. Keep this small child's age,recognizable chestnut bob/amber eyes,exact front head/body angle,soft cheeks and original proportions,not a teen or chibi. Exact acting:both eyes OPEN,neutral brows and a small ROUND OPEN-o speaking mouth just above the scarf;no smile or tears. Exact winter outfit:thin PINK-RED HEADBAND following crown,fluffy WHITE EARMUFF pads over both ears,ordinary RED WINTER COAT with WHITE FUR center-front trim,and thick BEIGE scarf with the original subtle geometric diamond/triangle woven pattern,wrapped in overlapping folds with visible hanging ends as original. No blue hair ribbons,extra hat,gloves,props or new accessories. Preserve original upper-body bottom crop and arm/coat silhouette;hands/feet are outside this crop. Use clean confident variable-width contours,refined restrained inner lines,soft coherent cel shading,layered broad/medium hair locks with moderate tapered strand accents and broad soft highlights,no dense metallic highlight stripes or flat blurry hair. Soft broadly neutral reusable illumination suitable for indoor daylight and overcast winter scenes,no baked sunshine rim or painted snow. One3:4 RGBA PNG1086x1448,genuine clean transparent alpha,comfortable top margin and same complete visible crop. No background/checkerboard/specks/fringe/text/logo/watermark.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。保留红色冬衣、米色围巾与白色耳罩，袖窿接缝自然过渡。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ca6f846d-5808-4884-b415-f4b7d744ddad.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-09c6149c-9c1b-4a94-afa4-f9c24fa5ac89.png",
     "reference_inputs": [
       {
         "path": "reference/original/images/cgus18b/cgus18b.png",
-        "role": "Original authority for preschool identity,front pose,winter clothes and exact eyes/brows/open-o mouth",
+        "role": "原版姿势、取景与表情核对",
         "sha256": "0603543d8f0f16e2537e5a4c8f45da425d9d9b24b6a29515d29f234bf094d250"
+      },
+      {
+        "path": "assets/art/after70/CGUS18.png",
+        "sha256": "75e0bbd347e03bca748c94af16a60311036bb6d6b042ac9f78d44366991deb64",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "source_g00": "g00/cgus18b.g00",
@@ -65764,9 +66124,9 @@
       1448
     ],
     "opaque_bounds": [
-      99,
-      175,
-      987,
+      90,
+      166,
+      998,
       1448
     ],
     "source_opaque_bounds": [
@@ -65775,12 +66135,22 @@
       877,
       960
     ],
-    "sha256": "8d201a8e8aa47551962160218f072c1d21b22f029bc157b3a5ce3bbc81796475",
+    "sha256": "8d9dfb3493badc852927e1eda68886af90da7df9967512f6a87fc00fe21773ca",
     "raw_generated_png_preserved": true,
-    "visual_review": "All eight full original inputs and full raw outputs viewed. Four child winter portraits also viewed on gray:distinct round-o,round-vulnerable tiny-o,worried tiny-horizontal-open and half-lidded reassured open-smile expressions;pink-red headband,white earmuffs,red fur-trim coat,beige patterned scarf and original preschool proportions retained. Two fullCGs show actualTomoya/Ushio,notNagisa:closed/open eyes,back-view kneeling embrace,supporting hand,two adult boots and visible child boot,scarves/clothes/occlusion and blank snow setting checked in full and enlarged hand/face/knees/boots crops. Seasonal street retains bare foreground tree,green evergreens,falling snow and bare asphalt;apartment exterior is cool/pale without falling or accumulated snow. No CPU edits to final raw PNGs.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original alpha>=128 bounds mapped to1280x720 at0.75,preserving preschool child height;raw PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "8d201a8e8aa47551962160218f072c1d21b22f029bc157b3a5ce3bbc81796475",
+    "references": [
+      "reference/original/images/cgus18b/cgus18b.png",
+      "assets/art/after70/CGUS18.png"
+    ],
+    "generation_reference": "reference/original/images/cgus18b/cgus18b.png",
+    "generation_reference_sha256": "0603543d8f0f16e2537e5a4c8f45da425d9d9b24b6a29515d29f234bf094d250",
+    "mode": "RGBA",
+    "revision": "ushio-cgus18b-sleeve-seams-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS21B",
@@ -65791,19 +66161,19 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Edit image1,the newly selected Ushio winter portrait,to create exact original variantCGUS21B shown in image2. Keep image1 preschool age/face identity,chestnut bob,pink-red headband,white earmuffs,red white-fur-trim coat,beige diamond-pattern scarf,arm silhouette,upper-body bottom crop,3:4 framing and soft neutral light. Change ONLY facial acting required by original image2. Both eyes OPEN with the original round vulnerable shape/visible lower-eye curve,raised inner brows,and a TINY OPEN dot-like mouth;no smile. Match original21B rather than retaining18B's larger round-o. No extra tears,props,hair ribbons,hat or painted snow. Keep clean variable contours,moderately layered hair and broad soft highlights,matte cloth and fluffy fur. One transparent RGBA PNG1086x1448,same top margin/bottom crop,clean alpha;no background/checkerboard/fringe/specks/text/UI.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。保留红色冬衣、米色围巾与白色耳罩，袖窿接缝自然过渡。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2ddb6680-0c3a-44eb-997e-f60ea1292449.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-5c881d9b-5b23-4f63-8e12-5b7c7273a92f.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after82/CGUS18B.png",
-        "role": "Exact newly selected matching winter portrait edit target;preserve all outfit/body/rendering/framing details",
-        "sha256": "8d201a8e8aa47551962160218f072c1d21b22f029bc157b3a5ce3bbc81796475"
+        "path": "reference/original/images/cgus21b/cgus21b.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "ee9f46dcef21a51f6aa9d4caa24af2a9b52484f01c8f5bf4c20c34e7b9bb5650"
       },
       {
-        "path": "reference/original/images/cgus21b/cgus21b.png",
-        "role": "Original authority for this exact eyes/brows/mouth variant",
-        "sha256": "ee9f46dcef21a51f6aa9d4caa24af2a9b52484f01c8f5bf4c20c34e7b9bb5650"
+        "path": "assets/art/after82/CGUS18B.png",
+        "sha256": "8d9dfb3493badc852927e1eda68886af90da7df9967512f6a87fc00fe21773ca",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "source_g00": "g00/cgus21b.g00",
@@ -65813,9 +66183,9 @@
       1448
     ],
     "opaque_bounds": [
-      96,
-      172,
-      994,
+      88,
+      165,
+      1000,
       1448
     ],
     "source_opaque_bounds": [
@@ -65824,12 +66194,22 @@
       877,
       960
     ],
-    "sha256": "b968e0110e777298becf5d695e54f1a7675f75f5e58d7bb0d9bf5729f32c3d5a",
+    "sha256": "0dd903a9bc3f868b7726ad07a30b5de26d4b85cb8ece4a51cac90ff37aca5bed",
     "raw_generated_png_preserved": true,
-    "visual_review": "All eight full original inputs and full raw outputs viewed. Four child winter portraits also viewed on gray:distinct round-o,round-vulnerable tiny-o,worried tiny-horizontal-open and half-lidded reassured open-smile expressions;pink-red headband,white earmuffs,red fur-trim coat,beige patterned scarf and original preschool proportions retained. Two fullCGs show actualTomoya/Ushio,notNagisa:closed/open eyes,back-view kneeling embrace,supporting hand,two adult boots and visible child boot,scarves/clothes/occlusion and blank snow setting checked in full and enlarged hand/face/knees/boots crops. Seasonal street retains bare foreground tree,green evergreens,falling snow and bare asphalt;apartment exterior is cool/pale without falling or accumulated snow. No CPU edits to final raw PNGs.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original alpha>=128 bounds mapped to1280x720 at0.75,preserving preschool child height;raw PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "b968e0110e777298becf5d695e54f1a7675f75f5e58d7bb0d9bf5729f32c3d5a",
+    "references": [
+      "reference/original/images/cgus21b/cgus21b.png",
+      "assets/art/after82/CGUS18B.png"
+    ],
+    "generation_reference": "reference/original/images/cgus21b/cgus21b.png",
+    "generation_reference_sha256": "ee9f46dcef21a51f6aa9d4caa24af2a9b52484f01c8f5bf4c20c34e7b9bb5650",
+    "mode": "RGBA",
+    "revision": "ushio-winter-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS23B",
@@ -65840,19 +66220,19 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Edit image1,the newly selected Ushio winter portrait,to create exact original variantCGUS23B shown in image2. Keep image1 preschool age/face identity,chestnut bob,pink-red headband,white earmuffs,red white-fur-trim coat,beige diamond-pattern scarf,arm silhouette,upper-body bottom crop,3:4 framing and soft neutral light. Change ONLY facial acting required by original image2. Both eyes OPEN in the original normal open shape,raised worried inner brows,and a TINY HORIZONTAL OPEN OVAL mouth. It is a small opening,not a closed line and not18B's larger round-o. Keep original23B gaze and eyebrow/eye shape. No extra tears,props,hair ribbons,hat or painted snow. Keep clean variable contours,moderately layered hair and broad soft highlights,matte cloth and fluffy fur. One transparent RGBA PNG1086x1448,same top margin/bottom crop,clean alpha;no background/checkerboard/fringe/specks/text/UI.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。保留红色冬衣、米色围巾与白色耳罩，袖窿接缝自然过渡。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-774f92e4-6631-4252-ae7d-39cf61e444e8.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-08b0dff1-c85c-4a2d-b565-eab2432c2e4b.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after82/CGUS18B.png",
-        "role": "Exact newly selected matching winter portrait edit target;preserve all outfit/body/rendering/framing details",
-        "sha256": "8d201a8e8aa47551962160218f072c1d21b22f029bc157b3a5ce3bbc81796475"
+        "path": "reference/original/images/cgus23b/cgus23b.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "c674f8b742660246398ea430b91fd81628b222b5693b170692f78e7fe26db4c4"
       },
       {
-        "path": "reference/original/images/cgus23b/cgus23b.png",
-        "role": "Original authority for this exact eyes/brows/mouth variant",
-        "sha256": "c674f8b742660246398ea430b91fd81628b222b5693b170692f78e7fe26db4c4"
+        "path": "assets/art/after82/CGUS18B.png",
+        "sha256": "8d9dfb3493badc852927e1eda68886af90da7df9967512f6a87fc00fe21773ca",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "source_g00": "g00/cgus23b.g00",
@@ -65862,9 +66242,9 @@
       1448
     ],
     "opaque_bounds": [
-      96,
-      173,
-      991,
+      89,
+      165,
+      1000,
       1448
     ],
     "source_opaque_bounds": [
@@ -65873,12 +66253,22 @@
       877,
       960
     ],
-    "sha256": "cc824573290fbafaa58d80f050e7f4f2e17e266fd7f6bebff169eafb0aa8fdaf",
+    "sha256": "0cf9e5f9d712d7781574d6fb9d0eaeee72ce8e859d83ae8f634cfd0c38e82f7a",
     "raw_generated_png_preserved": true,
-    "visual_review": "All eight full original inputs and full raw outputs viewed. Four child winter portraits also viewed on gray:distinct round-o,round-vulnerable tiny-o,worried tiny-horizontal-open and half-lidded reassured open-smile expressions;pink-red headband,white earmuffs,red fur-trim coat,beige patterned scarf and original preschool proportions retained. Two fullCGs show actualTomoya/Ushio,notNagisa:closed/open eyes,back-view kneeling embrace,supporting hand,two adult boots and visible child boot,scarves/clothes/occlusion and blank snow setting checked in full and enlarged hand/face/knees/boots crops. Seasonal street retains bare foreground tree,green evergreens,falling snow and bare asphalt;apartment exterior is cool/pale without falling or accumulated snow. No CPU edits to final raw PNGs.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original alpha>=128 bounds mapped to1280x720 at0.75,preserving preschool child height;raw PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "cc824573290fbafaa58d80f050e7f4f2e17e266fd7f6bebff169eafb0aa8fdaf",
+    "references": [
+      "reference/original/images/cgus23b/cgus23b.png",
+      "assets/art/after82/CGUS18B.png"
+    ],
+    "generation_reference": "reference/original/images/cgus23b/cgus23b.png",
+    "generation_reference_sha256": "c674f8b742660246398ea430b91fd81628b222b5693b170692f78e7fe26db4c4",
+    "mode": "RGBA",
+    "revision": "ushio-winter-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "CGUS24B",
@@ -65889,32 +66279,32 @@
     "people": [
       "Ushio Okazaki"
     ],
-    "prompt": "Edit image1,the newly selected Ushio winter portrait,to create exact original variantCGUS24B shown in image2. Keep image1 preschool age/face identity,chestnut bob,pink-red headband,white earmuffs,red white-fur-trim coat,beige diamond-pattern scarf,arm silhouette,upper-body bottom crop,3:4 framing and soft neutral light. Change ONLY facial acting required by original image2. Original soft HALF-LIDDED but OPEN amber eyes with lowered upper lids,relaxed reassured brows,and a SMALL OPEN gentle smile. Preserve the relieved original24B acting;do not close the eyes,make a broad grin or retain18B's round-o. No extra tears,props,hair ribbons,hat or painted snow. Keep clean variable contours,moderately layered hair and broad soft highlights,matte cloth and fluffy fur. One transparent RGBA PNG1086x1448,same top margin/bottom crop,clean alpha;no background/checkerboard/fringe/specks/text/UI.",
+    "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。保留红色冬衣、米色围巾与白色耳罩，袖窿接缝自然过渡。",
     "generator": "built-in image_gen",
-    "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-4db92da2-47a9-47b4-9caf-267a23b2efac.png",
+    "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-08e551a1-e865-4ab8-930d-8bcf2a66159c.png",
     "reference_inputs": [
       {
-        "path": "assets/art/after82/CGUS18B.png",
-        "role": "Exact newly selected matching winter portrait edit target;preserve all outfit/body/rendering/framing details",
-        "sha256": "8d201a8e8aa47551962160218f072c1d21b22f029bc157b3a5ce3bbc81796475"
+        "path": "reference/original/images/cgus24b/cgus24b.png",
+        "role": "原版姿势、取景与表情核对",
+        "sha256": "aa27f7a65a47c2406d6728eaa4cb20c8b48bf6919ae9d1ddb14c5e0d31984d21"
       },
       {
-        "path": "reference/original/images/cgus24b/cgus24b.png",
-        "role": "Original authority for this exact eyes/brows/mouth variant",
-        "sha256": "aa27f7a65a47c2406d6728eaa4cb20c8b48bf6919ae9d1ddb14c5e0d31984d21"
+        "path": "assets/art/after82/CGUS18B.png",
+        "sha256": "8d9dfb3493badc852927e1eda68886af90da7df9967512f6a87fc00fe21773ca",
+        "role": "本轮同角色发束、体态与配色对照"
       }
     ],
     "source_g00": "g00/cgus24b.g00",
     "source_g00_sha256": "fad2907b53e68b38b4275a5b5adb9b668da560ffad7be81f9664db152e2a9c7f",
     "size": [
-      1086,
-      1448
+      1055,
+      1491
     ],
     "opaque_bounds": [
-      97,
-      172,
-      990,
-      1448
+      61,
+      168,
+      994,
+      1491
     ],
     "source_opaque_bounds": [
       444,
@@ -65922,12 +66312,22 @@
       877,
       960
     ],
-    "sha256": "91af9781ace923854ebe3db3dfda02a9bc9c7f21f30b55574cfb1da08f995675",
+    "sha256": "4589253b75e5cc0cb90d31d8e7b6ad0810085ed2b626514fd7fc76acfb04622a",
     "raw_generated_png_preserved": true,
-    "visual_review": "All eight full original inputs and full raw outputs viewed. Four child winter portraits also viewed on gray:distinct round-o,round-vulnerable tiny-o,worried tiny-horizontal-open and half-lidded reassured open-smile expressions;pink-red headband,white earmuffs,red fur-trim coat,beige patterned scarf and original preschool proportions retained. Two fullCGs show actualTomoya/Ushio,notNagisa:closed/open eyes,back-view kneeling embrace,supporting hand,two adult boots and visible child boot,scarves/clothes/occlusion and blank snow setting checked in full and enlarged hand/face/knees/boots crops. Seasonal street retains bare foreground tree,green evergreens,falling snow and bare asphalt;apartment exterior is cool/pale without falling or accumulated snow. No CPU edits to final raw PNGs.",
+    "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
     "screen_top": 281.25,
-    "screen_bottom": 720,
-    "source_layout": "Original alpha>=128 bounds mapped to1280x720 at0.75,preserving preschool child height;raw PNG unchanged."
+    "screen_bottom": 720.0,
+    "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+    "previous_sha256": "91af9781ace923854ebe3db3dfda02a9bc9c7f21f30b55574cfb1da08f995675",
+    "references": [
+      "reference/original/images/cgus24b/cgus24b.png",
+      "assets/art/after82/CGUS18B.png"
+    ],
+    "generation_reference": "reference/original/images/cgus24b/cgus24b.png",
+    "generation_reference_sha256": "aa27f7a65a47c2406d6728eaa4cb20c8b48bf6919ae9d1ddb14c5e0d31984d21",
+    "mode": "RGBA",
+    "revision": "ushio-winter-expression-v1",
+    "status": "adopted"
   },
   {
     "resource": "FGNG18A",
