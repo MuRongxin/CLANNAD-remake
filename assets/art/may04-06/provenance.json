@@ -2956,31 +2956,36 @@
       "output": "assets/art/may04-06/CGNG25AZ.png",
       "reference": "reference/original/images/cgng25az/cgng25az.png",
       "references": [
-        "reference/original/images/cgng25az/cgng25az.png"
+        "reference/original/images/cgng25az/cgng25az.png",
+        "assets/art/april16-18/CGNG10A.png"
       ],
       "reference_inputs": [
         {
           "path": "reference/original/images/cgng25az/cgng25az.png",
-          "role": "original identity, exact expression, costume, pose, props and background",
+          "role": "原版表情、姿势和服饰对照",
           "sha256": "bab7ea6b73c51b18d0ff915de511d1b8b6e05f3c9e953c15e4ed9be2ab8d8300"
+        },
+        {
+          "path": "assets/art/april16-18/CGNG10A.png",
+          "role": "同组形象对照",
+          "sha256": "609e1ac7598be1ec6b71afcda77d491262f9fa3da095e96e677d2cdd04c2bc9d"
         }
       ],
       "alpha": true,
       "variant": "Nagisa Furukawa, short brown hair with two ahoge and red side hairpins. Warm CLOSED smiling eyes and small CLOSED smile. Cream ribbed turtleneck beneath dark pinafore dress, both hands clasped at chest. Keep exact pose, hairpins and clothing; no school uniform.",
-      "prompt": "Use case: identity-preserve / illustration-story. One production CLANNAD remake transparent character sprite CGNG25AZ. IMAGE 1: original identity, precise facial acting, pose, clothing, props and composition reference. Nagisa Furukawa, short brown hair with two ahoge and red side hairpins. Warm CLOSED smiling eyes and small CLOSED smile. Cream ribbed turtleneck beneath dark pinafore dress, both hands clasped at chest. Keep exact pose, hairpins and clothing; no school uniform. Refined contemporary anime visual-novel illustration, clean expressive thick-to-thin contours, restrained precise interior linework, believable bodies and naturally proportioned faces. Hair with large/medium overlapping locks, continuous natural roots, selected tapered fine strands and soft varied highlights. No dense oily white hair hatching, helmet seams, flat doll faces or plastic/satin cloth. Soft broadly neutral diffuse lighting for reuse across environments. Preserve original silhouette, framing and crop, character centered with margin above complete head, genuine TRANSPARENT alpha, landscape 1448x1086. No floor or cast shadow, background, added props, text, logo or watermark.",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。高领毛衣与吊带裙，按 CGNG10A 统一发色和发束。",
       "size": [
         1448,
         1086
       ],
       "mode": "RGBA",
-      "sha256": "44be4f88e1bb13700906d78eeb4d5037c7c956a0a1f17c1022fbe8e2cb6a205b",
-      "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-bcedb77d-5bfe-42a0-94b9-83b2a0006bf5.png",
-      "storage": "One canonical project PNG; generator location is a symbolic link to it.",
+      "sha256": "09769bcd73d8d2ff2a7583649f0e54fa10e1e30e6acb7c29e229baefa171ede9",
+      "generator": "MiniMax",
+      "generated_source": "output/imagegen/cgng25az-minimax-turtleneck-recolor-v1.png",
       "opaque_bounds": [
-        425,
-        124,
-        1043,
+        420,
+        122,
+        1046,
         1086
       ],
       "source_opaque_bounds": [
@@ -2988,7 +2993,12 @@
         113,
         923,
         960
-      ]
+      ],
+      "previous_sha256": "44be4f88e1bb13700906d78eeb4d5037c7c956a0a1f17c1022fbe8e2cb6a205b",
+      "revision": "nagisa-turtleneck-minimax-turtleneck-recolor-v1",
+      "status": "adopted",
+      "screen_top": 84.75,
+      "screen_bottom": 720.0
     },
     {
       "resource": "CGRY11G",
