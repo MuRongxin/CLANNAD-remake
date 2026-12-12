@@ -34,6 +34,8 @@ pub enum SettingChange {
     ContinueVoice,
     CharacterVolume(usize, f32),
     CharacterEnabled(usize),
+    GamepadDeadzone(f32),
+    GamepadScroll(f32),
 }
 
 const SAMPLE: &str = "这条长长的坡道，\n我们一起攀登吧。";

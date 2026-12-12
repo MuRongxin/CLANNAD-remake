@@ -12,6 +12,7 @@ mod title_lettering;
 mod window_size;
 use anyhow::{Context, Result};
 use clannad_remake::story::{OPENING_SHOTS, Scene};
+use clannad_remake::gamepad;
 use std::{
     sync::Arc,
     time::{Duration, Instant},
@@ -82,6 +83,9 @@ impl WindowGrip {
 }
 
 struct App {
+    #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+    gamepads: Option<gamepad::Desktop>,
+    focused: bool,
     renderer: Option<render::Renderer>,
     ui: Ui,
     next_frame: Instant,
@@ -108,6 +112,29 @@ struct App {
     smoke_started: Instant,
 }
 impl App {
+    fn poll_gamepads(&mut self, events: &ActiveEventLoop) {
+        #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+        if let Some(gamepads) = &mut self.gamepads {
+            let input = gamepads.poll(&self.ui.settings.gamepad, self.focused);
+            for event in input {
+                if let Some(setup) = &mut self.audio_setup {
+                    let key = match event {
+                        gamepad::Event::Navigate(direction) => Some(match direction {
+                            gamepad::Direction::Up => NamedKey::ArrowUp, gamepad::Direction::Down => NamedKey::ArrowDown,
+                            gamepad::Direction::Left => NamedKey::ArrowLeft, gamepad::Direction::Right => NamedKey::ArrowRight }),
+                        gamepad::Event::Button { button, pressed: true, .. } => match self.ui.settings.gamepad.owner(button) {
+                            Some(gamepad::Action::Confirm) => Some(NamedKey::Enter),
+                            Some(gamepad::Action::Cancel | gamepad::Action::Pause) => Some(NamedKey::Escape), _ => None },
+                        _ => None,
+                    };
+                    if !self.awaiting_startup_title && let Some(key) = key && setup.key(&Key::Named(key)) { events.exit(); }
+                } else {
+                    let signal = self.ui.gamepad(event);
+                    self.signal(signal, events);
+                }
+            }
+        }
+    }
     fn setup_event(&mut self, event: &WindowEvent, events: &ActiveEventLoop) -> bool {
         let Some(setup) = &mut self.audio_setup else {
             return false;
@@ -353,6 +380,11 @@ impl ApplicationHandler for App {
         })();
         match result {
             Ok(renderer) => {
+                #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+                match gamepad::Desktop::new() {
+                    Ok(input) => self.gamepads = Some(input),
+                    Err(error) => eprintln!("Controller input unavailable: {error}"),
+                }
                 if let Some(setup) = &mut self.audio_setup {
                     setup.set_window(Arc::clone(&renderer.window));
                 }
@@ -401,6 +433,7 @@ impl ApplicationHandler for App {
                 self.next_frame = Instant::now();
             }
             WindowEvent::Focused(focused) => {
+                self.focused = focused;
                 self.ui.audio.set_focused(focused);
                 if !focused {
                     self.ui.blur_text_search();
@@ -437,6 +470,7 @@ impl ApplicationHandler for App {
                 button,
                 ..
             } => {
+                self.ui.mouse_activity();
                 if button == MouseButton::Left
                     && let Some(r) = &self.renderer
                 {
@@ -480,6 +514,7 @@ impl ApplicationHandler for App {
                 self.signal(signal, events);
             }
             WindowEvent::MouseWheel { delta, .. } => {
+                self.ui.mouse_activity();
                 let y = match delta {
                     MouseScrollDelta::LineDelta(_, y) => y,
                     MouseScrollDelta::PixelDelta(p) if self.ui.view == View::Timeline => (p.y / 60.) as f32,
@@ -500,6 +535,8 @@ impl ApplicationHandler for App {
                     self.ui.release_input(held);
                     return;
                 }
+                self.ui.keyboard_activity();
+                if self.ui.controller_key(&event.logical_key) { return; }
                 if event.repeat
                     && !self.ui.text_search_active()
                     && !(matches!(self.ui.view, View::Settings | View::Fonts)
@@ -675,13 +712,14 @@ impl ApplicationHandler for App {
         }
     }
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
+        self.poll_gamepads(events);
         if self.smoke && self.smoke_started.elapsed() > Duration::from_secs(60) {
             self.error = Some("游戏烟雾测试超时，已退出，避免测试进程持续运行。".into());
             events.exit();
             return;
         }
         if self.occluded {
-            events.set_control_flow(ControlFlow::Wait);
+            events.set_control_flow(ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(100)));
             return;
         }
         if Instant::now() >= self.next_frame {
@@ -818,6 +856,9 @@ fn main() -> Result<()> {
     }
     let event_loop = builder.build().context("无法创建桌面窗口事件循环")?;
     let mut app = App {
+        #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+        gamepads: None,
+        focused: true,
         renderer: None,
         ui,
         next_frame: Instant::now(),

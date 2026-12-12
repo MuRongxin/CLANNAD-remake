@@ -15,6 +15,8 @@ pub enum SliderTarget {
     Audio(AudioBus),
     Duck,
     Character(usize),
+    GamepadDeadzone,
+    GamepadScroll,
 }
 #[derive(Clone, Copy, Debug)]
 pub enum ResetScope {
@@ -62,6 +64,8 @@ impl Ui {
             SliderTarget::Audio(bus) => self.settings.audio.volumes[bus.index()],
             SliderTarget::Duck => self.settings.audio.bgm_duck_volume,
             SliderTarget::Character(i) => self.settings.audio.character_volumes[i],
+            SliderTarget::GamepadDeadzone => self.settings.gamepad.deadzone,
+            SliderTarget::GamepadScroll => self.settings.gamepad.scroll_speed,
         }
     }
     pub(super) fn slider_change(target: SliderTarget, delta: f32) -> SettingChange {
@@ -75,10 +79,16 @@ impl Ui {
             SliderTarget::Audio(bus) => SettingChange::AudioVolume(bus, delta),
             SliderTarget::Duck => SettingChange::DuckVolume(delta),
             SliderTarget::Character(i) => SettingChange::CharacterVolume(i, delta),
+            SliderTarget::GamepadDeadzone => SettingChange::GamepadDeadzone(delta),
+            SliderTarget::GamepadScroll => SettingChange::GamepadScroll(delta),
         }
     }
     pub(super) fn slider_range(target: SliderTarget) -> (f32, f32, f32) {
-        if matches!(target, SliderTarget::FontSize(_)) {
+        if target == SliderTarget::GamepadDeadzone {
+            (0.1, 0.6, 0.01)
+        } else if target == SliderTarget::GamepadScroll {
+            (2., 30., 1.)
+        } else if matches!(target, SliderTarget::FontSize(_)) {
             (crate::fonts::MIN_FONT_SIZE as f32, crate::fonts::MAX_FONT_SIZE as f32, 1.)
         } else if matches!(target, SliderTarget::FontColor(..)) {
             (0., 255., 1.)
@@ -341,6 +351,7 @@ impl Ui {
                 self.settings.audio.character_volumes = d.audio.character_volumes;
                 self.settings.audio.character_enabled = d.audio.character_enabled;
             }
+            ResetScope::Page(4) if self.controller.system_pad => self.settings.gamepad = d.gamepad,
             ResetScope::Page(_) => self.settings.bindings = d.bindings,
         }
         self.apply_settings();

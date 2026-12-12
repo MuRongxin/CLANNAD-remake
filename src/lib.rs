@@ -1,4 +1,5 @@
 pub mod legacy;
+pub mod gamepad;
 pub mod legacy_cli;
 pub mod profile;
 pub mod captions;
