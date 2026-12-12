@@ -174,48 +174,73 @@
       "resource": "FGFU02A",
       "output": "assets/art/may18/FGFU02A.png",
       "reference": "reference/original/images/FGFU02A/FGFU02A.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. Asset: one full opaque 16:9 CLANNAD event CG FGFU02A, 1920x1080. Image1 is original composition, character, costume, hands and expression reference; adapt 4:3 camera to wide framing without distorting face. Modern polished CLANNAD anime visual novel illustration, confident tapered contours, refined uncluttered interior lines, soft coherent cel shading, matte clothes, layered broad and medium hair locks with selected fine strands and broad restrained highlights. No oily narrow white hair ribbons, dense scratches, rigid plastic facets, blurry paint, text, UI or watermark. CHARACTER REQUIREMENTS: Fuko: original youthful face and eye proportions, amber brown eyes, gray-brown long hair with original fringe and side locks. Rebuild continuous natural crown-to-fringe roots over the skull with staggered overlaps, no transverse scalloped seam or pasted-on hair cap. Cream sailor jacket, white collar and cuffs with burgundy double stripes, navy soft high neck, lavender back bow where visible. Preserve exact expression, pose, hands and prop for this variant. Close frontal view of Fuko with both amber eyes OPEN, shy earnest worried brows, tiny nearly closed mouth and blush, long bangs, NO party hat in this scene. Both hands naturally hold a large solid five-point wooden star at chest and mouth level; wood grain visible, complete coherent star silhouette, fingers anatomically correct and separately countable, no extra fingers. Preserve this exact tentative expression rather than a generic happy smile. BACKGROUND REQUIREMENTS: bright school window behind her, brick pillars, courtyard trees and pale school building visible outside; correct consistent window perspective and soft luminous midday light. Gentle highlights on hair, readable matte cream uniform, no overexposed face. Keep camera close, face upper center, wooden star lower center and both hands visible, opaque finished single scene.",
+      "references": [
+        "reference/original/images/FGFU02A/FGFU02A.png",
+        "artifacts/review-history/fuko-cg-before-adoption/FGFU02A.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGFU02A/FGFU02A.png",
-          "sha256": "fb1a5fa3ad22c5d2345488371412c9523219336a670d1aa16c4082e2c5106563",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与场景对照",
+          "sha256": "fb1a5fa3ad22c5d2345488371412c9523219336a670d1aa16c4082e2c5106563"
+        },
+        {
+          "path": "artifacts/review-history/fuko-cg-before-adoption/FGFU02A.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "44fe6b79e5b49e0efe9d204aca9d81a7b295a3817563d44008a257f4dc31397b"
         }
       ],
+      "alpha": false,
+      "variant": "窗前的风子望向前方，双手将木海星递向镜头。",
+      "prompt": "制作要求摘要：校准伊吹风子的灰棕发色、发根衔接、发束高光和面部神态，保留镜头构图、环境光线与动作差分。窗前的风子望向前方，双手将木海星递向镜头。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-a6725052-2d62-4fe0-99d0-f2188dd590a4.png",
+      "generated_source": "output/imagegen/fgfu02a-fuko-wooden-star-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "44fe6b79e5b49e0efe9d204aca9d81a7b295a3817563d44008a257f4dc31397b"
+      "mode": "RGB",
+      "sha256": "190dfee56b390db789db8a7f9beffa98d6cbe1f6a3c051d542f8bfd4302869c2",
+      "previous_sha256": "44fe6b79e5b49e0efe9d204aca9d81a7b295a3817563d44008a257f4dc31397b",
+      "revision": "fgfu02-fuko-wooden-star-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGFU02B",
       "output": "assets/art/may18/FGFU02B.png",
       "reference": "reference/original/images/FGFU02B/FGFU02B.png",
-      "alpha": false,
-      "prompt": "Use case: identity-preserve. Full opaque 16:9 FGFU02B CG. Image1 exact same-batch master: preserve composition, framing, character, clothing, window/courtyard, lighting, wooden star and both hands pixel-coherently as possible. Image2 original variant: Fuko has slightly stronger pink cheek blush, shy earnest open amber eyes and tiny closed mouth; retain that subtle variant without smiling or closing eyes. Modern polished CLANNAD anime visual novel illustration, confident tapered contours, refined uncluttered interior lines, soft coherent cel shading, matte clothes, layered broad and medium hair locks with selected fine strands and broad restrained highlights. No oily narrow white hair ribbons, dense scratches, rigid plastic facets, blurry paint, text, UI or watermark. Fuko: original youthful face and eye proportions, amber brown eyes, gray-brown long hair with original fringe and side locks. Rebuild continuous natural crown-to-fringe roots over the skull with staggered overlaps, no transverse scalloped seam or pasted-on hair cap. Cream sailor jacket, white collar and cuffs with burgundy double stripes, navy soft high neck, lavender back bow where visible. Preserve exact expression, pose, hands and prop for this variant. Keep five-point wooden star and natural grip, no party hat. Background window perspective and trees unchanged. Do not recompose, widen shot, change hair shape or add objects.",
+      "references": [
+        "reference/original/images/FGFU02B/FGFU02B.png",
+        "artifacts/review-history/fuko-cg-before-adoption/FGFU02B.png"
+      ],
       "reference_inputs": [
         {
-          "path": "assets/art/may18/FGFU02A.png",
-          "sha256": "44fe6b79e5b49e0efe9d204aca9d81a7b295a3817563d44008a257f4dc31397b",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/FGFU02B/FGFU02B.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "7939940277ffc89fb0a36f7ad8788bfecd00ddc50a741e7db65bde087001188b"
         },
         {
-          "path": "reference/original/images/FGFU02B/FGFU02B.png",
-          "sha256": "7939940277ffc89fb0a36f7ad8788bfecd00ddc50a741e7db65bde087001188b",
-          "role": "original-game identity, variant and composition reference"
+          "path": "artifacts/review-history/fuko-cg-before-adoption/FGFU02B.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "d41f0cf355348a205bfe17d65faf9ffce8295ec1e319c21779ec49fe93248f10"
         }
       ],
+      "alpha": false,
+      "variant": "窗前的风子略带羞涩，双手捧着木海星。",
+      "prompt": "制作要求摘要：校准伊吹风子的灰棕发色、发根衔接、发束高光和面部神态，保留镜头构图、环境光线与动作差分。窗前的风子略带羞涩，双手捧着木海星。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e6e693dd-4539-4093-b07d-ec712bc032fd.png",
+      "generated_source": "output/imagegen/fgfu02b-fuko-wooden-star-v1.png",
       "size": [
-        1671,
+        1672,
         941
       ],
-      "sha256": "d41f0cf355348a205bfe17d65faf9ffce8295ec1e319c21779ec49fe93248f10"
+      "mode": "RGB",
+      "sha256": "a5afddea7ee3720203b9712e41f5b0b13c5ee9ed932b08dfa7011aeabec0e262",
+      "previous_sha256": "d41f0cf355348a205bfe17d65faf9ffce8295ec1e319c21779ec49fe93248f10",
+      "revision": "fgfu02-fuko-wooden-star-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGFU07A",
@@ -268,22 +293,37 @@
       "resource": "FGFU08A",
       "output": "assets/art/may18/FGFU08A.png",
       "reference": "reference/original/images/FGFU08A/FGFU08A.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. Asset: full opaque 16:9 CLANNAD event CG FGFU08A 1920x1080. Image1 original scene, pose, scale difference and gift handover reference. Modern polished CLANNAD anime visual novel illustration, confident tapered contours, refined uncluttered interior lines, soft coherent cel shading, matte clothes, layered broad and medium hair locks with selected fine strands and broad restrained highlights. No oily narrow white hair ribbons, dense scratches, rigid plastic facets, blurry paint, text, UI or watermark. CHARACTERS: two sisters ONLY. Fuko: original youthful face and eye proportions, amber brown eyes, gray-brown long hair with original fringe and side locks. Rebuild continuous natural crown-to-fringe roots over the skull with staggered overlaps, no transverse scalloped seam or pasted-on hair cap. Cream sailor jacket, white collar and cuffs with burgundy double stripes, navy soft high neck, lavender back bow where visible. Preserve exact expression, pose, hands and prop for this variant. Fuko at LEFT in side profile facing right, SMALLER than adult Kouko; amber eye open, quiet earnest expression, long gray-brown hair, red-green spiral party hat with white pompom, lavender back bow, cream school uniform and navy skirt. Kouko at RIGHT, short warm-brown bob, reddish brown eye open, gentle surprised quiet look, black/charcoal blouse with outlined gray pointed collar and white turned cuffs, flowing gray skirt, pink rose crown and translucent pink veil. Four hands form a physically plausible handover of a wooden five-point star between their chests, Fuko arms extended, Kouko receiving at chest; clearly distinct wrists and fingers without fused hands. Preserve side profiles and substantial height difference. BACKGROUND: intentionally luminous empty WHITE dreamlike space, delicate soft pale shadows and drifting veil/skirt, no invented location or guests. Full two-character composition from heads to skirts, wide canvas, bright empty edges, no faded anatomy or text.",
+      "references": [
+        "reference/original/images/FGFU08A/FGFU08A.png",
+        "artifacts/review-history/fuko-cg-before-adoption/FGFU08A.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGFU08A/FGFU08A.png",
-          "sha256": "dd9ba8dbee6d9a284631493dff1ea42b95593fe9c0a6081d56b013e2cbb18572",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与场景对照",
+          "sha256": "dd9ba8dbee6d9a284631493dff1ea42b95593fe9c0a6081d56b013e2cbb18572"
+        },
+        {
+          "path": "artifacts/review-history/fuko-cg-before-adoption/FGFU08A.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "193ec2d7163dc2a4bf2ef2010e7971b349718540a5038e279f6a80861b0d7eeb"
         }
       ],
+      "alpha": false,
+      "variant": "白色背景中，戴着彩帽的风子向身着婚服的公子递出木海星。",
+      "prompt": "制作要求摘要：校准伊吹风子的灰棕发色、发根衔接、发束高光和面部神态，保留镜头构图、环境光线与动作差分。白色背景中，戴着彩帽的风子向身着婚服的公子递出木海星。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-423d49fc-83cd-4d50-8656-8f41a62ac19f.png",
+      "generated_source": "output/imagegen/fgfu08a-fuko-last-gift-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "193ec2d7163dc2a4bf2ef2010e7971b349718540a5038e279f6a80861b0d7eeb"
+      "mode": "RGB",
+      "sha256": "7b15e4356124d69d9d4da63484d7e41077dd7fa878d65492dfea843dd59100c1",
+      "previous_sha256": "193ec2d7163dc2a4bf2ef2010e7971b349718540a5038e279f6a80861b0d7eeb",
+      "revision": "fgfu08a-fuko-last-gift-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGFU08B",

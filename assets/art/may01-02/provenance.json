@@ -946,75 +946,111 @@
       "resource": "FGKY04D",
       "output": "assets/art/may01-02/FGKY04D.png",
       "reference": "reference/original/images/FGKY04D/FGKY04D.png",
+      "previous_revision": "kyou-picnic-identity-v3",
       "references": [
-        "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04D.png",
-        "assets/art/style-trials/kyou-picnic-identity-v3/FGKY04E.png"
+        "reference/original/images/FGKY04D/FGKY04D.png",
+        "artifacts/review-history/mei-twins-cg-before-adoption/FGKY04D.png",
+        "assets/art/april30/FGKY04B.png",
+        "assets/art/april16-18/CGKY11.png",
+        "assets/art/chapter-two/CGRY11.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04D.png",
-          "role": "exact edit target, preserve Ryou and D acting",
-          "sha256": "ff8daf830aebc0e388a4020d48ca1728c163a18dd49be8ea823c9a2ba9a03019"
+          "path": "reference/original/images/FGKY04D/FGKY04D.png",
+          "role": "原版表情与场景对照",
+          "sha256": "f9b728f6936c8323d3f39c5d773c28d32d87b25eac101876e2353a5c3cb3fe28"
         },
         {
-          "path": "assets/art/style-trials/kyou-picnic-identity-v3/FGKY04E.png",
-          "role": "corrected Kyou identity and annoyed expression only",
-          "sha256": "55eb906258c410e04f1d350fc28bfa2065f65ddc3385f6b2c9b6abfe6de074c1"
+          "path": "artifacts/review-history/mei-twins-cg-before-adoption/FGKY04D.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "5d87609c840ee341939da58b00833b876222e131b0dfb92161a1ba6ab153ef74"
+        },
+        {
+          "path": "assets/art/april30/FGKY04B.png",
+          "sha256": "9930616aafc5da395ba32653719e9af813111f0c488e1fe8bbb3313ab9a62503",
+          "role": "同组双人便当画面对照"
+        },
+        {
+          "path": "assets/art/april16-18/CGKY11.png",
+          "role": "角色立绘对照",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5"
+        },
+        {
+          "path": "assets/art/chapter-two/CGRY11.png",
+          "role": "角色立绘对照",
+          "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714"
         }
       ],
       "alpha": false,
       "variant": "Kyou LEFT PURPLE eyes OPEN, tiny downturned CLOSED mouth and mildly displeased brows. Ryou RIGHT looks DOWN with BLUE eyes and tiny CLOSED shy mouth, blush/sweat retained. Keep both seated bodies and all objects.",
-      "prompt": "Use case: identity-preserve / precise character correction.\nAsset: CLANNAD full-scene picnic CG FGKY04D.\nIMAGE 1 is the EXACT edit target. Preserve its full scene, camera and every character's current pose and acting.\nIMAGE 2 is corrected FGKY04E, used ONLY as identity authority for the LEFT girl Kyou. Its Kyou face and hair have already been aligned to the user's current remake sprite CGKY11. Transfer that corrected Kyou identity to the left girl of image 1, adapting to image 1's head angle and perspective. Match the distinctive large dark-violet almond eyes, upper lids, iris/eye proportions, youthful compact lower face and soft cheek/chin outline, small nose/mouth, lavender-violet long hair, full sweeping asymmetric fringe, rounded crown with two subtle ridges, layered locks and white lace bow. This is the SAME character design as image 2; do not keep the superseded smaller-eyed generic face and older narrower bangs of image 1.\nEXPRESSION LOCK: Kyou at LEFT: slightly annoyed, violet eyes OPEN toward the viewer, lowered inner brows and a small CLOSED downturned mouth. Ryou at RIGHT: BLUE eye lowered, shy blush, sweat bead and CLOSED mouth exactly as in image 1.\nChange ONLY Kyou's face and hair at LEFT. Her neck, shoulders, seated torso, cream sailor uniform, burgundy stripes, navy high neck/skirt, stockings and lap-resting five-finger hand remain unchanged. Do NOT transfer the right girl's head, expression or pose from image 2: the ENTIRE Ryou at RIGHT is locked to IMAGE 1.\nKeep image 1's courtyard, wall, paving, tree shadows, greenery, yellow checkered picnic cloth, thermos, bento boxes and food unchanged. Coherent outdoor light, clean contours, layered broad/medium hair locks with restrained strand accents and natural soft highlights; no oily white scratches or plastic clothing. No new people, hands, props, text, UI or watermark.\nReturn ONE complete opaque 16:9 PNG with the same framing as image 1. Not a sprite, crop or collage.",
+      "prompt": "制作要求摘要：按立绘校准左侧杏的长紫发与紫眼、右侧椋的短紫发与蓝眼，保留本张各自的表情。保持校园树荫、野餐布、便当盒、粉色保温壶及原有取景。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-9deca9c9-efff-4340-99a9-5f510038d1a9.png",
+      "generated_source": "output/imagegen/fgky04d-fujibayashi-current-sprite-v1.png",
       "size": [
         1671,
         941
       ],
-      "sha256": "5d87609c840ee341939da58b00833b876222e131b0dfb92161a1ba6ab153ef74",
-      "art_revision": "kyou-picnic-identity-v3",
-      "continuation_of": "assets/art/style-trials/fujibayashi-picnic-anatomy-v2/provenance.json",
       "mode": "RGB",
-      "generation_reference": "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04D.png",
-      "previous_revision": "fujibayashi-picnic-anatomy-v2",
-      "style": "Character identity corrected against current remake design; original per-variant acting, scene, costume and lighting retained"
+      "sha256": "bcc64c7ed57641f48162f114dacab073179326ea78e8e67a6df604f93b6cde78",
+      "previous_sha256": "5d87609c840ee341939da58b00833b876222e131b0dfb92161a1ba6ab153ef74",
+      "revision": "fgky04-fujibayashi-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKY04G",
       "output": "assets/art/may01-02/FGKY04G.png",
       "reference": "reference/original/images/FGKY04G/FGKY04G.png",
+      "previous_revision": "kyou-picnic-identity-v3",
       "references": [
-        "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04G.png",
-        "assets/art/style-trials/kyou-picnic-identity-v3/FGKY04F.png"
+        "reference/original/images/FGKY04G/FGKY04G.png",
+        "artifacts/review-history/mei-twins-cg-before-adoption/FGKY04G.png",
+        "assets/art/april30/FGKY04B.png",
+        "assets/art/april16-18/CGKY11.png",
+        "assets/art/chapter-two/CGRY11.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04G.png",
-          "role": "exact edit target, preserve Ryou gaze, open mouth, pose and scene",
-          "sha256": "6aa7cdd4295e0eeb190ab8b189d866d4ad30fd929930ae7df956159e17ad7e30"
+          "path": "reference/original/images/FGKY04G/FGKY04G.png",
+          "role": "原版表情与场景对照",
+          "sha256": "0537daa1396ad57956d562a6ef794255e896185054a7cbf5bed8bf064d02228b"
         },
         {
-          "path": "assets/art/style-trials/kyou-picnic-identity-v3/FGKY04F.png",
-          "role": "corrected Kyou identity and surprised expression only",
-          "sha256": "10a73b51a97c08bea306c63c397067605a1e2510df5635df63fd931c0ef13bf3"
+          "path": "artifacts/review-history/mei-twins-cg-before-adoption/FGKY04G.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "dcb8a960b9ad46d7c1bf03d43f2474cd9eec5ca0a7ec744f493f48e8808ba4c0"
+        },
+        {
+          "path": "assets/art/april30/FGKY04B.png",
+          "sha256": "9930616aafc5da395ba32653719e9af813111f0c488e1fe8bbb3313ab9a62503",
+          "role": "同组双人便当画面对照"
+        },
+        {
+          "path": "assets/art/april16-18/CGKY11.png",
+          "role": "角色立绘对照",
+          "sha256": "a55602397796d6592eadc712070c7d411bee3c83d8f93850e114be457034c8c5"
+        },
+        {
+          "path": "assets/art/chapter-two/CGRY11.png",
+          "role": "角色立绘对照",
+          "sha256": "a052440a1a911b22cd8d0a6b3a1520e8f4ab97bb1028fd54266ec56f01f97714"
         }
       ],
       "alpha": false,
       "variant": "Kyou LEFT eyes OPEN toward viewer and tiny round OPEN surprised mouth. Ryou RIGHT raises her BLUE eye gaze toward viewer and has a small OPEN speaking mouth; blush and sweat retained. Keep both seated bodies and all objects.",
-      "prompt": "Use case: identity-preserve / precise character correction.\nAsset: CLANNAD full-scene picnic CG FGKY04G.\nIMAGE 1 is the EXACT edit target. Preserve its full scene, camera and every character's current pose and acting.\nIMAGE 2 is corrected FGKY04F, used ONLY as identity authority for the LEFT girl Kyou. Its Kyou face and hair have already been aligned to the user's current remake sprite CGKY11. Transfer that corrected Kyou identity to the left girl of image 1, adapting to image 1's head angle and perspective. Match the distinctive large dark-violet almond eyes, upper lids, iris/eye proportions, youthful compact lower face and soft cheek/chin outline, small nose/mouth, lavender-violet long hair, full sweeping asymmetric fringe, rounded crown with two subtle ridges, layered locks and white lace bow. This is the SAME character design as image 2; do not keep the superseded smaller-eyed generic face and older narrower bangs of image 1.\nEXPRESSION LOCK: Kyou at LEFT: violet eyes OPEN in surprise toward the viewer, raised brows and a small round OPEN O mouth. Ryou at RIGHT: keep her original viewer-directed BLUE-eye gaze, OPEN speaking mouth, blush, sweat bead, face/head angle and pose exactly as in image 1.\nChange ONLY Kyou's face and hair at LEFT. Her neck, shoulders, seated torso, cream sailor uniform, burgundy stripes, navy high neck/skirt, stockings and lap-resting five-finger hand remain unchanged. Do NOT transfer the right girl's head, expression or pose from image 2: the ENTIRE Ryou at RIGHT is locked to IMAGE 1.\nKeep image 1's courtyard, wall, paving, tree shadows, greenery, yellow checkered picnic cloth, thermos, bento boxes and food unchanged. Coherent outdoor light, clean contours, layered broad/medium hair locks with restrained strand accents and natural soft highlights; no oily white scratches or plastic clothing. No new people, hands, props, text, UI or watermark.\nReturn ONE complete opaque 16:9 PNG with the same framing as image 1. Not a sprite, crop or collage.",
+      "prompt": "制作要求摘要：按立绘校准左侧杏的长紫发与紫眼、右侧椋的短紫发与蓝眼，保留本张各自的表情。保持校园树荫、野餐布、便当盒、粉色保温壶及原有取景。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1f274-645e-7e03-9b28-88ecfeb6f951/exec-e7fbb58a-51e3-423e-a288-bac2abbc37fe.png",
+      "generated_source": "output/imagegen/fgky04g-fujibayashi-current-sprite-v1.png",
       "size": [
-        1672,
+        1670,
         941
       ],
-      "sha256": "dcb8a960b9ad46d7c1bf03d43f2474cd9eec5ca0a7ec744f493f48e8808ba4c0",
-      "art_revision": "kyou-picnic-identity-v3",
-      "continuation_of": "assets/art/style-trials/fujibayashi-picnic-anatomy-v2/provenance.json",
       "mode": "RGB",
-      "generation_reference": "assets/art/style-trials/kyou-picnic-identity-v3/before/FGKY04G.png",
-      "previous_revision": "fujibayashi-picnic-anatomy-v2",
-      "style": "Character identity corrected against current remake design; original per-variant acting, scene, costume and lighting retained"
+      "sha256": "4d1afbda25c12adc8f23e92fccd2730767812cf8a387163f1a9207c6a639ea9e",
+      "previous_sha256": "dcb8a960b9ad46d7c1bf03d43f2474cd9eec5ca0a7ec744f493f48e8808ba4c0",
+      "revision": "fgky04-fujibayashi-current-sprite-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGKY04H",
@@ -1235,137 +1271,144 @@
       "output": "assets/art/may01-02/FGTM01A.png",
       "reference": "reference/original/images/FGTM01A/FGTM01A.png",
       "references": [
-        "assets/art/style-trials/may01-02-inputs/FGTM01A-first-pass.png",
-        "reference/original/images/FGTM01A/FGTM01A.png"
+        "reference/original/images/FGTM01A/FGTM01A.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01A.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/may01-02-inputs/FGTM01A-first-pass.png",
-          "role": "first-pass edit target; preserve all unmodified details",
-          "sha256": "748881b1f0f273ddb5b6e6dad6f84d69056f957f5a6fbc0eeb2c815142daef92"
+          "path": "reference/original/images/FGTM01A/FGTM01A.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "b24638ece533d2efd14ecaa760b8d825dc38895986fdf78f4bb049b67333bd27"
         },
         {
-          "path": "reference/original/images/FGTM01A/FGTM01A.png",
-          "role": "exact original facial acting and pose only",
-          "sha256": "b24638ece533d2efd14ecaa760b8d825dc38895986fdf78f4bb049b67333bd27"
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01A.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "27aafef52f84e0c8efe201cf4fa7766eaeaf474a920bfac840425e0d0918f30b"
         }
       ],
       "alpha": false,
-      "variant": "Tomoyo cooking, head in original LEFT-facing profile toward pan, one blue eye visible, mouth largely hidden by side hair; correct pan/spatula hands and original burgundy apron.",
-      "prompt": "Edit IMAGE 1, the new Tomoyo cooking CG. IMAGE 2 is exact original FGTM01A and controls the required HEAD POSE. Preserve the new kitchen, apron, body pose, pan, spatula, both hands, window, lighting, camera tilt and 16:9 frame. Correct Tomoyo's whole head, head hair and neck connection to the ORIGINAL A profile: she looks to the LEFT at her cooking/pan, with one BLUE eye visible in side profile, face partly hidden by the long grey side hair. She is NOT turning toward the viewer in variant A. Her lips are hidden or barely visible behind the profile hair as in the original; do not show a frontal open speaking mouth. Rebuild natural head/neck anatomy for this profile and preserve her grey hair, black headband, layered hair-lock style, matte uniform and burgundy apron. Do not rotate the torso or alter the correct hands/cooking gesture. No other changes, extra people, new props, text or collage. Return one opaque complete 16:9 PNG at the same dimensions.\n",
-      "generation_steps": [
-        {
-          "prompt": "Use case: identity-preserve / illustration-story. Production complete CLANNAD remake event CG FGTM01A. IMAGE 1 is the original identity, acting, clothing, exact props, composition and setting reference. CHARACTER: Tomoyo Sakagami, long silver-grey hair, blue eyes OPEN looking at viewer over her shoulder, tiny OPEN speaking mouth. Cream school blouse with rolled sleeves, burgundy apron tied behind waist. She is cooking: RIGHT hand at center holds wooden spatula above frying pan, LEFT hand at lower center-right grips the black pan handle, five fingers per visible hand. Believable neck, shoulder girdle, torso and wrist/hand connections; naturally scaled face and eyes rather than old huge doll eyes. Layered soft hair with restrained varied highlights, matte fabric and coherent folds. BACKGROUND: small Japanese kitchen with peach square tile backsplash, stove at left foreground, steaming pan with yellow food, silver kettle and condiments on rear counter; original Dutch camera tilt, warm diffuse daylight, no extra characters. Preserve scene geometry and cooking gesture. Render as refined contemporary anime visual-novel art with meaningful natural face planes and believable anatomy, controlled thick-to-thin contours, restrained fine detail and consistent light. Preserve original eye/mouth acting and character age/identity. Naturally extend original framing to opaque 16:9 1920x1080 without stretching. No extra people, limbs, changed props, UI, text, watermark or collage.",
-          "reference_inputs": [
-            {
-              "path": "reference/original/images/FGTM01A/FGTM01A.png",
-              "role": "exact original: identity, expression, pose, props and composition",
-              "sha256": "b24638ece533d2efd14ecaa760b8d825dc38895986fdf78f4bb049b67333bd27"
-            }
-          ],
-          "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-792471da-b7eb-424d-a039-041e125df9c1.png"
-        }
-      ],
+      "variant": "智代穿校服、系酒红色围裙，侧身看向灶台，手握锅柄和汤勺。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。智代穿校服、系酒红色围裙，侧身看向灶台，手握锅柄和汤勺。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-0632ca54-9ef5-484c-9ce1-d54e87ed38fa.png",
+      "generated_source": "output/imagegen/fgtm01a-tomoyo-school-v1.png",
       "size": [
-        1671,
+        1672,
         941
       ],
-      "sha256": "27aafef52f84e0c8efe201cf4fa7766eaeaf474a920bfac840425e0d0918f30b"
+      "mode": "RGB",
+      "sha256": "87fa564893eb0cec40848beadf9f5a5da39fc8f32647c03748e1edfbfe3d86ff",
+      "previous_sha256": "27aafef52f84e0c8efe201cf4fa7766eaeaf474a920bfac840425e0d0918f30b",
+      "revision": "fgtm01a-tomoyo-school-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM01B",
       "output": "assets/art/may01-02/FGTM01B.png",
       "reference": "reference/original/images/FGTM01B/FGTM01B.png",
       "references": [
-        "assets/art/style-trials/may01-02-inputs/FGTM01A-first-pass.png",
-        "reference/original/images/FGTM01B/FGTM01B.png"
+        "reference/original/images/FGTM01B/FGTM01B.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01B.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/may01-02-inputs/FGTM01A-first-pass.png",
-          "role": "same-round cooking scene/front-facing head master: exact edit target for B/C/D only; A later corrected to source side-profile",
-          "sha256": "748881b1f0f273ddb5b6e6dad6f84d69056f957f5a6fbc0eeb2c815142daef92"
+          "path": "reference/original/images/FGTM01B/FGTM01B.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "2d8afc5ed8a01c2fc0c98d07a4c8f841b92f89ccc930c188f8d8f7061f441b9a"
         },
         {
-          "path": "reference/original/images/FGTM01B/FGTM01B.png",
-          "role": "exact original variant: facial acting and documented scene-color change only",
-          "sha256": "2d8afc5ed8a01c2fc0c98d07a4c8f841b92f89ccc930c188f8d8f7061f441b9a"
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01B.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "64b760103a213aa1285b5f9fea7919258e67b656b1015625612e875d7ee2a47d"
         }
       ],
       "alpha": false,
-      "variant": "Same kitchen and cooking pose as original B: Tomoyo BLUE eyes OPEN looking toward viewer, tiny CLOSED gentle smile. Preserve pan, spatula, hands and uniform/apron.",
-      "prompt": "Use case: identity-preserve / tightly matched event-CG variant edit. Production FGTM01B. IMAGE 1 is the finished new master and exact edit target. Lock its character face construction, skull/jaw/neck/shoulder proportions, hair-lock rendering, bodies, hands, props, clothing, background geometry, camera tilt, framing and dimensions. IMAGE 2 is the ORIGINAL variant, used ONLY to decode facial acting and any specified flashback-color change; never transfer legacy giant-eye proportions or dense shiny hatching. VARIANT: Same kitchen and cooking pose as original B: Tomoyo BLUE eyes OPEN looking toward viewer, tiny CLOSED gentle smile. Preserve pan, spatula, hands and uniform/apron. Keep all other pixels and composition as stable as possible. Preserve original eye/mouth openness and emotions exactly. Match master natural anatomy and matte cloth. For Kotomi retain pink sphere ties, naturally parted fringe and exposed forehead, restrained fine accents, correct violin bow grip and fingering. For Sunohara retain the master youthful male face, original bandages and natural asymmetric blond roots. No additional people, props, limbs, text, UI, logo or collage. One opaque complete 16:9 PNG, same dimensions as master.",
+      "variant": "智代穿校服、系酒红色围裙，做饭时回头望来，睁眼微笑。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。智代穿校服、系酒红色围裙，做饭时回头望来，睁眼微笑。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-f742f3b2-ce15-456b-9208-a6f1cadd404e.png",
+      "generated_source": "output/imagegen/fgtm01b-tomoyo-school-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "64b760103a213aa1285b5f9fea7919258e67b656b1015625612e875d7ee2a47d"
+      "mode": "RGB",
+      "sha256": "f83351f395d7919dbe3db2514463580a61a5479217dee2db636cca5184a6bd60",
+      "previous_sha256": "64b760103a213aa1285b5f9fea7919258e67b656b1015625612e875d7ee2a47d",
+      "revision": "fgtm01-school-turn-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM01C",
       "output": "assets/art/may01-02/FGTM01C.png",
       "reference": "reference/original/images/FGTM01C/FGTM01C.png",
       "references": [
-        "assets/art/style-trials/may01-02-inputs/FGTM01A-first-pass.png",
-        "reference/original/images/FGTM01C/FGTM01C.png"
+        "reference/original/images/FGTM01C/FGTM01C.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01C.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/may01-02-inputs/FGTM01A-first-pass.png",
-          "role": "same-round cooking scene/front-facing head master: exact edit target for B/C/D only; A later corrected to source side-profile",
-          "sha256": "748881b1f0f273ddb5b6e6dad6f84d69056f957f5a6fbc0eeb2c815142daef92"
+          "path": "reference/original/images/FGTM01C/FGTM01C.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "64e7b71984bbe1e0740c418eabdb8d5d8057d739ad71c3dc3b5621a4d275ae23"
         },
         {
-          "path": "reference/original/images/FGTM01C/FGTM01C.png",
-          "role": "exact original variant: facial acting and documented scene-color change only",
-          "sha256": "64e7b71984bbe1e0740c418eabdb8d5d8057d739ad71c3dc3b5621a4d275ae23"
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01C.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "ed37c4641ae05c3224cf51709f67fa6a2b2c9769acb55edfb916dc0f5baab61f"
         }
       ],
       "alpha": false,
-      "variant": "Same kitchen and cooking pose as original C: Tomoyo both eyes fully CLOSED in a warm smile, small CLOSED smiling mouth. Preserve pan, spatula, hands and uniform/apron.",
-      "prompt": "Use case: identity-preserve / tightly matched event-CG variant edit. Production FGTM01C. IMAGE 1 is the finished new master and exact edit target. Lock its character face construction, skull/jaw/neck/shoulder proportions, hair-lock rendering, bodies, hands, props, clothing, background geometry, camera tilt, framing and dimensions. IMAGE 2 is the ORIGINAL variant, used ONLY to decode facial acting and any specified flashback-color change; never transfer legacy giant-eye proportions or dense shiny hatching. VARIANT: Same kitchen and cooking pose as original C: Tomoyo both eyes fully CLOSED in a warm smile, small CLOSED smiling mouth. Preserve pan, spatula, hands and uniform/apron. Keep all other pixels and composition as stable as possible. Preserve original eye/mouth openness and emotions exactly. Match master natural anatomy and matte cloth. For Kotomi retain pink sphere ties, naturally parted fringe and exposed forehead, restrained fine accents, correct violin bow grip and fingering. For Sunohara retain the master youthful male face, original bandages and natural asymmetric blond roots. No additional people, props, limbs, text, UI, logo or collage. One opaque complete 16:9 PNG, same dimensions as master.",
+      "variant": "智代穿校服、系酒红色围裙，做饭时回头闭眼微笑。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。智代穿校服、系酒红色围裙，做饭时回头闭眼微笑。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e2f735b8-369a-492a-8572-74294fc90f5b.png",
+      "generated_source": "output/imagegen/fgtm01c-tomoyo-school-v1.png",
       "size": [
-        1671,
+        1672,
         941
       ],
-      "sha256": "ed37c4641ae05c3224cf51709f67fa6a2b2c9769acb55edfb916dc0f5baab61f"
+      "mode": "RGB",
+      "sha256": "ca6cb6a666fff7b374fa7fc9b2600b9e9ffbb41cc4c8129ce0e7f949db080459",
+      "previous_sha256": "ed37c4641ae05c3224cf51709f67fa6a2b2c9769acb55edfb916dc0f5baab61f",
+      "revision": "fgtm01-school-turn-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM01D",
       "output": "assets/art/may01-02/FGTM01D.png",
       "reference": "reference/original/images/FGTM01D/FGTM01D.png",
       "references": [
-        "assets/art/style-trials/may01-02-inputs/FGTM01A-first-pass.png",
-        "reference/original/images/FGTM01D/FGTM01D.png"
+        "reference/original/images/FGTM01D/FGTM01D.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01D.png"
       ],
       "reference_inputs": [
         {
-          "path": "assets/art/style-trials/may01-02-inputs/FGTM01A-first-pass.png",
-          "role": "same-round cooking scene/front-facing head master: exact edit target for B/C/D only; A later corrected to source side-profile",
-          "sha256": "748881b1f0f273ddb5b6e6dad6f84d69056f957f5a6fbc0eeb2c815142daef92"
+          "path": "reference/original/images/FGTM01D/FGTM01D.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "00184d7ff8b1f58a3e106b5991b0a7f595d6b9c77e8574d3c626df639fc34aeb"
         },
         {
-          "path": "reference/original/images/FGTM01D/FGTM01D.png",
-          "role": "exact original variant: facial acting and documented scene-color change only",
-          "sha256": "00184d7ff8b1f58a3e106b5991b0a7f595d6b9c77e8574d3c626df639fc34aeb"
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM01D.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "f28870ccd7fd846332e5d3500de2115e5c1f50ef5e127c543c39c3a34fad0895"
         }
       ],
       "alpha": false,
-      "variant": "Same kitchen and cooking pose as original D: Tomoyo BLUE eyes OPEN toward viewer, tiny OPEN slightly worried speaking mouth and subtly worried brows. Preserve pan, spatula, hands and uniform/apron.",
-      "prompt": "Use case: identity-preserve / tightly matched event-CG variant edit. Production FGTM01D. IMAGE 1 is the finished new master and exact edit target. Lock its character face construction, skull/jaw/neck/shoulder proportions, hair-lock rendering, bodies, hands, props, clothing, background geometry, camera tilt, framing and dimensions. IMAGE 2 is the ORIGINAL variant, used ONLY to decode facial acting and any specified flashback-color change; never transfer legacy giant-eye proportions or dense shiny hatching. VARIANT: Same kitchen and cooking pose as original D: Tomoyo BLUE eyes OPEN toward viewer, tiny OPEN slightly worried speaking mouth and subtly worried brows. Preserve pan, spatula, hands and uniform/apron. Keep all other pixels and composition as stable as possible. Preserve original eye/mouth openness and emotions exactly. Match master natural anatomy and matte cloth. For Kotomi retain pink sphere ties, naturally parted fringe and exposed forehead, restrained fine accents, correct violin bow grip and fingering. For Sunohara retain the master youthful male face, original bandages and natural asymmetric blond roots. No additional people, props, limbs, text, UI, logo or collage. One opaque complete 16:9 PNG, same dimensions as master.",
+      "variant": "智代穿校服、系酒红色围裙，回头时微微张口，神情担忧。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。智代穿校服、系酒红色围裙，回头时微微张口，神情担忧。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-809ff901-1a60-457e-83de-47456c89cad5.png",
+      "generated_source": "output/imagegen/fgtm01d-tomoyo-school-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "f28870ccd7fd846332e5d3500de2115e5c1f50ef5e127c543c39c3a34fad0895"
+      "mode": "RGB",
+      "sha256": "a6e20a5a3cc9c3537b0026b014128036866551cd0b06f11d6345c76efe4a8454",
+      "previous_sha256": "f28870ccd7fd846332e5d3500de2115e5c1f50ef5e127c543c39c3a34fad0895",
+      "revision": "fgtm01-school-turn-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "SHGET00",
