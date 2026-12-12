@@ -651,34 +651,34 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Use case: precise-object-edit. Asset CGUS10A Ushio Okazaki green checked casual-shirt portrait. Image1 current Ushio10 is exact identity/face/hair/pose/framing edit target;image2 original10A exact wardrobe/ribbon authority. Change ONLY wardrobe and ribbon color: replace navy sailoruniform/white collar/tie with original soft green small-check long-sleeved button-front shirt,plain pale yellow pointed shirt collar and pale oval buttons;side hair ribbons become warm light cream/pale yellow matching source. No hat,apron or new accessories. Preserve current preschool little girl age/face geometry,brown OPEN eyes,gaze,tiny CLOSED neutral mouth,light blush,brown bob/bangs/headshape,shoulders,arms down,crop/bodyproportions and same3:4 framing. Refined clean anime hair in layered locks with moderate broad soft highlights,coherent fine checked fabric and soft neutral daylight,no baked sunset. One isolated genuine transparentRGBA3:4 portrait about1086x1448,no background/floorshadow/checkerboard/specks/text/UI/watermark.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。绿色格纹衬衫、浅黄领口和发带，延续自然的肩袖、衣褶和儿童身形。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-d960b440-5baf-46ec-b404-9d3523a94a73.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-5de1bb56-f91d-44e9-be60-a96824921e5b.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after70/CGUS10.png",
-          "role": "Selected identity/face/hair/pose edit target;change wardrobe only",
-          "sha256": "24e253ae6f30bd2f561c51060d6c4b2496081116a4ff32ecb7b08f3d8949c121"
+          "path": "reference/original/images/cgus10a/cgus10a.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "ae209cdaac93701dc9d3e2b0fc16886f29f7eda744277cced3a629e55b7930b2"
         },
         {
-          "path": "reference/original/images/cgus10a/cgus10a.png",
-          "role": "Original exact A wardrobe/ribbon and source pose/expression authority",
-          "sha256": "ae209cdaac93701dc9d3e2b0fc16886f29f7eda744277cced3a629e55b7930b2"
+          "path": "assets/art/after70/CGUS10.png",
+          "sha256": "b309ad867e1a76722a63ba25b3c43e699519923fd75ec7d6126df7b2ad413fad",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
-        1086,
-        1448
+        1055,
+        1491
       ],
       "opaque_bounds": [
-        183,
-        293,
+        162,
+        269,
         906,
-        1448
+        1491
       ],
-      "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892",
+      "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
         444,
         375,
@@ -687,7 +687,17 @@
       ],
       "screen_top": 281.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892",
+      "references": [
+        "reference/original/images/cgus10a/cgus10a.png",
+        "assets/art/after70/CGUS10.png"
+      ],
+      "generation_reference": "reference/original/images/cgus10a/cgus10a.png",
+      "generation_reference_sha256": "ae209cdaac93701dc9d3e2b0fc16886f29f7eda744277cced3a629e55b7930b2",
+      "mode": "RGBA",
+      "revision": "ushio-cgus10a-sleeve-relaxation-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGUS11A",
@@ -698,34 +708,34 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Use case: precise-object-edit. Asset CGUS11A Ushio Okazaki green-check casual-shirt expression variant. Image1 newly accepted10A is EXACT same-drawing edit target;image2 originalCGUS11A exact face expression authority. Change ONLY eyes,brows,mouth/blush: Both eyes CLOSED soft happy arcs,relaxed gently lifted brows and tiny CLOSED warm smile,source blush. Keep preschool child identity/age/facegeometry,brown bob/fringe,cream pale-yellow side ribbons,nohat,green small-check button-front longsleeve shirt/pale yellow pointed collar/pale ovalbuttons,arms down/bodyproportions/crop/framing/neutralsoftlight. No addedgesture,props,costumechange or rebeautification. Clean refined anime,moderate layered hair/soft broad highlights,coherent matte checked fabric. Same3:4 genuine transparentRGBA about1086x1448,no background/floorshadow/checkerboard/specks/text/UI/watermark.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。绿色格纹衬衫、浅黄领口和发带，延续自然的肩袖、衣褶和儿童身形。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-7912f085-8930-4d35-a5ca-138af921e1e5.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-d32e6619-1680-4b5b-adb8-4dd0e846783b.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGUS10A.png",
-          "role": "Newly accepted same-pose/costume edit target,preserve unchanged details",
-          "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892"
+          "path": "reference/original/images/cgus11a/cgus11a.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "71d2c01428e9c3c8302038ba711ab47a5ab1197b646d081e75aba5fadfaeaf12"
         },
         {
-          "path": "reference/original/images/cgus11a/cgus11a.png",
-          "role": "Original exact expression and per-variant performance authority",
-          "sha256": "71d2c01428e9c3c8302038ba711ab47a5ab1197b646d081e75aba5fadfaeaf12"
+          "path": "assets/art/after76/CGUS10A.png",
+          "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
-        1086,
-        1448
+        1055,
+        1491
       ],
       "opaque_bounds": [
-        183,
-        292,
-        906,
-        1448
+        160,
+        267,
+        907,
+        1491
       ],
-      "sha256": "911783b171bb6b0a5c5294fde7565cc25d710ae13355c6749c10c3979651865a",
+      "sha256": "9a0f5d4ef11ef4bfeaf938b6580858828ced068c0450af4f1a8a7e9b54e32404",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
         444,
         375,
@@ -734,7 +744,17 @@
       ],
       "screen_top": 281.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "911783b171bb6b0a5c5294fde7565cc25d710ae13355c6749c10c3979651865a",
+      "references": [
+        "reference/original/images/cgus11a/cgus11a.png",
+        "assets/art/after76/CGUS10A.png"
+      ],
+      "generation_reference": "reference/original/images/cgus11a/cgus11a.png",
+      "generation_reference_sha256": "71d2c01428e9c3c8302038ba711ab47a5ab1197b646d081e75aba5fadfaeaf12",
+      "mode": "RGBA",
+      "revision": "ushio-cgus11a-relaxed-sleeves-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGUS19A",
@@ -745,34 +765,34 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Use case: precise-object-edit. Asset CGUS19A Ushio Okazaki green-check casual-shirt expression variant. Image1 newly accepted10A is EXACT same-drawing edit target;image2 originalCGUS19A exact face expression authority. Change ONLY eyes,brows,mouth/blush: Both brown eyes OPEN with relaxed source gaze/brows,and tiny CLOSED gentle smiling mouth,source blush;do not turn it into open laugh. Keep preschool child identity/age/facegeometry,brown bob/fringe,cream pale-yellow side ribbons,nohat,green small-check button-front longsleeve shirt/pale yellow pointed collar/pale ovalbuttons,arms down/bodyproportions/crop/framing/neutralsoftlight. No addedgesture,props,costumechange or rebeautification. Clean refined anime,moderate layered hair/soft broad highlights,coherent matte checked fabric. Same3:4 genuine transparentRGBA about1086x1448,no background/floorshadow/checkerboard/specks/text/UI/watermark.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。绿色格纹衬衫、浅黄领口和发带，延续自然的肩袖、衣褶和儿童身形。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-3e082fd6-34e5-4353-bfe8-40a29d67e20d.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-2c2c4ace-8df0-4364-aa29-a24e61feb311.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGUS10A.png",
-          "role": "Newly accepted same-pose/costume edit target,preserve unchanged details",
-          "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892"
+          "path": "reference/original/images/cgus19a/cgus19a.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "335a76af2fe3d4eefce3189b20b9e444e2fcd853f5e27525a0b827c6203fc716"
         },
         {
-          "path": "reference/original/images/cgus19a/cgus19a.png",
-          "role": "Original exact expression and per-variant performance authority",
-          "sha256": "335a76af2fe3d4eefce3189b20b9e444e2fcd853f5e27525a0b827c6203fc716"
+          "path": "assets/art/after76/CGUS10A.png",
+          "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
-        1086,
-        1448
+        1039,
+        1513
       ],
       "opaque_bounds": [
-        183,
-        293,
+        158,
+        272,
         908,
-        1448
+        1513
       ],
-      "sha256": "b0a62378ee10674cf4eeaaf99b5bb50990481e2a4c7c13520b9db5c1d765988b",
+      "sha256": "02e2de15113f2d7a2242ce9f25467f69a015623abc04db0e08f706850704394b",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
         444,
         375,
@@ -781,7 +801,17 @@
       ],
       "screen_top": 281.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "b0a62378ee10674cf4eeaaf99b5bb50990481e2a4c7c13520b9db5c1d765988b",
+      "references": [
+        "reference/original/images/cgus19a/cgus19a.png",
+        "assets/art/after76/CGUS10A.png"
+      ],
+      "generation_reference": "reference/original/images/cgus19a/cgus19a.png",
+      "generation_reference_sha256": "335a76af2fe3d4eefce3189b20b9e444e2fcd853f5e27525a0b827c6203fc716",
+      "mode": "RGBA",
+      "revision": "ushio-green-shirt-expression-v1",
+      "status": "adopted"
     },
     {
       "resource": "CGUS24A",
@@ -792,34 +822,34 @@
       "people": [
         "Ushio Okazaki"
       ],
-      "prompt": "Use case: precise-object-edit. Asset CGUS24A Ushio Okazaki green-check casual-shirt speaking smile. Image1 newly accepted10A is EXACT edit target;image2 original24A is exact expression authority. Change ONLY face eyes/brows/mouth: both brown eyes OPEN but upper lids lowered to original gentle half-open/soft relaxed shape,subtly raised source brows,tiny OPEN friendly smiling speaking mouth with small pink interior,source blush. Not10A neutral/closedmouth,not19A tinyclosed smile,not broad laugh or angry face. Preserve preschool identity/facegeometry/age,brown bob/fringe,cream side ribbons,green fine-check button longsleeve shirt,pale yellow pointed collar/pale ovalbuttons,armsdown/bodyproportions/crop/framing/neutral softlight. Clean refined anime,moderate hairlock detail/soft highlights/matte checkedcloth. Same3:4 genuinely transparentRGBA about1086x1448,no hat/newgesture/props/background/floorshadow/checkerboard/specks/text/UI/watermark.",
+      "prompt": "依照原图保留汐的神态、动作和儿童比例，使用柔和中性光。绿色格纹衬衫、浅黄领口和发带，延续自然的肩袖、衣褶和儿童身形。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-bb4f16fc-fbb8-4ada-8091-f6603156c0be.png",
+      "generated_source": "~/.codex/generated_images/01a2535c-9573-7a62-a243-b2c689304e95/exec-c259b6dd-7f73-4c6d-9743-a3c53a797fe0.png",
       "reference_inputs": [
         {
-          "path": "assets/art/after76/CGUS10A.png",
-          "role": "Newly accepted same-pose/costume edit target,preserve unchanged details",
-          "sha256": "882c5f6c1afe48c32f6ae45949fd815c0fffb095eaed16ea97a65f6e10a7c892"
+          "path": "reference/original/images/cgus24a/cgus24a.png",
+          "role": "原版姿势、取景与表情核对",
+          "sha256": "8fd67bfd47f6e510d3ddbe3a49cb4bdeecd548455ccae52d8f66cdf11728c4fc"
         },
         {
-          "path": "reference/original/images/cgus24a/cgus24a.png",
-          "role": "Original exact expression and per-variant performance authority",
-          "sha256": "8fd67bfd47f6e510d3ddbe3a49cb4bdeecd548455ccae52d8f66cdf11728c4fc"
+          "path": "assets/art/after76/CGUS10A.png",
+          "sha256": "efe022a5986949475051ca200ab58141b9b1f8ea34115d1c2b0e000b8c59475d",
+          "role": "本轮同角色发束、体态与配色对照"
         }
       ],
       "size": [
-        1086,
-        1448
+        1039,
+        1513
       ],
       "opaque_bounds": [
-        182,
-        294,
-        905,
-        1448
+        159,
+        272,
+        911,
+        1513
       ],
-      "sha256": "5d2d44119bb6d8aac31fc81b653d4fcdf7d03e1fde42eb6cd7086b88c84c875e",
+      "sha256": "eecec5bf873f8151400962e7ef4c9c905419449176912fb629b098eac2d2fe28",
       "raw_generated_png_preserved": true,
-      "visual_review": "Full original inputs and all14 full raw PNGs viewed before adoption. Gray alpha contacts viewed for all14 sprites. Fuko front and turned-head poses,earvisibility,hair-root continuity,exact open/closed eye and mouth meanings,hoodie/checkshirt/backbow reviewed individually. Ushio actual A casual shirt/ribbons and preschool proportions retained. Raw generator bytes unchanged.",
+      "visual_review": "采用本轮审阅确认的汐立绘，核对各组表情和取景，保持原剧情的上下定位。",
       "source_opaque_bounds": [
         444,
         375,
@@ -828,7 +858,17 @@
       ],
       "screen_top": 281.25,
       "screen_bottom": 720.0,
-      "source_layout": "Original1280x960 alpha>=128 bounds mapped to1280x720 at0.75, preserving source character screen height; generated PNG unchanged."
+      "source_layout": "使用透明图的实际边界，保留现有剧情画面中的顶部和底部位置。",
+      "previous_sha256": "5d2d44119bb6d8aac31fc81b653d4fcdf7d03e1fde42eb6cd7086b88c84c875e",
+      "references": [
+        "reference/original/images/cgus24a/cgus24a.png",
+        "assets/art/after76/CGUS10A.png"
+      ],
+      "generation_reference": "reference/original/images/cgus24a/cgus24a.png",
+      "generation_reference_sha256": "8fd67bfd47f6e510d3ddbe3a49cb4bdeecd548455ccae52d8f66cdf11728c4fc",
+      "mode": "RGBA",
+      "revision": "ushio-green-shirt-expression-v1",
+      "status": "adopted"
     }
   ],
   "verification": "assets/art/after76-verification.json"
