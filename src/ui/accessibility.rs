@@ -1,9 +1,12 @@
 //! Semantic counterpart of the last presented frame. Only the game thread owns
 //! actions. The platform receives immutable nodes and sends back opaque IDs.
 mod editor;
+mod narration;
 mod navigation;
 mod range;
 mod settings;
+pub(super) mod timing;
+pub(super) mod visual;
 use super::{Action, Frame, Rect, Signal, Ui, View};
 use accesskit::{
     Action as Request, ActionRequest, Live, Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate,
@@ -33,6 +36,7 @@ enum Layer {
 
 #[derive(Clone, Copy, PartialEq)]
 enum Screen {
+    Confirm,
     Game(View, Option<(Instant, usize, bool)>, Layer),
     #[cfg(windows)]
     Setup,
@@ -66,6 +70,8 @@ impl Screen {
 
 #[derive(Clone, Debug)]
 enum Target {
+    Cancel,
+    Accept,
     Read,
     Range(Range),
     Navigate(Navigation),
@@ -168,6 +174,13 @@ pub(crate) struct Tree {
     focus: Option<NodeId>,
     ui_focus: Option<NodeId>,
     explicit_focus: bool,
+    // Restore a logical control, never a stale platform node ID.
+    return_path: Vec<(Screen, String)>,
+    pending: Option<(Screen, Action)>,
+    reading: narration::Reading,
+    reader_input: bool,
+    last_choice: Option<Instant>,
+    paged_forward: Option<bool>,
 }
 
 impl Tree {
@@ -175,7 +188,52 @@ impl Tree {
     // modal must not activate a new control that happens to occupy its place.
     fn publish(&mut self, screen: Screen, page: Page) -> TreeUpdate {
         let initial = self.previous.is_empty();
+        let previous_last = self.next_id;
+        let page_turn = self
+            .paged_forward
+            .take()
+            .filter(|_| self.screen == Some(screen));
+        // Avoid allocating new maps and copying every node on an idle story
+        // frame. A newly requested focus still travels in the update.
+        if matches!(screen, Screen::Game(View::Play, ..))
+            && self.screen == Some(screen)
+            && !self.targets.is_empty()
+            && self.targets.len() == page.items.len()
+            && self
+                .previous
+                .get(&ROOT)
+                .is_some_and(|root| root.bounds() == Some(page.bounds(CANVAS)))
+            && page.items.iter().zip(&self.targets).all(|(item, (id, _))| {
+                self.ids.get(&item.key) == Some(id)
+                    && self.previous.get(id) == Some(&item.node)
+                    && item.focused == (self.ui_focus == Some(*id))
+            })
+        {
+            return TreeUpdate {
+                nodes: Vec::new(),
+                tree: None,
+                tree_id: TreeId::ROOT,
+                focus: self.focus.unwrap_or(ROOT),
+            };
+        }
+        let mut restore = None;
         if self.screen != Some(screen) {
+            if let Some(i) = self.return_path.iter().rposition(|(s, _)| *s == screen) {
+                restore = Some(self.return_path.remove(i).1);
+                self.return_path.truncate(i);
+            } else if let Some(old) = self.screen
+                && old != Screen::Confirm
+                && !matches!(
+                    (old, screen),
+                    (Screen::Game(View::Play, ..), Screen::Game(View::Play, ..))
+                )
+                && let Some((key, _)) = self.ids.iter().find(|(_, id)| Some(**id) == self.focus)
+            {
+                if self.return_path.len() >= 12 {
+                    self.return_path.remove(0);
+                }
+                self.return_path.push((old, key.clone()));
+            }
             self.ids.clear();
             self.focus = None;
             self.ui_focus = None;
@@ -211,6 +269,25 @@ impl Tree {
             self.explicit_focus = false;
             if focused.is_some() {
                 self.focus = focused;
+            }
+        }
+        if let Some(id) = restore.and_then(|k| self.ids.get(&k).copied()) {
+            self.focus = Some(id);
+            self.explicit_focus = true;
+        }
+        if let Some(forward) = page_turn {
+            // Skip the overlap between pages. Start at the nearest new row.
+            let mut rows = self
+                .targets
+                .iter()
+                .filter(|(id, t)| id.0 > previous_last && t.list_row());
+            if let Some((id, _)) = if forward {
+                rows.next()
+            } else {
+                rows.next_back()
+            } {
+                self.focus = Some(*id);
+                self.explicit_focus = true;
             }
         }
         if self.focus.is_some_and(|id| !nodes.contains_key(&id)) {
@@ -313,6 +390,40 @@ impl Tree {
         frame: &Frame,
         geometry: (f32, f32, f32),
     ) -> TreeUpdate {
+        let surface = self.surface(ui);
+        if surface == Screen::Confirm {
+            let mut page = Page::new("确认存档操作", geometry);
+            let prompt = match self.pending.as_ref().map(|(_, a)| a) {
+                Some(Action::Save(0)) => "覆盖快速存档".to_owned(),
+                Some(Action::Save(n)) => format!("覆盖存档位 {n:02}"),
+                _ => "读取快速存档，放弃未保存的进度".to_owned(),
+            };
+            page.status(
+                "question",
+                &format!("是否{prompt}？"),
+                [250., 215., 780., 90.],
+                true,
+            );
+            page.control(
+                "取消，返回原界面".into(),
+                [250., 325., 370., 90.],
+                Target::Cancel,
+                true,
+                None,
+            );
+            page.control(
+                format!("确认{prompt}"),
+                [660., 325., 370., 90.],
+                Target::Accept,
+                false,
+                None,
+            );
+            return self.publish(surface, page);
+        }
+        self.pending = None;
+        if ui.view == View::Title || ui.view == View::End {
+            self.reading = narration::Reading::default();
+        }
         let mut page = Page::new(view_name(ui.view), geometry);
         if ui.view == View::Title
             && !ui.title.ready()
@@ -328,7 +439,22 @@ impl Tree {
             );
         }
         if ui.view == View::Play && !ui.menu.closing() {
-            page.story(ui, frame);
+            if let Some((chosen, index)) = ui.reader_choice
+                && self.last_choice != Some(chosen)
+            {
+                self.last_choice = Some(chosen);
+                let key = format!("{:?}", Target::Game(Action::Choice(index)));
+                if chosen.elapsed().as_secs() < 3
+                    && let Some(label) = self
+                        .ids
+                        .get(&key)
+                        .and_then(|id| self.previous.get(id))
+                        .and_then(|n| n.label())
+                {
+                    self.reading.selected(label, ui);
+                }
+            }
+            page.story(ui, frame, &mut self.reading);
         }
         let start = frame.menu_underlay_end.map_or(0, |(_, n)| n);
         for text in &frame.text[start..] {
@@ -392,7 +518,27 @@ impl Tree {
             page.story_shortcuts(ui, frame);
         }
         page.navigation(ui, frame);
-        self.publish(Screen::current(ui), page)
+        self.publish(surface, page)
+    }
+
+    fn surface(&self, ui: &Ui) -> Screen {
+        let current = Screen::current(ui);
+        if self
+            .pending
+            .as_ref()
+            .is_some_and(|(source, _)| *source == current)
+        {
+            Screen::Confirm
+        } else {
+            current
+        }
+    }
+
+    pub(crate) fn hold_auto(&self, ui: &Ui, exploring: bool) -> bool {
+        self.pending.is_some()
+            || ((exploring || self.reader_input)
+                && (ui.view == View::CgGallery
+                    || (ui.automatic && ui.view == View::Play && self.reading.hold(ui))))
     }
 
     fn request(&mut self, screen: Screen, request: ActionRequest) -> Option<Target> {
@@ -403,6 +549,7 @@ impl Tree {
             .targets
             .iter()
             .find(|(id, _)| *id == request.target_node)?;
+        self.reader_input = true;
         match request.action {
             Request::Focus => {
                 self.focus = Some(*id);
@@ -413,6 +560,8 @@ impl Tree {
                 // A focused control can be used again after the next frame
                 // (for example, the same next-page button in a long list).
                 self.explicit_focus &= self.focus == Some(*id);
+                self.focus = Some(*id);
+                self.paged_forward = target.page_direction();
                 let target = target.clone();
                 self.targets.clear();
                 Some(target)
@@ -423,11 +572,17 @@ impl Tree {
 
     pub(crate) fn key(&mut self, ui: &mut Ui, key: &winit::keyboard::Key) -> Option<Signal> {
         use winit::keyboard::{Key, NamedKey};
-        if self.screen != Some(Screen::current(ui)) || self.targets.is_empty() {
+        if self.pending.is_some() && matches!(key, Key::Named(NamedKey::Escape)) {
+            self.pending = None;
+            self.targets.clear();
+            return Some(Signal::None);
+        }
+        if self.screen != Some(self.surface(ui)) || self.targets.is_empty() {
             // Never let a second activation fall through to the game's
             // default Enter binding while the new frame is pending.
-            return (self.explicit_focus && matches!(key, Key::Named(NamedKey::Enter)))
-                .then_some(Signal::None);
+            return ((self.explicit_focus || self.pending.is_some())
+                && matches!(key, Key::Named(NamedKey::Enter)))
+            .then_some(Signal::None);
         }
         let current = self
             .targets
@@ -435,6 +590,7 @@ impl Tree {
             .position(|(id, _)| Some(*id) == self.focus);
         match key {
             Key::Named(NamedKey::Tab) if ui.inputs.edit.is_none() => {
+                self.reader_input = true;
                 let count = self.targets.len();
                 let next = if ui.panel.shift {
                     (current.unwrap_or(0) + count - 1) % count
@@ -464,7 +620,7 @@ impl Tree {
                     },
                 ))
             }
-            Key::Named(NamedKey::Enter) if self.explicit_focus => {
+            Key::Named(NamedKey::Enter) if self.explicit_focus || self.pending.is_some() => {
                 let target_node = self.targets[current?].0;
                 Some(self.perform(
                     ui,
@@ -477,6 +633,7 @@ impl Tree {
                 ))
             }
             Key::Named(NamedKey::Shift) => None,
+            _ if self.pending.is_some() => Some(Signal::None),
             _ => {
                 self.explicit_focus = false;
                 None
@@ -485,7 +642,7 @@ impl Tree {
     }
 
     pub(crate) fn perform(&mut self, ui: &mut Ui, request: ActionRequest) -> Signal {
-        let screen = Screen::current(ui);
+        let screen = self.surface(ui);
         if self.screen != Some(screen) || request.target_tree != TreeId::ROOT {
             return Signal::None;
         }
@@ -528,7 +685,28 @@ impl Tree {
                 command.run(ui);
                 Signal::None
             }
+            Some(Target::Cancel) => {
+                self.pending = None;
+                Signal::None
+            }
+            Some(Target::Accept) => {
+                if let Some((origin, action)) = self.pending.take()
+                    && origin == Screen::current(ui)
+                {
+                    ui.perform(action)
+                } else {
+                    Signal::None
+                }
+            }
             Some(Target::Game(action)) => {
+                // Check the real slot only on activation, never per frame.
+                // Unreadable slots are treated as occupied.
+                if matches!(action, Action::Load(0) if ui.slot(0).try_exists().unwrap_or(true))
+                    || matches!(action, Action::Save(n) if ui.slot(n).try_exists().unwrap_or(true))
+                {
+                    self.pending = Some((screen, action));
+                    return Signal::None;
+                }
                 if matches!(action, Action::Advance) && ui.director.is_message() && !ui.hidden {
                     ui.reveal_all = true;
                 }
@@ -569,7 +747,7 @@ fn view_name(view: View) -> &'static str {
 }
 
 impl Page {
-    fn story(&mut self, ui: &Ui, frame: &Frame) {
+    fn story(&mut self, ui: &Ui, frame: &Frame, reading: &mut narration::Reading) {
         let choices = ui.director.choice_options();
         if !choices.is_empty() {
             self.status(
@@ -601,40 +779,13 @@ impl Page {
             return;
         }
         let visible = frame.text.iter().any(|t| t.id == "continue_marker");
-        if visible && ui.director.is_message() && !ui.director.state.effects.message_clear {
-            // Resolve names and language from this message only. The animated
-            // glyph count must never cause partial or repeated announcements.
-            let node = ui.engine.node();
-            let lang = ui.settings.text_mode.primary();
-            let ja = lang == crate::fonts::FontTarget::Japanese;
-            let speaker = ui.resolve_node_names(
-                node,
-                if ja {
-                    node.speaker_japanese()
-                } else {
-                    &node.speaker
-                },
-                ja,
-            );
-            let body = ui.resolve_node_names(node, super::text::source_text(node, lang), ja);
-            let line = if speaker.is_empty() {
-                body
-            } else {
-                format!("{speaker}，{body}")
-            };
-            self.status(
-                "dialogue",
-                &line,
-                [80., 464., 1120., 220.],
-                !ui.audio.speaking(),
-            );
-        }
+        reading.present(self, ui, visible);
         self.control(
             "继续剧情".into(),
             if visible {
-                [0., 64., 1280., 388.]
+                [0., 128., 1280., 324.]
             } else {
-                [0., 0., 1280., 452.]
+                [0., 64., 1280., 388.]
             },
             Target::Game(Action::Advance),
             false,
@@ -932,6 +1083,11 @@ impl Page {
         if name.trim().is_empty() {
             return;
         }
+        let rect = if let HistoryJump(i) = action {
+            ui.history.reader_bounds(*i, rect)
+        } else {
+            rect
+        };
         self.control(name, rect, Target::Game(target), focused, checked);
         if let Some(item) = self.items.last_mut() {
             if let Some(value) = selected {
@@ -1056,6 +1212,13 @@ mod tests {
         assert_eq!(ui.engine.node().id, "chapter1.02900");
         let after = ui.director.snapshot();
         render(&mut tree, &mut ui);
+        let feedback = tree.ids["choice-feedback"];
+        assert!(
+            tree.previous[&feedback]
+                .value()
+                .unwrap()
+                .starts_with("已选择第 1 项")
+        );
         tree.perform(&mut ui, request(choices[1], Request::Click));
         assert_eq!(after, ui.director.snapshot());
         let _ = std::fs::remove_dir_all(path);
@@ -1216,6 +1379,123 @@ mod tests {
         edit.data = Some(accesskit::ActionData::Value("过期".into()));
         tree.perform(&mut ui, edit);
         assert_ne!(ui.font_browser.query, "过期");
+        let _ = std::fs::remove_dir_all(path);
+    }
+
+    #[test]
+    fn returning_from_modal_restores_logical_focus_with_a_fresh_id() {
+        let mut tree = Tree::default();
+        let screen = Screen::Game(View::History, None, Layer::Main);
+        let modal = Screen::Game(View::History, None, Layer::History(true, false));
+        let list = || {
+            let mut p = Page::new("历史记录", (1., 0., 0.));
+            p.control(
+                "第一句".into(),
+                CANVAS,
+                Target::Game(Action::HistoryJump(0)),
+                true,
+                None,
+            );
+            p.control(
+                "语言".into(),
+                CANVAS,
+                Target::Game(Action::HistoryLanguages),
+                false,
+                None,
+            );
+            p
+        };
+        tree.publish(screen, list());
+        let old = id(&tree, "语言");
+        tree.request(screen, request(old, Request::Focus));
+        tree.publish(modal, Page::new("选择语言", (1., 0., 0.)));
+        let returned = tree.publish(screen, list());
+        assert_eq!(returned.focus, id(&tree, "语言"));
+        assert_ne!(returned.focus, old);
+        assert!(tree.request(screen, request(old, Request::Click)).is_none());
+    }
+
+    #[test]
+    fn paging_skips_overlapping_history_rows_in_both_directions() {
+        let mut tree = Tree::default();
+        let screen = Screen::Game(View::History, None, Layer::Main);
+        let list = |start: usize| {
+            let mut p = Page::new("历史记录", (1., 0., 0.));
+            for i in start..start + 3 {
+                p.control(
+                    i.to_string(),
+                    CANVAS,
+                    Target::Game(Action::HistoryJump(i)),
+                    false,
+                    None,
+                );
+            }
+            for d in [-430, 430] {
+                p.control(
+                    d.to_string(),
+                    CANVAS,
+                    Target::Game(Action::Scroll(d)),
+                    false,
+                    None,
+                );
+            }
+            p
+        };
+        tree.publish(screen, list(0));
+        let next = id(&tree, "430");
+        tree.request(screen, request(next, Request::Click));
+        let down = tree.publish(screen, list(2));
+        assert_eq!(down.focus, id(&tree, "3"));
+        let back = id(&tree, "-430");
+        tree.request(screen, request(back, Request::Click));
+        let up = tree.publish(screen, list(0));
+        assert_eq!(up.focus, id(&tree, "1"));
+    }
+
+    #[test]
+    fn every_gallery_frame_has_spoken_content() {
+        let catalog: serde_json::Value =
+            serde_json::from_str(include_str!("../../assets/cg-gallery/catalog.json")).unwrap();
+        for group in catalog.as_array().unwrap() {
+            for id in group["frames"].as_array().unwrap() {
+                assert!(
+                    visual::picture(id.as_str().unwrap()).is_some_and(|s| !s.trim().is_empty()),
+                    "{id}"
+                );
+            }
+        }
+        assert!(visual::background("UNMAPPED").is_none());
+        assert_ne!(visual::light("BG011R"), visual::light("BG011Y"));
+        assert_eq!(visual::portrait("CGNG10"), visual::portrait("CGNG13Z"));
+    }
+
+    #[test]
+    fn quick_save_cancel_and_stale_confirm_leave_data_alone() {
+        let (mut ui, path) = temporary_ui("reader-confirm");
+        ui.perform(Action::Jump("hill.question".into()));
+        let slot = ui.slot(0);
+        std::fs::create_dir_all(slot.parent().unwrap()).unwrap();
+        std::fs::write(&slot, b"untouched").unwrap();
+        let mut tree = Tree::default();
+        render(&mut tree, &mut ui);
+        let save = id(&tree, "快速存档，覆盖原快速存档");
+        tree.perform(&mut ui, request(save, Request::Click));
+        let dialog = render(&mut tree, &mut ui);
+        let cancel = id(&tree, "取消，返回原界面");
+        let confirm = id(&tree, "确认覆盖快速存档");
+        assert_eq!(dialog.focus, cancel);
+        assert!(!tree.previous.contains_key(&save));
+        tree.perform(&mut ui, request(cancel, Request::Click));
+        let returned = render(&mut tree, &mut ui);
+        let fresh = id(&tree, "快速存档，覆盖原快速存档");
+        assert_eq!(returned.focus, fresh);
+        tree.perform(&mut ui, request(fresh, Request::Click));
+        render(&mut tree, &mut ui);
+        tree.perform(&mut ui, request(confirm, Request::Click));
+        assert_eq!(std::fs::read(&slot).unwrap(), b"untouched");
+        let confirm = id(&tree, "确认覆盖快速存档");
+        tree.perform(&mut ui, request(confirm, Request::Click));
+        assert_ne!(std::fs::read(&slot).unwrap(), b"untouched");
         let _ = std::fs::remove_dir_all(path);
     }
 }

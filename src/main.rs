@@ -669,6 +669,9 @@ impl ApplicationHandler<AppEvent> for App {
                     let title = (self.ui.view == View::Title).then(|| self.ui.frame());
                     setup.frame(self.ui.settings.hd_art, title)
                 } else {
+                    #[cfg(windows)]
+                    self.ui.update_with_auto_pause(self.access.hold_auto(&self.ui, false));
+                    #[cfg(not(windows))]
                     self.ui.update();
                     self.ui.frame()
                 };

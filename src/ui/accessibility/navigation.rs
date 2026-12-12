@@ -262,3 +262,48 @@ impl Page {
         }
     }
 }
+
+impl Target {
+    pub(super) fn page_direction(&self) -> Option<bool> {
+        use Action::*;
+        match self {
+            Target::ScrollImport(d) => Some(*d > 0),
+            Target::Navigate(
+                Navigation::Music(d)
+                | Navigation::Gallery(d)
+                | Navigation::Achievements(d)
+                | Navigation::MapScroll(_, d),
+            ) => Some(*d > 0),
+            Target::Game(
+                Scroll(d) | FontDropdownScroll(d) | ReviewPage(d) | ReviewChapterPage(d),
+            ) => Some(*d > 0),
+            Target::Game(ScrollVoice(d)) => Some(*d > 0.),
+            Target::Game(ArchivePage(_)) => Some(true),
+            _ => None,
+        }
+    }
+
+    pub(super) fn list_row(&self) -> bool {
+        use crate::ui::{achievements, cg_gallery, legacy_import, music_room};
+        use Action::*;
+        matches!(
+            self,
+            Target::Game(
+                HistoryJump(_)
+                    | Save(_)
+                    | Load(_)
+                    | SelectFont(..)
+                    | SelectVoice(_)
+                    | ReviewGroup(_)
+                    | ReviewChapter(_)
+                    | Jump(_)
+                    | Calendar(_)
+                    | Music(music_room::Control::Track(_))
+                    | Gallery(cg_gallery::Control::Group(_))
+                    | Achievement(achievements::Control::Pick(_))
+                    | Timeline(Control::Passage(_) | Control::Route(_))
+                    | LegacyImport(legacy_import::Control::Toggle(_))
+            )
+        )
+    }
+}
