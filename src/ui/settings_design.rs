@@ -498,7 +498,7 @@ pub(super) struct State {
     control_hover: Vec<(Rect, f32)>,
     time: f32,
     voice_scroll: f32,
-    voice_scroll_target: f32,
+    pub(super) voice_scroll_target: f32,
 }
 impl Default for State {
     fn default() -> Self {
@@ -2205,7 +2205,7 @@ const GROUP_NOTES: [&str; 8] = [
     "回到最近一次快速存档的位置。",
     "在窗口与全屏之间切换。",
 ];
-const FIXED_GUIDE: [(&str, &str, &str); 3] = [
+pub(super) const FIXED_GUIDE: [(&str, &str, &str); 3] = [
     ("↑ / ↓", "选择选项或菜单", "在剧情选项和菜单之间移动选择。"),
     (
         "Tab / Shift+Tab",

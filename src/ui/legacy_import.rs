@@ -1288,3 +1288,27 @@ impl State {
         }
     }
 }
+
+#[cfg(any(windows, test))]
+impl State {
+    pub(super) fn reader_stage(&self) -> u8 {
+        match self.stage {
+            Stage::Editing => 0,
+            Stage::Preview(_) => 1,
+            Stage::Running(_) => 2,
+            Stage::Done { .. } => 3,
+        }
+    }
+
+    pub(super) fn reader_path(&self) -> &str {
+        &self.root
+    }
+
+    pub(super) fn reader_set_path(&mut self, path: String) {
+        if matches!(self.stage, Stage::Editing) && self.picker.is_none() {
+            self.root = path;
+            self.note.clear();
+            self.input_focused = true;
+        }
+    }
+}

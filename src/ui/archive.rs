@@ -49,7 +49,7 @@ enum Slot {
 #[derive(Default)]
 pub(super) struct Archive {
     sections: HashMap<String, BTreeMap<u32, Section>>,
-    page: usize,
+    pub(super) page: usize,
     slots: [Slot; SLOTS_PER_PAGE],
     marker: settings_design::ValueMotion,
     page_hover: [f32; PAGES],

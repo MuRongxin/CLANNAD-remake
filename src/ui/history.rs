@@ -34,12 +34,12 @@ pub(super) struct History {
     rows: Vec<Row>,
     current: Option<PlaybackSnapshot>,
     rewind: Option<Rewind>,
-    focus: Option<usize>,
+    pub(super) focus: Option<usize>,
     cover: Vec<Quad>,
     date: String,
-    mode: TextMode,
+    pub(super) mode: TextMode,
     fonts: FontPreferences,
-    languages_open: bool,
+    pub(super) languages_open: bool,
     nav_hover: [f32; 2],
     scroll_y: f32,
     height: f32,
@@ -564,5 +564,28 @@ impl Ui {
             rect: CLOSE,
             action: Action::CloseHistory,
         });
+    }
+}
+
+#[cfg(any(windows, test))]
+impl History {
+    pub(super) fn reader_line(&self, index: usize) -> String {
+        let Some(row) = self.rows.get(index) else {
+            return String::new();
+        };
+        let lang = primary_index(self.mode);
+        [row.names[lang].trim(), row.lines[lang].trim()]
+            .into_iter()
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join("，")
+    }
+
+    pub(super) fn reader_voice(&self, id: &str) -> String {
+        self.rows
+            .iter()
+            .enumerate()
+            .find(|(_, r)| r.voice.as_deref() == Some(id))
+            .map_or_else(String::new, |(index, _)| self.reader_line(index))
     }
 }

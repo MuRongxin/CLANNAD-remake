@@ -343,6 +343,11 @@ impl State {
         false
     }
     #[cfg(windows)]
+    pub(super) fn accessible_path(&self) -> &str {
+        &self.path
+    }
+
+    #[cfg(windows)]
     pub(super) fn accessible_controls(&self) -> impl Iterator<Item = (Control, Rect, String, bool, Option<bool>)> + '_ {
         self.buttons.iter().map(|&(control, rect)| {
             let name = match control {

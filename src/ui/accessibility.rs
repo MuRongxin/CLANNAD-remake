@@ -1,17 +1,39 @@
 //! Semantic counterpart of the last presented frame. Only the game thread owns
 //! actions. The platform receives immutable nodes and sends back opaque IDs.
+mod editor;
+mod navigation;
+mod range;
+mod settings;
 use super::{Action, Frame, Rect, Signal, Ui, View};
 use accesskit::{
     Action as Request, ActionRequest, Live, Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate,
 };
+use navigation::Navigation;
+use range::Range;
 use std::{collections::HashMap, time::Instant};
 
 const ROOT: NodeId = NodeId(0);
 const CANVAS: Rect = [0., 0., 1280., 720.];
 
 #[derive(Clone, Copy, PartialEq)]
+enum Layer {
+    Main,
+    Settings(
+        usize,
+        Option<crate::fonts::FontTarget>,
+        Option<crate::fonts::FontColor>,
+        bool,
+        bool,
+    ),
+    Import(u8),
+    History(bool, bool),
+    Gallery(usize, bool, bool),
+    Memory,
+}
+
+#[derive(Clone, Copy, PartialEq)]
 enum Screen {
-    Game(View, Option<(Instant, usize, bool)>, bool),
+    Game(View, Option<(Instant, usize, bool)>, Layer),
     #[cfg(windows)]
     Setup,
 }
@@ -21,13 +43,32 @@ impl Screen {
         Self::Game(
             ui.view,
             (ui.view == View::Play).then(|| (ui.line_started, ui.director.cursor(), ui.hidden)),
-            ui.panel.reset.is_some(),
+            match ui.view {
+                View::Settings | View::Fonts => Layer::Settings(
+                    ui.settings_tab,
+                    ui.font_dropdown,
+                    ui.font_color_picker,
+                    ui.panel.reset.is_some(),
+                    ui.inputs.edit.is_some(),
+                ),
+                View::LegacyImport => Layer::Import(ui.legacy_import.reader_stage()),
+                View::History => Layer::History(ui.history.languages_open, ui.history.rewinding()),
+                View::CgGallery => {
+                    let (group, full, clean) = ui.cg_gallery.reader_mode();
+                    Layer::Gallery(group, full, clean)
+                }
+                View::Achievements if ui.achievements.reader_memory() => Layer::Memory,
+                _ => Layer::Main,
+            },
         )
     }
 }
 
 #[derive(Clone, Debug)]
 enum Target {
+    Read,
+    Range(Range),
+    Navigate(Navigation),
     Game(Action),
     ScrollImport(isize),
     #[cfg(windows)]
@@ -72,6 +113,7 @@ impl Page {
         }
         let mut node = Node::new(Role::Label);
         node.set_value(text);
+        node.add_action(Request::Focus);
         node.set_bounds(self.bounds(rect));
         if live {
             node.set_live(Live::Polite);
@@ -79,7 +121,7 @@ impl Page {
         self.items.push(Item {
             key: key.into(),
             node,
-            target: None,
+            target: Some(Target::Read),
             focused: false,
         });
     }
@@ -177,10 +219,13 @@ impl Tree {
         // Repeated keyboard focus events on "continue" would interrupt
         // live dialogue. Leave focus at the window until navigation starts.
         self.focus = self.focus.filter(|id| nodes.contains_key(id)).or_else(|| {
-            self.targets.first().and_then(|(id, target)| {
-                (!matches!(target, Target::Game(Action::Advance | Action::Choice(_))))
-                    .then_some(*id)
-            })
+            self.targets
+                .iter()
+                .find(|(_, t)| !matches!(t, Target::Read))
+                .and_then(|(id, target)| {
+                    (!matches!(target, Target::Game(Action::Advance | Action::Choice(_))))
+                        .then_some(*id)
+                })
         });
         let mut root = Node::new(Role::Window);
         root.set_label(page.name);
@@ -225,6 +270,11 @@ impl Tree {
         }
         for (control, rect, name, focused, checked) in setup.accessible_controls() {
             page.control(name, rect, Target::Setup(control), focused, checked);
+            if control == super::audio_setup::Control::Input
+                && let Some(item) = page.items.last_mut()
+            {
+                editor::configure(&mut item.node, "原版游戏位置", setup.accessible_path());
+            }
         }
         self.publish(Screen::Setup, page)
     }
@@ -235,6 +285,22 @@ impl Tree {
         setup: &mut super::audio_setup::State,
         request: ActionRequest,
     ) -> bool {
+        if self.screen == Some(Screen::Setup)
+            && request.target_tree == TreeId::ROOT
+            && self.targets.iter().any(|(id, t)| {
+                *id == request.target_node
+                    && matches!(t, Target::Setup(super::audio_setup::Control::Input))
+            })
+        {
+            if request.action == Request::Focus {
+                setup.activate(super::audio_setup::Control::Input);
+            } else if request.action == Request::SetValue
+                && let Some(accesskit::ActionData::Value(ref text)) = request.data
+            {
+                setup.set_input(text.chars().filter(|c| !c.is_control()).collect());
+                return false;
+            }
+        }
         if let Some(Target::Setup(control)) = self.request(Screen::Setup, request) {
             return setup.activate(control);
         }
@@ -264,12 +330,24 @@ impl Tree {
         if ui.view == View::Play && !ui.menu.closing() {
             page.story(ui, frame);
         }
-        for text in &frame.text {
+        let start = frame.menu_underlay_end.map_or(0, |(_, n)| n);
+        for text in &frame.text[start..] {
+            if text.color[3] == 0 {
+                continue;
+            }
             match text.id.as_str() {
                 "import.intro" | "import.review" | "chapter" | "confirm_detail" => {
                     page.status(&text.id, &text.value, text.rect, false)
                 }
-                "import.feedback" | "panel_heading" | "reset_heading" => {
+                "panel_heading"
+                    if ui.panel.reset.is_none()
+                        && ui.font_color_picker.is_none()
+                        && ui.font_dropdown.is_none()
+                        && !ui.history.languages_open =>
+                {
+                    page.status(&text.id, &text.value, text.rect, true)
+                }
+                "import.feedback" | "reset_heading" => {
                     page.status(&text.id, &text.value, text.rect, true)
                 }
                 _ => {}
@@ -303,11 +381,17 @@ impl Tree {
                 }
             }
         }
-        if ui.view != View::LegacyImport
+        if !ui.history.languages_open
+            && ui.panel.reset.is_none()
+            && ui.view != View::LegacyImport
             && let Some((message, _)) = &ui.toast
         {
             page.status("toast", message, [240., 30., 800., 50.], true);
         }
+        if ui.view == View::Play && !ui.menu.closing() && !ui.hidden && !ui.is_fast_forwarding() {
+            page.story_shortcuts(ui, frame);
+        }
+        page.navigation(ui, frame);
         self.publish(Screen::current(ui), page)
     }
 
@@ -325,8 +409,10 @@ impl Tree {
                 self.explicit_focus = true;
                 None
             }
-            Request::Click => {
-                self.explicit_focus = false;
+            Request::Click if !matches!(target, Target::Read | Target::Range(_)) => {
+                // A focused control can be used again after the next frame
+                // (for example, the same next-page button in a long list).
+                self.explicit_focus &= self.focus == Some(*id);
                 let target = target.clone();
                 self.targets.clear();
                 Some(target)
@@ -335,28 +421,20 @@ impl Tree {
         }
     }
 
-    #[cfg(any(windows, test))]
     pub(crate) fn key(&mut self, ui: &mut Ui, key: &winit::keyboard::Key) -> Option<Signal> {
         use winit::keyboard::{Key, NamedKey};
         if self.screen != Some(Screen::current(ui)) || self.targets.is_empty() {
-            return None;
+            // Never let a second activation fall through to the game's
+            // default Enter binding while the new frame is pending.
+            return (self.explicit_focus && matches!(key, Key::Named(NamedKey::Enter)))
+                .then_some(Signal::None);
         }
         let current = self
             .targets
             .iter()
             .position(|(id, _)| Some(*id) == self.focus);
         match key {
-            Key::Named(NamedKey::Tab)
-                if matches!(
-                    ui.view,
-                    View::Title
-                        | View::Play
-                        | View::Extras
-                        | View::LegacyImport
-                        | View::Save
-                        | View::Load
-                ) =>
-            {
+            Key::Named(NamedKey::Tab) if ui.inputs.edit.is_none() => {
                 let count = self.targets.len();
                 let next = if ui.panel.shift {
                     (current.unwrap_or(0) + count - 1) % count
@@ -366,6 +444,25 @@ impl Tree {
                 self.focus = Some(self.targets[next].0);
                 self.explicit_focus = true;
                 Some(Signal::None)
+            }
+            Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowRight)
+                if self.explicit_focus && matches!(self.targets[current?].1, Target::Range(_)) =>
+            {
+                let target_node = self.targets[current?].0;
+                let action = if matches!(key, Key::Named(NamedKey::ArrowLeft)) {
+                    Request::Decrement
+                } else {
+                    Request::Increment
+                };
+                Some(self.perform(
+                    ui,
+                    ActionRequest {
+                        action,
+                        target_node,
+                        target_tree: TreeId::ROOT,
+                        data: None,
+                    },
+                ))
             }
             Key::Named(NamedKey::Enter) if self.explicit_focus => {
                 let target_node = self.targets[current?].0;
@@ -388,7 +485,49 @@ impl Tree {
     }
 
     pub(crate) fn perform(&mut self, ui: &mut Ui, request: ActionRequest) -> Signal {
-        match self.request(Screen::current(ui), request) {
+        let screen = Screen::current(ui);
+        if self.screen != Some(screen) || request.target_tree != TreeId::ROOT {
+            return Signal::None;
+        }
+        if matches!(
+            request.action,
+            Request::Increment | Request::Decrement | Request::SetValue
+        ) && let Some((_, Target::Range(range))) = self
+            .targets
+            .iter()
+            .find(|(id, _)| *id == request.target_node)
+        {
+            return range.adjust(ui, &request);
+        }
+        if let Some((_, Target::Game(action))) = self
+            .targets
+            .iter()
+            .find(|(id, _)| *id == request.target_node)
+        {
+            if request.action == Request::SetValue
+                && let Some(accesskit::ActionData::Value(ref text)) = request.data
+            {
+                editor::replace(ui, action, text);
+                return Signal::None;
+            }
+            #[cfg(target_os = "android")]
+            if request.action == Request::Click
+                && let Some((title, value)) = editor::field(ui, action)
+            {
+                crate::android_accessibility::edit(
+                    request.target_node,
+                    title,
+                    &value,
+                    matches!(action, Action::FontSizeInput),
+                );
+                return Signal::None;
+            }
+        }
+        match self.request(screen, request) {
+            Some(Target::Navigate(command)) => {
+                command.run(ui);
+                Signal::None
+            }
             Some(Target::Game(action)) => {
                 if matches!(action, Action::Advance) && ui.director.is_message() && !ui.hidden {
                     ui.reveal_all = true;
@@ -492,16 +631,52 @@ impl Page {
         }
         self.control(
             "继续剧情".into(),
-            [0., 0., 1280., 452.],
+            if visible {
+                [0., 64., 1280., 388.]
+            } else {
+                [0., 0., 1280., 452.]
+            },
             Target::Game(Action::Advance),
             false,
             None,
         );
-        if !visible {
+    }
+
+    fn story_shortcuts(&mut self, ui: &Ui, frame: &Frame) {
+        // TalkBack owns multi-finger gestures. Provide the same actions
+        // through the normal game dispatcher, without requiring a keyboard.
+        if !ui
+            .buttons
+            .iter()
+            .any(|b| matches!(b.action, Action::Open(View::Pause)))
+        {
             self.control(
                 "游戏菜单".into(),
                 [1090., 630., 180., 80.],
                 Target::Game(Action::Open(View::Pause)),
+                false,
+                None,
+            );
+        }
+        if !ui.director.choice_options().is_empty()
+            || !frame.text.iter().any(|t| t.id == "continue_marker")
+        {
+            return;
+        }
+        for (x, name, action) in [
+            (0., "隐藏对话框", Action::ToggleDialogue),
+            (320., "回看上一句", Action::Rollback),
+            (640., "快速存档，覆盖原快速存档", Action::Save(0)),
+            (960., "读取快速存档", Action::Load(0)),
+        ] {
+            if matches!(action, Action::Rollback) && ui.engine.history_nodes().next_back().is_none()
+            {
+                continue;
+            }
+            self.control(
+                name.into(),
+                [x, 0., 320., 64.],
+                Target::Game(action),
                 false,
                 None,
             );
@@ -511,12 +686,49 @@ impl Page {
     fn button(&mut self, ui: &Ui, frame: &Frame, index: usize, action: &Action, rect: Rect) {
         use super::legacy_import::Control;
         use Action::*;
+        // Modal hit blockers cover the canvas but are not interactive content.
+        if ui.view == View::Settings
+            && ui.inputs.edit.is_some()
+            && ui.panel.reset.is_none()
+            && !matches!(action, Binding(_))
+        {
+            return;
+        }
+        if ui.history.languages_open
+            && ui.view == View::History
+            && (!matches!(action, HistoryLanguage(_) | HistoryLanguages) || rect[2] > 1200.)
+        {
+            return;
+        }
+        if matches!(ui.view, View::Settings | View::Fonts)
+            && ui.font_dropdown.is_some()
+            && !matches!(
+                action,
+                FontSearch
+                    | FontScope(_)
+                    | SelectFont(..)
+                    | FontDropdownScroll(_)
+                    | FontDropdown(_)
+            )
+        {
+            return;
+        }
+        if matches!(action, CloseFontColor) && rect[2] > 1200. {
+            return;
+        }
         let mut focused = match ui.view {
             View::Pause => ui.menu.selection == index,
             View::Extras => ui.extras.focus == Some(index),
-            _ => ui.panel.focus == Some(rect),
+            View::Settings | View::Fonts | View::QuitConfirm | View::TitleConfirm => {
+                let local = ui.menu.local_rect(false, rect);
+                ui.panel
+                    .focus
+                    .is_some_and(|r| r.iter().zip(local).all(|(a, b)| (*a - b).abs() < 0.05))
+            }
+            _ => false,
         };
         let mut checked = None;
+        let mut selected = None;
         let mut target = action.clone();
         let name = match action {
             Ignore => return,
@@ -581,7 +793,10 @@ impl Page {
                 "自动播放"
             }
             .into(),
-            ArchivePage(page) => format!("第 {} 页", page + 1),
+            ArchivePage(page) => {
+                selected = Some(ui.archive.page == *page);
+                format!("第 {} 页", page + 1)
+            }
             PickArchive(slot) | Save(slot) => {
                 // A reader activation is already an intentional invocation.
                 // Don't require two consecutive TalkBack double-taps.
@@ -604,10 +819,135 @@ impl Page {
                 "向下滚动"
             }
             .into(),
-            HistoryVoice(_) => "重听这句语音".into(),
-            _ => text_inside(frame, rect),
+            Binding(
+                crate::ui::bindings::BindingAction::Cancel
+                | crate::ui::bindings::BindingAction::Confirm
+                | crate::ui::bindings::BindingAction::Remove,
+            ) => {
+                let index = usize::from(!matches!(
+                    action,
+                    Binding(crate::ui::bindings::BindingAction::Cancel)
+                ));
+                focused = ui
+                    .inputs
+                    .edit
+                    .as_ref()
+                    .is_some_and(|edit| edit.focused_tool == Some(index));
+                settings::describe(ui, action, frame, rect, &mut checked, &mut selected)
+            }
+            HistoryJump(i) => {
+                focused = ui.history.focus == Some(*i);
+                format!("{}，回到这句", ui.history.reader_line(*i))
+            }
+            HistoryVoice(id) => {
+                let verb = if ui.audio.previewing_clip(id) {
+                    "停止重听"
+                } else {
+                    "重听"
+                };
+                format!("{verb}，{}", ui.history.reader_voice(id))
+            }
+            HistoryLanguages => {
+                if ui.history.languages_open {
+                    "关闭语言列表".into()
+                } else {
+                    format!("历史记录语言，{}", ui.history.mode.label())
+                }
+            }
+            HistoryLanguage(mode) => {
+                selected = Some(ui.history.mode == *mode);
+                mode.label().into()
+            }
+            FinishHistoryJump => "完成回溯".into(),
+            Slider(t) => return Range::Setting(*t).show(self, ui, rect, focused),
+            Music(c) => {
+                let (label, active) = ui.music_room.reader_track(c);
+                selected = active;
+                label
+            }
+            Gallery(c) => {
+                let (label, active) = ui.cg_gallery.reader_picture(c);
+                selected = active;
+                label
+            }
+            Achievement(c) => {
+                let (label, active) = ui.achievements.reader_achievement(*c);
+                selected = active;
+                label
+            }
+            Timeline(c) => {
+                use crate::ui::timeline::Control as Map;
+                match c {
+                    Map::Blank => return,
+                    // The pointer's double-click handler also starts playback.
+                    // Reader activation always opens details first.
+                    Map::Pick(i) => target = Timeline(Map::Target(*i)),
+                    _ => {}
+                }
+                let (label, active) = ui.timeline.reader_control(c);
+                selected = active;
+                label
+            }
+            ReviewPage(d) => if *d < 0 {
+                "上一页剧情"
+            } else {
+                "下一页剧情"
+            }
+            .into(),
+            ReviewChapterPage(d) => if *d < 0 {
+                "上一组章节"
+            } else {
+                "下一组章节"
+            }
+            .into(),
+            ReviewSearch => "搜索章节".into(),
+            ReviewClearSearch => "清空章节搜索".into(),
+            ReviewGroup(_) | ReviewChapter(_) | Jump(_) | Calendar(_) => {
+                selected = match action {
+                    ReviewGroup(i) => Some(ui.review_group == *i),
+                    ReviewChapter(i) => Some(ui.review_browser.chapter == *i),
+                    _ => None,
+                };
+                ui.reader_review(action)
+                    .unwrap_or_else(|| text_inside(frame, rect))
+            }
+            LegacyImport(Control::Detect) => "自动查找原存档".into(),
+            LegacyImport(Control::Analyse) => "预览导入".into(),
+            LegacyImport(Control::Retry) => "重试失败项".into(),
+            LegacyImport(Control::Edit) => "返回修改".into(),
+            LegacyImport(Control::Apply) => "确认导入".into(),
+            Advance => "继续剧情".into(),
+            Rollback => "回看上一句".into(),
+            ToggleDialogue => if ui.hidden {
+                "显示对话框"
+            } else {
+                "隐藏对话框"
+            }
+            .into(),
+            Fullscreen => "切换全屏".into(),
+            Load(slot) => format!("读取存档位 {slot:02}"),
+            SkipTitle => "跳过开场动画".into(),
+            _ => settings::describe(ui, action, frame, rect, &mut checked, &mut selected),
         };
+        if name.trim().is_empty() {
+            return;
+        }
         self.control(name, rect, Target::Game(target), focused, checked);
+        if let Some(item) = self.items.last_mut() {
+            if let Some(value) = selected {
+                if matches!(action, SettingsTab(_)) {
+                    item.node.set_role(Role::Tab);
+                }
+                item.node.set_selected(value);
+            }
+            if let Some((name, value)) = editor::field(ui, action) {
+                editor::configure(&mut item.node, name, &value);
+            }
+            if matches!(action, Timeline(_) | HistoryVoice(_)) {
+                // A detail link and a graph node can point to the same target.
+                item.key = format!("control:{action:?}");
+            }
+        }
     }
 }
 
@@ -733,10 +1073,149 @@ mod tests {
         ui.reveal_all = true;
         let update = render(&mut tree, &mut ui);
         assert!(update.nodes.iter().all(|(id, _)| *id != line));
-        ui.perform(Action::ToggleDialogue);
+        let hide = id(&tree, "隐藏对话框");
+        let save = id(&tree, "快速存档，覆盖原快速存档");
+        tree.perform(&mut ui, request(save, Request::Focus));
+        assert!(!ui.slot(0).exists());
+        tree.perform(&mut ui, request(hide, Request::Focus));
+        let enter = winit::keyboard::Key::Named(winit::keyboard::NamedKey::Enter);
+        assert!(tree.key(&mut ui, &enter).is_some());
+        assert!(tree.key(&mut ui, &enter).is_some());
         render(&mut tree, &mut ui);
         assert!(!tree.previous.contains_key(&line));
-        id(&tree, "显示对话框");
+        assert!(!tree.previous.contains_key(&save));
+        let show = id(&tree, "显示对话框");
+        tree.perform(&mut ui, request(show, Request::Click));
+        render(&mut tree, &mut ui);
+        assert!(tree.ids.contains_key("dialogue"));
+        let _ = std::fs::remove_dir_all(path);
+    }
+
+    #[test]
+    fn sliders_support_reader_adjustment_without_touch_or_invalid_values() {
+        use crate::ui::settings_input::SliderTarget;
+        let (mut ui, path) = temporary_ui("reader-slider");
+        ui.perform(Action::Open(View::Settings));
+        let mut tree = Tree::default();
+        let mut page = Page::new("设置", (1.5, 32., 24.));
+        let target = Range::Setting(SliderTarget::Opacity);
+        target.show(&mut page, &ui, [100., 50., 160., 28.], true);
+        let id = tree.publish(Screen::current(&ui), page).focus;
+        let node = &tree.previous[&id];
+        assert_eq!(node.role(), Role::Slider);
+        assert_eq!(
+            node.bounds(),
+            Some(accesskit::Rect::new(182., 99., 422., 141.))
+        );
+        assert_eq!(node.max_numeric_value(), Some(100.));
+        let original = ui.settings.window_opacity;
+        tree.perform(&mut ui, request(id, Request::Focus));
+        assert_eq!(ui.settings.window_opacity, original);
+        let mut set = request(id, Request::SetValue);
+        set.data = Some(accesskit::ActionData::NumericValue(72.));
+        tree.perform(&mut ui, set.clone());
+        assert!((ui.settings.window_opacity - 0.72).abs() < 0.001);
+        tree.perform(&mut ui, request(id, Request::Increment));
+        assert!((ui.settings.window_opacity - 0.73).abs() < 0.001);
+        set.data = Some(accesskit::ActionData::NumericValue(f64::NAN));
+        tree.perform(&mut ui, set);
+        assert!((ui.settings.window_opacity - 0.73).abs() < 0.001);
+        let _ = std::fs::remove_dir_all(path);
+    }
+
+    #[test]
+    fn history_language_picker_is_modal_and_restores_content() {
+        let (mut ui, path) = temporary_ui("reader-history");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Jump("hill.question".into()));
+        ui.perform(Action::Open(View::History));
+        let mut tree = Tree::default();
+        render(&mut tree, &mut ui);
+        let before = tree
+            .targets
+            .iter()
+            .find(|(_, t)| matches!(t, Target::Game(Action::CloseHistory)))
+            .unwrap()
+            .0;
+        ui.perform(Action::HistoryLanguages);
+        render(&mut tree, &mut ui);
+        assert!(tree.targets.iter().all(|(_, t)| matches!(
+            t,
+            Target::Game(Action::HistoryLanguages | Action::HistoryLanguage(_)) | Target::Read
+        )));
+        tree.perform(&mut ui, request(before, Request::Click));
+        assert!(ui.history.languages_open);
+        let choice = tree
+            .targets
+            .iter()
+            .find(|(_, t)| matches!(t, Target::Game(Action::HistoryLanguage(_))))
+            .unwrap()
+            .0;
+        tree.perform(&mut ui, request(choice, Request::Click));
+        assert!(!ui.history.languages_open);
+        render(&mut tree, &mut ui);
+        assert!(!tree.previous.contains_key(&choice));
+        let _ = std::fs::remove_dir_all(path);
+    }
+
+    #[test]
+    fn inspecting_a_timeline_node_twice_never_starts_a_story() {
+        use crate::ui::timeline::Control;
+        let (mut ui, path) = temporary_ui("reader-timeline");
+        ui.perform(Action::Open(View::Timeline));
+        ui.perform(Action::Timeline(Control::Locate));
+        let mut tree = Tree::default();
+        let before = ui.director.snapshot();
+        for _ in 0..2 {
+            let mut page = Page::new("时间线", (1., 0., 0.));
+            page.button(
+                &ui,
+                &Frame::default(),
+                0,
+                &Action::Timeline(Control::Pick(0)),
+                [8., 65., 290., 100.],
+            );
+            let id = tree.publish(Screen::current(&ui), page).focus;
+            tree.perform(&mut ui, request(id, Request::Click));
+            assert_eq!(ui.view, View::Timeline);
+            assert_eq!(before, ui.director.snapshot());
+        }
+        assert_eq!(ui.timeline.reader_detail().unwrap().0, 0);
+        render(&mut tree, &mut ui);
+        assert!(
+            tree.targets
+                .iter()
+                .any(|(_, t)| matches!(t, Target::Navigate(Navigation::PlayFrom(0))))
+        );
+        let _ = std::fs::remove_dir_all(path);
+    }
+
+    #[test]
+    fn text_edit_replaces_query_and_rejects_old_input_after_closing() {
+        let (mut ui, path) = temporary_ui("reader-edit");
+        ui.perform(Action::Open(View::Settings));
+        ui.perform(Action::FontDropdown(crate::fonts::FontTarget::Game));
+        let mut tree = Tree::default();
+        let mut page = Page::new("字体", (1., 0., 0.));
+        page.button(
+            &ui,
+            &Frame::default(),
+            0,
+            &Action::FontSearch,
+            [0., 0., 150., 30.],
+        );
+        let id = tree.publish(Screen::current(&ui), page).focus;
+        assert_eq!(tree.previous[&id].role(), Role::TextInput);
+        let mut edit = request(id, Request::SetValue);
+        for value in ["旧值", "宋体"] {
+            edit.data = Some(accesskit::ActionData::Value(value.into()));
+            tree.perform(&mut ui, edit.clone());
+            assert_eq!(ui.font_browser.query, value);
+        }
+        ui.perform(Action::FontDropdown(crate::fonts::FontTarget::Game));
+        edit.data = Some(accesskit::ActionData::Value("过期".into()));
+        tree.perform(&mut ui, edit);
+        assert_ne!(ui.font_browser.query, "过期");
         let _ = std::fs::remove_dir_all(path);
     }
 }
