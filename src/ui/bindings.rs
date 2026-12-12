@@ -27,6 +27,7 @@ pub enum BindingAction {
 pub enum HeldInput {
     Key(PhysicalKey),
     Mouse(MouseButton),
+    Gamepad(u32),
 }
 
 #[derive(Default)]

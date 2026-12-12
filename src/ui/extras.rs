@@ -3,7 +3,7 @@ use super::settings_design::{color, line, rounded_all_corners};
 use super::*;
 use crate::{
     fonts::TITLE_MENU_FACE,
-    render::{TITLE_BACKGROUND_TEXTURE, TITLE_WORDMARK_TEXTURE, scene_texture},
+    render::{TITLE_BACKGROUND_TEXTURE, TITLE_WORDMARK_TEXTURE, UiIcon, scene_texture},
 };
 use winit::keyboard::{Key, NamedKey};
 
@@ -14,13 +14,13 @@ pub(super) const MUTED_GREEN: [u8; 3] = [85, 108, 93];
 const EDGE: f32 = 716.8;
 const ROW_HEIGHT: f32 = 60.;
 const ROW_TOP: f32 = 312.;
-const ENTRIES: [(View, &str, &str, &str); 6] = [
-    (View::MusicRoom, "音乐鉴赏", "Music Room", "BG303"),
-    (View::CgGallery, "CG 鉴赏", "CG Gallery", "FGKT01A"),
-    (View::Timeline, "剧情时间线", "Timeline", "nagisa-a"),
-    (View::Credits, "制作人员", "Staff", "uphill"),
-    (View::Achievements, "本地成就", "Achievements", "grove"),
-    (View::LegacyImport, "导入原版存档", "Import Saves", "uphill"),
+const ENTRIES: [(Action, &str, &str, &str); 6] = [
+    (Action::Open(View::MusicRoom), "音乐鉴赏", "Music Room", "BG303"),
+    (Action::Open(View::CgGallery), "CG 鉴赏", "CG Gallery", "FGKT01A"),
+    (Action::StartAfterStory, "后日谈", "After Story", "BG315"),
+    (Action::Open(View::Credits), "制作人员", "Staff", "uphill"),
+    (Action::Open(View::Achievements), "本地成就", "Achievements", "grove"),
+    (Action::Open(View::LegacyImport), "导入原版存档", "Import Saves", "uphill"),
 ];
 
 fn row(index: usize) -> Rect {
@@ -44,6 +44,18 @@ pub(super) fn label(
     rgb: [u8; 3],
     alpha: f32,
 ) {
+    ui_label(f, id, value, rect, size, rgb, alpha);
+    f.text.last_mut().unwrap().set_fixed_font(face);
+}
+fn ui_label(
+    f: &mut Frame,
+    id: &str,
+    value: &str,
+    rect: Rect,
+    size: f32,
+    rgb: [u8; 3],
+    alpha: f32,
+) {
     f.text(
         id,
         value,
@@ -51,7 +63,6 @@ pub(super) fn label(
         size,
         [rgb[0], rgb[1], rgb[2], (alpha * 255.) as u8],
     );
-    f.text.last_mut().unwrap().set_fixed_font(face);
 }
 pub(super) fn cover(f: &mut Frame, resource: &str, rect: Rect, anchor: f32, alpha: f32) {
     if alpha <= 0. {
@@ -60,7 +71,6 @@ pub(super) fn cover(f: &mut Frame, resource: &str, rect: Rect, anchor: f32, alph
     let (texture, size) = match resource {
         "grove" => (TITLE_BACKGROUND_TEXTURE, [1672., 941.]),
         "uphill" => (scene_texture(Scene::Uphill), [1672., 941.]),
-        "nagisa-a" => (scene_texture(Scene::NagisaA), [1672., 941.]),
         id => {
             let art = clannad_remake::assets::art(id).expect("catalog background");
             (art.texture, art.size)
@@ -91,14 +101,16 @@ impl Ui {
                     }
                 } else {
                     self.extras.progress = 1.;
-                    self.extras.focus = ENTRIES.iter().position(|entry| entry.0 == before);
+                    self.extras.focus = ENTRIES.iter().position(|(action, ..)| {
+                        matches!(action, Action::Open(view) if *view == before)
+                    });
                 }
             }
             View::LegacyImport if before == View::Extras => self.extras.progress = 1.,
             View::MusicRoom => self.enter_music_room(),
             View::CgGallery => self.cg_gallery.enter(!self.settings.no_window_animation),
-            View::Title if before == View::Extras => {
-                self.focus_title_view(View::Extras);
+            View::Title if matches!(before, View::Extras | View::Timeline) => {
+                self.focus_title_view(before);
                 if self.settings.no_window_animation {
                     self.extras.progress = 0.;
                 }
@@ -175,7 +187,7 @@ impl Ui {
                 Some(Signal::None)
             }
             Key::Named(NamedKey::Space | NamedKey::Enter) => {
-                Some(self.perform(Action::Open(ENTRIES[self.extras.focus.unwrap_or(0)].0)))
+                Some(self.perform(ENTRIES[self.extras.focus.unwrap_or(0)].0.clone()))
             }
             _ => None,
         }
@@ -238,13 +250,12 @@ impl Ui {
             return;
         }
         let dx = x + 9. * (1. - ink);
-        label(
+        ui_label(
             f,
             "extras.back",
             "←  返回标题",
             [1128. + x, 38., 132., 40.],
             16.,
-            SERIF,
             MUTED_GREEN,
             ink,
         );
@@ -258,18 +269,17 @@ impl Ui {
             GREEN,
             ink,
         );
-        label(
+        ui_label(
             f,
             "extras.cn",
             "特别收录",
             [785. + dx, 268., 170., 40.],
             24.,
-            SERIF,
             GREEN,
             ink,
         );
         f.rect([902. + dx, 287., 45., 1.], color([155, 129, 76], ink));
-        for (i, (view, cn, en, _)) in ENTRIES.into_iter().enumerate() {
+        for (i, (action, cn, en, _)) in ENTRIES.into_iter().enumerate() {
             let r = row(i);
             let y = r[1] - 4.;
             let tint = color(MUTED_GREEN, ink);
@@ -289,7 +299,7 @@ impl Ui {
                         1.4,
                     );
                 }
-            } else if view == View::CgGallery {
+            } else if matches!(action, Action::Open(View::CgGallery)) {
                 let x = 786. + dx;
                 f.rect([x, y+27., 32., 1.], tint);
                 f.rect([x, y+27., 1., 23.], tint);
@@ -297,22 +307,15 @@ impl Ui {
                 f.rect([x+32., y+27., 1., 24.], tint);
                 line(f, [x+3.,y+46.], [x+13.,y+36.], tint);
                 line(f, [x+13.,y+36.], [x+22.,y+45.], tint);
-            } else if view == View::Timeline {
-                let x = 786. + dx;
-                line(f, [x + 4., y + 44.], [x + 28., y + 44.], tint);
-                line(f, [x + 12., y + 44.], [x + 22., y + 32.], tint);
-                line(f, [x + 22., y + 32.], [x + 28., y + 32.], tint);
-                for (cx, cy) in [(2., 44.), (30., 44.), (30., 32.)] {
-                    rounded_all_corners(f, [x + cx - 2., y + cy - 2., 4., 4.], tint, 2., 1.2);
-                }
-            } else if view == View::Achievements {
+            } else if matches!(action, Action::StartAfterStory) {
+                let x = 791. + dx;
+                line(f, [x, y + 25.], [x, y + 51.], tint);
+                line(f, [x, y + 25.], [x + 23., y + 38.], tint);
+                line(f, [x + 23., y + 38.], [x, y + 51.], tint);
+            } else if matches!(action, Action::Open(View::Achievements)) {
                 achievements::icon(f, "light", [785. + dx, y + 22., 34., 34.], tint);
-            } else if view == View::LegacyImport {
-                let x = 802. + dx;
-                line(f, [x, y + 23.], [x, y + 43.], tint);
-                line(f, [x - 6., y + 37.], [x, y + 43.], tint);
-                line(f, [x + 6., y + 37.], [x, y + 43.], tint);
-                line(f, [x - 14., y + 49.], [x + 14., y + 49.], tint);
+            } else if matches!(action, Action::Open(View::LegacyImport)) {
+                f.icon([783. + dx, y + 20., 38., 38.], UiIcon::ImportSaves, tint);
             } else {
                 for side in [0., 1.] {
                     let left = 786. + dx + side * 15.;
@@ -327,33 +330,28 @@ impl Ui {
                 }
             }
             let tx = 843. + dx + 4. * self.extras.scenery[i];
-            label(
+            ui_label(
                 f,
                 &format!("extras.cn{i}"),
                 cn,
                 [tx, y + 8., 300., 41.],
                 25.,
-                SERIF,
                 GREEN,
                 ink,
             );
-            label(
+            ui_label(
                 f,
                 &format!("extras.en{i}"),
                 en,
                 [tx, y + 40., 300., 23.],
                 18.,
-                ROMAN,
                 MUTED_GREEN,
                 ink,
             );
             line(f, [1200. + dx, y + 34.], [1205. + dx, y + 39.], tint);
             line(f, [1205. + dx, y + 39.], [1200. + dx, y + 44.], tint);
             if opening && t >= 1. {
-                self.buttons.push(Button {
-                    rect: r,
-                    action: Action::Open(view),
-                });
+                self.buttons.push(Button { rect: r, action });
             }
         }
         f.rect([782. + dx, ROW_TOP + ENTRIES.len() as f32 * ROW_HEIGHT, 432., 1.], color([197, 207, 185], ink));
@@ -363,5 +361,33 @@ impl Ui {
                 action: Action::Back,
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extras_entry_typography_uses_ui_preferences() {
+        let (mut ui, directory) = super::super::tests::temporary_ui("extras-ui-font");
+        ui.settings.no_window_animation = true;
+        ui.font_preferences.ui = "Noto Sans CJK SC".into();
+        ui.font_preferences.ui_size = 18;
+        ui.perform(Action::Open(View::Extras));
+        ui.extras.progress = 1.;
+        let frame = ui.frame();
+        for text in frame.text.iter().filter(|text| {
+            text.id.starts_with("extras.cn") || text.id.starts_with("extras.en") || text.id == "extras.back"
+        }) {
+            assert_eq!(text.font, crate::fonts::FontTarget::Ui);
+            assert!((text.effective_size(&frame.fonts) - text.size * 0.9).abs() < 0.001,
+                "{} must follow the UI size instead of a fixed design font", text.id);
+        }
+        let mut icon = Frame::default();
+        icon.icon([0., 0., 38., 38.], UiIcon::ImportSaves, [1.; 4]);
+        assert!(frame.quads.iter().any(|quad| quad.texture == icon.quads[0].texture && quad.uv == icon.quads[0].uv));
+        assert!(ui.buttons.iter().any(|button| matches!(button.action, Action::Open(View::LegacyImport))));
+        let _ = std::fs::remove_dir_all(directory);
     }
 }

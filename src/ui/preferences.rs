@@ -23,6 +23,8 @@ impl Ui {
                 self.font_preferences.set_color(target, kind, color);
             }
             TextSpeed(delta) => self.settings.text_speed += delta,
+            GamepadDeadzone(delta) => self.settings.gamepad.deadzone += delta,
+            GamepadScroll(delta) => self.settings.gamepad.scroll_speed += delta,
             InstantText => self.settings.instant_text = !self.settings.instant_text,
             AutoSpeed(speed) => self.settings.auto_speed = speed.min(2),
             TransitionSpeed(speed) => {
