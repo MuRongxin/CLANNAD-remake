@@ -16,6 +16,11 @@ import android.view.WindowManager;
 
 public final class GameActivity extends NativeActivity {
     static { System.loadLibrary("clannad_remake"); }
+    private volatile GameAccessibility accessibility;
+    public boolean postAccessibilityUpdate() {
+        GameAccessibility provider = accessibility;
+        return provider != null && provider.postUpdate();
+    }
     private static native void requestExit();
     private static native void requestBack();
     private static native void setInsets(int left, int top, int right, int bottom);
@@ -73,6 +78,10 @@ public final class GameActivity extends NativeActivity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        android.view.ViewGroup content = findViewById(android.R.id.content);
+        if (content != null && content.getChildCount() != 0) {
+            accessibility = new GameAccessibility(content.getChildAt(0));
+        }
         Window window = getWindow();
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams params = window.getAttributes();
@@ -150,6 +159,10 @@ public final class GameActivity extends NativeActivity {
 
     @Override
     protected void onDestroy() {
+        if (accessibility != null) {
+            accessibility.close();
+            accessibility = null;
+        }
         // Wake winit before NativeActivity waits for the Rust thread to return.
         requestExit();
         originalAudio.close();

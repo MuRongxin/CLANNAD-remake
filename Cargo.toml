@@ -12,6 +12,7 @@ rust-version = "1.94"
 description = "A new cross-platform visual novel runtime and reimagined CLANNAD opening"
 
 [dependencies]
+accesskit = "0.25.2"
 anyhow = "1"
 bytemuck = { version = "1", features = ["derive"] }
 chrono = { version = "0.4.42", default-features = false, features = ["clock"] }
@@ -31,6 +32,7 @@ winit = "0.30.13"
 rodio = "0.23"
 
 [target.'cfg(target_os = "android")'.dependencies]
+accesskit_android = { version = "0.10.0", default-features = false }
 winit = { version = "0.30.13", features = ["android-native-activity"] }
 # Keep NativeActivity startup compatible with Android's arm64 translation.
 android-activity = "=0.6.0"

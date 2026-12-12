@@ -54,7 +54,7 @@ pub(super) struct Archive {
     marker: settings_design::ValueMotion,
     page_hover: [f32; PAGES],
     quick: bool,
-    selection: Option<usize>,
+    pub(super) selection: Option<usize>,
     last_click: Option<(usize, Instant, (f32, f32))>,
 }
 
@@ -836,5 +836,23 @@ mod tests {
         ui.perform(Action::PickArchive(8));
         assert_eq!(ui.engine.node().id, "chapter1.01100");
         std::fs::remove_dir_all(path).unwrap();
+    }
+}
+
+#[cfg(any(target_os = "android", test))]
+impl Archive {
+    pub(super) fn accessible_slot(&self, slot: usize) -> String {
+        if slot == 0 {
+            return "读取快速存档".into();
+        }
+        let prefix = format!("存档位 {slot:02}");
+        match &self.slots[(slot - 1) % SLOTS_PER_PAGE] {
+            Slot::Empty => format!("{prefix}，空"),
+            Slot::Unavailable => format!("{prefix}，不可用"),
+            Slot::Saved(card) => format!(
+                "{prefix}，{}，{}，{}，{}",
+                card.date, card.title, card.line, card.saved_at
+            ),
+        }
     }
 }

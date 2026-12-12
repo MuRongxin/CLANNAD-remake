@@ -1,3 +1,5 @@
+#[cfg(any(target_os = "android", test))]
+pub(crate) mod accessibility;
 mod progress;
 use crate::{
     audio::{Audio, MusicContext},

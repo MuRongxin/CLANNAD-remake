@@ -231,7 +231,7 @@ final class OriginalAudio {
                 return;
             }
             if (state.equals("checking") && step.equals("checking") && status != null) {
-                status.setText(detail);
+                if (!detail.contentEquals(status.getText())) status.setText(detail);
                 return;
             }
             problem = detail;
@@ -245,6 +245,7 @@ final class OriginalAudio {
         step = next;
         status = null;
         page.removeAllViews();
+        header.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         footer.removeAllViews();
         card.scroll.scrollTo(0, 0);
         switch (next) {

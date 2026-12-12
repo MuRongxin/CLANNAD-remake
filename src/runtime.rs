@@ -83,6 +83,8 @@ struct TouchPress {
 }
 
 struct App {
+    #[cfg(target_os = "android")]
+    access: crate::android_accessibility::Bridge,
     renderer: Option<render::Renderer>,
     ui: Ui,
     next_frame: Instant,
@@ -110,6 +112,8 @@ struct App {
 impl App {
     fn new(ui: Ui, smoke: bool) -> Self {
         Self {
+            #[cfg(target_os = "android")]
+            access: Default::default(),
             renderer: None,
             ui,
             next_frame: Instant::now(),
@@ -574,7 +578,12 @@ impl ApplicationHandler for App {
                     renderer.window.set_cursor_visible(self.ui.cursor_visible());
                     let drawn = renderer.draw(&frame);
                     #[cfg(target_os = "android")]
-                    if matches!(&drawn, Ok(true)) { self.original_audio.after_present(&mut self.ui); }
+                    if matches!(&drawn, Ok(true)) {
+                        if self.active && self.original_audio.ready {
+                            self.access.present(&self.ui, &frame, renderer.geometry(ignore_safe_area));
+                        }
+                        self.original_audio.after_present(&mut self.ui);
+                    }
                     if let Err(error) = drawn {
                         self.error = Some(format!("{error:#}"));
                         events.exit();
@@ -746,7 +755,10 @@ impl App {
             TouchPhase::Ended => Phase::End,
             TouchPhase::Cancelled => Phase::Cancel,
         };
-        let area = if self.ui.dialogue_touch_available() {
+        let area = if crate::android_accessibility::exploring() {
+            // Reserve multi-finger gestures for the system reader.
+            Area::Other
+        } else if self.ui.dialogue_touch_available() {
             Area::Dialogue
         } else if inside && self.ui.timeline_pinch_allowed(p) {
             Area::Timeline
@@ -912,6 +924,12 @@ impl ApplicationHandler for AndroidStartup {
         if let Some(game) = &mut self.game {
             if BACK_REQUESTED.swap(false, std::sync::atomic::Ordering::AcqRel) {
                 game.android_back(events);
+            }
+            for request in crate::android_accessibility::take_requests() {
+                if game.active && self.surface_ready && game.original_audio.ready {
+                    let signal = game.access.tree.perform(&mut game.ui, request);
+                    game.signal(signal, events);
+                }
             }
             if let Some(renderer) = &game.renderer { renderer.window.request_redraw(); }
             return;

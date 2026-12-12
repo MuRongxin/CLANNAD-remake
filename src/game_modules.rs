@@ -12,3 +12,6 @@ mod touch;
 
 #[cfg(target_os = "android")]
 mod android_bridge;
+
+#[cfg(target_os = "android")]
+mod android_accessibility;
