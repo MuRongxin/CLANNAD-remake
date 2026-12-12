@@ -182,19 +182,19 @@
       "people": [
         "Nagisa Furukawa"
       ],
-      "prompt": "Use case: identity-preserve. Asset type: one transparent4:3 CLANNAD upper-body Nagisa Furukawa sprite CGNG22E. Image1 existing remake10E is EDIT TARGET for exact character identity, hair outline, body/pose, clothing and rendering. Image2 original22E specifies ONLY expression: happy eyes closed into soft upward smiling arcs, rosy cheeks, small gently OPEN smiling mouth with a little white tooth/light interior, no exaggerated grin. Keep image1 exact chestnut bob and two long antenna strands, red hair clips, head/neck/shoulders/body proportions and pose, cream pajamas with pale mustard collar/sleeves and fine tiny floral patterns, buttons and seams. No new hand gestures or visible hands, no dango or extra props. Soft neutral even lighting, original warm skin, refined clean painted anime style consistent with image1, no baked room/night tint. Full hair/antennae in canvas, lower torso naturally crops at bottom. Genuine transparent background with clean preserved alpha, no checkerboard/halo/text. One4:3 PNG.",
+      "prompt": "制作要求摘要：保留古河渚的表情、动作及服装差分。黄领花纹居家服，按 CGNG10E 统一暖栗发色、肤色和耳部边缘。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-b76e5f20-4ee5-4382-9043-6d09499b7581.png",
+      "generated_source": "output/imagegen/cgng22e-yellow-homewear-in-use-recal-v1.png",
       "reference_inputs": [
         {
-          "path": "assets/art/may10/CGNG10E.png",
-          "role": "Edit target and identity/style",
-          "sha256": "9dfa3e77aa27d58b42f4f60f027319c624a113da9e1641bdd0e1d999aee92191"
+          "path": "reference/original/images/cgng22e/cgng22e.png",
+          "role": "原版表情、姿势和服饰对照",
+          "sha256": "12cf1fc8dc5d817248c505a3bf3a10e9511359bdd97391d554d3f3089c4ed144"
         },
         {
-          "path": "reference/original/images/cgng22e/cgng22e.png",
-          "role": "Original source expression/outfit/composition",
-          "sha256": "12cf1fc8dc5d817248c505a3bf3a10e9511359bdd97391d554d3f3089c4ed144"
+          "path": "assets/art/may10/CGNG10E.png",
+          "role": "同组形象对照",
+          "sha256": "2bf8a52c94aa053f1b01265b494c915167afc5d53af4a34e585f43bd965fb74e"
         }
       ],
       "size": [
@@ -207,9 +207,8 @@
         1004,
         1086
       ],
-      "sha256": "d4b36c9ac56fce6422f581cf38924696a8db373bdb71f8f8c3135e483ce46d54",
-      "raw_generated_png_preserved": true,
-      "visual_review": "Raw full output viewed before adoption. Same Nagisa10E body/hair/pajamas and fine collar/sleeve motifs; smiling closed eyes and small open happy mouth, no extra gesture/props. Raw PNG bytes unchanged.",
+      "sha256": "2e8496496ce5b5d17c95549a49eef79c582cba381b9ea7ef7f57bc348df317b1",
+      "visual_review": "沿用审阅页选定的透明立绘，保持原有画面定位。",
       "source_opaque_bounds": [
         380,
         112,
@@ -218,7 +217,15 @@
       ],
       "layout_reference": "CGNG10E",
       "screen_top": 84.75,
-      "screen_bottom": 720.0
+      "screen_bottom": 720,
+      "previous_sha256": "d4b36c9ac56fce6422f581cf38924696a8db373bdb71f8f8c3135e483ce46d54",
+      "mode": "RGBA",
+      "revision": "nagisa-yellow-homewear-in-use-recal-v1",
+      "status": "adopted",
+      "references": [
+        "reference/original/images/cgng22e/cgng22e.png",
+        "assets/art/may10/CGNG10E.png"
+      ]
     },
     {
       "resource": "CGAK14C",
