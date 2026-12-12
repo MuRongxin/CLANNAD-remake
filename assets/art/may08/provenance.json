@@ -56,22 +56,37 @@
       "resource": "FGKT05",
       "output": "assets/art/may08/FGKT05.png",
       "reference": "reference/original/images/FGKT05/FGKT05.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. One complete opaque 16:9 CLANNAD event CG FGKT05. Image 1 is the original-game reference for Kotomi's identity, exact clothes, seated posture, emotion, scattered paper and camera. Redraw with confident varied clean lines, refined modern anime facial anatomy and soft coherent cel shading. Keep the quiet grief and composition, not an upscale of oily old hair.\nCHARACTER: Kotomi Ichinose, the single girl present. Long purple twin ponytails, round pink hair ornaments, recognizable central fringe/open forehead structure. Maintain a curved coherent skull and natural continuous hair roots into large/medium overlapping locks; restrained tapered strand accents and soft broad varied highlights, no parallel scratch bundles, greasy white ribbons, plastic panels or a flat blob. Downcast half-open purple eyes, small closed sorrowful mouth, quiet withdrawn expression; don't smile, enlarge eyes or make her look younger. Pale soft long-sleeved blouse with the source's loose neckline slightly off one shoulder, charcoal-gray skirt with a small pale lace hem, no school uniform, no additional accessories. She sits on the wooden floor with legs folded under and to her side; preserve visible bare foot at lower left, the tucked knees and two hands gently clasped on her lap. Believable shoulders, wrists, fingers, cloth thickness and subdued matte folds. This is a solemn, fully clothed narrative moment.\nBACKGROUND: dim upstairs room; low warm amber light pools across wood floorboards from lower-right, fades into deep brown shadow at upper/right perimeter. Numerous small newspaper and magazine clippings scattered naturally over the floor around her, some overlapping; tiny unreadable printed texture, no large captions. Match light on face, fabric and hands to floor light. Keep her full seated body in a left-of-center three-quarter overhead view and generous floor to the right. Extend composition to 16:9 without cutting head, toes or papers; don't add furniture, people, magical glow, petals, extra limbs or objects. Opaque full-bleed high-resolution 1672x941 or exact 16:9 PNG. No UI, frame, logo, watermark or collage.",
+      "references": [
+        "reference/original/images/FGKT05/FGKT05.png",
+        "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT05.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGKT05/FGKT05.png",
-          "sha256": "71f4e57b093e0112deddd77ae8befe73b171e5df538ef84aa472bc4b6101d0e7",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情与场景对照",
+          "sha256": "71f4e57b093e0112deddd77ae8befe73b171e5df538ef84aa472bc4b6101d0e7"
+        },
+        {
+          "path": "artifacts/review-history/kotomi-fuko-cg-before-adoption/FGKT05.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "91ebc8820ba76dd1875e75f08d430f2f1a828a7a0ae5d090182c6d4a8610c904"
         }
       ],
+      "alpha": false,
+      "variant": "琴美坐在散落纸张的房间里。",
+      "prompt": "制作要求摘要：琴美坐在散落纸张的房间里。人物：校准琴美的发束与室内暖光，保留原有坐姿和视线。保持自然连续的发根、分层发束与柔和片状高光。背景：保留本张的环境、道具、光向和镜头角度。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-09d1a43c-ab4e-48ac-9d9b-d5144c1678f0.png",
+      "generated_source": "output/imagegen/fgkt05-kotomi-paper-room-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "91ebc8820ba76dd1875e75f08d430f2f1a828a7a0ae5d090182c6d4a8610c904"
+      "mode": "RGB",
+      "sha256": "a77fc483ce524bbadad6f37ec99c67994d6a7acc7f2a7a68403c29e0b6587a9f",
+      "previous_sha256": "91ebc8820ba76dd1875e75f08d430f2f1a828a7a0ae5d090182c6d4a8610c904",
+      "revision": "fgkt05-kotomi-paper-room-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "BG050Y",
@@ -161,22 +176,37 @@
       "resource": "FGTM03A",
       "output": "assets/art/may08/FGTM03A.png",
       "reference": "reference/original/images/FGTM03A/FGTM03A.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. One complete opaque 16:9 CLANNAD narrative event CG FGTM03A. Image 1 is the original-game reference for the two characters, fully clothed uniforms, exact gentle kiss, camera angle and empty classroom. Redraw with clean varied outlines, coherent refined anime facial anatomy and soft cel shading, natural moderate eye proportions and believable neck/shoulder/hand structure.\nCHARACTERS: Tomoya Okazaki at left foreground, youthful boy with short layered dark blue hair, source-visible eye open and softly surprised, cream school blazer with silver buttons, pale fine-striped high-collar shirt and wine-red tie. Tomoyo Sakagami leans toward him from the right, long flowing silver-gray hair, black headband, NO glasses, eyes lowered/near-closed, soft blush, a quiet brief closed-mouth kiss as in source. Her cream sailor uniform remains fully worn with white collar/double wine-red edging, soft dark navy high turtleneck, wine-red cuffs, silver buttons and navy skirt. Her one visible hand rests flat on his upper chest as in reference, five coherent fingers and natural wrist. Preserve the original overlap of heads, hair, arms and bodies; no additional hands, exposed torso or changed action. Keep teenage identities without doll faces or adult glamour. Hair uses broad/medium layered locks, selected tapered strand detail and soft varied highlights; no greasy fine white ribbons, dense hatching or metallic panels. Fabrics matte and softly folded.\nSCENE: empty daylight school classroom, simple wood seats/desks and gray metal frames behind them, pale window light from upper-left. Preserve the source's tilted diagonal close two-person composition, correct chair perspective and natural mutual contact. Both people stay fully clothed; no erotic framing or added props. Match light across faces, clothing and furniture. Expand the sides to 16:9 without cutting the important heads, chest hand or hair. Full-bleed opaque high-resolution 1672x941 or exact 16:9 PNG, no UI, border, text, logo or watermark.",
+      "references": [
+        "reference/original/images/FGTM03A/FGTM03A.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM03A.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGTM03A/FGTM03A.png",
-          "sha256": "4e73277b937b560c6192797f7188671502a220a5c1218673d19782d62f3e651c",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与场景对照",
+          "sha256": "4e73277b937b560c6192797f7188671502a220a5c1218673d19782d62f3e651c"
+        },
+        {
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM03A.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "cbd6b9528c77f97f32dc6c140dc21b9a919a44f0f70c1c524787ecea1882db23"
         }
       ],
+      "alpha": false,
+      "variant": "空教室里，智代和朋也穿着校服，闭眼相吻。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。空教室里，智代和朋也穿着校服，闭眼相吻。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-aae6b102-3957-4322-9c6f-b63355f04d84.png",
+      "generated_source": "output/imagegen/fgtm03a-tomoyo-spring-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "cbd6b9528c77f97f32dc6c140dc21b9a919a44f0f70c1c524787ecea1882db23"
+      "mode": "RGB",
+      "sha256": "6c470d7109436f48faf1fad49ac9ccb0d1fd858335e66fb6d0bc6932b2a1f5cc",
+      "previous_sha256": "cbd6b9528c77f97f32dc6c140dc21b9a919a44f0f70c1c524787ecea1882db23",
+      "revision": "fgtm02-tomoyo-spring-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "CGTM11G",
