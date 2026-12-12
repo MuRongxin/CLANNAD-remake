@@ -1282,189 +1282,295 @@
       "resource": "FGNG08",
       "output": "assets/art/may14/FGNG08.png",
       "reference": "reference/original/images/FGNG08/FGNG08.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. One final CLANNAD remake full CG widescreen16:9 1536x864. Input1 is original-game composition, identity and exact expression/costume reference. Redraw with clean confident thick-to-thin anime contours, refined restrained details and soft coherent cel shading. Layered broad/medium hair locks with varied soft highlights and selected tapered strand detail; no dense parallel white stripes, oily metallic ribbons, plastic hair or blurry masses. Matte fabrics, coherent anatomy and fingers. No UI, captions or watermark. PEOPLE: Nagisa at right/centre with auburn shoulderlength hair, two curved antenna strands, red side hairclips; eyes COMPLETELY CLOSED and OPEN delighted smile, sailor cream blouse/white burgundy collar/navy highneck. Tomoya at left seen in profile, short blue-violet hair, eyes CLOSED and CLOSED gentle smile, cream schoolblazer, red tie and light striped collared shirt. Walking uphill together, close waistup composition and slight original tilt, hands/forearms only as visible in original. BACKGROUND: white and pastel pale pink airy pencil-like cherry blossom memory, faint branch at upperright. Soft white vignette fading edges, retain dreamlike coloured-pencil effect but draw recognizable clean faces and restrained hair.",
+      "references": [
+        "reference/original/images/FGNG08/FGNG08.png",
+        "artifacts/review-history/nagisa-cg-before-adoption/FGNG08.png",
+        "assets/art/chapter-two/CGNG10.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGNG08/FGNG08.png",
-          "sha256": "eb18849bdfa5ec861483ce386672281280d884c7145c428185ccb04fab1377e9",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情与场景对照",
+          "sha256": "eb18849bdfa5ec861483ce386672281280d884c7145c428185ccb04fab1377e9"
+        },
+        {
+          "path": "artifacts/review-history/nagisa-cg-before-adoption/FGNG08.png",
+          "role": "接入前画面与构图对照",
+          "sha256": "5878cf434ada7fc0d734010e912575a4a5f041c5a468605632db53c77f61317a"
+        },
+        {
+          "path": "assets/art/chapter-two/CGNG10.png",
+          "role": "古河渚现用立绘形象对照",
+          "sha256": "11034bd87d21d9b2294d6e52233facb80bc1eb72ae1fac03cc4ac800d89b4533"
         }
       ],
+      "alpha": false,
+      "variant": "渚与朋也靠在一起，渚闭眼笑着。",
+      "prompt": "制作要求摘要：渚与朋也靠在一起，渚闭眼笑着。人物：参照现用立绘校准古河渚的形象、栗棕发色与发束。保留两人的姿态、校服与笑容。背景：保持明亮柔和的光线与双人取景。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-94196bd8-7068-4187-9c94-5596cea31309.png",
+      "generated_source": "output/imagegen/fgng08-nagisa-two-of-us-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "5878cf434ada7fc0d734010e912575a4a5f041c5a468605632db53c77f61317a"
+      "mode": "RGB",
+      "sha256": "29d16007c2becfc8f66e8f5f4c2bb4dfac4b038e6a1c669439e499c6fcf8d93b",
+      "previous_sha256": "5878cf434ada7fc0d734010e912575a4a5f041c5a468605632db53c77f61317a",
+      "revision": "fgng08-nagisa-two-of-us-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM06A",
       "output": "assets/art/may14/FGTM06A.png",
       "reference": "reference/original/images/FGTM06A/FGTM06A.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. One final CLANNAD remake full CG widescreen16:9 1536x864. Input1 is original-game composition, identity and exact expression/costume reference. Redraw with clean confident thick-to-thin anime contours, refined restrained details and soft coherent cel shading. Layered broad/medium hair locks with varied soft highlights and selected tapered strand detail; no dense parallel white stripes, oily metallic ribbons, plastic hair or blurry masses. Matte fabrics, coherent anatomy and fingers. No UI, captions or watermark. PERSON: Sakagami Tomoyo, very long silver-gray straight hair with black headband and side bangs, blue eyes OPEN, tiny CLOSED gentle smile and faint blush. Facing forward mid-thigh portrait, hands in coat pockets. Dark charcoal/navy white/red fine tartan duffel coat with gray soft fur trim around collar/front/hem, three dark brown toggles, darkblue highneck underneath. Preserve original proportions, no schooluniform. BACKGROUND: avenue of bare cherry trees in winter, trunks either side, soft falling snow, white snow on branches and ground, pale cold daylight and airy depth. Full integrated scene, not transparent sprite.",
+      "references": [
+        "reference/original/images/FGTM06A/FGTM06A.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM06A.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGTM06A/FGTM06A.png",
-          "sha256": "608f1b9ec1943d92ed1c731bbf29f7f11bbbe84e1fb5005dcf26670ec9d0d3eb",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与场景对照",
+          "sha256": "608f1b9ec1943d92ed1c731bbf29f7f11bbbe84e1fb5005dcf26670ec9d0d3eb"
+        },
+        {
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM06A.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "49462b9efd6d808eb7000d1046ede5ca27b761e97b21276619cc3873004ea281"
         }
       ],
+      "alpha": false,
+      "variant": "积雪的林道上，智代身穿格纹大衣，双手插袋，睁眼望向前方。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。积雪的林道上，智代身穿格纹大衣，双手插袋，睁眼望向前方。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-2d626ac7-0122-4401-bc19-6703ad8fbf50.png",
+      "generated_source": "output/imagegen/fgtm06a-tomoyo-winter-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "49462b9efd6d808eb7000d1046ede5ca27b761e97b21276619cc3873004ea281"
+      "mode": "RGB",
+      "sha256": "5ec57e519d1766dccf65bc700483b03062903a786c72951161e82d924f6038ea",
+      "previous_sha256": "49462b9efd6d808eb7000d1046ede5ca27b761e97b21276619cc3873004ea281",
+      "revision": "fgtm06a-tomoyo-winter-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM06B",
       "output": "assets/art/may14/FGTM06B.png",
       "reference": "reference/original/images/FGTM06B/FGTM06B.png",
-      "alpha": false,
-      "prompt": "Use case: identity-preserve. One full widescreen16:9 final CLANNAD CG PNG FGTM06B. IMAGE1 is current SAME-BATCH master/edit target; keep exact identity, camera/framing, spatial proportions, background, clothes, layered hair rendering and natural light. IMAGE2 original-game reference identifies this variant only. Change only: Tomoyo: blue eyes partly CLOSED with lowered heavy eyelids and worried brows, small CLOSED tense mouth, blush; original sad/hesitant expression. Keep both hands in coat pockets. Hair with clear overlapping broad/medium locks and selected fine strands, restrained varied sheen; no oily white hatch, plastic texture, anatomy distortions. Matte soft cloth and coherent fingers. No UI, captions, watermark or new characters.",
+      "references": [
+        "reference/original/images/FGTM06B/FGTM06B.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM06B.png"
+      ],
       "reference_inputs": [
         {
-          "path": "assets/art/may14/FGTM06A.png",
-          "sha256": "49462b9efd6d808eb7000d1046ede5ca27b761e97b21276619cc3873004ea281",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/FGTM06B/FGTM06B.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "19e7044859d9ff7675a19057166ed7fdac1126fe06d3511dfd477a4d84214f53"
         },
         {
-          "path": "reference/original/images/FGTM06B/FGTM06B.png",
-          "sha256": "19e7044859d9ff7675a19057166ed7fdac1126fe06d3511dfd477a4d84214f53",
-          "role": "original-game identity, variant and composition reference"
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM06B.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "e3d5feac4415a6dcee2f1a170a6959b34501f3e21eea8909f641ea00ca6ec709"
         }
       ],
+      "alpha": false,
+      "variant": "积雪的林道上，智代双手插袋，眼帘低垂，神情犹豫。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。积雪的林道上，智代双手插袋，眼帘低垂，神情犹豫。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ea1d5e8e-cb05-49ea-8303-dba6cb41e90e.png",
+      "generated_source": "output/imagegen/fgtm06b-tomoyo-winter-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "e3d5feac4415a6dcee2f1a170a6959b34501f3e21eea8909f641ea00ca6ec709"
+      "mode": "RGB",
+      "sha256": "74035d9c1043b7c1b9fe4f61dafab0d1170aecb143d4472036bdc6fdfb3ecf73",
+      "previous_sha256": "e3d5feac4415a6dcee2f1a170a6959b34501f3e21eea8909f641ea00ca6ec709",
+      "revision": "fgtm06c-tomoyo-winter-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM06C",
       "output": "assets/art/may14/FGTM06C.png",
       "reference": "reference/original/images/FGTM06C/FGTM06C.png",
-      "alpha": false,
-      "prompt": "Use case: identity-preserve. One full widescreen16:9 final CLANNAD CG PNG FGTM06C. IMAGE1 is current SAME-BATCH master/edit target; keep exact identity, camera/framing, spatial proportions, background, clothes, layered hair rendering and natural light. IMAGE2 original-game reference identifies this variant only. Change only: Tomoyo: blue eyes fully OPEN and rounded, raised uncertain brows, small rounded PARTED OPEN mouth. Original surprised speaking expression; no tears. Hair with clear overlapping broad/medium locks and selected fine strands, restrained varied sheen; no oily white hatch, plastic texture, anatomy distortions. Matte soft cloth and coherent fingers. No UI, captions, watermark or new characters.",
+      "references": [
+        "reference/original/images/FGTM06C/FGTM06C.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM06C.png"
+      ],
       "reference_inputs": [
         {
-          "path": "assets/art/may14/FGTM06A.png",
-          "sha256": "49462b9efd6d808eb7000d1046ede5ca27b761e97b21276619cc3873004ea281",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/FGTM06C/FGTM06C.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "bcb262dddede319d7a72c96993478b69337af12fd67eeb7050947a80deada53c"
         },
         {
-          "path": "reference/original/images/FGTM06C/FGTM06C.png",
-          "sha256": "bcb262dddede319d7a72c96993478b69337af12fd67eeb7050947a80deada53c",
-          "role": "original-game identity, variant and composition reference"
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM06C.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "8236e1e5c9d534ccb0575ab75e6045f9e3b21c9e4bca6f2621eda9c054557213"
         }
       ],
+      "alpha": false,
+      "variant": "积雪的林道上，智代双手插袋，睁眼微微张口。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。积雪的林道上，智代双手插袋，睁眼微微张口。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-4d60a26e-7b88-4d73-9c0f-a9a0946b4700.png",
+      "generated_source": "output/imagegen/fgtm06c-tomoyo-winter-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "8236e1e5c9d534ccb0575ab75e6045f9e3b21c9e4bca6f2621eda9c054557213"
+      "mode": "RGB",
+      "sha256": "7970698065bfbd53f3c20095f23597c4f98bfd4d43a46776e2abee32c87f22f0",
+      "previous_sha256": "8236e1e5c9d534ccb0575ab75e6045f9e3b21c9e4bca6f2621eda9c054557213",
+      "revision": "fgtm06c-tomoyo-winter-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM06D",
       "output": "assets/art/may14/FGTM06D.png",
       "reference": "reference/original/images/FGTM06D/FGTM06D.png",
-      "alpha": false,
-      "prompt": "Use case: identity-preserve. One full widescreen16:9 final CLANNAD CG PNG FGTM06D. IMAGE1 is current SAME-BATCH master/edit target; keep exact identity, camera/framing, spatial proportions, background, clothes, layered hair rendering and natural light. IMAGE2 original-game reference identifies this variant only. Change only: Tomoyo: blue eyes OPEN with bright tears pooling along lower lids, eyebrows tender and sorrowful, tiny CLOSED relieved smile, rosy cheeks. Original tearful expression, do not close eyes. Hair with clear overlapping broad/medium locks and selected fine strands, restrained varied sheen; no oily white hatch, plastic texture, anatomy distortions. Matte soft cloth and coherent fingers. No UI, captions, watermark or new characters.",
+      "references": [
+        "reference/original/images/FGTM06D/FGTM06D.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM06D.png"
+      ],
       "reference_inputs": [
         {
-          "path": "assets/art/may14/FGTM06A.png",
-          "sha256": "49462b9efd6d808eb7000d1046ede5ca27b761e97b21276619cc3873004ea281",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/FGTM06D/FGTM06D.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "6ed08be6fe30f52828c2115b8b83fd98a6d75c32af016260712161dc2b2e7a77"
         },
         {
-          "path": "reference/original/images/FGTM06D/FGTM06D.png",
-          "sha256": "6ed08be6fe30f52828c2115b8b83fd98a6d75c32af016260712161dc2b2e7a77",
-          "role": "original-game identity, variant and composition reference"
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM06D.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "d896e061d67671cfdc69166a912c16eb35c26a5582d131f4a5c180bd21e57c89"
         }
       ],
+      "alpha": false,
+      "variant": "积雪的林道上，智代双手插袋，眼中含泪，脸颊泛红。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。积雪的林道上，智代双手插袋，眼中含泪，脸颊泛红。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-ca030a38-b8c3-4552-99a4-c41f91619461.png",
+      "generated_source": "output/imagegen/fgtm06d-tomoyo-winter-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "d896e061d67671cfdc69166a912c16eb35c26a5582d131f4a5c180bd21e57c89"
+      "mode": "RGB",
+      "sha256": "1ce9cf773c2a0515b8919687691c5aeb074ef93bcba408b30430a9412b99855d",
+      "previous_sha256": "d896e061d67671cfdc69166a912c16eb35c26a5582d131f4a5c180bd21e57c89",
+      "revision": "fgtm06c-tomoyo-winter-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM07A",
       "output": "assets/art/may14/FGTM07A.png",
       "reference": "reference/original/images/FGTM07A/FGTM07A.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. One final CLANNAD remake full CG widescreen16:9 1536x864. Input1 is original-game composition, identity and exact expression/costume reference. Redraw with clean confident thick-to-thin anime contours, refined restrained details and soft coherent cel shading. Layered broad/medium hair locks with varied soft highlights and selected tapered strand detail; no dense parallel white stripes, oily metallic ribbons, plastic hair or blurry masses. Matte fabrics, coherent anatomy and fingers. No UI, captions or watermark. PEOPLE: Tomoyo in same gray tartan fur-trim duffel coat, black headband, long silver-gray hair, blue eyes OPEN and teary, small PARTED mouth, blush; closeup her face rests against shoulder of embracing Tomoya. Tomoya is adult young man with short dark blue-violet hair, face mostly cropped above top, wears soft light bluegray WORK JACKET with thick darknavy double stripes on upper sleeves/shoulder, no schoolblazer. His visible hand gently wraps her shoulder, five fingers and coherent arm connections. Keep intimate hug/perspective and obstruction. BACKGROUND: luminous snow-white winter tree avenue, drifting snow, soft cold light; not romantic sunset or indoors.",
+      "references": [
+        "reference/original/images/FGTM07A/FGTM07A.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM07A.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGTM07A/FGTM07A.png",
-          "sha256": "0c82c0f90f3330cb8359f950f0d3a7a3b6a689990babc47c090dcaa85d8b47f5",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与场景对照",
+          "sha256": "0c82c0f90f3330cb8359f950f0d3a7a3b6a689990babc47c090dcaa85d8b47f5"
+        },
+        {
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM07A.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "a331fb34cf52063c6d523483e1382406efb722a17cba1a1f382ef11ea34ad7c8"
         }
       ],
+      "alpha": false,
+      "variant": "雪中，智代与朋也相拥，智代睁着眼，含泪看向前方。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。雪中，智代与朋也相拥，智代睁着眼，含泪看向前方。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-664895e4-b5f6-449f-a2f3-cd7f9047e99f.png",
+      "generated_source": "output/imagegen/fgtm07a-tomoyo-embrace-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "a331fb34cf52063c6d523483e1382406efb722a17cba1a1f382ef11ea34ad7c8"
+      "mode": "RGB",
+      "sha256": "ad073f5bf0ecacd6408540a9651ec52bf9df3a72884188c9deda21acaced3bdf",
+      "previous_sha256": "a331fb34cf52063c6d523483e1382406efb722a17cba1a1f382ef11ea34ad7c8",
+      "revision": "fgtm07a-tomoyo-embrace-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM07B",
       "output": "assets/art/may14/FGTM07B.png",
       "reference": "reference/original/images/FGTM07B/FGTM07B.png",
-      "alpha": false,
-      "prompt": "Use case: identity-preserve. One full widescreen16:9 final CLANNAD CG PNG FGTM07B. IMAGE1 is current SAME-BATCH master/edit target; keep exact identity, camera/framing, spatial proportions, background, clothes, layered hair rendering and natural light. IMAGE2 original-game reference identifies this variant only. Change only: Tomoyo hugging Tomoya: both eyes fully CLOSED in upward curves, tears at outer edges, mouth OPEN in a joyful/relieved smile, retain blush. Tomoya face stays cropped, preserve hand wrap and all clothes/arms. Hair with clear overlapping broad/medium locks and selected fine strands, restrained varied sheen; no oily white hatch, plastic texture, anatomy distortions. Matte soft cloth and coherent fingers. No UI, captions, watermark or new characters.",
+      "references": [
+        "reference/original/images/FGTM07B/FGTM07B.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM07B.png"
+      ],
       "reference_inputs": [
         {
-          "path": "assets/art/may14/FGTM07A.png",
-          "sha256": "a331fb34cf52063c6d523483e1382406efb722a17cba1a1f382ef11ea34ad7c8",
-          "role": "same-batch master for pose, costume and scene continuity"
+          "path": "reference/original/images/FGTM07B/FGTM07B.png",
+          "role": "原版表情、动作与场景对照",
+          "sha256": "441e599dc5e15514ac95078e54141856fe915dbda2a3bd4a3abca2ff8732a57b"
         },
         {
-          "path": "reference/original/images/FGTM07B/FGTM07B.png",
-          "sha256": "441e599dc5e15514ac95078e54141856fe915dbda2a3bd4a3abca2ff8732a57b",
-          "role": "original-game identity, variant and composition reference"
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM07B.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "58eec4a0a198251aa84b2afefe83f656944753489b164fd8e2c7061c69ac516a"
         }
       ],
+      "alpha": false,
+      "variant": "雪中，智代与朋也相拥，智代闭上双眼，泪水滑过脸颊。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。雪中，智代与朋也相拥，智代闭上双眼，泪水滑过脸颊。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-e9f7fe78-d317-4090-8a0b-42bb43233c82.png",
+      "generated_source": "output/imagegen/fgtm07b-tomoyo-embrace-v1.png",
       "size": [
-        1672,
+        1671,
         941
       ],
-      "sha256": "58eec4a0a198251aa84b2afefe83f656944753489b164fd8e2c7061c69ac516a"
+      "mode": "RGB",
+      "sha256": "e2746e36d7b3dfee2bc70f2758245f48b6cd1fc91afcd442b7c682b0007860fc",
+      "previous_sha256": "58eec4a0a198251aa84b2afefe83f656944753489b164fd8e2c7061c69ac516a",
+      "revision": "fgtm07a-tomoyo-embrace-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "FGTM08",
       "output": "assets/art/may14/FGTM08.png",
       "reference": "reference/original/images/FGTM08/FGTM08.png",
-      "alpha": false,
-      "prompt": "Use case: illustration-story. One final CLANNAD remake full CG widescreen16:9 1536x864. Input1 is original-game composition, identity and exact expression/costume reference. Redraw with clean confident thick-to-thin anime contours, refined restrained details and soft coherent cel shading. Layered broad/medium hair locks with varied soft highlights and selected tapered strand detail; no dense parallel white stripes, oily metallic ribbons, plastic hair or blurry masses. Matte fabrics, coherent anatomy and fingers. No UI, captions or watermark. PEOPLE separately: Tomoyo in foreground right, long silver-gray flowing hair/black headband, bluegray eyes OPEN looking toward camera, tiny CLOSED soft smile, cream sailor schooluniform with white burgundy-edged collar, navy highneck and pleated skirt. To LEFT slightly behind stands her younger brother TAKAFUMI (not Tomoya), short dark brown/purple hair, large youthful blue-gray eyes open looking upper-left, tiny closed pleased smile. His cream schoolblazer has green/gold crest, white vertically striped highneck shirt and red tie. Keep sibling age distinction, correct separate shoulders/arms, no embracing or third person. BACKGROUND: dense pink cherry blossom canopy and blue spring sky, falling petals, bright warm gentle daylight. Waist-up original composition widened naturally.",
+      "references": [
+        "reference/original/images/FGTM08/FGTM08.png",
+        "artifacts/review-history/tomoyo-cg-before-adoption/FGTM08.png"
+      ],
       "reference_inputs": [
         {
           "path": "reference/original/images/FGTM08/FGTM08.png",
-          "sha256": "f9d93003d9d245efa0e13b87529a6e1edf3965a13300f9c4062e971510b1b2b7",
-          "role": "original-game identity, variant and composition reference"
+          "role": "原版表情、动作与场景对照",
+          "sha256": "f9d93003d9d245efa0e13b87529a6e1edf3965a13300f9c4062e971510b1b2b7"
+        },
+        {
+          "path": "artifacts/review-history/tomoyo-cg-before-adoption/FGTM08.png",
+          "role": "接入前版本，仅作审阅对照",
+          "sha256": "08a5f3de3545df195328db48de2f72231d431b2a34aed9725167c0d41aff83d9"
         }
       ],
+      "alpha": false,
+      "variant": "樱花树下，身穿校服的智代与鹰文并肩走过。",
+      "prompt": "制作要求摘要：以原版场景为依据，按坂上智代的立绘校准银灰色长发、黑色发箍、蓝色眼睛和五官比例，保留镜头构图、服装、环境光线与动作差分。樱花树下，身穿校服的智代与鹰文并肩走过。",
       "generator": "built-in image_gen",
-      "generated_source": "~/.codex/generated_images/01a1ebf6-3d97-7a70-8159-c65d788baa5d/exec-d25b27b6-8fc3-46d5-95c2-35c624e75493.png",
+      "generated_source": "output/imagegen/fgtm08-tomoyo-sakura-v1.png",
       "size": [
         1672,
         941
       ],
-      "sha256": "08a5f3de3545df195328db48de2f72231d431b2a34aed9725167c0d41aff83d9"
+      "mode": "RGB",
+      "sha256": "f499471a653bb29fa303eaae08b8017c07662483d3cbb923f2fec5ff374e5bca",
+      "previous_sha256": "08a5f3de3545df195328db48de2f72231d431b2a34aed9725167c0d41aff83d9",
+      "revision": "fgtm08-tomoyo-sakura-v1",
+      "status": "adopted",
+      "user_acceptance": "approved"
     },
     {
       "resource": "SHGET02",
