@@ -5,7 +5,7 @@ mod import;
 pub use background::BackgroundImport;
 mod index;
 use super::{music, original::OriginalAudio, sources};
-use index::{Index, Stamp};
+use index::{Index, OpenDocument, Stamp};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -149,6 +149,27 @@ fn verify_required(
         roots, directory, force, None, None, cancel, report, required,
     )
 }
+
+// Most installations use OVK archives. Avoid tens of thousands of failed
+// metadata lookups when no loose voice files exist. On an unreadable directory,
+// keep the ordinary per-file checks so access errors are still surfaced.
+fn may_have_loose_voices(roots: &[PathBuf]) -> bool {
+    const PREFIX: &[u8] = b"voice-";
+    roots
+        .iter()
+        .any(|root| match std::fs::read_dir(root.join("assets/audio")) {
+            Ok(mut files) => files.any(|file| match file {
+                Ok(file) => file
+                    .file_name()
+                    .as_encoded_bytes()
+                    .get(..PREFIX.len())
+                    .is_some_and(|s| s.eq_ignore_ascii_case(PREFIX)),
+                Err(_) => true,
+            }),
+            Err(e) => e.kind() != io::ErrorKind::NotFound,
+        })
+}
+
 fn run_check(
     roots: Vec<PathBuf>,
     directory: Option<PathBuf>,
@@ -177,21 +198,31 @@ fn run_check(
     }
     report(&progress);
     let mut missing = Vec::new();
-    if force {
+    if force || roots.is_empty() {
         missing.extend(required);
     } else {
+        let loose_voices = may_have_loose_voices(&roots);
+        let (local_checks, archived): (Vec<_>, Vec<_>) = required.iter().partition(|item| {
+            loose_voices
+                || item.group != 1
+                || !matches!(
+                    item.paths.as_slice(),
+                    [path] if path.starts_with("assets/audio/voice-")
+                )
+        });
+        missing = archived;
         // Loose installations can contain over 42,000 small files. Overlap the
         // header reads on cold storage while keeping work and open files bounded.
         let workers = std::thread::available_parallelism().map_or(1, |n| n.get().min(8));
-        let chunk_size = required.len().div_ceil(workers).max(1);
+        let chunk_size = local_checks.len().div_ceil(workers).max(1);
         std::thread::scope(|scope| {
             let (sender, receiver) = mpsc::channel();
             let local = &local;
-            for chunk in required.chunks(chunk_size) {
+            for chunk in local_checks.chunks(chunk_size) {
                 let sender = sender.clone();
                 let cache = &cache;
                 scope.spawn(move || {
-                    for item in chunk {
+                    for &item in chunk {
                         if cancel.load(Ordering::Relaxed) {
                             break;
                         }
@@ -269,6 +300,12 @@ fn run_check(
         }
     };
     next.source = Some(root.clone());
+    #[cfg(target_os = "android")]
+    let _attachment = if super::documents::is_uri(&root) {
+        Some(crate::android_bridge::attach_worker().map_err(|e| failure("无法访问所选目录", e))?)
+    } else {
+        None
+    };
     let original = match OriginalAudio::open_cancellable(&root, cancel) {
         Ok(original) => original,
         Err(error) => {
@@ -301,7 +338,21 @@ fn run_check(
     for ((group, name), (path, items)) in groups {
         let checked = (|| -> io::Result<_> {
             import::interrupted(cancel)?;
-            let stamp = Stamp::read(path)?;
+            // A SAF open is an IPC round trip. Keep the same descriptor for
+            // both metadata checks and the header/table read. The movie tool
+            // consumes its own input, and regular paths keep their cheap stat.
+            #[cfg(target_os = "android")]
+            let mut document = if group != 3 && super::documents::is_uri(path) {
+                Some(OpenDocument::new(super::documents::open(path)?)?)
+            } else {
+                None
+            };
+            #[cfg(not(target_os = "android"))]
+            let mut document: Option<OpenDocument> = None;
+            let stamp = match &document {
+                Some(doc) => doc.stamp()?,
+                None => Stamp::read(path)?,
+            };
             let mut signature = Sha256::new();
             for item in &items {
                 signature.update(item.id.as_bytes());
@@ -312,12 +363,32 @@ fn run_check(
             }
             let entry = (stamp.clone(), format!("{:x}", signature.finalize()));
             if cache.original.get(path) != Some(&entry) {
-                for item in &items {
-                    import::interrupted(cancel)?;
-                    check_binding(&original, item, cancel)
-                        .map_err(|e| io::Error::new(e.kind(), format!("{}：{e}", item.id)))?;
+                if group == 3 {
+                    check_movie_path(original.opening_path()?, cancel)?;
+                    stamp.ensure_same(path)?;
+                } else {
+                    let check = |file: &mut File| {
+                        if group == 1 {
+                            original.check_voices(
+                                file,
+                                items.iter().map(|item| item.id.as_str()),
+                                cancel,
+                            )
+                        } else {
+                            // The NWA filename is the binding ID, so aliases share a header.
+                            let item = items[0];
+                            check_nwa_binding(file, stamp.bytes, item)
+                                .map_err(|e| io::Error::new(e.kind(), format!("{}：{e}", item.id)))
+                        }
+                    };
+                    if let Some(doc) = &mut document {
+                        check(&mut doc.file)?;
+                        doc.ensure_same(&stamp)?;
+                    } else {
+                        check(&mut File::open(path)?)?;
+                        stamp.ensure_same(path)?;
+                    }
                 }
-                stamp.ensure_same(path)?;
             }
             next.original.insert(path.to_owned(), entry);
             Ok(import::Input {
@@ -371,34 +442,18 @@ fn save_index(path: Option<&Path>, old: &Index, new: &Index) {
         eprintln!("音频核验索引未能保存：{e}");
     }
 }
-fn check_binding(original: &OriginalAudio, item: &Required, cancel: &AtomicBool) -> io::Result<()> {
-    match item.group {
-        0 => original
-            .check_nwa(&item.id, true)
-            .and_then(|(channels, rate, frames)| {
-                let spec = music::specifications()
-                    .iter()
-                    .find(|s| s.resource == item.id)
-                    .unwrap();
-                if channels == spec.channels
-                    && rate == spec.sample_rate
-                    && frames == spec.frame_count
-                {
-                    Ok(())
-                } else {
-                    Err(io::Error::other("音轨长度、采样率或声道与受支持版本不符"))
-                }
-            }),
-        1 => original.contains_voice(&item.id).and_then(|found| {
-            if found {
-                Ok(())
-            } else {
-                Err(io::Error::other("缺少语音编号"))
-            }
-        }),
-        2 => original.check_nwa(&item.id, false).map(|_| ()),
-        _ => check_movie_path(original.opening_path()?, cancel),
+fn check_nwa_binding(file: &mut File, len: u64, item: &Required) -> io::Result<()> {
+    let (channels, rate, frames) = OriginalAudio::check_nwa(file, &item.id, len)?;
+    if item.group == 0 {
+        let spec = music::specifications()
+            .iter()
+            .find(|s| s.resource == item.id)
+            .ok_or_else(|| io::Error::other("未找到音轨规格"))?;
+        if channels != spec.channels || rate != spec.sample_rate || frames != spec.frame_count {
+            return Err(io::Error::other("音轨长度、采样率或声道与受支持版本不符"));
+        }
     }
+    Ok(())
 }
 
 fn record(progress: &mut Progress, error: String) {
@@ -504,6 +559,34 @@ pub fn remember(path: &Path, root: &Path, import_requested: bool) -> Result<(), 
 mod tests {
     use super::*;
     use std::fs;
+    #[test]
+    fn loose_voice_in_a_second_root_is_checked_before_the_archive() {
+        let root = std::env::temp_dir().join(format!("clannad-loose-voice-{}", std::process::id()));
+        let audio = root.join("assets/audio");
+        fs::create_dir_all(&audio).unwrap();
+        let roots = vec![root.join("absent"), root.clone()];
+        let items = [Required {
+            group: 1,
+            id: "041400260".into(),
+            paths: vec!["assets/audio/voice-041400260.ogg".into()],
+        }];
+        let cancel = AtomicBool::new(false);
+        let check = || verify_required(roots.clone(), None, false, &cancel, |_| {}, &items);
+        assert!(!may_have_loose_voices(&roots));
+        assert!(check().is_err());
+        let voice = audio.join("voice-041400260.ogg");
+        fs::write(&voice, b"broken").unwrap();
+        let Err(error) = check() else {
+            panic!("bad loose voice was accepted")
+        };
+        assert!(!error.errors.is_empty());
+        let mut ogg = [0; 27];
+        ogg[..4].copy_from_slice(b"OggS");
+        fs::write(voice, ogg).unwrap();
+        assert!(check().is_ok());
+        fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn embedded_originals_do_not_bypass_the_setup_gate() {
         let cancel = AtomicBool::new(false);

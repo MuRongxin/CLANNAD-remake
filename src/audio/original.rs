@@ -115,10 +115,7 @@ impl OriginalAudio {
     }
 
     /// Check headers and offset bounds without decoding every PCM sample.
-    pub fn check_nwa(&self, id: &str, music: bool) -> Result<(u16, u32, usize)> {
-        let path = lookup(if music { &self.music } else { &self.effects }, id)?;
-        let mut file = open_file(path)?;
-        let len = file.metadata()?.len();
+    pub(super) fn check_nwa(file: &mut File, id: &str, len: u64) -> Result<(u16, u32, usize)> {
         let mut header = [0; 44];
         file.read_exact(&mut header)?;
         let channels = u16::from_le_bytes(header[..2].try_into().unwrap());
@@ -158,11 +155,13 @@ impl OriginalAudio {
             {
                 return Err(invalid(format!("{id} 的 NWA 索引不完整")));
             }
+            // The validated index is at most 400 KB. Read it once, then check
+            // every offset in memory instead of issuing a read per audio block.
+            let mut offsets = vec![0; count * 4];
+            file.read_exact(&mut offsets)?;
             let mut previous = 0;
-            for _ in 0..count {
-                let mut bytes = [0; 4];
-                file.read_exact(&mut bytes)?;
-                let offset = u64::from(u32::from_le_bytes(bytes));
+            for bytes in offsets.chunks_exact(4) {
+                let offset = u64::from(u32_at(bytes, 0)?);
                 if offset < end || offset >= len || offset <= previous {
                     return Err(invalid(format!("{id} 的音频块越界")));
                 }
@@ -203,6 +202,34 @@ impl OriginalAudio {
             return Err(invalid("NWA changed while reading"));
         }
         decode_nwa(&data).map_err(|e| invalid(format!("{}: {e}", path.display())))
+    }
+
+    /// Validate every required binding against one table, then reuse it for playback.
+    pub(super) fn check_voices<'a>(
+        &self,
+        file: &mut File,
+        ids: impl Iterator<Item = &'a str>,
+        cancel: &std::sync::atomic::AtomicBool,
+    ) -> Result<()> {
+        let table = read_voice_table(file)?;
+        let mut bank = None;
+        for id in ids {
+            if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                return Err(io::Error::new(io::ErrorKind::Interrupted, "检查已取消"));
+            }
+            let (key, number) = voice_key(id)?;
+            if bank.as_ref().is_some_and(|b| *b != key) || !table.entries.contains_key(&number) {
+                return Err(invalid(format!("{id}：缺少语音编号")));
+            }
+            bank = Some(key);
+        }
+        if let Some(bank) = bank {
+            self.tables
+                .lock()
+                .map_err(|_| invalid("Voice index lock poisoned"))?
+                .insert(bank, Arc::new(table));
+        }
+        Ok(())
     }
 
     /// Validate the indexed voice entry without loading or decoding its audio payload.
@@ -418,7 +445,9 @@ fn scan_cancellable(root: &Path, cancel: &std::sync::atomic::AtomicBool) -> Resu
     let mut files = AudioIndex::default();
     #[cfg(target_os = "android")]
     if super::documents::is_uri(root) {
-        super::documents::walk(root, cancel, false, |name, uri| index_file(&mut files, name, uri))?;
+        super::documents::walk(root, cancel, false, |name, uri| {
+            index_file(&mut files, name, uri)
+        })?;
         return Ok(files);
     }
 
@@ -468,22 +497,21 @@ fn read_voice_table(file: &mut File) -> Result<VoiceTable> {
     let mut count = [0; 4];
     file.read_exact(&mut count)?;
     let count = u32::from_le_bytes(count) as usize;
-    let end = 4 + count
-        .checked_mul(16)
-        .ok_or_else(|| invalid("OVK table overflow"))?;
-    if count > 100_000 || end as u64 > metadata.len() {
+    let end = 4 + count as u64 * 16;
+    if count > 100_000 || end > metadata.len() {
         return Err(invalid("Invalid OVK table size"));
     }
+    // Read only the bounded table, never the audio payloads.
+    let mut rows = vec![0; count * 16];
+    file.read_exact(&mut rows)?;
     let mut entries = BTreeMap::new();
     let mut spans = Vec::with_capacity(count);
-    for _ in 0..count {
-        let mut row = [0; 16];
-        file.read_exact(&mut row)?;
-        let size = u32_at(&row, 0)? as usize;
-        let offset = u32_at(&row, 4)? as u64;
-        let number = u32_at(&row, 8)?;
+    for row in rows.chunks_exact(16) {
+        let size = u32_at(row, 0)? as usize;
+        let offset = u32_at(row, 4)? as u64;
+        let number = u32_at(row, 8)?;
         if !(4..=MAX_AUDIO_BYTES).contains(&size)
-            || offset < end as u64
+            || offset < end
             || offset + size as u64 > metadata.len()
             || number >= 100_000
         {
@@ -789,6 +817,89 @@ mod tests {
         assert!(audio.music("MISSING").is_err());
         fs::remove_file(f.0.join("Koe/Z0414.OVK")).unwrap();
         assert!(audio.voice("041400260").is_err());
+    }
+
+    #[test]
+    fn voice_batch_checks_all_ids_before_caching_the_table() {
+        let fixture = fixture("voice-batch");
+        let audio = OriginalAudio::open(&fixture.0).unwrap();
+        let mut file = File::open(fixture.0.join("Koe/Z0414.OVK")).unwrap();
+        let cancel = std::sync::atomic::AtomicBool::new(false);
+        for bad in ["041400261", "041500260"] {
+            let ids = ["041400260", bad];
+            assert!(
+                audio
+                    .check_voices(&mut file, ids.into_iter(), &cancel)
+                    .is_err()
+            );
+        }
+        cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+        let ids = ["041400260"];
+        let err = audio
+            .check_voices(&mut file, ids.into_iter(), &cancel)
+            .unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::Interrupted);
+        assert!(audio.tables.lock().unwrap().is_empty());
+
+        cancel.store(false, std::sync::atomic::Ordering::Relaxed);
+        audio
+            .check_voices(&mut file, ids.into_iter(), &cancel)
+            .unwrap();
+        assert!(audio.tables.lock().unwrap().contains_key("Z0414"));
+        assert_eq!(audio.voice("041400260").unwrap(), b"OggStest");
+    }
+
+    #[test]
+    fn compressed_nwa_checks_the_last_offset_in_the_table() {
+        let f = fixture("offsets");
+        let path = f.0.join("BGM/BGM01.NWA");
+        let mut bytes = [0u8; 54];
+        bytes[..2].copy_from_slice(&1u16.to_le_bytes());
+        bytes[2..4].copy_from_slice(&16u16.to_le_bytes());
+        for (offset, value) in [
+            (4, 22050u32),
+            (16, 2),
+            (20, 4),
+            (24, 54),
+            (28, 2),
+            (32, 1),
+            (36, 1),
+            (44, 52),
+            (48, 53),
+        ] {
+            bytes[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+        }
+        fs::write(&path, bytes).unwrap();
+        let check = || {
+            OriginalAudio::check_nwa(&mut File::open(&path)?, "BGM01", fs::metadata(&path)?.len())
+        };
+        assert_eq!(check().unwrap(), (1, 22050, 2));
+        for bad in [52u32, 54] {
+            bytes[48..52].copy_from_slice(&bad.to_le_bytes());
+            fs::write(&path, bytes).unwrap();
+            assert!(check().is_err());
+        }
+    }
+
+    #[test]
+    fn ovk_checks_overlaps_and_duplicates_beyond_the_first_row() {
+        let f = fixture("rows");
+        let path = f.0.join("Koe/Z0414.OVK");
+        for (offset, number, valid) in [(40, 261, true), (39, 261, false), (40, 260, false)] {
+            let mut data = Vec::new();
+            for n in [2u32, 4, 36, 260, 0, 4, offset, number, 0] {
+                data.extend(n.to_le_bytes());
+            }
+            data.extend(b"OggSOggS");
+            fs::write(&path, data).unwrap();
+            let audio = OriginalAudio::open(&f.0).unwrap();
+            let found = audio.contains_voice("041400261");
+            if valid {
+                assert!(found.unwrap());
+            } else {
+                assert!(found.is_err());
+            }
+        }
     }
 
     #[test]

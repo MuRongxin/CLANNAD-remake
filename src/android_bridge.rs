@@ -32,6 +32,13 @@ pub(crate) fn with_env<T>(f: impl FnOnce(&mut JNIEnv, &GlobalRef) -> Result<T>) 
     result
 }
 
+/// Keep a Rust worker attached across a batch of document operations.
+/// Nested with_env calls still release their local references after each call.
+pub(crate) fn attach_worker() -> Result<jni::AttachGuard<'static>> {
+    let bridge = BRIDGE.get().context("Android activity is unavailable")?;
+    Ok(bridge.vm.attach_current_thread()?)
+}
+
 pub(crate) fn init(app: &android_activity::AndroidApp) -> Result<()> {
     let vm = unsafe { JavaVM::from_raw(app.vm_as_ptr().cast())? };
     let activity = {
