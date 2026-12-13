@@ -580,11 +580,12 @@ impl Ui {
         if !s.journal.imported {
             let cursor = s.journal.cursor;
             let mut resume = s.journal.resume;
-            let mut slots: Vec<_> = (1..=80)
+            let mut slots: Vec<_> = clannad_legacy::apply::occupied_slots(&self.save_dir)
+                .into_iter()
                 .map(|n| self.save_dir.join(format!("slot-{n}.json")))
                 .filter(|p| p.is_file())
                 .collect();
-            slots.sort_by_key(|p| p.metadata().and_then(|m| m.modified()).ok());
+            slots.sort_by_cached_key(|p| p.metadata().and_then(|m| m.modified()).ok());
             slots.push(self.save_dir.join("slot-0.json"));
             for path in slots {
                 if let Ok(slot) = persistence::read_snapshot(&path)
