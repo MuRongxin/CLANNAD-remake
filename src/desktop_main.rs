@@ -556,6 +556,7 @@ impl ApplicationHandler for App {
                     }
                     let warning = setup.warning.take();
                     if let Some(root) = verified.root.as_deref() {
+                        self.ui.resume_artwork(root);
                         self.ui.legacy_import_source(root);
                         if std::mem::take(&mut self.offer_legacy_import) && self.ui.view == View::Title {
                             self.ui.offer_legacy_import();

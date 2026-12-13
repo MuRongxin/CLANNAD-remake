@@ -301,12 +301,22 @@ impl Entry {
     }
 }
 
+// Resolve the standard WebP bytes to the PNG digest used by HD manifests.
+fn standard_matches(bytes: &[u8], expected: &str) -> bool {
+    static SOURCES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/q98-hashes.rs"));
+    let digest = format!("{:x}", Sha256::digest(bytes));
+    match SOURCES.binary_search_by(|(webp, _)| webp.cmp(&digest.as_str())) {
+        Ok(i) => SOURCES[i].1 == expected,
+        Err(_) => digest == expected,
+    }
+}
+
 fn hash_matches(bytes: &[u8], expected: &str) -> bool {
     format!("{:x}", Sha256::digest(bytes)) == expected
 }
 
 fn source_matches(bytes: &[u8], expected: &str, original_hash: Option<&str>) -> bool {
-    original_hash.map_or_else(|| hash_matches(bytes, expected), |hash| hash == expected)
+    original_hash.map_or_else(|| standard_matches(bytes, expected), |hash| hash == expected)
 }
 
 #[cfg(all(test, not(target_os = "android")))]

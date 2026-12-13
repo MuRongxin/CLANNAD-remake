@@ -528,6 +528,7 @@ impl Ui {
                 ))
     }
     pub fn pointer_moved(&mut self, pointer: (f32, f32)) {
+        if !self.controller.presentation.pointer(pointer) { return; }
         if pointer == (-1., -1.) && self.panel.dragging.is_some() {
             return;
         }

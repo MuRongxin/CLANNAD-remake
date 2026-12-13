@@ -23,6 +23,8 @@ impl Ui {
                 self.font_preferences.set_color(target, kind, color);
             }
             TextSpeed(delta) => self.settings.text_speed += delta,
+            GamepadDeadzone(delta) => self.settings.gamepad.deadzone += delta,
+            GamepadScroll(delta) => self.settings.gamepad.scroll_speed += delta,
             InstantText => self.settings.instant_text = !self.settings.instant_text,
             AutoSpeed(speed) => self.settings.auto_speed = speed.min(2),
             TransitionSpeed(speed) => {
@@ -37,7 +39,15 @@ impl Ui {
                 self.settings.click_skip_transitions = !self.settings.click_skip_transitions
             }
             ReduceCpu => self.settings.reduce_cpu = !self.settings.reduce_cpu,
+            OriginalArt(true) => {
+                self.select_original_art();
+                return Signal::None;
+            }
+            OriginalArt(false) => self.cancel_artwork_selection(),
             HdArt => {
+                if self.settings.original_art {
+                    return Signal::None;
+                }
                 if !crate::render::hd_art::available() {
                     #[cfg(target_os = "android")]
                     {

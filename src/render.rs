@@ -1,6 +1,7 @@
 mod frost;
 pub(crate) mod layout;
 pub(crate) mod hd_art;
+pub(crate) mod original_art;
 mod textures;
 use crate::fonts::{self, FontPreferences, FontTarget, TextMode};
 use anyhow::{Context, Result};
@@ -49,7 +50,9 @@ pub const CG_THUMBNAILS_TEXTURE: usize = TITLE_LIGHTS_TEXTURE + 1;
 pub const ACHIEVEMENT_ICONS_TEXTURE: usize = CG_THUMBNAILS_TEXTURE + 1;
 pub const TIMELINE_NAV_TEXTURE: usize = ACHIEVEMENT_ICONS_TEXTURE + 1;
 pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
-pub const TV_ENDING_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
+pub const GAMEPAD_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
+pub const CONFIRM_TEXTURE: usize = GAMEPAD_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = CONFIRM_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     // The sheet of controls that the settings screens draw from, one cell per
@@ -59,7 +62,9 @@ pub enum UiIcon {
     ChevronDown = 2,
     Folder = 3,
     Spinner = 4,
+    ImportSaves = 5,
 }
+const UI_ICON_COUNT: usize = 6;
 pub type Rect = [f32; 4];
 
 pub fn scene_texture(scene: Scene) -> usize {
@@ -80,6 +85,7 @@ pub fn scene_texture(scene: Scene) -> usize {
 }
 #[derive(Clone)]
 pub struct Quad {
+    pub original: Option<original_art::Key>,
     pub rect: Rect,
     pub placement: Placement,
     pub texture: usize,
@@ -233,6 +239,8 @@ impl Default for TextStyle {
 }
 #[derive(Clone, Default)]
 pub struct Frame {
+    pub original_canvas_bounds: Option<Rect>,
+    pub original_pack: Option<std::sync::Arc<original_art::Pack>>,
     pub quads: Vec<Quad>,
     /// Page-wide layout policy, shared with pointer mapping in the runtime.
     pub ignore_safe_area: bool,
@@ -276,6 +284,7 @@ impl Frame {
     pub fn rect(&mut self, rect: Rect, tint: [f32; 4]) {
         self.quads.push(Quad {
             placement: screen_placement(rect),
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -297,6 +306,7 @@ impl Frame {
     pub fn image(&mut self, rect: Rect, texture: usize, alpha: f32) {
         self.quads.push(Quad {
             placement: screen_placement(rect),
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -335,7 +345,7 @@ impl Frame {
     pub fn icon(&mut self, rect: Rect, icon: UiIcon, tint: [f32; 4]) {
         self.image(rect, UI_ICONS_TEXTURE, tint[3]);
         let quad = self.quads.last_mut().unwrap();
-        let cell = 1. / 5.;
+        let cell = 1. / UI_ICON_COUNT as f32;
         quad.uv = [icon as u8 as f32 * cell, 0., cell, 1.];
         quad.tint = tint;
         quad.bottom_tint = tint;
@@ -343,6 +353,7 @@ impl Frame {
     pub fn vertical_gradient(&mut self, rect: Rect, top: [f32; 4], bottom: [f32; 4]) {
         self.quads.push(Quad {
             placement: screen_placement(rect),
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -364,6 +375,7 @@ impl Frame {
     pub fn horizontal_gradient(&mut self, rect: Rect, left: [f32; 4], right: [f32; 4]) {
         self.quads.push(Quad {
             placement: screen_placement(rect),
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -385,6 +397,7 @@ impl Frame {
     pub fn glow(&mut self, rect: Rect, tint: [f32; 4], ring: bool) {
         self.quads.push(Quad {
             placement: Placement::Ui,
+            original: None,
             standard_art: false,
             thumbnail: false,
             fixed_in_menu: false,
@@ -776,6 +789,8 @@ impl Renderer {
             Some(include_bytes!("../assets/ui/achievements/icons.png").as_slice()),
             None, None, None, // Three navigation maps, rasterized from the story layout on demand.
             Some(include_bytes!("../assets/ui/icons/controls.png").as_slice()),
+            Some(include_bytes!("../assets/ui/gamepad/controllers.png").as_slice()),
+            Some(include_bytes!("../assets/ui/confirm/blossom.png").as_slice()),
         ]);
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));
@@ -918,8 +933,12 @@ impl Renderer {
         let scale = layout.ui.scale;
         let (scene_quad, scene_text, frost_amount) = frame.frost.unwrap_or((0, 0, 0.));
         let (underlay_quad, underlay_text) = frame.menu_underlay_end.unwrap_or((scene_quad, scene_text));
-        self.textures
-            .prepare(&self.device, &self.queue, &frame.quads, frame.hd_art, layout.background.scale.max(scale))?;
+        if !self.textures.prepare(
+            &self.device, &self.queue, &frame.quads, frame.original_pack.as_ref(),
+            frame.hd_art, layout.background.scale.max(scale),
+        )? {
+            return Ok(false);
+        }
         let mut vertices = Vec::with_capacity(frame.quads.len() * 6);
         for (index, quad) in frame.quads.iter().enumerate() {
             let inset = frame.underlay_clip.is_some() && index >= scene_quad && index < underlay_quad;

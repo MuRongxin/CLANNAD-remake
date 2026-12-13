@@ -83,6 +83,8 @@ struct TouchPress {
 }
 
 struct App {
+    #[cfg(target_os = "ios")]
+    pad: clannad_remake::gamepad::Mobile,
     renderer: Option<render::Renderer>,
     ui: Ui,
     next_frame: Instant,
@@ -112,6 +114,8 @@ struct App {
 impl App {
     fn new(ui: Ui, smoke: bool) -> Self {
         Self {
+            #[cfg(target_os = "ios")]
+            pad: Default::default(),
             renderer: None,
             ui,
             next_frame: Instant::now(),
@@ -395,6 +399,9 @@ impl ApplicationHandler for App {
             return;
         }
 
+        if matches!(&event, WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. }) {
+            self.ui.mouse_activity();
+        }
         // A page switch can change its geometry while the mouse stays still.
         // Re-map the physical position before the next click or scroll.
         if matches!(&event, WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. })
@@ -546,6 +553,8 @@ impl ApplicationHandler for App {
                     self.ui.release_input(held);
                     return;
                 }
+                self.ui.keyboard_activity();
+                if self.ui.controller_key(&event.logical_key) { return; }
                 if event.repeat
                     && !self.ui.text_search_active()
                     && !(matches!(self.ui.view, View::Settings | View::Fonts)
@@ -649,6 +658,7 @@ impl ApplicationHandler for App {
         #[cfg(target_os = "ios")]
         if self.active && crate::ios_resources::ready() && !self.audio_started {
             if let Some(root) = crate::ios_resources::take_legacy_source() {
+                self.ui.resume_artwork(&root);
                 self.ui.legacy_import_source(&root);
                 if self.ui.view == View::Title
                     && root.join(clannad_legacy::ENGINE_EXE).is_file()
@@ -661,6 +671,13 @@ impl ApplicationHandler for App {
             }
             self.ui.start_audio_resuming(self.audio_resume.take());
             self.audio_started = true;
+        }
+        #[cfg(target_os = "ios")]
+        if self.audio_started && crate::ios_resources::ready() && !self.occluded && self.renderer.is_some() {
+            for event in self.pad.poll(&self.ui.settings.gamepad) {
+                let signal = self.ui.gamepad(event);
+                self.signal(signal, events);
+            }
         }
         if self.occluded || self.renderer.is_none() {
             events.set_control_flow(ControlFlow::Wait);
@@ -704,6 +721,11 @@ impl App {
             return;
         }
         self.active = active;
+        #[cfg(target_os = "ios")]
+        if !active {
+            self.pad.suspend();
+            self.ui.gamepad(clannad_remake::gamepad::Event::Reset);
+        }
         self.next_frame = Instant::now();
         if active {
             #[cfg(target_os = "android")]
@@ -747,6 +769,7 @@ impl App {
         let ignore_safe_area = self.ui.ignores_safe_area();
         let p = renderer.logical_pointer(touch.location.x as f32, touch.location.y as f32, ignore_safe_area);
         let inside = renderer.touch_in_bounds(touch.location.x as f32, touch.location.y as f32, ignore_safe_area);
+        if touch.phase == TouchPhase::Started { self.ui.mouse_activity(); }
         let phase = match touch.phase {
             TouchPhase::Started => Phase::Start,
             TouchPhase::Moved => Phase::Move,

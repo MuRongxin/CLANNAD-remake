@@ -6,12 +6,53 @@
 // wizard or the game comes up first.
 #import <AVFoundation/AVFoundation.h>
 #import <UIKit/UIKit.h>
+#import <GameController/GameController.h>
 #import <objc/runtime.h>
 #include <stdlib.h>
 
 #import "setup.h"
 
 extern void clannad_ios_start(void);
+
+// Match Button::ALL in gamepad.rs, followed by the four D-pad directions.
+// Poll on the UIKit thread so a disconnect while suspended cannot leave a held key.
+uint32_t clannad_ios_gamepad(uint32_t *buttons, float *axes) {
+    static __weak GCController *previous;
+    static uint32_t serial;
+    GCController *controller = GCController.current;
+    if (!controller.extendedGamepad) {
+        for (GCController *candidate in GCController.controllers) {
+            if (candidate.extendedGamepad) {
+                controller = candidate;
+                break;
+            }
+        }
+    }
+    GCExtendedGamepad *pad = controller.extendedGamepad;
+    if (!pad) {
+        previous = nil;
+        return 0;
+    }
+    if (previous != controller) {
+        previous = controller;
+        ++serial;
+    }
+    GCControllerButtonInput *keys[] = {
+        pad.buttonA, pad.buttonB, pad.buttonX, pad.buttonY,
+        pad.leftShoulder, pad.rightShoulder, pad.leftTrigger, pad.rightTrigger,
+        pad.buttonMenu, pad.buttonOptions, pad.leftThumbstickButton, pad.rightThumbstickButton,
+        pad.dpad.up, pad.dpad.down, pad.dpad.left, pad.dpad.right
+    };
+    *buttons = 0;
+    for (unsigned i = 0; i < sizeof(keys) / sizeof(keys[0]); ++i) {
+        if (keys[i].isPressed) *buttons |= 1u << i;
+    }
+    axes[0] = pad.leftThumbstick.xAxis.value;
+    axes[1] = pad.leftThumbstick.yAxis.value;
+    axes[2] = pad.rightThumbstick.xAxis.value;
+    axes[3] = pad.rightThumbstick.yAxis.value;
+    return serial;
+}
 
 static UIWindow *KeyWindow(void) {
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {

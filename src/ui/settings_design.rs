@@ -324,6 +324,7 @@ impl Default for Motion {
     }
 }
 impl Motion {
+    pub fn ready(&self) -> bool { self.elapsed >= 400 }
     pub fn begin(&mut self) {
         // A rapid second selection continues the current exit instead of flashing
         // the untouched old page back to full opacity. The newest tab wins.
@@ -496,6 +497,7 @@ pub(super) struct State {
     pub font_selection: ValueMotion,
     pub font_picker: ValueMotion,
     pub display_mode_selection: ValueMotion,
+    pub art_selection: ValueMotion,
     pub transition_selection: ValueMotion,
     pub reading_wait_selection: ValueMotion,
     pub character: usize,
@@ -516,6 +518,7 @@ impl Default for State {
             font_selection: ValueMotion::default(),
             font_picker: ValueMotion::default(),
             display_mode_selection: ValueMotion::default(),
+            art_selection: ValueMotion::default(),
             transition_selection: ValueMotion::default(),
             reading_wait_selection: ValueMotion::default(),
             character: 0,
@@ -560,6 +563,7 @@ impl State {
         self.font_selection.tick(delta, animated);
         self.font_picker.tick_duration(delta, animated, 280);
         self.display_mode_selection.tick(delta, animated);
+        self.art_selection.tick(delta, animated);
         self.transition_selection.tick(delta, animated);
         self.reading_wait_selection.tick(delta, animated);
         self.tabs.tick(delta, animated);
@@ -1062,8 +1066,11 @@ impl Ui {
         let displayed = displayed.clamp(min, max);
         let ratio = (displayed - min) / (max - min);
         let center_y = y + height * 0.5;
-        let end_width = 34.;
-        let value_width = if target == SliderTarget::TextSpeed {
+        let compact = matches!(target, SliderTarget::GamepadDeadzone | SliderTarget::GamepadScroll);
+        let end_width = if compact { 24. } else { 34. };
+        let value_width = if compact {
+            44.
+        } else if target == SliderTarget::TextSpeed {
             92.
         } else {
             60.
@@ -1109,7 +1116,9 @@ impl Ui {
                 0.,
             );
         }
-        let radius = if dragging && !self.settings.no_window_animation {
+        let radius = if compact {
+            if dragging && !self.settings.no_window_animation { 6.5 } else { 5. }
+        } else if dragging && !self.settings.no_window_animation {
             9.
         } else {
             7.5
@@ -1172,6 +1181,13 @@ impl Ui {
             }
         }
         let label = match target {
+            SliderTarget::GamepadScroll => if displayed.round() == 10. {
+                "标准".to_owned()
+            } else if displayed < 10. {
+                "慢速".to_owned()
+            } else {
+                "快速".to_owned()
+            },
             SliderTarget::TextSpeed => format!("{}字/秒", displayed.round() as u32),
             SliderTarget::FontColor(..) | SliderTarget::FontSize(_) => (displayed.round() as u32).to_string(),
             _ => format!("{}%", (displayed * 100.).round() as u32),
@@ -1179,8 +1195,8 @@ impl Ui {
         f.styled_text(
             format!("{id}_value"),
             label,
-            [x + width - value_width, center_y - 11., value_width, 27.],
-            18.,
+            [x + width - value_width, center_y - if compact { 8. } else { 11. }, value_width, if compact { 18. } else { 27. }],
+            if compact { 12. } else { 18. },
             if !enabled {
                 [76, 104, 91, 185]
             } else if active {
@@ -1456,13 +1472,13 @@ impl Ui {
                 color([27, 78, 64], 0.55),
             );
         }
-        if !cfg!(target_os = "android") {
+        if !cfg!(any(target_os = "android", target_os = "ios")) || self.controller_back_hint().is_some() {
         let key = [x + width - 37., mid - 10., 31., 20.];
         rounded_all_corners(f, key, color([246, 250, 240], 0.24), 4., 0.);
         rounded_all_corners(f, key, color([65, 102, 84], 0.4), 4., 1.);
         f.styled_text(
             "settings_return_key",
-            "Esc",
+            self.controller_back_hint().unwrap_or("Esc"),
             [key[0], mid - 9., key[2], 18.],
             12.,
             [56, 89, 75, 255],
@@ -1792,11 +1808,16 @@ impl Ui {
 
     #[cfg(not(target_os = "android"))]
     pub(super) fn draw_system_designer(&mut self, f: &mut Frame) {
+        self.draw_input_selector(f);
+        if self.controller.system_pad {
+            self.draw_gamepad_settings(f);
+            return;
+        }
         label(
             f,
             "system_heading",
             "键盘与鼠标说明",
-            [120., 235., 885., 36.],
+            [120., 235., 615., 36.],
             24.,
             true,
         );
