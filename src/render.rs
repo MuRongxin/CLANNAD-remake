@@ -36,11 +36,14 @@ pub const ACHIEVEMENT_ICONS_TEXTURE: usize = CG_THUMBNAILS_TEXTURE + 1;
 pub const TIMELINE_NAV_TEXTURE: usize = ACHIEVEMENT_ICONS_TEXTURE + 1;
 pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
 pub const SWITCH_GUIDE_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
-pub const TV_ENDING_TEXTURE: usize = SWITCH_GUIDE_TEXTURE + 1;
+pub const CONFIRM_TEXTURE: usize = SWITCH_GUIDE_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = CONFIRM_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     ChevronDown = 2,
+    ImportSaves = 5,
 }
+const UI_ICON_COUNT: usize = 6;
 pub type Rect = [f32; 4];
 
 pub fn scene_texture(scene: Scene) -> usize {
@@ -283,7 +286,7 @@ impl Frame {
     pub fn icon(&mut self, rect: Rect, icon: UiIcon, tint: [f32; 4]) {
         self.image(rect, UI_ICONS_TEXTURE, tint[3]);
         let quad = self.quads.last_mut().unwrap();
-        let cell = 1. / 5.;
+        let cell = 1. / UI_ICON_COUNT as f32;
         quad.uv = [icon as u8 as f32 * cell, 0., cell, 1.];
         quad.tint = tint;
         quad.bottom_tint = tint;
@@ -627,6 +630,8 @@ impl Renderer {
         ))));
         #[cfg(not(target_os = "horizon"))]
         texture_bytes.push(None);
+        debug_assert_eq!(texture_bytes.len(), CONFIRM_TEXTURE);
+        texture_bytes.push(Some(bundled_asset!("assets/ui/confirm/blossom.png")));
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         // The Switch reads assets on demand; its ending film is not decoded up front
         // (milestone 1 leaves those textures blank).

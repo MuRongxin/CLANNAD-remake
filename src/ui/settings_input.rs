@@ -139,6 +139,9 @@ impl Ui {
         true
     }
     pub(super) fn settings_key(&mut self, key: &Key) -> Option<Signal> {
+        if self.panel.reset.is_some() {
+            self.menu.keyboard = true;
+        }
         if let Some(signal) = self.font_size_key(key) { return Some(signal); }
         if self.capture_key(key) {
             return Some(Signal::None);

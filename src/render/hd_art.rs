@@ -140,7 +140,7 @@ impl Pack {
     pub(super) fn decode(&self, index: usize, standard: &[u8], edge: u32) -> Result<RgbaImage> {
         let entry = &self.entries[index];
         ensure!(
-            hash_matches(standard, &entry.input_sha256),
+            standard_matches(standard, &entry.input_sha256),
             "HD source is out of date"
         );
         let path = self.root.join(&entry.path).canonicalize()?;
@@ -199,6 +199,16 @@ impl Entry {
                     (1..=MAX_IMAGE_EDGE).contains(&output)
                         && input.checked_mul(scale) == Some(output)
                 })
+    }
+}
+
+// Resolve the standard WebP bytes to the PNG digest used by HD manifests.
+fn standard_matches(bytes: &[u8], expected: &str) -> bool {
+    static SOURCES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/q98-hashes.rs"));
+    let digest = format!("{:x}", Sha256::digest(bytes));
+    match SOURCES.binary_search_by(|(webp, _)| webp.cmp(&digest.as_str())) {
+        Ok(i) => SOURCES[i].1 == expected,
+        Err(_) => digest == expected,
     }
 }
 
