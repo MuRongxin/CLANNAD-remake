@@ -1274,12 +1274,16 @@ impl Ui {
         self.clear_held_inputs();
         self.finish_slider();
         self.end_music_drag();
+        self.end_archive_drag();
         self.timeline.release();
         self.pointer_moved((-1., -1.));
     }
 
     #[cfg(target_os = "android")]
     pub fn touch_scrollable(&self) -> bool {
+        if matches!(self.view, View::Save | View::Load) {
+            return self.archive.can_swipe();
+        }
         if self.view == View::LegacyImport {
             return self.legacy_import_list_hit(self.cursor);
         }

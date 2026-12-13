@@ -1,12 +1,11 @@
-//! Read the current save page on entry or on page turn, then draw cached cards.
+//! Nine grid pages and a scrollable final tab share eight cached previews.
 use super::*;
 use crate::render::{Quad, TextStyle};
 use chrono::{DateTime, Local};
 use clannad_remake::story::{Node, Snapshot};
 use glyphon::Weight;
 use serde::Deserialize;
-use std::collections::{BTreeMap, HashMap};
-use std::ops::Range;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::time::Duration;
 use unicode_segmentation::UnicodeSegmentation;
 use winit::keyboard::{Key, NamedKey};
@@ -14,7 +13,11 @@ use winit::keyboard::{Key, NamedKey};
 const PAGES: usize = 10;
 const SLOTS_PER_PAGE: usize = 8;
 const COLUMNS: usize = 4;
-const MANUAL_SLOTS: std::ops::RangeInclusive<usize> = 1..=PAGES * SLOTS_PER_PAGE;
+const LIST_PAGE: usize = PAGES - 1;
+const LIST_FIRST: usize = LIST_PAGE * SLOTS_PER_PAGE + 1;
+const LIST_TRACK: Rect = [1160., 162., 20., 433.];
+const ROW_STEP: f32 = 55.;
+const LIST_PREVIEW: Rect = [70., 1., 88., 48.];
 const PAGE_RAIL: Rect = [748., 107., 432., 44.];
 
 fn page_button(page: usize) -> Rect {
@@ -51,6 +54,10 @@ pub(super) struct Archive {
     sections: HashMap<String, BTreeMap<u32, Section>>,
     page: usize,
     slots: [Slot; SLOTS_PER_PAGE],
+    list: Vec<usize>,
+    list_used: usize,
+    scroll: usize,
+    drag: Option<f32>,
     marker: settings_design::ValueMotion,
     page_hover: [f32; PAGES],
     quick: bool,
@@ -127,9 +134,46 @@ impl Archive {
         self.last_click = None;
     }
 
-    fn visible_slots(&self) -> Range<usize> {
-        let first = self.page * SLOTS_PER_PAGE + 1;
-        first..first + SLOTS_PER_PAGE
+    // Preserve 73–80, but do not materialize thousands of blanks for a sparse import.
+    fn index_list(&mut self, mut occupied: BTreeSet<usize>, saving: bool) {
+        let mut ids = occupied.split_off(&LIST_FIRST);
+        self.list_used = ids.len();
+        let base_end = PAGES * SLOTS_PER_PAGE;
+        if saving && ids.last().is_some_and(|&last| last >= base_end) {
+            let next = (base_end + 1..).find(|id| !ids.contains(id)).unwrap();
+            ids.insert(next);
+        }
+        ids.extend(LIST_FIRST..=base_end);
+        self.list = ids.into_iter().collect();
+        self.scroll = self.scroll.min(self.max_scroll());
+    }
+
+    fn max_scroll(&self) -> usize {
+        self.list.len().saturating_sub(SLOTS_PER_PAGE)
+    }
+
+    fn visible_slots(&self) -> [usize; SLOTS_PER_PAGE] {
+        if self.page == LIST_PAGE {
+            std::array::from_fn(|i| self.list[self.scroll + i])
+        } else {
+            std::array::from_fn(|i| self.page * SLOTS_PER_PAGE + 1 + i)
+        }
+    }
+
+    // A grab on the scrollbar already moves the list through pointer_moved.
+    #[cfg(any(target_os = "android", test))]
+    pub(super) fn can_swipe(&self) -> bool {
+        self.drag.is_none() && self.thumb().is_some()
+    }
+
+    fn thumb(&self) -> Option<Rect> {
+        if self.page != LIST_PAGE || self.max_scroll() == 0 {
+            return None;
+        }
+        let [x, y, w, h] = LIST_TRACK;
+        let height = (h * SLOTS_PER_PAGE as f32 / self.list.len() as f32).max(28.);
+        let top = y + (h - height) * self.scroll as f32 / self.max_scroll() as f32;
+        Some([x, top, w, height])
     }
 
     pub(super) fn tick_pages(&mut self, delta: u64, pointer: Option<(f32, f32)>, animated: bool) {
@@ -188,6 +232,82 @@ fn card_rect(index: usize) -> Rect {
         258.,
         209.,
     ]
+}
+
+fn row_rect(index: usize) -> Rect {
+    [100., LIST_TRACK[1] + index as f32 * ROW_STEP, 1053., 50.]
+}
+
+fn draw_list_row(
+    f: &mut Frame,
+    slot: usize,
+    entry: &Slot,
+    [x, y, w, _]: Rect,
+    saving: bool,
+    ink: [u8; 4],
+    muted: [u8; 4],
+) {
+    f.styled_text(
+        format!("slot_{slot}_number"),
+        format!("{slot:02}"),
+        [x + 2., y + 12., 64., 27.],
+        16.,
+        muted,
+        TextStyle {
+            centered: true,
+            weight: Weight::MEDIUM,
+            ..Default::default()
+        },
+    );
+    if let Slot::Saved(card) = entry {
+        f.styled_text(
+            format!("slot_{slot}_name"),
+            &card.title,
+            [x + 174., y + 1., 606., 26.],
+            18.,
+            ink,
+            TextStyle {
+                weight: Weight::SEMIBOLD,
+                ..Default::default()
+            },
+        );
+        f.game_text(
+            format!("slot_{slot}_body"),
+            &card.line,
+            [x + 174., y + 25., 606., 24.],
+            15.,
+            muted,
+        );
+        for (key, value, dy, size, color) in [
+            ("date", &card.date, 3., 16., ink),
+            ("time", &card.saved_at, 25., 14., muted),
+        ] {
+            f.styled_text(
+                format!("slot_{slot}_{key}"),
+                value,
+                [x + w - 260., y + dy, 243., 23.],
+                size,
+                color,
+                TextStyle {
+                    right_aligned: true,
+                    ..Default::default()
+                },
+            );
+        }
+    } else {
+        let label = match (entry, saving) {
+            (Slot::Unavailable, _) => "存档不可用",
+            (_, true) => "＋  存到这里",
+            _ => "空位",
+        };
+        f.text(
+            format!("slot_{slot}_name"),
+            label,
+            [x + 83., y + 12., 300., 27.],
+            16.,
+            muted,
+        );
+    }
 }
 
 // Crop all stage layers through the same camera so portraits stay in their original positions.
@@ -288,14 +408,14 @@ impl Ui {
             }
         };
         let state = &direction.state;
-        let [x, y, w, _] = card_rect((slot - 1) % SLOTS_PER_PAGE);
-        let picture = scene_picture(
-            node,
-            state,
-            direction.now_ms,
-            [x + 1., y + 1., w - 2., 107.],
-            0.5,
-        );
+        // Store the thumbnail relative to its row so scrolling can reuse the same quads.
+        let (preview, title_width, line_width) = if slot >= LIST_FIRST {
+            (LIST_PREVIEW, 440., 606.)
+        } else {
+            let w = card_rect(0)[2];
+            ([1., 1., w - 2., 107.], w - 26., w - 26.)
+        };
+        let picture = scene_picture(node, state, direction.now_ms, preview, 0.5);
         let line = text::source_text(node, primary);
         let line = text::resolve_names(line, primary == FontTarget::Japanese, &state.flags);
         let date = if section.is_some_and(|s| s.date == "prologue") {
@@ -310,9 +430,9 @@ impl Ui {
             date: date.to_owned(),
             title: section.map_or_else(
                 || format!("存档 {slot:02}"),
-                |s| caption(&s.title, w - 26., 20.),
+                |s| caption(&s.title, title_width, 20.),
             ),
-            line: caption(&line, w - 26., 15.),
+            line: caption(&line, line_width, 15.),
             saved_at: modified
                 .map(|time| {
                     DateTime::<Local>::from(time)
@@ -337,11 +457,12 @@ impl Ui {
             .map_or(Slot::Unavailable, Slot::Saved)
     }
 
-    fn newest_archive_slot(&self) -> Option<(usize, Slot)> {
+    fn newest_archive_slot(&self, occupied: &BTreeSet<usize>) -> Option<(usize, Slot)> {
         // Rank by the same file timestamp shown on each card. Decode newest first so
         // a damaged or incompatible slot cannot hide an older readable save.
-        let mut candidates: Vec<_> = MANUAL_SLOTS
-            .filter_map(|slot| {
+        let mut candidates: Vec<_> = occupied
+            .iter()
+            .filter_map(|&slot| {
                 let meta = std::fs::metadata(self.slot(slot)).ok()?;
                 meta.is_file()
                     .then(|| (std::cmp::Reverse(meta.modified().ok()), slot))
@@ -355,33 +476,95 @@ impl Ui {
     }
 
     pub(super) fn open_archive(&mut self) {
+        let occupied = clannad_legacy::apply::occupied_slots(&self.save_dir);
         let latest = (self.view == View::Load)
-            .then(|| self.newest_archive_slot())
+            .then(|| self.newest_archive_slot(&occupied))
             .flatten();
-        let target = if self.view == View::Save {
-            MANUAL_SLOTS
-                .into_iter()
-                .find(|&slot| matches!(self.slot(slot).try_exists(), Ok(false)))
+        let saving = self.view == View::Save;
+        let target = if saving {
+            (1..).find(|id| !occupied.contains(id)).unwrap()
         } else {
-            latest.as_ref().map(|(slot, _)| *slot)
+            latest.as_ref().map_or(1, |(id, _)| *id)
         };
-        self.archive.page = (target.unwrap_or(1) - 1) / SLOTS_PER_PAGE;
+        self.archive.index_list(occupied, saving);
+        self.archive.scroll = self.archive.list.binary_search(&target).map_or(0, |i| {
+            i.saturating_sub(SLOTS_PER_PAGE / 2)
+                .min(self.archive.max_scroll())
+        });
+        self.archive.page = ((target - 1) / SLOTS_PER_PAGE).min(LIST_PAGE);
         self.archive.marker.snap(self.archive.page as f32);
         self.archive.page_hover.fill(0.);
-        self.refresh_archive(latest);
+        self.archive.drag = None;
+        self.archive.quick = self.slot(0).is_file();
+        self.refresh_archive(latest.into_iter().collect());
     }
 
-    fn refresh_archive(&mut self, mut cached: Option<(usize, Slot)>) {
-        let first = self.archive.visible_slots().start;
-        self.archive.slots = std::array::from_fn(|i| {
-            let slot = first + i;
-            cached
-                .take_if(|(id, _)| *id == slot)
-                .map_or_else(|| self.read_archive_slot(slot), |(_, entry)| entry)
+    fn refresh_archive(&mut self, mut cached: Vec<(usize, Slot)>) {
+        self.archive.slots = self.archive.visible_slots().map(|id| {
+            if let Some(pos) = cached.iter().position(|(old, _)| *old == id) {
+                cached.swap_remove(pos).1
+            } else {
+                self.read_archive_slot(id)
+            }
         });
-        self.archive.quick = self.slot(0).is_file();
+        // Discard stale hit targets until the next frame has drawn the new rows.
+        self.buttons.clear();
         self.archive.selection = None;
         self.archive.cancel_double_click();
+    }
+
+    fn scroll_archive_to(&mut self, offset: usize) {
+        if self.archive.page != LIST_PAGE {
+            return;
+        }
+        let offset = offset.min(self.archive.max_scroll());
+        if offset != self.archive.scroll {
+            let visible = self.archive.visible_slots();
+            let cached = visible
+                .into_iter()
+                .zip(std::mem::take(&mut self.archive.slots))
+                .collect();
+            self.archive.scroll = offset;
+            self.refresh_archive(cached);
+        }
+    }
+
+    pub(super) fn scroll_archive(&mut self, rows: isize) {
+        self.scroll_archive_to(self.archive.scroll.saturating_add_signed(rows));
+    }
+
+    pub(super) fn start_archive_drag(&mut self) -> bool {
+        self.archive.drag = None;
+        if !matches!(self.view, View::Save | View::Load) || !self.menu.pointer_ready() {
+            return false;
+        }
+        let Some(thumb) = self.archive.thumb() else {
+            return false;
+        };
+        let point = self.menu.local_point(false, self.cursor);
+        if !contains(LIST_TRACK, point) {
+            return false;
+        }
+        self.archive.cancel_double_click();
+        self.archive.drag = Some(if contains(thumb, point) {
+            point.1 - thumb[1]
+        } else {
+            thumb[3] / 2.
+        });
+        self.archive_drag(self.cursor);
+        true
+    }
+
+    pub(super) fn archive_drag(&mut self, pointer: (f32, f32)) {
+        if let (Some(grab), Some(thumb)) = (self.archive.drag, self.archive.thumb()) {
+            let y = self.menu.local_point(false, pointer).1;
+            let ratio = ((y - grab - LIST_TRACK[1]) / (LIST_TRACK[3] - thumb[3])).clamp(0., 1.);
+            self.scroll_archive_to((ratio * self.archive.max_scroll() as f32).round() as usize);
+        }
+    }
+
+    pub(super) fn end_archive_drag(&mut self) -> bool {
+        self.archive.drag.take().is_some()
     }
 
     pub(super) fn set_archive_page(&mut self, page: usize) {
@@ -395,16 +578,21 @@ impl Ui {
                     .select(self.archive.page as f32, page as f32);
             }
             self.archive.page = page;
-            // Discard old hit targets until the next frame builds this page's targets.
-            self.buttons.clear();
-            self.refresh_archive(None);
+            self.archive.drag = None;
+            self.refresh_archive(Vec::new());
         }
     }
 
     pub(super) fn update_archive_slot(&mut self, slot: usize) {
         let visible = self.archive.visible_slots();
-        if visible.contains(&slot) {
-            self.archive.slots[slot - visible.start] = self.read_archive_slot(slot);
+        if let Some(index) = visible.iter().position(|&id| id == slot) {
+            if self.archive.page == LIST_PAGE && matches!(self.archive.slots[index], Slot::Empty) {
+                self.archive
+                    .index_list(clannad_legacy::apply::occupied_slots(&self.save_dir), true);
+                self.refresh_archive(Vec::new());
+            } else {
+                self.archive.slots[index] = self.read_archive_slot(slot);
+            }
             self.archive.selection = Some(slot);
         }
     }
@@ -419,8 +607,44 @@ impl Ui {
         }
     }
 
+    fn move_archive_list(&mut self, backwards: bool) {
+        let step = if backwards { -1 } else { 1 };
+        let mut next = match self
+            .archive
+            .selection
+            .and_then(|id| self.archive.list.binary_search(&id).ok())
+        {
+            Some(index) => index.checked_add_signed(step),
+            None => Some(self.archive.scroll + if backwards { SLOTS_PER_PAGE - 1 } else { 0 }),
+        };
+        while let Some(index) = next.filter(|&i| i < self.archive.list.len()) {
+            if index < self.archive.scroll {
+                self.scroll_archive_to(index);
+            } else if index >= self.archive.scroll + SLOTS_PER_PAGE {
+                self.scroll_archive_to(index + 1 - SLOTS_PER_PAGE);
+            }
+            if self.view == View::Save
+                || matches!(
+                    self.archive.slots[index - self.archive.scroll],
+                    Slot::Saved(_)
+                )
+            {
+                self.archive.selection = Some(self.archive.list[index]);
+                break;
+            }
+            next = index.checked_add_signed(step);
+        }
+    }
+
     pub(super) fn archive_key(&mut self, key: &Key) -> Option<Signal> {
+        let list = self.archive.page == LIST_PAGE;
         match key {
+            Key::Named(NamedKey::Home) if list => self.scroll_archive_to(0),
+            Key::Named(NamedKey::End) if list => self.scroll_archive_to(self.archive.max_scroll()),
+            Key::Named(NamedKey::PageUp) if list && self.archive.scroll > 0 => {
+                self.scroll_archive(-(SLOTS_PER_PAGE as isize));
+            }
+            Key::Named(NamedKey::PageDown) if list => self.scroll_archive(SLOTS_PER_PAGE as isize),
             Key::Named(NamedKey::PageUp) => {
                 self.set_archive_page(self.archive.page.saturating_sub(1));
             }
@@ -435,6 +659,12 @@ impl Ui {
                         self.load(slot);
                     }
                 }
+            }
+            Key::Named(NamedKey::ArrowUp | NamedKey::ArrowLeft) if list => {
+                self.move_archive_list(true)
+            }
+            Key::Named(NamedKey::ArrowDown | NamedKey::ArrowRight | NamedKey::Tab) if list => {
+                self.move_archive_list(false)
             }
             Key::Named(
                 k @ (NamedKey::ArrowRight
@@ -455,14 +685,13 @@ impl Ui {
                     _ => 1,
                 };
                 let first = current.map_or(0, |slot| {
-                    ((slot - visible.start) as i32 + offset).rem_euclid(SLOTS_PER_PAGE as i32)
-                        as usize
+                    ((slot - visible[0]) as i32 + offset).rem_euclid(SLOTS_PER_PAGE as i32) as usize
                 });
                 let direction = if offset < 0 { SLOTS_PER_PAGE - 1 } else { 1 };
                 self.archive.selection = (0..SLOTS_PER_PAGE)
                     .map(|n| (first + n * direction) % SLOTS_PER_PAGE)
                     .find(|&index| available(index))
-                    .map(|index| visible.start + index);
+                    .map(|index| visible[index]);
             }
             _ => return None,
         }
@@ -473,6 +702,7 @@ impl Ui {
     pub(super) fn draw_archive(&mut self, f: &mut Frame) {
         self.menu_surface(f, [70., 55., 1140., 610.]);
         let saving = self.view == View::Save;
+        let list = self.archive.page == LIST_PAGE;
         let p = self.menu.palette;
         let accent = self.menu_accent(0.95);
         let muted = if p.dark {
@@ -509,10 +739,11 @@ impl Ui {
         );
         f.text(
             "archive_hint",
-            if saving {
-                "单击槽位，保存当前画面。"
-            } else {
-                "单击选中，双击读取。"
+            match (saving, self.archive.thumb().is_some()) {
+                (true, true) => "上下滚动浏览，单击档位保存。",
+                (false, true) => "上下滚动浏览，双击存档读取。",
+                (true, false) => "单击槽位，保存当前画面。",
+                (false, false) => "单击选中，双击读取。",
             },
             [170., 117., 340., 27.],
             15.,
@@ -568,10 +799,15 @@ impl Ui {
         for (index, (slot, entry)) in self
             .archive
             .visible_slots()
+            .into_iter()
             .zip(&self.archive.slots)
             .enumerate()
         {
-            let rect = card_rect(index);
+            let rect = if list {
+                row_rect(index)
+            } else {
+                card_rect(index)
+            };
             let [x, y, w, h] = rect;
             let filled = matches!(entry, Slot::Saved(_));
             let enabled = saving || filled;
@@ -592,7 +828,15 @@ impl Ui {
                 ],
             );
             if let Slot::Saved(card) = entry {
-                f.quads.extend_from_slice(&card.picture);
+                f.quads.extend(card.picture.iter().cloned().map(|mut q| {
+                    q.rect[0] += x;
+                    q.rect[1] += y;
+                    q
+                }));
+            }
+            if list {
+                draw_list_row(f, slot, entry, rect, saving, p.ink, muted);
+            } else if let Slot::Saved(card) = entry {
                 f.vertical_gradient(
                     [x + 1., y + 45., w - 2., 63.],
                     [0., 0., 0., 0.],
@@ -656,13 +900,15 @@ impl Ui {
                     );
                 }
             }
-            f.text(
-                format!("slot_{slot}_number"),
-                format!("{slot:02}"),
-                [x + 16., y + 1., 32., 27.],
-                16.,
-                if filled { [46, 66, 80, 255] } else { muted },
-            );
+            if !list {
+                f.text(
+                    format!("slot_{slot}_number"),
+                    format!("{slot:02}"),
+                    [x + 16., y + 1., 32., 27.],
+                    16.,
+                    if filled { [46, 66, 80, 255] } else { muted },
+                );
+            }
             f.rect(
                 rect,
                 if hover || selected {
@@ -678,7 +924,8 @@ impl Ui {
                 border.shape = 8.;
             }
             if selected {
-                f.rect([x + 1., y + 109., 3., h - 110.], accent);
+                let top = if list { 1. } else { 109. };
+                f.rect([x + 1., y + top, 3., h - top - 1.], accent);
             }
             if enabled {
                 self.buttons.push(Button {
@@ -691,19 +938,43 @@ impl Ui {
                 });
             }
         }
-        let used = self
-            .archive
-            .slots
-            .iter()
-            .filter(|s| !matches!(s, Slot::Empty))
-            .count();
-        f.text(
-            "archive_count",
-            format!("本页存档   {used} / {SLOTS_PER_PAGE}"),
-            [100., 609., 240., 31.],
-            15.,
-            muted,
-        );
+        if let Some([x, y, w, h]) = self.archive.thumb() {
+            let center = x + w / 2.;
+            let active = self.archive.drag.is_some() || contains(LIST_TRACK, pointer);
+            let width = if active { 8. } else { 5. };
+            f.rect(
+                [center - 2., LIST_TRACK[1], 4., LIST_TRACK[3]],
+                self.menu_accent(0.18),
+            );
+            f.rect(
+                [center - width / 2., y, width, h],
+                self.menu_accent(if active { 1. } else { 0.78 }),
+            );
+            f.text(
+                "archive_position",
+                format!(
+                    "第 {}–{} 行，共 {} 行",
+                    self.archive.scroll + 1,
+                    self.archive.scroll + SLOTS_PER_PAGE,
+                    self.archive.list.len()
+                ),
+                [270., 609., 445., 31.],
+                15.,
+                muted,
+            );
+        }
+        let count = if list {
+            format!("本页存档   {} 个", self.archive.list_used)
+        } else {
+            let used = self
+                .archive
+                .slots
+                .iter()
+                .filter(|s| !matches!(s, Slot::Empty))
+                .count();
+            format!("本页存档   {used} / {SLOTS_PER_PAGE}")
+        };
+        f.text("archive_count", count, [100., 609., 240., 31.], 15., muted);
         if !saving && self.archive.quick {
             self.button(
                 f,
@@ -778,15 +1049,159 @@ mod tests {
         fs::remove_file(ui.slot(3)).unwrap();
         ui.perform(Action::Open(View::Save));
         assert_eq!(ui.archive.page, 0);
-        for slot in MANUAL_SLOTS {
+        for slot in 1..=80 {
             if !ui.slot(slot).exists() {
                 fs::write(ui.slot(slot), "occupied").unwrap();
             }
         }
         ui.perform(Action::Open(View::Load));
         ui.perform(Action::Open(View::Save));
-        assert_eq!(ui.archive.page, 0);
+        assert_eq!(ui.archive.page, LIST_PAGE);
+        assert_eq!(ui.archive.visible_slots().last(), Some(&81));
+        assert!(matches!(ui.archive.slots.last(), Some(Slot::Empty)));
+        ui.perform(Action::Save(81));
+        assert!(ui.slot(81).is_file());
+        assert_eq!(ui.archive.selection, Some(81));
+        ui.key_pressed(&Key::Named(NamedKey::ArrowDown));
+        assert_eq!(ui.archive.selection, Some(82));
+        ui.key_pressed(&Key::Named(NamedKey::Enter));
+        assert!(ui.slot(82).is_file());
+        assert_eq!(ui.archive.list.last(), Some(&83));
         fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn last_tab_scrolls_without_new_tabs_or_stale_clicks_and_loads_sparse_ids() {
+        use clannad_remake::gamepad::{Direction, Event};
+        use std::fs;
+        use winit::event::MouseButton;
+        let (mut ui, path) = super::super::tests::temporary_ui("archive-long-list");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Jump("hill.question".into()));
+        ui.save(73);
+        for id in 74..=120 {
+            fs::copy(ui.slot(73), ui.slot(id)).unwrap();
+        }
+        ui.perform(Action::Jump("chapter1.01100".into()));
+        ui.save(10000);
+        // A newer unreadable slot must not hide the most recent readable one.
+        for (slot, seconds) in [(10000, 5), (10001, 10)] {
+            if slot == 10001 {
+                fs::write(ui.slot(slot), "corrupt").unwrap();
+            }
+            fs::File::open(ui.slot(slot))
+                .unwrap()
+                .set_modified(std::time::SystemTime::now() + Duration::from_secs(seconds))
+                .unwrap();
+        }
+        ui.perform(Action::Open(View::Load));
+        assert_eq!(ui.archive.page, LIST_PAGE);
+        assert_eq!(ui.archive.list.len(), 50);
+        assert_eq!(ui.archive.scroll, 42);
+        let f = ui.frame();
+        assert_eq!(
+            f.text
+                .iter()
+                .filter(|t| t.id.starts_with("archive_page_"))
+                .count(),
+            PAGES
+        );
+        assert_eq!(
+            f.text
+                .iter()
+                .filter(|t| t.id.ends_with("_number") && t.id.starts_with("slot_"))
+                .count(),
+            SLOTS_PER_PAGE
+        );
+        assert!(
+            f.text
+                .iter()
+                .any(|t| t.id == "slot_10000_name" && t.value == "夜晚的小镇")
+        );
+        assert!(
+            f.text
+                .iter()
+                .any(|t| t.id == "archive_count" && t.value == "本页存档   50 个")
+        );
+        assert!(
+            !ui.buttons
+                .iter()
+                .any(|b| matches!(b.action, Action::PickArchive(10001)))
+        );
+        ui.perform(Action::PickArchive(10000));
+        ui.wheel(1.);
+        assert_eq!(ui.archive.scroll, 41);
+        assert_eq!(ui.archive.selection, None);
+        assert!(ui.buttons.is_empty());
+        ui.perform(Action::PickArchive(10000));
+        assert_eq!(ui.view, View::Load);
+        ui.key_pressed(&Key::Named(NamedKey::Home));
+        assert_eq!(ui.archive.visible_slots(), [73, 74, 75, 76, 77, 78, 79, 80]);
+        ui.perform(Action::PickArchive(80));
+        ui.gamepad(Event::Navigate(Direction::Down));
+        assert_eq!(ui.archive.selection, Some(81));
+        assert_eq!(ui.archive.scroll, 1);
+        assert!(ui.archive.can_swipe());
+        ui.gamepad(Event::Scroll(0., -1.));
+        assert_eq!(ui.archive.scroll, 2);
+        ui.key_pressed(&Key::Named(NamedKey::PageDown));
+        assert_eq!(ui.archive.scroll, 10);
+        ui.key_pressed(&Key::Named(NamedKey::PageUp));
+        assert_eq!(ui.archive.scroll, 2);
+        ui.key_pressed(&Key::Named(NamedKey::Home));
+        ui.key_pressed(&Key::Named(NamedKey::PageUp));
+        assert_eq!(ui.archive.page, LIST_PAGE - 1);
+        ui.key_pressed(&Key::Named(NamedKey::PageDown));
+        assert_eq!(ui.archive.page, LIST_PAGE);
+        ui.frame();
+        ui.pointer_moved((1170., 172.));
+        ui.mouse_pressed(MouseButton::Left);
+        assert!(!ui.archive.can_swipe());
+        ui.pointer_moved((1170., 594.));
+        assert_eq!(ui.archive.scroll, ui.archive.max_scroll());
+        ui.frame();
+        ui.pointer_moved((400., 550.));
+        ui.mouse_released(MouseButton::Left, &[]);
+        assert_eq!(ui.archive.selection, None);
+        ui.key_pressed(&Key::Named(NamedKey::End));
+        ui.key_pressed(&Key::Named(NamedKey::ArrowUp));
+        assert_eq!(ui.archive.selection, Some(10000));
+        ui.key_pressed(&Key::Named(NamedKey::Enter));
+        assert_eq!(ui.view, View::Play);
+        assert_eq!(ui.engine.node().id, "chapter1.01100");
+        ui.perform(Action::Open(View::Load));
+        ui.scroll_archive_to(0);
+        ui.wheel(-1.);
+        ui.frame();
+        let [x, y, _, _] = row_rect(7);
+        ui.pointer_moved((x + 300., y + 22.));
+        for _ in 0..2 {
+            ui.mouse_pressed(MouseButton::Left);
+            ui.mouse_released(MouseButton::Left, &[]);
+        }
+        assert_eq!(ui.view, View::Play);
+        assert_eq!(ui.engine.node().id, "hill.question");
+        fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn timeline_discovers_high_slots_without_opening_the_archive() {
+        let (mut ui, path) = super::super::tests::temporary_ui("archive-timeline");
+        ui.perform(Action::Jump("chapter1.01100".into()));
+        ui.review_mode = false;
+        ui.save(120);
+        drop(ui);
+        let mut ui = Ui::new(path.clone()).unwrap();
+        assert!(ui.timeline.journal.visits.is_empty());
+        ui.perform(Action::Open(View::Timeline));
+        assert!(
+            ui.timeline
+                .journal
+                .visits
+                .iter()
+                .any(|v| v.message == "chapter1.01100")
+        );
+        std::fs::remove_dir_all(path).unwrap();
     }
 
     #[test]

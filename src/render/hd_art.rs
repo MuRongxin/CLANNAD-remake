@@ -304,7 +304,7 @@ impl Entry {
 
 // Resolve the standard WebP bytes to the PNG digest used by HD manifests.
 fn standard_matches(bytes: &[u8], expected: &str) -> bool {
-    static SOURCES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/q98-hashes.rs"));
+    static SOURCES: &[(&str, &str)] = include!(concat!(::std::env!("OUT_DIR"), "/q98-hashes.rs"));
     let digest = format!("{:x}", Sha256::digest(bytes));
     match SOURCES.binary_search_by(|(webp, _)| webp.cmp(&digest.as_str())) {
         Ok(i) => SOURCES[i].1 == expected,

@@ -270,9 +270,9 @@ impl Ui {
                     }
                     Pad::Backlog | Pad::Replay if matches!(self.view, View::Save | View::Load) => {
                         return self.key_pressed(&Key::Named(if action == Pad::Backlog {
-                            NamedKey::ArrowLeft
+                            NamedKey::PageUp
                         } else {
-                            NamedKey::ArrowRight
+                            NamedKey::PageDown
                         }));
                     }
                     _ => {}

@@ -122,6 +122,9 @@ impl Ui {
         if button == MouseButton::Left && self.gallery_compare_press() {
             return;
         }
+        if button == MouseButton::Left && self.start_archive_drag() {
+            return;
+        }
         if button == MouseButton::Left && self.start_music_drag() {
             return;
         }
@@ -167,6 +170,7 @@ impl Ui {
             return Signal::None;
         }
         let gallery_compared = button == MouseButton::Left && self.cg_gallery.release_mouse();
+        let archive_dragged = button == MouseButton::Left && self.end_archive_drag();
         let music_dragged = button == MouseButton::Left && self.end_music_drag();
         let before_view = self.view;
         let before_node = self.engine.node().id.clone();
@@ -198,7 +202,7 @@ impl Ui {
         let input = crate::bindings::mouse(button);
         let action = match button {
             _ if skip_click => None,
-            MouseButton::Left if music_dragged || gallery_compared => None,
+            MouseButton::Left if archive_dragged || music_dragged || gallery_compared => None,
             MouseButton::Left if slider_released => slider_target.map(Action::Slider),
             MouseButton::Left if self.view == View::Title && !self.title.ready() => {
                 Some(Action::SkipTitle)
