@@ -68,6 +68,10 @@ pub struct Gestures {
 }
 
 impl Gestures {
+    pub fn has_contacts(&self) -> bool {
+        !self.contacts.is_empty()
+    }
+
     pub fn clear(&mut self) {
         *self = Self::default();
     }

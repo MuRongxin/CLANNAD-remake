@@ -170,7 +170,8 @@ impl Pack {
         self.entries[index].scale.unwrap_or(PACK_SCALE)
     }
 
-    #[cfg(debug_assertions)]
+    /// 图集里这张图的相对路径。副屏的色相指纹要靠它反查资源名，
+    /// 所以不能只在 debug 里可用——生产包里同样需要。
     pub(super) fn path(&self, index: usize) -> &std::path::Path {
         &self.entries[index].path
     }
@@ -301,12 +302,22 @@ impl Entry {
     }
 }
 
+// Resolve the standard WebP bytes to the PNG digest used by HD manifests.
+fn standard_matches(bytes: &[u8], expected: &str) -> bool {
+    static SOURCES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/q98-hashes.rs"));
+    let digest = format!("{:x}", Sha256::digest(bytes));
+    match SOURCES.binary_search_by(|(webp, _)| webp.cmp(&digest.as_str())) {
+        Ok(i) => SOURCES[i].1 == expected,
+        Err(_) => digest == expected,
+    }
+}
+
 fn hash_matches(bytes: &[u8], expected: &str) -> bool {
     format!("{:x}", Sha256::digest(bytes)) == expected
 }
 
 fn source_matches(bytes: &[u8], expected: &str, original_hash: Option<&str>) -> bool {
-    original_hash.map_or_else(|| hash_matches(bytes, expected), |hash| hash == expected)
+    original_hash.map_or_else(|| standard_matches(bytes, expected), |hash| hash == expected)
 }
 
 #[cfg(all(test, not(target_os = "android")))]

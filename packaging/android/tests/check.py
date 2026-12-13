@@ -16,6 +16,7 @@ def main():
         sources += sorted((ROOT / "packaging/android/tests").glob("*.java"))
         subprocess.run(["javac", "--release", "8", "-classpath", str(android), "-d", temp, *map(str, sources)], check=True)
         subprocess.run(["java", "-cp", temp + os.pathsep + str(android), "org.springhill.clannadremake.HdArtworkTest"], check=True)
+        subprocess.run(["java", "-cp", temp + os.pathsep + str(android), "org.springhill.clannadremake.SubscreenTest"], check=True)
     with tempfile.TemporaryDirectory(prefix="clannad-hd-unit-") as temp:
         crate = Path(temp)
         (crate / "src").mkdir()
@@ -37,7 +38,9 @@ zip={version="=9.9.0",default-features=false,features=["deflate-flate2"]}
         for name, path in (("hd_art", "src/render/hd_art.rs"), ("zip_reader", "src/render/hd_art/zip_reader.rs")):
             source += f'#[path="{(ROOT / path).as_posix()}"]\nmod {name};\n'
         (crate / "src/lib.rs").write_text(source)
-        env = dict(os.environ, CARGO_TARGET_DIR=str(ROOT / "target/hd-loader-tests"))
+        # This isolated crate has no game build script or bundled portraits.
+        (crate / "q98-hashes.rs").write_text("&[]")
+        env = dict(os.environ, OUT_DIR=str(crate), CARGO_TARGET_DIR=str(ROOT / "target/hd-loader-tests"))
         env.setdefault("CARGO_NET_OFFLINE", "true")
         subprocess.run(["cargo", "test", "--manifest-path", str(crate / "Cargo.toml")], env=env, check=True)
 

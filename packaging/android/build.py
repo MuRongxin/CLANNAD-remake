@@ -24,8 +24,54 @@ RUNTIME_TEXT = (
 )
 
 
+def host_exec(args):
+    """把 build-tools 里的命令解析成 Windows 能真正启动的形式。
+
+    `aapt2` / `zipalign` 是 PE 可执行文件，补 `.exe` 即可；`d8` / `apksigner`
+    在 Windows 上只有 `.bat`，CreateProcess 不能直接执行批处理，必须经 `cmd /c`。
+    PATH 上的 `javac` / `keytool` 不带绝对路径，原样放行。
+    """
+    if not sys.platform.startswith("win") or not args:
+        return list(args)
+    first = Path(str(args[0]))
+    if first.is_absolute() or first.parent != Path("."):
+        for suffix in (".exe", ".bat", ".cmd"):
+            candidate = first.with_name(first.name + suffix)
+            if candidate.is_file():
+                if suffix == ".exe":
+                    return [str(candidate)] + [str(a) for a in args[1:]]
+                return ["cmd", "/c", str(candidate)] + [str(a) for a in args[1:]]
+    return [str(a) for a in args]
+
+
+def exe_tool(path):
+    """给只接受路径的下游模块（icons.compile_icons）返回带扩展名的可执行文件。"""
+    path = Path(path)
+    if sys.platform.startswith("win") and not path.suffix:
+        for suffix in (".exe", ".bat", ".cmd"):
+            if Path(str(path) + suffix).is_file():
+                return Path(str(path) + suffix)
+    return path
+
+
 def run(*args, **kwargs):
-    return subprocess.run(args, check=True, **kwargs)
+    return subprocess.run(host_exec(args), check=True, **kwargs)
+
+
+def host_tag():
+    """NDK 只带当前主机的 prebuilt；上游写死 linux-x86_64，Windows 上会找不到 clang。"""
+    if sys.platform.startswith("win"):
+        return "windows-x86_64"
+    if sys.platform == "darwin":
+        return "darwin-x86_64"
+    return "linux-x86_64"
+
+
+def clang_exec(base):
+    """NDK 的 `bin/<triple>-clang` 在 Windows 上是 sh 脚本，真正的入口是 `.cmd`。"""
+    if sys.platform.startswith("win") and Path(str(base) + ".cmd").is_file():
+        return str(base) + ".cmd"
+    return str(base)
 
 
 def native_library(sdk):
@@ -33,14 +79,20 @@ def native_library(sdk):
         ndk = Path(os.environ["ANDROID_NDK_HOME"])
     else:
         ndk = max((sdk / "ndk").iterdir(), key=lambda p: tuple(map(int, p.name.split("."))))
-    tools = ndk / "toolchains/llvm/prebuilt/linux-x86_64/bin"
-    clang = tools / f"{TARGET}24-clang"
-    if not clang.is_file():
-        raise SystemExit(f"Missing Android NDK compiler: {clang}")
-    env = dict(os.environ, CC_aarch64_linux_android=str(clang),
-               CXX_aarch64_linux_android=str(clang) + "++",
-               AR_aarch64_linux_android=str(tools / "llvm-ar"),
-               CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=str(clang))
+    tools = ndk / "toolchains/llvm/prebuilt" / host_tag() / "bin"
+    raw_clang = tools / f"{TARGET}24-clang"
+    if not raw_clang.is_file():
+        raise SystemExit(f"Missing Android NDK compiler: {raw_clang}")
+    # Windows 上 `++` 要加在 `.cmd` 之前，不能直接拼在末尾。
+    clang = clang_exec(raw_clang)
+    clangxx = clang_exec(raw_clang.with_name(raw_clang.name + "++"))
+    llvm_ar = tools / "llvm-ar"
+    if not llvm_ar.is_file() and Path(str(llvm_ar) + ".exe").is_file():
+        llvm_ar = Path(str(llvm_ar) + ".exe")
+    env = dict(os.environ, CC_aarch64_linux_android=clang,
+               CXX_aarch64_linux_android=clangxx,
+               AR_aarch64_linux_android=str(llvm_ar),
+               CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=clang)
     cmd = ["cargo", "rustc", "--lib", "--crate-type", "cdylib", "--profile", "android",
            "--locked", "--target", TARGET, "--message-format=json-render-diagnostics",
            "--", "-C", "link-arg=-Wl,-z,max-page-size=16384,-z,defs",
@@ -103,7 +155,19 @@ def main():
     if forbidden:
         raise RuntimeError(f"Original audio entered an APK asset bank: {forbidden[0]}")
     helper = ROOT / "target/android-audio-helper"
-    run("bash", ROOT / "packaging/android/build-audio-helper.sh", helper, ndk)
+    # 交叉编译 ffmpeg 需要 POSIX make，Windows 上默认没有。若设置了
+    # `CLANNAD_PREBUILT_AUDIO_HELPER`，就直接复用已编译好的 arm64 helper，
+    # 目录里必须同时有三件 LGPL 合规产物（官方 APK 的 lib/arm64-v8a 与
+    # assets/licenses/ffmpeg 下都能原样取出）。默认行为不变。
+    prebuilt = os.environ.get("CLANNAD_PREBUILT_AUDIO_HELPER")
+    if prebuilt:
+        helper = Path(prebuilt)
+        required = ("libclannad_op_audio.so", "COPYING.LGPLv2.1", "ffmpeg-8.1.4.tar.xz")
+        missing = [name for name in required if not (helper / name).is_file()]
+        if missing:
+            raise SystemExit(f"预编译音频 helper 缺少 {missing[0]}：{helper}")
+    else:
+        run("bash", ROOT / "packaging/android/build-audio-helper.sh", helper, ndk)
 
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
@@ -120,7 +184,7 @@ def main():
             *sorted(Path(__file__).parent.glob("*.java")))
         run(tools / "d8", "--min-api", "24", "--lib", android_jar, "--output", stage,
             *sorted(stage.rglob("*.class")))
-        resources = compile_icons(ROOT / "assets/branding/app-icon.png", stage, tools / "aapt2")
+        resources = compile_icons(ROOT / "assets/branding/app-icon.png", stage, exe_tool(tools / "aapt2"))
         namespace = "http://schemas.android.com/apk/res/android"
         ET.register_namespace("android", namespace)
         manifest = ET.parse(Path(__file__).with_name("AndroidManifest.xml"))

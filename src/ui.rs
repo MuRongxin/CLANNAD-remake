@@ -14,6 +14,7 @@ use std::{path::PathBuf, time::Instant};
 mod archive;
 mod achievements;
 mod bindings;
+mod gamepad;
 use bindings::BindingAction;
 pub use bindings::HeldInput;
 mod calendar;
@@ -25,6 +26,7 @@ mod extras;
 mod cg_gallery;
 mod music_room;
 mod diagnostics;
+mod dualscreen;
 mod fonts;
 mod history;
 mod menu;
@@ -71,6 +73,7 @@ pub enum View {
 }
 #[derive(Clone, Debug)]
 pub enum Action {
+    Controller(gamepad::Control),
     LegacyImport(legacy_import::Control),
     Start(bool),
     StartAfterStory,
@@ -167,6 +170,12 @@ pub struct Ui {
     pub speed: f32,
     pub automatic: bool,
     pub hidden: bool,
+    /// 下屏的历史浮层是否开着。它画在 Java 那边，上屏继续演出；
+    /// 状态放在这里是因为**实体 SELECT 键**也要能开它，而那个键走的是上屏。
+    pub subscreen_history: bool,
+    /// 浮层状态变一次加一。下屏拿它区分「这是新命令」和「你本地已经知道了」，
+    /// 免得触屏刚点开、下一份快照又把它按回去。
+    pub subscreen_history_seq: u32,
     line_started: Instant,
     reveal_all: bool,
     line_completed_ms: Option<u64>,
@@ -222,6 +231,7 @@ pub struct Ui {
     read_progress_path: PathBuf,
     pub skipping: bool,
     inputs: bindings::InputState,
+    controller: gamepad::State,
     skip_held: bool,
     skip_blocked: bool,
     read_dirty: bool,
@@ -252,7 +262,8 @@ impl LoadedStory {
 
 impl Ui {
     pub fn cursor_visible(&self) -> bool {
-        self.view != View::Play || !self.director.state.effects.cursor_hidden
+        !self.controller.presentation.gamepad
+            && (self.view != View::Play || !self.director.state.effects.cursor_hidden)
     }
     pub fn new(save_dir: PathBuf) -> anyhow::Result<Self> {
         Self::from_story(save_dir, LoadedStory::load()?)
@@ -308,6 +319,8 @@ impl Ui {
             speed: settings.text_speed,
             automatic: false,
             hidden: false,
+            subscreen_history: false,
+            subscreen_history_seq: 0,
             line_started: Instant::now(),
             reveal_all: false,
             line_completed_ms: None,
@@ -358,6 +371,7 @@ impl Ui {
             read_progress_path,
             skipping: false,
             inputs: Default::default(),
+            controller: Default::default(),
             skip_held: false,
             skip_blocked: false,
             read_dirty: false,
@@ -1075,6 +1089,7 @@ impl Ui {
                 self.settings_design.select_shortcut(index);
             }
             Action::Binding(action) => self.edit_binding(action),
+            Action::Controller(control) => self.controller_control(control),
             Action::ToggleDialogue => self.toggle_dialogue(),
             Action::ReturnFromSettings => {
                 self.font_dropdown = None;
@@ -1093,6 +1108,7 @@ impl Ui {
                 }
             }
             Action::RequestReset(scope) => {
+                self.controller_control(gamepad::Control::Cancel);
                 self.inputs.edit = None;
                 self.font_dropdown = None;
                 self.finish_slider();
@@ -1193,6 +1209,37 @@ impl Ui {
     #[cfg(target_os = "android")]
     pub fn dialogue_touch_available(&self) -> bool {
         self.view == View::Play && !self.menu.closing()
+    }
+
+    /// 上屏要不要把阅读界面让给副屏。
+    ///
+    /// 两个条件缺一不可：玩家没关掉这个偏好，且副屏**确实已经画出过内容**。
+    /// 只判断「有没有副屏」是很危险的——`Presentation.show()` 不抛异常也可能
+    /// 根本不可见，那时上屏已经关了文字，玩家就什么都看不到。
+    pub fn subscreen_reading(&self) -> bool {
+        self.settings.subscreen_reader && crate::dualscreen::ready()
+    }
+
+    /// 下屏此刻是不是**真的**会把选项卡片画出来。
+    ///
+    /// 比 [`Self::subscreen_reading`] 多一个条件：手上得真有选项。
+    /// 上屏让位给副屏这事对正文是无害的（正文一直在，副屏画得出来就有），
+    /// 但选项不行——两屏同时不画就是死局：玩家没有可选的东西，
+    /// `Advance` 又只在「没有待选项」时才推进，只能重启。所以这里
+    /// 要求「有选项」才敢把上屏的选项区收起来。
+    pub fn subscreen_shows_choices(&self) -> bool {
+        self.subscreen_reading() && crate::dualscreen::choices_drawn() && !self.director.choice_options().is_empty()
+    }
+
+    /// 改下屏历史浮层的开合，并让序号前进一格。
+    ///
+    /// 只有**真的变了**才加序号：Java 那边按序号判断要不要照做，
+    /// 没变也加会让它每帧都重置一次滚动位置。
+    pub fn set_subscreen_history(&mut self, open: bool) {
+        if self.subscreen_history != open {
+            self.subscreen_history = open;
+            self.subscreen_history_seq = self.subscreen_history_seq.wrapping_add(1);
+        }
     }
 
     #[cfg(target_os = "android")]
@@ -1731,6 +1778,7 @@ impl Ui {
     }
 
     pub fn frame(&mut self) -> Frame {
+        self.controller_leave_page();
         if self.menu.needs_sync(self.view) {
             self.menu_view_changed();
         }
@@ -1808,6 +1856,9 @@ impl Ui {
             if self.view == View::Play
                 && !self.menu.closing()
                 && !self.hidden
+                // 副屏已就绪时，整块阅读界面（灰蓝带、角色名、正文、◇、九个工具键）
+                // 都归副屏，上屏只在副屏失效时负责兜底。
+                && !self.subscreen_reading()
                 && self.director.state.window.opacity(self.director.now_ms) > 0.
             {
                 let quad_start = f.quads.len();
@@ -2061,7 +2112,10 @@ impl Ui {
                 }
             }
         }
-        if !self.menu.closing() {
+        // 选项同理：副屏接管后由副屏画，两屏同时显示会让玩家以为要各选一次。
+        // 但门禁要比正文更严——`subscreen_shows_choices` 额外要求「真有选项」，
+        // 否则选项区一旦因为别的原因在下屏没画出来，两屏就同时是空的。
+        if !self.menu.closing() && !self.subscreen_shows_choices() {
             self.draw_choices(&mut f);
         }
         if self.view == View::Play
@@ -2237,6 +2291,8 @@ fn draw_scene(f: &mut Frame, scene: Scene, alpha: f32) {
 
 fn music_theme(resource: &str) -> &'static str {
     match resource {
+        // The TV soundtrack is bundled separately from the original BGM catalog.
+        clannad_remake::movies::TV_ENDING => clannad_remake::movies::TV_ENDING,
         "BGM30" => "title",
         "BGM26A" => "fantasy",
         "BGM01" => "town",

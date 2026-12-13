@@ -3,7 +3,7 @@ use super::settings_design::{color, line, rounded_all_corners};
 use super::*;
 use crate::{
     fonts::TITLE_MENU_FACE,
-    render::{TITLE_BACKGROUND_TEXTURE, TITLE_WORDMARK_TEXTURE, scene_texture},
+    render::{TITLE_BACKGROUND_TEXTURE, TITLE_WORDMARK_TEXTURE, UiIcon, scene_texture},
 };
 use winit::keyboard::{Key, NamedKey};
 
@@ -14,13 +14,13 @@ pub(super) const MUTED_GREEN: [u8; 3] = [85, 108, 93];
 const EDGE: f32 = 716.8;
 const ROW_HEIGHT: f32 = 60.;
 const ROW_TOP: f32 = 312.;
-const ENTRIES: [(Action, &str, &str, &str); 6] = [
-    (Action::Open(View::MusicRoom), "音乐鉴赏", "Music Room", "BG303"),
-    (Action::Open(View::CgGallery), "CG 鉴赏", "CG Gallery", "FGKT01A"),
-    (Action::StartAfterStory, "后日谈", "After Story", "BG315"),
-    (Action::Open(View::Credits), "制作人员", "Staff", "uphill"),
-    (Action::Open(View::Achievements), "本地成就", "Achievements", "grove"),
-    (Action::Open(View::LegacyImport), "导入原版存档", "Import Saves", "uphill"),
+const ENTRIES: [(Action, Option<&str>, &str, &str); 6] = [
+    (Action::Open(View::MusicRoom), Some("音乐鉴赏"), "Music Room", "BG303"),
+    (Action::Open(View::CgGallery), Some("CG 鉴赏"), "CG Gallery", "FGKT01A"),
+    (Action::StartAfterStory, None, "After Story", "BG315"),
+    (Action::Open(View::Credits), Some("制作人员"), "Staff", "uphill"),
+    (Action::Open(View::Achievements), Some("本地成就"), "Achievements", "grove"),
+    (Action::Open(View::LegacyImport), Some("导入原版存档"), "Import Saves", "uphill"),
 ];
 
 fn row(index: usize) -> Rect {
@@ -44,6 +44,18 @@ pub(super) fn label(
     rgb: [u8; 3],
     alpha: f32,
 ) {
+    ui_label(f, id, value, rect, size, rgb, alpha);
+    f.text.last_mut().unwrap().set_fixed_font(face);
+}
+fn ui_label(
+    f: &mut Frame,
+    id: &str,
+    value: &str,
+    rect: Rect,
+    size: f32,
+    rgb: [u8; 3],
+    alpha: f32,
+) {
     f.text(
         id,
         value,
@@ -51,7 +63,6 @@ pub(super) fn label(
         size,
         [rgb[0], rgb[1], rgb[2], (alpha * 255.) as u8],
     );
-    f.text.last_mut().unwrap().set_fixed_font(face);
 }
 pub(super) fn cover(f: &mut Frame, resource: &str, rect: Rect, anchor: f32, alpha: f32) {
     if alpha <= 0. {
@@ -251,13 +262,12 @@ impl Ui {
             return;
         }
         let dx = x + 9. * (1. - ink);
-        label(
+        ui_label(
             f,
             "extras.back",
             "←  返回标题",
             [1128. + x, 38., 132., 40.],
             16.,
-            SERIF,
             MUTED_GREEN,
             ink,
         );
@@ -271,13 +281,12 @@ impl Ui {
             GREEN,
             ink,
         );
-        label(
+        ui_label(
             f,
             "extras.cn",
             "特别收录",
             [785. + dx, 268., 170., 40.],
             24.,
-            SERIF,
             GREEN,
             ink,
         );
@@ -318,11 +327,7 @@ impl Ui {
             } else if matches!(action, Action::Open(View::Achievements)) {
                 achievements::icon(f, "light", [785. + dx, y + 22., 34., 34.], tint);
             } else if matches!(action, Action::Open(View::LegacyImport)) {
-                let x = 802. + dx;
-                line(f, [x, y + 23.], [x, y + 43.], tint);
-                line(f, [x - 6., y + 37.], [x, y + 43.], tint);
-                line(f, [x + 6., y + 37.], [x, y + 43.], tint);
-                line(f, [x - 14., y + 49.], [x + 14., y + 49.], tint);
+                f.icon([783. + dx, y + 20., 38., 38.], UiIcon::ImportSaves, tint);
             } else {
                 for side in [0., 1.] {
                     let left = 786. + dx + side * 15.;
@@ -337,26 +342,39 @@ impl Ui {
                 }
             }
             let tx = 843. + dx + 4. * self.extras.scenery[i];
-            label(
-                f,
-                &format!("extras.cn{i}"),
-                cn,
-                [tx, y + 8., 300., 41.],
-                25.,
-                SERIF,
-                GREEN,
-                ink,
-            );
-            label(
-                f,
-                &format!("extras.en{i}"),
-                en,
-                [tx, y + 40., 300., 23.],
-                18.,
-                ROMAN,
-                MUTED_GREEN,
-                ink,
-            );
+            if let Some(cn) = cn {
+                ui_label(
+                    f,
+                    &format!("extras.cn{i}"),
+                    cn,
+                    [tx, y + 8., 300., 41.],
+                    25.,
+                    GREEN,
+                    ink,
+                );
+                ui_label(
+                    f,
+                    &format!("extras.en{i}"),
+                    en,
+                    [tx, y + 40., 300., 23.],
+                    18.,
+                    MUTED_GREEN,
+                    ink,
+                );
+            } else {
+                let size = 32.;
+                let height = size * 1.5;
+                label(
+                    f,
+                    &format!("extras.title{i}"),
+                    en,
+                    [tx, r[1] + (r[3] - height) / 2., 300., height],
+                    size,
+                    ROMAN,
+                    GREEN,
+                    ink,
+                );
+            }
             line(f, [1200. + dx, y + 34.], [1205. + dx, y + 39.], tint);
             line(f, [1205. + dx, y + 39.], [1200. + dx, y + 44.], tint);
             if opening && t >= 1. {
@@ -370,5 +388,51 @@ impl Ui {
                 action: Action::Back,
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extras_uses_a_single_centered_after_story_title_and_localized_ui_labels() {
+        let (mut ui, directory) = super::super::tests::temporary_ui("extras-ui-font");
+        ui.settings.no_window_animation = true;
+        ui.font_preferences.ui = "Noto Sans CJK SC".into();
+        ui.font_preferences.ui_size = 18;
+        ui.perform(Action::Open(View::Extras));
+        ui.extras.progress = 1.;
+        let frame = ui.frame();
+        let after = ui
+            .buttons
+            .iter()
+            .find(|button| matches!(button.action, Action::StartAfterStory))
+            .unwrap()
+            .rect;
+        let mut titles = frame
+            .text
+            .iter()
+            .filter(|text| contains(after, (text.rect[0], text.rect[1])));
+        let title = titles.next().unwrap();
+        assert_eq!(title.value, "After Story");
+        assert!(titles.next().is_none());
+        assert_eq!(title.effective_size(&frame.fonts), title.size);
+        assert_eq!(title.rect[1] + title.rect[3] / 2., after[1] + after[3] / 2.);
+        let first = frame.text.iter().find(|text| text.id == "extras.cn0").unwrap();
+        assert_eq!(title.rect[0], first.rect[0]);
+        assert!(title.size > first.size);
+        for text in frame.text.iter().filter(|text| {
+            text.id.starts_with("extras.cn") || text.id.starts_with("extras.en") || text.id == "extras.back"
+        }) {
+            assert_eq!(text.font, crate::fonts::FontTarget::Ui);
+            assert!((text.effective_size(&frame.fonts) - text.size * 0.9).abs() < 0.001,
+                "{} must follow the UI size instead of a fixed design font", text.id);
+        }
+        let mut icon = Frame::default();
+        icon.icon([0., 0., 38., 38.], UiIcon::ImportSaves, [1.; 4]);
+        assert!(frame.quads.iter().any(|quad| quad.texture == icon.quads[0].texture && quad.uv == icon.quads[0].uv));
+        assert!(ui.buttons.iter().any(|button| matches!(button.action, Action::Open(View::LegacyImport))));
+        let _ = std::fs::remove_dir_all(directory);
     }
 }

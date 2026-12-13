@@ -5,6 +5,17 @@ use std::{
     process::Command,
 };
 
+/// 去掉 Windows `canonicalize()` 会加上的 `\\?\` 逐字前缀。
+///
+/// 只在需要「和拼接路径可比」的场合使用；`incbin` 那边保留原样更安全
+/// （逐字前缀能让 llvm 绕开 MAX_PATH）。其他平台本就是原样返回。
+fn plain_path(path: &Path) -> PathBuf {
+    match path.to_string_lossy().strip_prefix(r"\\?\") {
+        Some(rest) => PathBuf::from(rest),
+        None => path.to_path_buf(),
+    }
+}
+
 /// Keep native Linux asset bytes out of Rust/LLVM's constant evaluator.
 /// They remain read-only data in the executable, with the same slice API.
 struct EmbeddedBytes {
@@ -69,9 +80,16 @@ impl EmbeddedBytes {
     fn finish(mut self) {
         if self.android {
             let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
-            let paths: Vec<_> = self.files.iter().map(|p| p.to_str().unwrap()).collect();
+            // 写成拼接路径的样子，别把 `\\?\` 交出去：`packaging/android/build.py`
+            // 会拿这些路径和 `ROOT / "assets/audio"` 比 parents，前缀不一致时
+            // 比较永远为假，「原版音频不得进包」这条检查会静默失效。
+            let paths: Vec<String> = self
+                .files
+                .iter()
+                .map(|p| plain_path(p).to_string_lossy().into_owned())
+                .collect();
             fs::write(out.join("android-assets.txt"), paths.join("\n")).unwrap();
-            // APK banks may losslessly encode PNGs as WebP. HD packs bind to
+            // APK banks contain Q98 portraits and lossless WebP backgrounds. HD packs bind to
             // the original PNG hash, not to that transport encoding.
             use sha2::{Digest, Sha256};
             let root = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).canonicalize().unwrap();
@@ -85,7 +103,11 @@ impl EmbeddedBytes {
             let mut hashes = String::from("&[\n");
             let mut digests = HashMap::new();
             for (source, path) in &self.art_sources {
-                let name = source.strip_prefix(&root).unwrap().to_str().unwrap();
+                // Strip the Windows verbatim prefix without resolving sprite aliases.
+                // HD lookups use the logical asset name, not the symlink target.
+                let normalized = plain_path(source);
+                let name = normalized.strip_prefix(plain_path(&root)).unwrap()
+                    .to_str().unwrap().replace('\\', "/");
                 let hash = digests.entry(path).or_insert_with(||
                     format!("{:x}", Sha256::digest(fs::read(path).unwrap())));
                 hashes.push_str(&format!("({name:?}, {hash:?}),\n"));
@@ -196,6 +218,9 @@ fn build_tone_texture(base: &Path) {
     fs::write(out.join("tone-curves.rgba"), pixels).unwrap();
     fs::write(out.join("tone-curves.wgsl"), shader).unwrap();
 }
+
+#[path = "build_support/q98.rs"]
+mod q98;
 
 fn main() {
     let base = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
@@ -374,6 +399,8 @@ fn main() {
     let mut source = String::from(
         "use clannad_remake::asset_data::{AssetData, resolve};\npub struct Art { pub resource: &'static str, pub texture: usize, pub path: &'static str, pub bytes: AssetData, pub size: [f32;2], pub sprite_rect: [f32;4] }\npub static CHAPTER_ART: &[Art] = &[\n",
     );
+    let portraits = q98::Portraits::load(&base);
+    portraits.write_source_hashes(&PathBuf::from(env::var_os("OUT_DIR").unwrap()));
     for (i, file) in arts.iter().enumerate() {
         println!("cargo:rerun-if-changed={}", file.display());
         let bytes = fs::read(file).unwrap();
@@ -382,6 +409,13 @@ fn main() {
         let height = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
         let resource = file.file_stem().unwrap().to_str().unwrap();
         let path = file.strip_prefix(&base).unwrap().to_str().unwrap();
+        let q98_file = if resource.starts_with("CG") {
+            use sha2::{Digest, Sha256};
+            let hash = format!("{:x}", Sha256::digest(&bytes));
+            portraits.payload(path, [width, height], &hash)
+        } else {
+            None
+        };
         let rect = if resource.starts_with("CG") {
             let line = layouts
                 .lines()
@@ -402,7 +436,11 @@ fn main() {
         } else {
             [0., 0., 1280., 720.]
         };
-        let embedded_bytes = embedded.slice(file);
+        // Android HD imports verify the original PNG even when the bank contains Q98.
+        if embedded.android && q98_file.is_some() {
+            embedded.art_sources.insert(file.clone(), file.canonicalize().unwrap());
+        }
+        let embedded_bytes = embedded.slice(q98_file.as_deref().unwrap_or(file));
         source.push_str(&format!("Art {{resource:{resource:?},texture:{},path:{path:?},bytes:{embedded_bytes},size:[{width}.,{height}.],sprite_rect:{rect:?}}},\n", i+17));
     }
     source.push_str(

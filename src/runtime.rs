@@ -83,6 +83,8 @@ struct TouchPress {
 }
 
 struct App {
+    #[cfg(target_os = "android")]
+    pad: clannad_remake::gamepad::Mobile,
     renderer: Option<render::Renderer>,
     ui: Ui,
     next_frame: Instant,
@@ -106,10 +108,15 @@ struct App {
     active: bool,
     #[cfg(target_os = "android")]
     original_audio: crate::audio::documents::Gate,
+    /// 下一次允许向下屏推送的时刻。副屏 20Hz 足够，没必要每帧跨一次 JNI。
+    #[cfg(target_os = "android")]
+    dualscreen_at: Instant,
 }
 impl App {
     fn new(ui: Ui, smoke: bool) -> Self {
         Self {
+            #[cfg(target_os = "android")]
+            pad: Default::default(),
             renderer: None,
             ui,
             next_frame: Instant::now(),
@@ -133,6 +140,8 @@ impl App {
             active: false,
             #[cfg(target_os = "android")]
             original_audio: Default::default(),
+            #[cfg(target_os = "android")]
+            dualscreen_at: Instant::now(),
         }
     }
     fn signal(&mut self, signal: Signal, events: &ActiveEventLoop) {
@@ -342,6 +351,9 @@ impl ApplicationHandler for App {
     fn window_event(&mut self, events: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
         #[cfg(target_os = "android")]
         if !self.original_audio.ready && matches!(&event, WindowEvent::Touch(_) | WindowEvent::MouseInput{..} | WindowEvent::MouseWheel{..} | WindowEvent::KeyboardInput{..} | WindowEvent::Ime(_)) { return; }
+        if matches!(&event, WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. }) {
+            self.ui.mouse_activity();
+        }
         // A page switch can change its geometry while the mouse stays still.
         // Re-map the physical position before the next click or scroll.
         if matches!(&event, WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. })
@@ -475,22 +487,41 @@ impl ApplicationHandler for App {
             WindowEvent::Ime(Ime::Commit(text)) => self.ui.type_search_query(&text),
             WindowEvent::Ime(Ime::Preedit(text, _)) => self.ui.search_preedit(text),
             WindowEvent::Ime(Ime::Disabled) => self.ui.search_preedit(String::new()),
-            WindowEvent::KeyboardInput { event, .. } => {
-                // 掌机的内置手柄不会产生键盘事件：winit 的安卓键码表没有覆盖
-                // BUTTON_A/B/X/Y/START/SELECT，它们全部落到 `Unidentified(Android(0x0060…))`，
-                // 于是手柄按键在掌机上等于没接，玩家只能用手指点屏幕。
-                // 这里按 Android 的标准键码翻回键盘语义，仍然走 `key_pressed`，
-                // 不新增任何界面分支，桌面上也不会走到。
+            WindowEvent::KeyboardInput { event, device_id: _device_id, .. } => {
+                // winit keeps the native key code for Android gamepad buttons.
                 #[cfg(target_os = "android")]
-                if let Key::Unidentified(winit::keyboard::NativeKey::Android(code)) =
-                    &event.logical_key
+                if let winit::keyboard::PhysicalKey::Unidentified(winit::keyboard::NativeKeyCode::Android(code)) = event.physical_key
+                    && let Some(button) = clannad_remake::gamepad::android_button(code)
                 {
-                    if event.state == ElementState::Pressed
-                        && !event.repeat
-                        && let Some(key) = android_gamepad_key(*code)
-                    {
-                        let signal = self.ui.key_pressed(&key);
-                        self.signal(signal, events);
+                    if self.active && !event.repeat {
+                        for input in self.pad.button(_device_id, button, event.state.is_pressed(), &self.ui.settings.gamepad) {
+                            let signal = self.ui.gamepad(input);
+                            self.signal(signal, events);
+                        }
+                    }
+                    return;
+                }
+                // 下屏的历史浮层开着时，十字键上下就是滚它。
+                // 放在「重复事件过滤」之前：按住应该连续滚，而不是滚一格就停。
+                #[cfg(target_os = "android")]
+                if self.ui.subscreen_reading() && self.ui.subscreen_history && event.state == ElementState::Pressed {
+                    let step = match event.logical_key {
+                        Key::Named(NamedKey::ArrowUp) => Some(-1.),
+                        Key::Named(NamedKey::ArrowDown) => Some(1.),
+                        _ => None,
+                    };
+                    if let Some(step) = step {
+                        crate::dualscreen::android::nudge(step);
+                        return;
+                    }
+                }
+                #[cfg(target_os = "android")]
+                if let Some(inputs) = self.pad.navigation(_device_id, &event.logical_key) {
+                    if self.active && self.ui.settings.gamepad.enabled && event.state.is_pressed() {
+                        for input in inputs {
+                            let signal = self.ui.gamepad(input);
+                            self.signal(signal, events);
+                        }
                     }
                     return;
                 }
@@ -509,6 +540,8 @@ impl ApplicationHandler for App {
                     self.ui.release_input(held);
                     return;
                 }
+                self.ui.keyboard_activity();
+                if self.ui.controller_key(&event.logical_key) { return; }
                 if event.repeat
                     && !self.ui.text_search_active()
                     && !(matches!(self.ui.view, View::Settings | View::Fonts)
@@ -553,6 +586,8 @@ impl ApplicationHandler for App {
                     );
                 }
                 let frame = self.ui.frame();
+                #[cfg(target_os = "android")]
+                self.publish_dualscreen();
                 if let Some(renderer) = &mut self.renderer {
                     let ime_rect = self.ui.text_search_rect().map(|[x, y, w, h]| {
                         let (scale, ox, oy) = renderer.geometry(ignore_safe_area);
@@ -597,6 +632,10 @@ impl ApplicationHandler for App {
             events.set_control_flow(ControlFlow::Wait);
             return;
         }
+        #[cfg(target_os = "android")]
+        if let Some(event) = self.pad.disconnected() {
+            self.ui.gamepad(event);
+        }
         if self.occluded || self.renderer.is_none() {
             events.set_control_flow(ControlFlow::Wait);
             return;
@@ -611,9 +650,107 @@ impl ApplicationHandler for App {
     }
 }
 impl App {
+    /// 把这一帧的阅读状态推给下屏。失败静默：下屏是可选输出。
+    #[cfg(target_os = "android")]
+    fn publish_dualscreen(&mut self) {
+        if !self.active || !self.original_audio.ready || !self.ui.settings.subscreen_reader
+            || !crate::dualscreen::attached()
+        {
+            self.ui.set_subscreen_history(false);
+            return;
+        }
+        let now = Instant::now();
+        if now < self.dualscreen_at {
+            return;
+        }
+        self.dualscreen_at = now + Duration::from_millis(50);
+        // 面板一开，浮层就该自己收掉：那时候上屏在演存档/设置，
+        // 下屏还挂着一张对话记录只会挡住「上屏打开了面板」这句提示。
+        if self.ui.view != View::Play {
+            self.ui.set_subscreen_history(false);
+        }
+        let panel = self.ui.dualscreen_panel();
+        if let Err(error) = crate::dualscreen::android::send(&panel) {
+            crate::dualscreen::android::set_state(0);
+            static REPORTED: std::sync::Once = std::sync::Once::new();
+            REPORTED.call_once(|| eprintln!("CLANNAD_SUBSCREEN_UNAVAILABLE {error:#}"));
+        }
+    }
+
+    /// 处理下屏点击。所有指令都复用手柄/触屏同一条 `Action` 通路，
+    /// 不另开一套「副屏专用」的推进逻辑——两套真相迟早会分叉。
+    #[cfg(target_os = "android")]
+    fn apply_subscreen_commands(&mut self, events: &ActiveEventLoop) {
+        use crate::dualscreen::{Cmd, Target};
+        for command in crate::dualscreen::android::take() {
+            if !self.active || !self.original_audio.ready || !self.ui.subscreen_reading() {
+                break;
+            }
+            if self.ui.view != View::Play && !matches!(command, Cmd::Back | Cmd::Theme(_) | Cmd::Up | Cmd::Down | Cmd::Left | Cmd::Right) {
+                continue;
+            }
+            // 十字键先分流：它要的是「移动光标」，和 Advance/Rollback 不是一回事。
+            if let Some(key) = command.arrow() {
+                // 浮层开着时上下不是「移动光标」，是滚那张列表。
+                if self.ui.subscreen_history
+                    && matches!(command, Cmd::Up | Cmd::Down)
+                {
+                    crate::dualscreen::android::nudge(if command == Cmd::Up {
+                        -1.
+                    } else {
+                        1.
+                    });
+                    continue;
+                }
+                let signal = self.ui.key_pressed(&key);
+                self.signal(signal, events);
+                continue;
+            }
+            let options = self.ui.director.choice_options().len();
+            let action = match command {
+                // A delayed tap on the previous line must not pick a new choice.
+                Cmd::Advance if options > 0 => continue,
+                Cmd::Advance => Action::Advance,
+                Cmd::Rollback => Action::Rollback,
+                Cmd::Up | Cmd::Down | Cmd::Left | Cmd::Right => continue,
+                Cmd::Choose(index) if index < options && self.ui.subscreen_shows_choices() => Action::Choice(index),
+                Cmd::Choose(_) => continue,
+                Cmd::ToggleAuto => Action::Auto,
+                Cmd::ToggleSkip => Action::Skip,
+                Cmd::Replay => Action::Replay,
+                // 下屏在面板态只留一个「返回」：上屏开着存档/设置，玩家
+                // 总不能为了退出来再去摸机器上的实体键。
+                Cmd::Back => Action::Back,
+                // 历史浮层画在下屏，上屏不动——所以这里只改一个开关，不派 `Action`。
+                Cmd::History(open) => {
+                    self.ui.set_subscreen_history(open);
+                    continue;
+                }
+                Cmd::Theme(theme) => {
+                    if self.ui.settings.subscreen_theme != theme {
+                        self.ui.settings.subscreen_theme = theme;
+                        self.ui.save_settings();
+                        // 下屏下个 tick 就会拿到新主题；这里唤醒一次，
+                        // 不用等下一次剧情推进或 20 Hz 的例行推送。
+                    }
+                    continue;
+                }
+                Cmd::Open(Target::Pause) => Action::Open(View::Pause),
+                Cmd::Open(Target::Save) => Action::Open(View::Save),
+                Cmd::Open(Target::Load) => Action::Open(View::Load),
+            };
+            let signal = self.ui.perform(action);
+            self.signal(signal, events);
+        }
+    }
+
     #[cfg(target_os = "android")]
     fn android_back(&mut self, events: &ActiveEventLoop) {
         if !self.original_audio.ready {return;}
+        if self.ui.subscreen_history && self.ui.subscreen_reading() {
+            self.ui.set_subscreen_history(false);
+            return;
+        }
         self.cancel_android_touch();
         let signal = if self.ui.view == View::Title {
             self.ui.perform(Action::Open(View::QuitConfirm))
@@ -716,6 +853,11 @@ impl App {
             return;
         }
         self.active = active;
+        #[cfg(target_os = "android")]
+        if !active {
+            self.pad.suspend();
+            self.ui.gamepad(clannad_remake::gamepad::Event::Reset);
+        }
         self.next_frame = Instant::now();
         if active {
             if self.original_audio.ready && !self.ui.audio.set_stream_active(true) {
@@ -734,12 +876,24 @@ impl App {
     fn android_touch(&mut self, touch: winit::event::Touch, events: &ActiveEventLoop) {
         use crate::touch::{Area, Phase};
         use winit::event::TouchPhase;
+        // Android reports both touch and stick motion as Touch::Moved. Never
+        // infer a controller from a debug-formatted device ID or a pixel drag.
+        if self.ui.subscreen_reading()
+            && self.ui.settings.gamepad.enabled
+            && self.pad.reader_axis(&touch, self.gestures.has_contacts())
+        {
+            if let Some(command) = self.pad_command(&touch) {
+                crate::dualscreen::android::push(command);
+            }
+            return;
+        }
         let Some(renderer) = self.renderer.as_ref() else {
             return;
         };
         let ignore_safe_area = self.ui.ignores_safe_area();
         let p = renderer.logical_pointer(touch.location.x as f32, touch.location.y as f32, ignore_safe_area);
         let inside = renderer.touch_in_bounds(touch.location.x as f32, touch.location.y as f32, ignore_safe_area);
+        if touch.phase == TouchPhase::Started { self.ui.mouse_activity(); }
         let phase = match touch.phase {
             TouchPhase::Started => Phase::Start,
             TouchPhase::Moved => Phase::Move,
@@ -872,6 +1026,32 @@ extern "system" fn Java_org_springhill_clannadremake_GameActivity_requestExit(
     }
 }
 
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+extern "system" fn Java_org_springhill_clannadremake_GameActivity_subscreenState(
+    _env: jni::JNIEnv,
+    _class: jni::objects::JClass,
+    state: jni::sys::jint,
+) {
+    crate::dualscreen::android::set_state(state);
+}
+
+/// 副屏点击的入口。运行在 Java UI 线程，只做解析和入队，
+/// 真正的状态推进留给事件循环线程，避免跨线程碰 `Ui`。
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+extern "system" fn Java_org_springhill_clannadremake_GameActivity_subscreenCommand(
+    mut env: jni::JNIEnv,
+    _class: jni::objects::JClass,
+    raw: jni::objects::JString,
+) {
+    let Ok(value) = env.get_string(&raw) else { return };
+    let value: String = value.into();
+    if let Some(command) = crate::dualscreen::Cmd::parse(&value) {
+        crate::dualscreen::android::push(command);
+    }
+}
+
 // Android synchronously waits for lifecycle acknowledgements. Keep polling while
 // the 100k-node story and direction indexes are being prepared on a worker.
 #[cfg(target_os = "android")]
@@ -913,6 +1093,7 @@ impl ApplicationHandler for AndroidStartup {
             if BACK_REQUESTED.swap(false, std::sync::atomic::Ordering::AcqRel) {
                 game.android_back(events);
             }
+            game.apply_subscreen_commands(events);
             if let Some(renderer) = &game.renderer { renderer.window.request_redraw(); }
             return;
         }
@@ -995,23 +1176,69 @@ fn android_main(app: android_activity::AndroidApp) {
     }
 }
 
-/// Android 手柄键码 → 键盘语义。
-///
-/// winit 的安卓后端只翻译它认识的键，手柄的 A/B/X/Y/START/SELECT 会以
-/// `Key::Unidentified(NativeKey::Android(code))` 原样到达（键码见
-/// `android.view.KeyEvent` 的 `KEYCODE_BUTTON_*`）。这几个键在游戏里对应的是
-/// 「确认 / 返回」，也就是 Enter 与 Esc，所以在这里补一层映射，
-/// 让手柄和键盘走同一条 `key_pressed` 通路。
+/// Translate stick motion only after the controller has identified itself by a button.
 #[cfg(target_os = "android")]
-fn android_gamepad_key(code: u32) -> Option<Key> {
-    use NamedKey::*;
-    match code {
-        // KEYCODE_BUTTON_A：确认。剧情里是推进，面板里是选中。
-        0x0060 => Some(Key::Named(Enter)),
-        // KEYCODE_BUTTON_B / KEYCODE_BUTTON_START：返回。
-        0x0061 | 0x006C => Some(Key::Named(Escape)),
-        // X / Y / SELECT 目前没有对应的键盘动作，收下但不翻译，
-        // 免得它们继续往下落进文本搜索之类的分支。
-        _ => None,
+impl App {
+    fn pad_command(&mut self, touch: &winit::event::Touch) -> Option<crate::dualscreen::Cmd> {
+        use crate::dualscreen::Cmd;
+        static LAST: std::sync::Mutex<Option<Instant>> = std::sync::Mutex::new(None);
+        let x = touch.location.x as f32;
+        let y = touch.location.y as f32;
+        // 菜单类页面（暂停 / 存档 / 设置 / 标题）和选项界面里，方向就是「移动光标」。
+        // 这时再用「下 = 推进」会直接把玩家的选择吞掉，所以先按方向键走。
+        let navigating = self.ui.view != View::Play
+            || !self.ui.director.choice_options().is_empty();
+        let command = if navigating {
+            if x <= -0.55 {
+                Some(Cmd::Left)
+            } else if x >= 0.55 {
+                Some(Cmd::Right)
+            } else if y <= -0.55 {
+                Some(Cmd::Up)
+            } else if y >= 0.55 {
+                Some(Cmd::Down)
+            } else {
+                None
+            }
+        } else if y > 0.55 {
+            Some(Cmd::Advance)
+        } else if y < -0.55 {
+            Some(Cmd::History(true))
+        } else if x < -0.55 {
+            Some(Cmd::Rollback)
+        } else if x > 0.55 {
+            Some(Cmd::Advance)
+        } else {
+            None
+        };
+        match command {
+            // 回中：立刻重新上膛。推一次走一格，跟按键一样。
+            None => {
+                if let Ok(mut last) = LAST.lock() {
+                    *last = None;
+                }
+                None
+            }
+            // 去抖按时间窗口判，不再依赖「回中」那条事件。
+            //
+            // 原来靠事件上膛（收到 y=0 才允许下一次），真机实测偶尔会丢回中：
+            // 内核/InputReader 把 1→0→1 合批，或者两次间隔太短，于是下一推被
+            // 白白吞掉——表现就是「连推五下只走四格」。这里改成「离上次指令
+            // 超过 220ms 就放行」，漏一条回中也只是多走一格，不会再吞。
+            Some(command) => {
+                let Ok(mut last) = LAST.lock() else {
+                    return Some(command);
+                };
+                let ready = last.map_or(true, |at: Instant| {
+                    at.elapsed() > Duration::from_millis(220)
+                });
+                if ready {
+                    *last = Some(Instant::now());
+                    Some(command)
+                } else {
+                    None
+                }
+            }
+        }
     }
 }

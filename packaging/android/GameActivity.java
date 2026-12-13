@@ -4,6 +4,9 @@ import android.app.NativeActivity;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.hardware.input.InputManager;
+import android.view.InputDevice;
+import android.util.SparseBooleanArray;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Process;
@@ -16,6 +19,21 @@ import android.view.WindowManager;
 
 public final class GameActivity extends NativeActivity {
     static { System.loadLibrary("clannad_remake"); }
+    private static native void gamepadRemoved();
+    private final SparseBooleanArray controllers = new SparseBooleanArray();
+    private final InputManager.InputDeviceListener controllerListener = new InputManager.InputDeviceListener() {
+        public void onInputDeviceAdded(int id) {
+            InputDevice pad = InputDevice.getDevice(id);
+            if (pad != null && pad.supportsSource(InputDevice.SOURCE_GAMEPAD)) controllers.put(id, true);
+        }
+        public void onInputDeviceChanged(int id) { onInputDeviceAdded(id); }
+        public void onInputDeviceRemoved(int id) {
+            if (controllers.get(id)) {
+                controllers.delete(id);
+                gamepadRemoved();
+            }
+        }
+    };
     private static native void requestExit();
     private static native void requestBack();
     private static native void setInsets(int left, int top, int right, int bottom);
@@ -27,6 +45,16 @@ public final class GameActivity extends NativeActivity {
     static native void closeHdZip(long archive);
     static native void selectOriginalDirectory(String tree, boolean accelerate);
     static native byte[] openingPortrait();
+    /** 下屏点击回传。语义指令由 Rust 侧解析并复用手柄/触屏的 Action 通路。 */
+    static native void subscreenCommand(String command);
+    static native void subscreenState(int state);
+    private final Subscreen subscreen = new Subscreen(this);
+    /** Rust 每帧推来的面板快照。 */
+    public void updateSubscreen(String panel) { subscreen.update(panel); }
+    void subscreenTap(String command) { subscreenCommand(command); }
+    /** 上屏要求下屏滚一格历史浮层。参数是「几格」，正数往下。 */
+    void nudgeSubscreen(String steps) { subscreen.nudge(steps); }
+    void notifySubscreenState(int state) { subscreenState(state); }
     private final OriginalAudio originalAudio = new OriginalAudio(this);
     public String openingAudioTool() { return getApplicationInfo().nativeLibraryDir + "/libclannad_op_audio.so"; }
     public String listOriginalResources(String uri, boolean artwork) throws Exception { return originalAudio.list(uri, artwork); }
@@ -49,7 +77,10 @@ public final class GameActivity extends NativeActivity {
         });
     }
     public int openOriginalResource(String uri) throws java.io.IOException { return originalAudio.open(uri); }
-    public void originalAudioStatus(String state, String detail) { originalAudio.status(state,detail); }
+    public void originalAudioStatus(String state, String detail) {
+        originalAudio.status(state, detail);
+        if (!"checking".equals(state)) runOnUiThread(() -> subscreen.gameReady("done".equals(state)));
+    }
     private final HdArtwork hdArtwork = new HdArtwork(this);
 
     public void chooseHdPacks(boolean supplement) { hdArtwork.choose(supplement); }
@@ -73,6 +104,9 @@ public final class GameActivity extends NativeActivity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        InputManager inputs = getSystemService(InputManager.class);
+        inputs.registerInputDeviceListener(controllerListener, null);
+        for (int id : inputs.getInputDeviceIds()) controllerListener.onInputDeviceAdded(id);
         Window window = getWindow();
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams params = window.getAttributes();
@@ -119,6 +153,7 @@ public final class GameActivity extends NativeActivity {
         });
         window.getDecorView().requestApplyInsets();
         window.getDecorView().post(this::enterFullscreen);
+        subscreen.start();
     }
 
     private void enterFullscreen() {
@@ -149,9 +184,23 @@ public final class GameActivity extends NativeActivity {
     }
 
     @Override
+    protected void onPause() {
+        subscreen.suspend();
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        subscreen.resume();
+    }
+
+    @Override
     protected void onDestroy() {
         // Wake winit before NativeActivity waits for the Rust thread to return.
         requestExit();
+        subscreen.stop();
+        getSystemService(InputManager.class).unregisterInputDeviceListener(controllerListener);
         originalAudio.close();
         hdArtwork.close();
         super.onDestroy();

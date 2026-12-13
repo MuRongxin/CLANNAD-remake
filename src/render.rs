@@ -2,7 +2,7 @@ mod frost;
 pub(crate) mod layout;
 pub(crate) mod hd_art;
 pub(crate) mod original_art;
-mod textures;
+pub(crate) mod textures;
 use crate::fonts::{self, FontPreferences, FontTarget, TextMode};
 use anyhow::{Context, Result};
 use bytemuck::{Pod, Zeroable};
@@ -51,9 +51,12 @@ pub const CG_THUMBNAILS_TEXTURE: usize = TITLE_LIGHTS_TEXTURE + 1;
 pub const ACHIEVEMENT_ICONS_TEXTURE: usize = CG_THUMBNAILS_TEXTURE + 1;
 pub const TIMELINE_NAV_TEXTURE: usize = ACHIEVEMENT_ICONS_TEXTURE + 1;
 pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
-pub const TV_ENDING_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
+pub const GAMEPAD_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
+pub const CONFIRM_TEXTURE: usize = GAMEPAD_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = CONFIRM_TEXTURE + 1;
 #[derive(Clone, Copy)]
-pub enum UiIcon { Reset, Selected, ChevronDown, Folder, Spinner }
+pub enum UiIcon { Reset, Selected, ChevronDown, Folder, Spinner, ImportSaves }
+const UI_ICON_COUNT: usize = 6;
 pub type Rect = [f32; 4];
 
 pub fn scene_texture(scene: Scene) -> usize {
@@ -334,7 +337,7 @@ impl Frame {
     pub fn icon(&mut self, rect: Rect, icon: UiIcon, tint: [f32; 4]) {
         self.image(rect, UI_ICONS_TEXTURE, tint[3]);
         let quad = self.quads.last_mut().unwrap();
-        let cell = 1. / 5.;
+        let cell = 1. / UI_ICON_COUNT as f32;
         quad.uv = [icon as u8 as f32 * cell, 0., cell, 1.];
         quad.tint = tint;
         quad.bottom_tint = tint;
@@ -780,6 +783,8 @@ impl Renderer {
             None,
             None, // Three navigation maps, rasterized from the story layout on demand.
             Some(include_bytes!("../assets/ui/icons/controls.png").as_slice()),
+            Some(include_bytes!("../assets/ui/gamepad/controllers.png").as_slice()),
+            Some(include_bytes!("../assets/ui/confirm/blossom.png").as_slice()),
         ]);
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         texture_bytes.extend(
