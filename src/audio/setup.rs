@@ -155,6 +155,27 @@ fn verify_required(
         roots, directory, force, None, None, cancel, report, required,
     )
 }
+
+// Most installations use OVK archives. Avoid tens of thousands of failed
+// metadata lookups when no loose voice files exist. On an unreadable directory,
+// keep the ordinary per-file checks so access errors are still surfaced.
+fn may_have_loose_voices(roots: &[PathBuf]) -> bool {
+    const PREFIX: &[u8] = b"voice-";
+    roots
+        .iter()
+        .any(|root| match fs::read_dir(root.join("assets/audio")) {
+            Ok(mut files) => files.any(|file| match file {
+                Ok(file) => file
+                    .file_name()
+                    .as_encoded_bytes()
+                    .get(..PREFIX.len())
+                    .is_some_and(|s| s.eq_ignore_ascii_case(PREFIX)),
+                Err(_) => true,
+            }),
+            Err(e) => e.kind() != io::ErrorKind::NotFound,
+        })
+}
+
 fn run_check(
     roots: Vec<PathBuf>,
     directory: Option<PathBuf>,
@@ -183,21 +204,31 @@ fn run_check(
     }
     report(&progress);
     let mut missing = Vec::new();
-    if force {
+    if force || roots.is_empty() {
         missing.extend(required);
     } else {
+        let loose_voices = may_have_loose_voices(&roots);
+        let (local_checks, archived): (Vec<_>, Vec<_>) = required.iter().partition(|item| {
+            loose_voices
+                || item.group != 1
+                || !matches!(
+                    item.paths.as_slice(),
+                    [path] if path.starts_with("assets/audio/voice-")
+                )
+        });
+        missing = archived;
         // Loose installations can contain over 42,000 small files. Overlap the
         // header reads on cold storage while keeping work and open files bounded.
         let workers = std::thread::available_parallelism().map_or(1, |n| n.get().min(8));
-        let chunk_size = required.len().div_ceil(workers).max(1);
+        let chunk_size = local_checks.len().div_ceil(workers).max(1);
         std::thread::scope(|scope| {
             let (sender, receiver) = mpsc::channel();
             let local = &local;
-            for chunk in required.chunks(chunk_size) {
+            for chunk in local_checks.chunks(chunk_size) {
                 let sender = sender.clone();
                 let cache = &cache;
                 scope.spawn(move || {
-                    for item in chunk {
+                    for &item in chunk {
                         if cancel.load(Ordering::Relaxed) {
                             break;
                         }
@@ -845,6 +876,34 @@ mod tests {
         );
         assert!(vdf(r#""AppState" { "installdir" "CLANNAD""#).is_err());
     }
+    #[test]
+    fn loose_voice_in_a_second_root_is_checked_before_the_archive() {
+        let root = std::env::temp_dir().join(format!("clannad-loose-voice-{}", std::process::id()));
+        let audio = root.join("assets/audio");
+        fs::create_dir_all(&audio).unwrap();
+        let roots = vec![root.join("absent"), root.clone()];
+        let items = [Required {
+            group: 1,
+            id: "041400260".into(),
+            paths: vec!["assets/audio/voice-041400260.ogg".into()],
+        }];
+        let cancel = AtomicBool::new(false);
+        let check = || verify_required(roots.clone(), None, false, &cancel, |_| {}, &items);
+        assert!(!may_have_loose_voices(&roots));
+        assert!(check().is_err());
+        let voice = audio.join("voice-041400260.ogg");
+        fs::write(&voice, b"broken").unwrap();
+        let Err(error) = check() else {
+            panic!("bad loose voice was accepted")
+        };
+        assert!(!error.errors.is_empty());
+        let mut ogg = [0; 27];
+        ogg[..4].copy_from_slice(b"OggS");
+        fs::write(voice, ogg).unwrap();
+        assert!(check().is_ok());
+        fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn embedded_originals_do_not_bypass_the_setup_gate() {
         let cancel = AtomicBool::new(false);
