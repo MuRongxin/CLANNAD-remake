@@ -39,6 +39,8 @@ impl Ui {
                 match action {
                     Pad::Up => key(self, NamedKey::ArrowUp),
                     Pad::Down => key(self, NamedKey::ArrowDown),
+                    Pad::Left if matches!(self.view, View::Save | View::Load) => key(self, NamedKey::PageUp),
+                    Pad::Right if matches!(self.view, View::Save | View::Load) => key(self, NamedKey::PageDown),
                     // Left / right page and adjust in menus; while reading they would roll back.
                     Pad::Left if !play => key(self, NamedKey::ArrowLeft),
                     Pad::Right if !play => key(self, NamedKey::ArrowRight),

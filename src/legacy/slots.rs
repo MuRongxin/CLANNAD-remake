@@ -39,10 +39,7 @@ pub fn slot_snapshot(
 
 /// Write a bookmark in the existing archive format into an empty manual slot.
 pub fn write_slot(save_dir: &Path, slot: usize, snapshot: &Snapshot) -> Result<bool> {
-    ensure!(
-        (1..=super::plan::MAX_MANUAL_SLOT).contains(&slot),
-        "无效的手动存档位"
-    );
+    ensure!(slot > 0, "无效的手动存档位");
     let bytes = crate::persistence::snapshot_bytes(snapshot)?;
     fs::create_dir_all(save_dir)?;
     let path = save_dir.join(format!("slot-{slot}.json"));
@@ -91,9 +88,10 @@ mod tests {
             "a second write must refuse to replace an existing slot"
         );
         assert!(write_slot(&dir, 0, &snapshot).is_err());
-        assert!(write_slot(&dir, super::super::plan::MAX_MANUAL_SLOT + 1, &snapshot).is_err());
+        assert!(write_slot(&dir, 10000, &snapshot).unwrap());
+        assert!(!write_slot(&dir, 10000, &snapshot).unwrap());
 
-        let read = crate::persistence::read_snapshot(&dir.join("slot-7.json")).unwrap();
+        let read = crate::persistence::read_snapshot(&dir.join("slot-10000.json")).unwrap();
         assert_eq!(read.node_id, snapshot.node_id);
         std::fs::remove_dir_all(dir).unwrap();
     }
