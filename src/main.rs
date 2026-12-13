@@ -809,6 +809,7 @@ fn run() -> Result<()> {
                 let frame = image::load_from_memory(movies::TV_FILM.pictures[index])?;
                 anyhow::ensure!((frame.width(), frame.height()) == (1280, 720), "TV 动画画面尺寸不匹配");
             }
+            anyhow::ensure!(ui::music_theme(movies::TV_ENDING) == movies::TV_ENDING, "TV 动画音轨映射错误");
             audio::verify_tv_ending_audio(duration)?;
             anyhow::ensure!(assets::music_bytes("BGM26A").is_none(), "标准包不应内置原版配乐");
             println!("STANDARD_PACK_OK");

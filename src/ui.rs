@@ -2146,8 +2146,10 @@ fn draw_scene(f: &mut Frame, scene: Scene, alpha: f32) {
     }
 }
 
-fn music_theme(resource: &str) -> &'static str {
+pub(crate) fn music_theme(resource: &str) -> &'static str {
     match resource {
+        // The TV soundtrack is bundled separately from the original BGM catalog.
+        clannad_remake::movies::TV_ENDING => clannad_remake::movies::TV_ENDING,
         "BGM30" => "title",
         "BGM26A" => "fantasy",
         "BGM01" => "town",

@@ -222,6 +222,9 @@ fn embed_windows_icon() {
     .expect("embed Windows icon");
 }
 
+#[path = "build_support/q98.rs"]
+mod q98;
+
 fn main() {
     let base = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
@@ -403,6 +406,7 @@ fn main() {
     );
     // Match the optional ZIPs to this build, including file aliases.
     let mut hd = String::from("pub static HD_SOURCES: &[(&str, &str, [u32; 2])] = &[\n");
+    let portraits = q98::Portraits::load(&base);
     for (i, file) in arts.iter().enumerate() {
         println!("cargo:rerun-if-changed={}", file.display());
         let source_file = media_path(file);
@@ -413,10 +417,17 @@ fn main() {
         let height = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
         let resource = file.file_stem().unwrap().to_str().unwrap();
         let path = file.strip_prefix(&base).unwrap().to_str().unwrap().replace('\\', "/");
-        if path.starts_with("assets/art/") {
+        let q98_file = if path.starts_with("assets/art/") {
             let hash = format!("{:x}", Sha256::digest(fs::read(&source_file).unwrap()));
             hd.push_str(&format!("({path:?}, {hash:?}, [{width}, {height}]),\n"));
-        }
+            if resource.starts_with("CG") {
+                portraits.payload(&path, [width, height], &hash)
+            } else {
+                None
+            }
+        } else {
+            None
+        };
         let rect = if resource.starts_with("CG") {
             let line = layouts
                 .lines()
@@ -437,7 +448,7 @@ fn main() {
         } else {
             [0., 0., 1280., 720.]
         };
-        let embedded_bytes = embedded.slice(&source_file);
+        let embedded_bytes = embedded.slice(q98_file.as_deref().unwrap_or(&source_file));
         source.push_str(&format!("Art {{resource:{resource:?},texture:{},path:{path:?},bytes:{embedded_bytes},size:[{width}.,{height}.],sprite_rect:{rect:?}}},\n", i+17));
     }
     hd.push_str("];\n");
