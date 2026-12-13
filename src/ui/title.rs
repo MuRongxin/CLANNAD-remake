@@ -532,6 +532,9 @@ impl Ui {
             return;
         }
         if self.view == View::Timeline { self.timeline.pointer_moved(pointer); }
+        if matches!(self.view, View::Save | View::Load) && pointer != (-1., -1.) {
+            self.archive_drag(pointer);
+        }
         if pointer != self.cursor {
             self.collection_pointer(pointer);
             if self.view == View::Title && self.title.ready() && self.extras.progress == 0. {
