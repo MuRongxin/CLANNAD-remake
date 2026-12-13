@@ -13,6 +13,18 @@ pub mod story;
 pub mod assets {
     include!(concat!(env!("OUT_DIR"), "/chapter_assets.rs"));
 
+    #[cfg(test)]
+    pub fn standard_path(art: &Art) -> std::path::PathBuf {
+        if !art.resource.starts_with("CG") {
+            return art.path.into();
+        }
+        let root = std::path::Path::new("assets/art-q98");
+        let manifest: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(root.join("manifest.json")).unwrap()).unwrap();
+        let id = manifest["source_map"][art.path.replace('\\', "/")].as_str().unwrap();
+        root.join(manifest["results"][id]["path"].as_str().unwrap())
+    }
+
     /// Decode one payload when it is needed. For external files, enforce
     /// strict dimension limits and the decoder's allocation budget.
     pub fn decode_image(data: crate::asset_data::AssetData) -> anyhow::Result<image::DynamicImage> {

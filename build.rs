@@ -107,6 +107,9 @@ impl EmbeddedBytes {
         println!("cargo:rustc-link-lib=static=clannad_bytes");
     }
 }
+#[path = "build_support/q98.rs"]
+mod q98;
+
 fn main() {
     let base = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     for input in ["assets/ui/timeline", "assets/story/timeline.json", "assets/story/opening.json",
@@ -290,6 +293,7 @@ fn main() {
     println!("cargo:rerun-if-changed=build_support/resource_descriptor.rs");
     // Match the optional ZIPs to this build, including file aliases.
     let mut hd = String::from("pub static HD_SOURCES: &[(&str, &str, [u32; 2])] = &[\n");
+    let portraits = q98::Portraits::load(&base);
     for (i, file) in arts.iter().enumerate() {
         println!("cargo:rerun-if-changed={}", file.display());
         // The source checkout contains internal symlink aliases. Emit the
@@ -310,10 +314,17 @@ fn main() {
         let height = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
         let resource = file.file_stem().unwrap().to_str().unwrap();
         let path = file.strip_prefix(&base).unwrap().to_str().unwrap();
-        if path.starts_with("assets/art/") {
+        let q98_file = if path.starts_with("assets/art/") {
             let hash = format!("{:x}", Sha256::digest(fs::read(read_path).unwrap()));
             hd.push_str(&format!("({path:?}, {hash:?}, [{width}, {height}]),\n"));
-        }
+            if resource.starts_with("CG") {
+                portraits.payload(path, [width, height], &hash)
+            } else {
+                None
+            }
+        } else {
+            None
+        };
         let rect = if resource.starts_with("CG") {
             let line = layouts
                 .lines()
@@ -334,12 +345,18 @@ fn main() {
         } else {
             [0., 0., 1280., 720.]
         };
+        let payload = q98_file.as_deref().unwrap_or(file);
+        let external = match (&canonical_base, &q98_file) {
+            (Some(root), Some(webp)) => Some(resource_descriptor::external_descriptor(root, webp)
+                .unwrap_or_else(|e| panic!("external Q98 descriptor {}: {e}", webp.display()))),
+            _ => external,
+        };
         let data = if let Some(descriptor) = &external {
             let relative = &descriptor.relative;
             let length = descriptor.length;
             format!("crate::asset_data::AssetData::External {{ relative: {relative:?}, length: {length} }}")
         } else {
-            format!("crate::asset_data::AssetData::Embedded({})", embedded.slice(file))
+            format!("crate::asset_data::AssetData::Embedded({})", embedded.slice(payload))
         };
         source.push_str(&format!("Art {{resource:{resource:?},texture:{},path:{path:?},bytes:{data},size:[{width}.,{height}.],sprite_rect:{rect:?}}},\n", i+17));
     }

@@ -55,13 +55,13 @@ fn may08_all_1528_messages_and_the_choice_execute_and_restore() {
         })
         .collect();
     assert_eq!(needed.len(), 1528);
-    // Check only new embedded PNG bytes against their canonical files.
+    // Check only the new embedded payloads against their canonical files.
     for resource in [
         "BG050Y", "BG051A", "BG051K", "BG084S", "CGTM10G", "CGTM10GH", "CGTM11G", "CGTM16G",
         "CGTM18G", "CGTM22G", "FGKT05", "FGTM03A",
     ] {
         let art = crate::assets::art(resource).unwrap();
-        assert_eq!(art.bytes.load().unwrap().as_ref(), std::fs::read(art.path).unwrap().as_slice());
+        assert_eq!(art.bytes.load().unwrap().as_ref(), std::fs::read(crate::assets::standard_path(art)).unwrap().as_slice());
     }
     let mut paths = BTreeMap::new();
     for (id, r) in &base.score.review_routes {
