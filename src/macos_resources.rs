@@ -8,7 +8,7 @@ use clannad_remake::{
 use std::{ffi::OsString, path::{Path, PathBuf}};
 
 fn validate(path: &Path) -> Result<ValidatedRoot> {
-    ValidatedRoot::check(path, CHAPTER_ART.iter().map(|art| art.bytes))
+    ValidatedRoot::check(path, CHAPTER_ART.iter().filter_map(|art| art.bytes))
         .with_context(|| format!("资源目录不完整或无效：{}", path.display()))
 }
 

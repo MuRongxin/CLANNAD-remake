@@ -17,7 +17,7 @@ use winit::{event_loop::ActiveEventLoop, window::Window};
 pub const W: f32 = 1280.;
 pub const H: f32 = 720.;
 pub const KEY_PRESENTED_TEXTURE: usize = 10;
-pub const KEY_PRESENTED_ASSET: &str = "assets/branding/key-presented.png";
+pub const KEY_PRESENTED_ASSET: &str = "g00/SPSCKEY10.g00";
 pub const KEY_PRESENTED_SIZE: [f32; 2] = [480., 141.];
 pub const TITLE_BACKGROUND_TEXTURE: usize = 11;
 pub const TITLE_WORDMARK_TEXTURE: usize = 12;
@@ -572,7 +572,7 @@ impl Renderer {
         .chain(
             clannad_remake::assets::CHAPTER_ART
                 .iter()
-                .map(|art| (Some(art.bytes), Some(art.path))),
+                .map(|art| (art.bytes, Some(art.path))),
         )
         .unzip();
         texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::movies::SLOTS));
@@ -1264,31 +1264,11 @@ fn base_textures() -> [(Option<AssetData>, Option<&'static str>); 17] {
         artwork!("assets/art/opening-v3/nagisa-b.png"),
         artwork!("assets/art/opening-v3/nagisa-c.png"),
         artwork!("assets/art/opening-v3/nagisa-d.png"),
-        (
-            Some(AssetData::Embedded(
-                include_bytes!("../assets/branding/key-presented.png").as_slice(),
-            )),
-            None,
-        ),
+        (None, None),
         artwork!("assets/art/title-v1/grove.png"),
-        (
-            Some(AssetData::Embedded(
-                include_bytes!("../assets/branding/clannad-wordmark.png").as_slice(),
-            )),
-            None,
-        ),
-        (
-            Some(AssetData::Embedded(
-                include_bytes!("../assets/branding/clannad-ruby.png").as_slice(),
-            )),
-            None,
-        ),
-        (
-            Some(AssetData::Embedded(
-                include_bytes!("../assets/branding/clannad-copyright.png").as_slice(),
-            )),
-            None,
-        ),
+        (None, None),
+        (None, None),
+        (None, None),
         artwork!("assets/art/opening-v4/nagisa-e.png"),
         artwork!("assets/art/opening-v4/uphill.png"),
     ]

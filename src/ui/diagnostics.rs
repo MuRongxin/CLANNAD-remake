@@ -387,7 +387,7 @@ impl Ui {
             );
             let _ = writeln!(
                 out,
-                "  title original={} wordmark=assets/branding/clannad-wordmark.png ruby=assets/branding/clannad-ruby.png elapsed_ms={} ready={} selected={} source=_system_title.ss:728",
+                "  title original={} wordmark=g00/STT_LB00.g00 ruby=g00/STT_LB10.g00 elapsed_ms={} ready={} selected={} source=_system_title.ss:728",
                 self.title_art().resource,
                 self.title.elapsed_ms,
                 self.title.ready(),
@@ -915,7 +915,7 @@ mod tests {
         let text = String::from_utf8(output).unwrap();
         assert_eq!(ui.view, View::Pause);
         assert!(text.contains("resource=SPSCKEY00 binding=assets/art/opening-v3/sky.png"));
-        assert!(text.contains("resource=SPSCKEY10 binding=assets/branding/key-presented.png"));
+        assert!(text.contains("resource=SPSCKEY10 binding=g00/SPSCKEY10.g00"));
         assert!(text.contains("gan=SPSCKEY00") && !text.contains("BG080"));
         assert_eq!(ui.director.snapshot(), before);
         ui.update();

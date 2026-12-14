@@ -686,7 +686,7 @@ impl Ui {
             resource: "STT_BG00",
             texture: crate::render::TITLE_BACKGROUND_TEXTURE,
             path: crate::render::TITLE_BACKGROUND_ASSET,
-            bytes: clannad_remake::asset_data::AssetData::Embedded(include_bytes!("../../assets/art/title-v1/grove.png")),
+            bytes: Some(clannad_remake::asset_data::AssetData::Embedded(include_bytes!("../../assets/art/title-v1/grove.png"))),
             size: [1672., 941.],
             sprite_rect: [0., 0., 1280., 720.],
         };

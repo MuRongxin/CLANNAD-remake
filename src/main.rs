@@ -784,7 +784,7 @@ fn main() -> Result<()> {
     if std::env::args_os().any(|arg| arg == "--resource-descriptors") {
         clannad_remake::asset_data::manifest::write_external_inventory(
             std::io::stdout().lock(),
-            clannad_remake::assets::CHAPTER_ART.iter().map(|art| art.bytes),
+            clannad_remake::assets::CHAPTER_ART.iter().filter_map(|art| art.bytes),
         )?;
         return Ok(());
     }

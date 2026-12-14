@@ -721,7 +721,7 @@ fn draw_sections(
 // The bottom of a bust may be cropped. Exposed cuts along the head or sides
 // become visible when the dialog places the sprite away from the stage edge.
 fn visible_portrait_bounds(art: &Art) -> Option<Rect> {
-    let pixels = match assets::decode_image(art.bytes) {
+    let pixels = match assets::decode_image(art.bytes?) {
         Ok(image) => image.into_rgba8(),
         Err(error) => {
             eprintln!("artwork {}: {error:#}", art.path);
