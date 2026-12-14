@@ -2,25 +2,28 @@
   <img src="assets/branding/app-icon.png" width="96" height="96" alt="CLANNAD 重制版应用图标">
 </p>
 
-<h1 align="center"><img src="assets/branding/clannad-wordmark.png" width="188" alt="CLANNAD" align="middle"> 重制版</h1>
+<h1 align="center"><img src="assets/branding/clannad-wordmark.png" width="188" alt="CLANNAD" align="middle"> Remake</h1>
 
-<p align="center"><strong>学园篇 · After Story</strong><br>从樱花坡道上的相遇开始</p>
+<p align="center"><strong>学园篇 · After Story</strong>&thinsp; 从樱花坡道上的相遇开始</p>
 
 <p align="center">
   <a href="#开始游玩">开始游玩</a>　·　<a href="#阅读与鉴赏">阅读与鉴赏</a>　·　<a href="#游戏美术">游戏美术</a>　·　<a href="#高清素材">4× 高清素材</a>　·　<a href="#从源码构建">从源码构建</a>
 </p>
 
-《CLANNAD》是一部从校园延伸到家庭的视觉小说。本项目用 Rust 重写剧情引擎和游戏界面，以重绘的背景、立绘和事件 CG 呈现原作的故事、选择与配音。**运行 Remake 必须依赖《CLANNAD》原版游戏。**
+《CLANNAD》是一部从校园延伸到家庭的视觉小说。
+
+本项目只是相当于原版游戏的外置Mod，提供了一套全新的游戏系统；
+**运行 Remake 必须依赖《CLANNAD》原版游戏。** remake不包含任何原作的内容；
 
 ## 开始游玩
 
-先准备好《CLANNAD》原版游戏。重制版从你的原版游戏目录读取必要的游戏资源。4× 高清美术包可按需安装。
+先准备好《CLANNAD》原版游戏。重制版需要依附在原版游戏的基础上运行！
 
 在[游戏发行页][game-release]下载自己平台的全部 7z 分卷，放在同一文件夹，用 7-Zip 打开 `.7z.001` 并解压。如果已拿到完整的游戏包，直接按下表操作。
 
 | 平台 | 安装与启动 |
 | --- | --- |
-| Linux x86_64 | 完整解压 `.tar.gz`，保留目录结构，在解压目录运行 `./clannad-remake`。片头音轨读取工具已随包提供。若提示没有执行权限，运行 `chmod +x clannad-remake tools/ffmpeg`。[Linux 使用说明](packaging/linux/README.txt) |
+| Linux x86_64 | 完整解压 `.tar.gz`，保留目录结构，在解压目录运行 `./clannad-remake`。若提示没有执行权限，运行 `chmod +x clannad-remake tools/ffmpeg`。[Linux 使用说明](packaging/linux/README.txt) |
 | Windows 10 / 11 x64 | 完整解压 ZIP，保留文件夹结构，双击 `clannad-remake.exe`。[Windows 使用说明][windows-guide] |
 | Android 7.0 及以上 · ARM64 | 在手机上打开 APK，按系统提示安装。 |
 | iPadOS 15 及以上 · ARM64 | 下载同一版本的未签名 IPA 和全部 iPad 资源分卷。自行签名安装 IPA，用 7-Zip 打开以 `ios-arm64-resources.7z.001` 结尾的第一卷，解压出 `standard.pak`。 |
