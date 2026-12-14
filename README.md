@@ -1,59 +1,72 @@
 <p align="center">
-  <img src="assets/branding/app-icon.png" width="96" height="96" alt="CLANNAD 重制版应用图标">
+  <img src="assets/branding/app-icon.png" width="96" height="96" alt="CLANNAD Remake">
 </p>
 
-<h1 align="center"><img src="assets/branding/clannad-wordmark.png" width="188" alt="CLANNAD" align="middle"> 重制版</h1>
+<h1 align="center">CLANNAD Remake</h1>
 
-<p align="center"><strong>学园篇 · After Story</strong><br>从樱花坡道上的相遇开始</p>
+<p align="center"><strong>学园篇 · After Story</strong>　从樱花坡道上的相遇开始</p>
 
 <p align="center">
-  <a href="#开始游玩">开始游玩</a>　·　<a href="#阅读与鉴赏">阅读与鉴赏</a>　·　<a href="#游戏美术">游戏美术</a>　·　<a href="#高清素材">4× 高清素材</a>　·　<a href="#从源码构建">从源码构建</a>
+  <a href="#开始游玩">开始游玩</a>　·　<a href="#首次启动">首次启动</a>　·　<a href="#阅读与鉴赏">阅读与鉴赏</a>　·　<a href="#游戏美术">游戏美术</a>　·　<a href="#高清素材">高清素材</a>　·　<a href="#从源码构建">从源码构建</a>
 </p>
 
-《CLANNAD》是一部从校园延伸到家庭的视觉小说。本项目用 Rust 重写剧情引擎和游戏界面，以重绘的背景、立绘和事件 CG 呈现原作的故事、选择与配音。
+**CLANNAD Remake 必须配合《CLANNAD》原版游戏使用。** 这是玩家制作的非官方扩展，用 Rust 重写了剧情引擎和界面，提供重绘美术、中日双语、剧情时间线和本地成就。
+
+请先准备好《CLANNAD》原版游戏。目前支持官方中文版。remake 从你的原版目录读取必要的游戏资源，包括剧本、音频、游戏影片、标题标识和书信等画面文字。
+
+After Story 真结局的 TV 动画片段、配套音轨和中文字幕随 remake 提供，无需另外下载。
 
 ## 开始游玩
 
-请自行准备《CLANNAD》官方中文版。游戏从原版安装目录读取双语剧本、音频和影片。请选择包含 `dat`、`mov`、`bgm`、`koe` 与 `wav` 的完整游戏根目录。旧版仅缓存音频的玩家需要重新选择一次目录。
+在[发行页][game-release]找到游戏版本，下载对应平台的文件。标有 **2×** 或 **4×** 的高清美术扩展包仅用于提升重绘画质。若发行页只有高清扩展包，可先[从源码构建](#从源码构建)。
 
-在[游戏发行页][game-release]下载自己平台的全部 7z 分卷，放在同一文件夹，用 7-Zip 打开 `.7z.001` 并解压。如果已拿到完整的游戏包，直接按下表操作。
+如果下载的是 `.7z.001`、`.7z.002` 等分卷，请将**同一版本、同一平台的全部分卷**放在一起，用 7-Zip 打开第一卷 `.7z.001` 解压一次。拿到完整文件后，按下表操作。
 
 | 平台 | 安装与启动 |
 | --- | --- |
-| Linux x86_64 | 安装 FFmpeg，完整解压 `.tar.gz`，在解压目录运行 `./clannad-remake`。若提示没有执行权限，先运行 `chmod +x clannad-remake`。[Linux 使用说明](packaging/linux/README.txt) |
-| Windows 10 / 11 x64 | 完整解压 ZIP，保留文件夹结构，双击 `clannad-remake.exe`。[Windows 使用说明][windows-guide] |
-| Android 7.0 及以上 · ARM64 | 在手机上打开 APK，按系统提示安装。 |
-| iPad · iPadOS 15 及以上 | 下载同一次 iPad 构建的未签名 IPA 和配套资源包。用侧载工具签名并安装 IPA，解压资源包得到 `standard.pak`。 |
-| macOS | 可从源码构建。见[从源码构建](#从源码构建)。 |
+| Windows 10 / 11 x64 | 完整解压 ZIP，保留 `standard.pak` 等配套文件，双击 `clannad-remake.exe`。[Windows 使用说明][windows-guide] |
+| Linux x86_64 | 解压 `.tar.gz`，在解压目录运行 `./clannad-remake`。若提示没有执行权限，运行 `chmod +x clannad-remake tools/ffmpeg`。[Linux 使用说明](packaging/linux/README.txt) |
+| macOS · Apple Silicon | 解压文件名以 `darwin-arm64.zip` 结尾的安装包，在 Finder 中打开 `CLANNAD.app`。此实验版采用临时签名，未经 Apple 公证。 |
+| Android 7.0 及以上 · ARM64 | 将 APK 传到手机，打开并按系统提示安装。更新时使用相同签名的 APK 覆盖安装，可保留进度。 |
+| iPadOS 15 及以上 · ARM64 | 下载同一次构建的未签名 IPA 和全部 `ios-arm64-resources` 分卷。自行签名安装 IPA，再从资源分卷解压出 `standard.pak`。 |
 
-如需校验下载，`SHA256SUMS.txt` 对应分卷，`ORIGINAL-SHA256SUMS.txt` 对应还原后的完整游戏包。
+如需校验，`SHA256SUMS.txt` 用于分卷和 IPA，`ORIGINAL-SHA256SUMS.txt` 用于解压后的完整游戏包和 iPad 的 `standard.pak`。
 
 ### 首次启动
 
-如果通过 Steam 安装，可在电脑的 Steam 库中右键《CLANNAD》，选择「管理」→「浏览本地文件」，打开的就是原版安装目录。
+如果通过 Steam 安装，在库中右键《CLANNAD》，选择「管理 → 浏览本地文件」。打开的就是要指定的**原版游戏根目录**。请保留整个文件夹，包括 `dat`、`g00`、`mov`、`bgm`、`koe` 和 `wav`。
 
-- **Linux / Windows**　启动重制版，在标题画面的引导中点击「选择文件夹」，指定原版游戏的位置。也可以直接输入或粘贴原版目录路径，再点「检查目录」。
-- **Android**　把电脑上的整个原版游戏文件夹复制到手机上容易找到的位置。启动重制版，按引导点「选择文件夹」，选中刚复制的目录，并允许访问。
-- **iPad**　在「文件」App 中把整个原版游戏文件夹放进「我的 iPad / CLANNAD」。配套的 `standard.pak` 可以放在同一位置，也可以在向导中选择导入。资源包核验通过并找到原版文件夹后，按提示关闭并重新打开游戏。原版资源核验通过后会自动进入游戏。
+- **Windows / Linux / macOS**　启动 remake，在标题画面的引导中点击「选择文件夹」，指定原版游戏的位置。也可以粘贴路径，再点「检查目录」。
+- **Android**　先把电脑上的整个原版游戏文件夹复制到手机上容易找到的位置。进入 remake，点「选择文件夹」，选中刚复制的目录并允许访问。
+- **iPad**　在「文件」App 中把整个原版游戏文件夹放到「我的 iPad / CLANNAD」。将同版 `standard.pak` 放在旁边，或在向导中导入。若提示重新启动，请从后台关闭游戏再打开。
 
-选中目录后，游戏会自动查找所需资源。核验通过即进入游戏，下次启动会记住这个位置（iPad 上固定从「我的 iPad / CLANNAD」读取）。若提示缺少资源，请确认原版游戏文件夹完整、且上述五个目录直接位于其中。
+核验通过后自动进入游戏。下次启动会记住原版位置，iPad 固定从「我的 iPad / CLANNAD」读取。若旧版只缓存了音频，升级后请重新指定完整的原版目录。
 
-默认直接读取原版目录。想把资源复制到重制版，可以在选择目录前勾选「游戏资源加速」。进入游戏后会在后台复制所需资源，期间可以正常游玩。磁盘空间有限时，保持默认即可。
+默认直接读取原版目录。在引导中勾选「游戏资源加速」后，remake 会在后台复制所需资源，额外占用磁盘空间。请保留原版文件夹，切换原版美术时仍会用到它。
+
+<details>
+<summary>目录核验失败或需要更换原版位置</summary>
+
+- **提示缺少资源**　确认选中的是完整安装目录。请选中包含 `dat`、`g00` 等文件夹的上一级目录。
+- **只有片头音轨解析失败**　仍可进入游戏，片头将静音播放。真结局的 TV 动画使用独立音轨。
+- **桌面端更换目录**　启动时加上 `--setup-original-audio` 可重新打开引导。位置记录保存在[存档目录](#存档位置)中的 `audio-sources.json`，无需删除存档。
+
+</details>
 
 ## 阅读与鉴赏
 
-**第一次游玩，选 New Game。** 学园篇从雪原序章开始，你在对话中做出的选择会改变之后遇见的人和经历的故事。想直接进入后日谈，可以选择 **Extras → After Story**。下次启动时，从 **Load** 恢复手动或快速存档。
+第一次游玩请选择 **New Game**。 学园篇从雪原序章开始，你在对话中做出的选择会改变之后遇见的人和经历的故事。想直接进入后日谈，可以选择 **Extras → After Story**。下次启动时，从 **Load** 恢复手动或快速存档。
 
 | 在哪里 | 可以做什么 |
 | --- | --- |
 | **Config → 文本与字体** | 在简体中文、日文和中日双语之间切换，分别调整两种语言的字号。[文字与声音设置](docs/settings.md) |
-| **Config → 系统 → 手柄** | 连接支持扩展布局的手柄后，用方向键或左摇杆导航，右摇杆滚动。可重新分配按键，随时切回触控。 |
+| **Config → 系统 → 手柄** | 用方向键或左摇杆导航，右摇杆滚动。可重新分配按键、调整摇杆死区和滚动速度，随时切回键鼠。 |
 | **阅读工具条 → 历史** | 找回刚刚读过的台词，重听那句配音，或从该句继续阅读。 |
 | **Timeline** | 从标题页打开剧情时间线，在一张图上查看两篇的 6,700 个场景和 310 处选择。单击看详情，双击从节点游玩。 |
 | **Extras → 音乐鉴赏 / CG 鉴赏** | 重听配乐，查看同一场景的不同 CG。Extras 也收录制作人员与本地成就。 |
 
 <details>
-<summary><strong>常用操作与存档位置</strong></summary>
+<summary><strong>常用操作</strong></summary>
 
 | 桌面操作 | 默认按键 |
 | --- | --- |
@@ -67,47 +80,68 @@
 
 Android 可轻点台词推进，点选分支，用系统返回键打开菜单或返回上一级。在时间线上，单指拖动浏览，双指缩放。
 
-桌面版在正常阅读时返回标题或关闭窗口，会写入快速存档。各平台的存档位置如下。
+</details>
+
+### 存档位置
+
+桌面版在正常阅读时返回标题或关闭窗口，会写入快速存档。更换设备前，请先备份整个存档目录。
 
 - **Linux** 默认使用 `~/.local/share/clannad-remake/saves`。设置了 `XDG_DATA_HOME` 时，存档位于该目录下的 `clannad-remake/saves`。
 - **Windows** 使用 `%LOCALAPPDATA%\springhill\clannad-remake\data\saves`。
 - **macOS** 使用 `~/Library/Application Support/org.springhill.clannad-remake/saves`。
 - **Android** 使用应用私有目录。用同一签名的 APK 覆盖安装可保留进度。
-
-</details>
+- **iPad** 在「文件」App 中打开「我的 iPad / CLANNAD / saves」。
+- **Switch** NRO 使用 SD 卡上的 `switch/clannad-remake/saves/`，NSP 使用主机上的用户存档。
 
 ## 游戏美术
 
-打开 **Config → 显示与画面 → 游戏美术**，可从默认的「重绘」切换到「原版」。原版背景、立绘和事件 CG 从已授权的游戏目录按需读取，请保留其中的 `g00` 文件夹。原画按 4:3 居中显示，两种模式共用存档。读取失败时会恢复重绘。
+在 **设置 → 显示与画面 → 游戏美术** 中切换。阅读中也可以从底部工具条进入设置，两种模式共用存档，切换后从当前台词继续。
+
+- **重绘（默认）**　使用 remake 的背景、立绘和事件 CG。标准素材随游戏提供。
+- **原版**　从原版目录的 `g00` 读取美术。界面保持 16:9，4:3 原画居中完整显示，两侧留黑。Android 上若移动过原版文件夹，请按提示重新授权。
 
 ### 高清素材
 
-4× 高清素材只用于「重绘」模式。
+高清美术扩展包仅用于「重绘」模式。**每个 ZIP 都可以独立使用**，可按需下载。完整安装选择下列一套即可。
 
-在 **[高清美术扩展包发行页][hd-release]** 下载 4× 高清素材。同版本共 **11 个独立 ZIP**，可以分别使用；下载全部 11 个可安装完整素材。
+| 下载 | 完整安装 | 下载大小 |
+| --- | ---: | ---: |
+| [2× 高清美术扩展包][hd-2x] | 3 个 ZIP | 约 5.68 GB |
+| [4× 高清美术扩展包][hd-4x] | 10 个 ZIP | 约 19.25 GB |
 
-桌面版把下载的高清 ZIP 逐个解压到下表的目录，合并同名文件夹；如果 `assets/` 不存在，先创建这个文件夹。完成后应能在该目录中找到 `art-upscaled/4x/manifest.json`。
+进入 **设置 → 显示与画面 → 高清素材**，点击「选择资源包」。后续可用「补充资源包」追加缺少的图片。没有匹配的高清图时，游戏会使用标准图。
 
-| 运行方式 | 高清 ZIP 的解压位置 |
+- **Windows / Linux / macOS**　可一次选择多个 ZIP。游戏会校验、解压并启用，导入成功后可删除 ZIP。兼容的 2× 和 4× 可以混用，同一张图优先使用 4×。
+- **Android**　一次选择同倍率、同版本的 ZIP，游戏直接读取压缩包。请保留原 ZIP，换倍率时重新选择整套文件。
+- **macOS 直读模式**　也可选择「直接读取 4× ZIP」。该模式需要保留原 ZIP。
+
+<details>
+<summary>桌面端手动安装高清素材</summary>
+
+将各 ZIP 逐个解压到对应的 `assets/`，合并同名目录。若目录不存在，可先创建。
+
+| 运行方式 | 解压位置 |
 | --- | --- |
-| Linux / Windows 便携包 | 可执行文件同级的 `assets/` |
-| macOS 本地打包的应用 | 在 Finder 对 `CLANNAD.app` 选择「显示包内容」，进入 `Contents/MacOS/`，创建或打开 `assets/` |
-| 桌面源码开发版 | 仓库根目录的 `assets/` |
+| Windows / Linux 游戏包 | 可执行文件同级的 `assets/` |
+| 从源码运行 | 仓库根目录的 `assets/` |
+| macOS 应用 | `~/Library/Application Support/org.springhill.clannad-remake/assets/` |
 
-桌面版重启后，在 **Config → 显示与画面 → 高清素材** 中切换。个别高清图缺失或过期时，该图会使用标准版。
+完成后应能找到 `assets/art-upscaled/2x/manifest.json` 或 `assets/art-upscaled/4x/manifest.json`。重启游戏，在「显示与画面」中启用高清素材。
 
-Android 在同一设置页点击「选择资源包」，通过系统文件选择器一次选择一个或多个同版本 ZIP。导入成功后立即启用，重新启动游戏会恢复访问。无需解压或复制整包，请保留选中的原 ZIP；文件无法访问、单图缺失、损坏或过期时使用标准素材。已导入后显示高清开关与资源状态；缺少分包或素材过期时显示「资源不完整」，可用「补充资源包」保留原选择并追加同版本分包。资源齐全时使用「更换资源包」重新选择。[美术素材目录](assets/art/README.md)
+</details>
 
 ## 从源码构建
 
-平台源码分支：[Linux（main）][linux] · [Windows][windows] · [Android][android] · [macOS][macos]。
+按平台切换分支，再在仓库根目录执行命令。若只克隆了一个分支，请直接克隆目标分支，例如 `git clone --depth 1 --branch windows_platform https://github.com/MuRongxin/CLANNAD-remake.git`。
 
-以下命令都在含有完整 `assets/` 的仓库根目录执行。共用依赖为 **Rust 1.94+、Node.js 18+、Python 3 和 FFmpeg**（含 `ffprobe`）。Node.js 生成时间线布局，FFmpeg 读取玩家本地影片。展开对应平台查看命令。
+[Linux][linux] · [Windows][windows] · [Android][android] · [macOS][macos] · [iPad][ios] · [Switch][switch]
+
+电脑和移动端构建需要 Rust 1.94+、Node.js 18+、Python 3.11+ 和 FFmpeg（含 `ffprobe`、`libvorbis` 编码器）。Node.js 用于生成时间线，FFmpeg 在构建时处理 TV 动画。桌面端还需要 CMake 编译 SDL3。直接运行源码构建的版本也需要原版游戏。
 
 <details>
-<summary><strong>Linux</strong> · 日常开发与便携包</summary>
+<summary><strong>Linux</strong> · x86_64</summary>
 
-Ubuntu 的构建环境使用 `libasound2-dev`、`libxkbcommon-dev` 和 `libwayland-dev`。启动开发版：
+Ubuntu 需安装 `libasound2-dev`、`libxkbcommon-dev` 和 `libwayland-dev`。
 
 ```bash
 git switch main
@@ -115,79 +149,89 @@ bash tools/build.sh build --locked
 ./launch.sh
 ```
 
-可传入 `--wayland`、`--x11` 选择窗口后端，或用 `./launch.sh --timeline` 直接打开时间线。生成发行包：
-
-```bash
-bash tools/build.sh build --release --locked
-python3 tools/package.py --profile release
-```
-
-开发目录已有音频时仍需原版剧本和影片。可用 `./launch.sh --original-audio "/path/to/CLANNAD"` 指定原版目录。
+可用 `./launch.sh --original-audio "/path/to/CLANNAD"` 指定原版目录。`--wayland` 和 `--x11` 用于选择窗口后端，`--timeline` 可直接打开时间线。打包本地开发版可运行 `python3 tools/package.py --profile debug`。
 
 </details>
 
 <details>
-<summary><strong>Windows</strong> · x64 开发版与便携 ZIP</summary>
+<summary><strong>Windows</strong> · x64</summary>
 
-安装 Rust x64 MSVC 工具链、Visual Studio「使用 C++ 的桌面开发」工作负载及 Windows SDK。在 PowerShell 中运行：
+安装 Rust x64 MSVC 工具链、Visual Studio「使用 C++ 的桌面开发」工作负载和 Windows SDK。在 PowerShell 中运行以下命令。
 
 ```powershell
 git switch windows_platform
 cargo run --locked --bin clannad-remake
 ```
 
-校验 EXE 配套的标准资源，并生成 `dist/clannad-remake-windows-x64.zip`：
+如需打包，在 MSYS2 MINGW64（含 GCC、make、curl、tar 和 xz）中运行 `bash packaging/windows/build-audio-helper.sh`。再回到 PowerShell 校验资源并生成开发版 ZIP。
 
 ```powershell
 cargo run --locked --bin clannad-remake -- --verify-resources
-python tools/package.py --target x86_64-pc-windows-msvc
+python tools/package.py --profile debug --target x86_64-pc-windows-msvc
 ```
 
-[Windows 发布者签名说明][windows-signing]
+[Windows 签名说明][windows-signing]
 
 </details>
 
 <details>
-<summary><strong>Android</strong> · arm64 离线 APK</summary>
+<summary><strong>Android</strong> · ARM64</summary>
 
-在 x86_64 Linux 上准备 JDK 17、Android SDK Platform 35、Build Tools 35.0.0、NDK r27 或更高版本、`cwebp` 和 Python 的 Pillow。构建脚本默认读取 `~/android-sdk`，也可用 `ANDROID_HOME` 和 `ANDROID_NDK_HOME` 指定路径。
+在 x86_64 Linux 上准备 JDK 17、Android SDK Platform 35、Build Tools 35.0.0、NDK r27 或更高版本、`cwebp` 和 Python 的 Pillow。SDK 默认路径为 `~/android-sdk`，也可用 `ANDROID_HOME` 和 `ANDROID_NDK_HOME` 指定路径。
 
 ```bash
 git switch android_platform
 rustup target add aarch64-linux-android
-python3 packaging/android/build.py
-adb install --wait -r dist/clannad-remake-android-arm64-debug.apk
+python3 packaging/android/build.py --debug-key
 ```
 
-最后一行使用 ADB 安装到已连接的设备。正式签名时，设置 `ANDROID_KEYSTORE` 和需要的 `ANDROID_KEY_ALIAS`，运行 `python3 packaging/android/build.py --release-key`。[APK 构建脚本][android-build]
+[构建脚本][android-build]会打印 APK 路径。连接设备后可用 `adb install -r "APK路径"` 安装。调试签名与发行签名不同，无法直接覆盖安装。使用自己的发行签名时，改用 `--release-key` 并通过 `--signing-config` 指定签名配置文件。
 
 </details>
 
 <details>
-<summary><strong>macOS</strong> · 原生构建与应用打包</summary>
+<summary><strong>macOS</strong> · Apple Silicon</summary>
 
-在 Mac 上准备 Xcode 命令行工具和上述共用依赖，然后运行：
+准备 Xcode 命令行工具、Homebrew 和原生 ARM64 Python。按 [macOS 构建指南][macos-guide] 安装依赖并确认 FFmpeg 可用。
 
 ```bash
 git switch macos_platform
-cargo build --release --locked
-python3 tools/package.py --profile release
+cargo build --locked --bin clannad-remake
+python3 tools/package.py --profile debug
 ```
 
-生成的 ZIP 和包含 `CLANNAD.app` 的目录位于 `dist/` 下。[macOS 打包脚本][macos-package]
+[打包脚本][macos-package]将 ZIP 和含有 `CLANNAD.app` 的目录写入 `dist/`。
 
 </details>
 
-### 构建 iPad 版
+<details>
+<summary><strong>iPad</strong> · ARM64</summary>
 
-在装有 Xcode 的 Apple Silicon Mac 上安装 Rust、FFmpeg 和 Node.js，运行以下命令。产物位于 `dist/`。
+在装有 Xcode 的 Apple Silicon Mac 上运行以下命令。
 
-```sh
+```bash
+git switch ios_platform
 rustup target add aarch64-apple-ios
 python3 packaging/ios/build.py
 ```
 
-GitHub Actions 的「Build iPad app」为每次测试提供配套的 IPA 和资源包。正式 iPad 发布标签使用 `clannad-remake-ios-v<版本号>`，例如 `clannad-remake-ios-v2.1.0`。
+从 `dist/` 取出同一次构建的未签名 IPA 和 `standard.pak`，按[首次启动](#首次启动)中的 iPad 说明安装。
+
+</details>
+
+<details>
+<summary><strong>Nintendo Switch</strong> · 实验性移植</summary>
+
+本移植尚未完成真机验证。请先阅读 [Switch 指南][switch-guide]。在电脑上解开 `nsp-kit`，准备 Python 3、Git 和 FFmpeg，再从工具包目录运行以下命令。
+
+```bash
+bash make-data.sh
+python3 prepare-original.py "/path/to/CLANNAD" original
+```
+
+NRO 和精简 NSP 使用 SD 卡上 `switch/clannad-remake/` 下并排的 `data/` 与 `original/`。完整 NSP 已包含 remake 数据，仍需准备 `original/`。若旧目录缺少原版资源，请保留旧目录备份并用新版脚本重新生成。
+
+</details>
 
 ## 重制版的画面与系统设计
 
@@ -197,8 +241,23 @@ GitHub Actions 的「Build iPad app」为每次测试提供配套的 IPA 和资�
 - **分支与回溯**　两条路线汇入同一段剧情时，时间线上只画一个场景，却会分别记住你从哪条路来到这里。回到先前的选择，试试另一个回答，原先走过的路线仍会留在图上。
 - **标题与收藏**　故事里收集到的光玉会在标题画面的树下逐颗亮起。音乐室可以只列出旅途中听过的曲子，CG 鉴赏也会记住同一场景中你看过的不同画面。
 
+## 贡献者与致谢
+
+- **makabaka11（Retr0）** 将游戏移植到 iPad，完善了原版目录识别、启动时的资源检查和提示，并把 iPadOS 包纳入统一发布。[iPad 移植](https://github.com/MuRongxin/CLANNAD-remake/pull/1) · [资源引导](https://github.com/MuRongxin/CLANNAD-remake/pull/2) · [启动检查](https://github.com/MuRongxin/CLANNAD-remake/pull/4) · [发布流程](https://github.com/MuRongxin/CLANNAD-remake/pull/5)
+- **niceboat0** 提交了 Nintendo Switch 移植，支持手柄操作与主机存档。其中署名 **GTA5-NX** 的提交优化了启动时的资源读取和标题淡入。[Switch 移植](https://github.com/MuRongxin/CLANNAD-remake/pull/3)
+- **AlbireoSaya** 完善了 Apple Silicon Mac 的原生构建、应用打包和首次启动时的原版目录选择，并修复了启动和片尾音轨转换问题。[macOS 适配](https://github.com/MuRongxin/CLANNAD-remake/pull/7)
+
+感谢下载后继续做种的玩家，让更多人能通过 P2P 获取游戏和高清美术扩展包。
+
+欢迎提交修复和改进。目标分支、验证命令与 PR 说明见[贡献指南](CONTRIBUTING.md)。
+
+## 免责声明
+
+本项目由玩家制作，与原作发行方无隶属关系。原版游戏的剧本、音频、影片和原画由玩家自行提供。原作及 TV 动画的角色、美术、文字、音乐、配音、影像和标识等权利归各自权利人所有。请支持正版《CLANNAD》。
+
 [game-release]: https://github.com/MuRongxin/CLANNAD-remake/releases
-[hd-release]: https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-4x-20261126
+[hd-2x]: https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-2x-20261214
+[hd-4x]: https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-4x-20261214
 [linux]: https://github.com/MuRongxin/CLANNAD-remake/tree/main
 [windows]: https://github.com/MuRongxin/CLANNAD-remake/tree/windows_platform
 [android]: https://github.com/MuRongxin/CLANNAD-remake/tree/android_platform
@@ -207,13 +266,7 @@ GitHub Actions 的「Build iPad app」为每次测试提供配套的 IPA 和资�
 [windows-signing]: https://github.com/MuRongxin/CLANNAD-remake/blob/windows_platform/docs/windows-signing.md
 [android-build]: https://github.com/MuRongxin/CLANNAD-remake/blob/android_platform/packaging/android/build.py
 [macos-package]: https://github.com/MuRongxin/CLANNAD-remake/blob/macos_platform/tools/package.py
-
-欢迎提交修复和改进。目标分支、验证命令与 PR 说明见[贡献指南](CONTRIBUTING.md)。
-
-维护者可通过 GitHub Actions 自动构建游戏包：推送版本标签后生成 Linux、Windows 和 Android 包，完成后发布 Release；macOS 可在手动运行时选入。[自动打包、签名与发布配置](.github/RELEASING.md)
-
-## 免责声明
-
-本项目是玩家制作的《CLANNAD》非官方重制作品。原作的角色、剧本、美术、配音、音乐及标识的相关权利归各自权利人所有。请支持正版《CLANNAD》。
-
-转载、改编或再分发本仓库及发行包中的第三方素材时，请遵守各项素材的许可条款，并在需要时向相应权利人取得授权。
+[ios]: https://github.com/MuRongxin/CLANNAD-remake/tree/ios_platform
+[switch]: https://github.com/MuRongxin/CLANNAD-remake/tree/switch_platform
+[macos-guide]: https://github.com/MuRongxin/CLANNAD-remake/blob/macos_platform/packaging/macos/README.md
+[switch-guide]: https://github.com/MuRongxin/CLANNAD-remake/blob/switch_platform/switch/README.md
