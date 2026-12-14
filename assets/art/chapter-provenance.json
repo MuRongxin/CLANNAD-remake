@@ -19040,43 +19040,43 @@
     "output": "assets/art/april19-21/FGNG03.png",
     "reference": "reference/original/images/FGNG03/FGNG03.png",
     "references": [
-      "output/imagegen/fgng03-nagisa-rain-v1.png",
+      "output/imagegen/fgng03-nagisa-sandy-court-v5.png",
       "reference/original/images/FGNG03/FGNG03.png",
-      "artifacts/review-history/nagisa-cg-before-adoption/FGNG03.png"
+      "output/imagegen/fgng03-nagisa-downpour-v2.png"
     ],
     "reference_inputs": [
       {
-        "path": "output/imagegen/fgng03-nagisa-rain-v1.png",
-        "role": "大雨效果修正的底图，保留人物、姿势与构图",
-        "sha256": "bd3645600c9b2802a761a76e6cf3f0a936e0b7378361179a7aa5a10018b867c3"
+        "path": "output/imagegen/fgng03-nagisa-sandy-court-v5.png",
+        "role": "保留渚、篮球、校舍、围栏和雨势的画面底图",
+        "sha256": "b5669a5dbc446d30beb2e088a2f99ea770884749d359ceb2f56b6f74a0efa5a4"
       },
       {
         "path": "reference/original/images/FGNG03/FGNG03.png",
-        "role": "原版表情、动作与场景对照",
+        "role": "原版操场沙地的灰褐色调、细砂质感与落雨细节",
         "sha256": "2bad4a0d4f17171488bf8cbf4046c273824fcd11e9460ba587e1a52ad7dd1e06"
       },
       {
-        "path": "artifacts/review-history/nagisa-cg-before-adoption/FGNG03.png",
-        "role": "接入前画面与构图对照",
-        "sha256": "0162d893b615daea8702edef4df835b3b19eaa1eb117e4ff616f6f09325b2f70"
+        "path": "output/imagegen/fgng03-nagisa-downpour-v2.png",
+        "role": "接入前的大雨场景对照",
+        "sha256": "5e22a3abeac8747652db78502b5b26e9e8cb9b00ae6467e30066d3c1f604ca4d"
       }
     ],
     "alpha": false,
-    "generation_reference": "output/imagegen/fgng03-nagisa-rain-v1.png",
-    "generation_reference_sha256": "bd3645600c9b2802a761a76e6cf3f0a936e0b7378361179a7aa5a10018b867c3",
-    "previous_revision": "nagisa-basketball-polish-v1",
+    "generation_reference": "output/imagegen/fgng03-nagisa-sandy-court-v5.png",
+    "generation_reference_sha256": "b5669a5dbc446d30beb2e088a2f99ea770884749d359ceb2f56b6f74a0efa5a4",
+    "previous_revision": "fgng03-nagisa-downpour-v2",
     "variant": "古河渚在大雨中低头抱着篮球，独自在学校操场等待。",
-    "prompt": "制作要求摘要：以第一版试画为底图，保留渚的神情、抱球手势、斜向取景和校舍围栏。栗色短发被雨水压低，湿发束贴近脸颊，发梢和下巴滴水。加深浸湿的校服，保留不透明的厚布质感。在肩头、袖口和篮球上表现水流与雨点溅起的水花，加强前后景雨势、操场积水和冷色雨雾。古河渚在大雨中低头抱着篮球，独自在学校操场等待。",
+    "prompt": "以原版操场的局部为参照，只重绘地面。将右侧和手臂下方的操场画成压实的灰褐色细沙，雨水使沙土略微变暗，细小的浅色雨点疏密不均。去掉明显鞋印、积水、倒影和波纹。保留渚抱球的姿势、湿发、校服、球面水滴、校舍和围栏，维持大雨的方向、冷色光线和原有构图。",
     "generator": "built-in image_gen",
-    "generated_source": "output/imagegen/fgng03-nagisa-downpour-v2.png",
+    "generated_source": "output/imagegen/fgng03-nagisa-original-ground-v6.png",
     "size": [
       1672,
       941
     ],
     "mode": "RGB",
-    "sha256": "5e22a3abeac8747652db78502b5b26e9e8cb9b00ae6467e30066d3c1f604ca4d",
-    "previous_sha256": "0162d893b615daea8702edef4df835b3b19eaa1eb117e4ff616f6f09325b2f70",
-    "revision": "fgng03-nagisa-downpour-v2",
+    "sha256": "c9d835f602d800bc0747596f0138d8271eb5f89b1df84405e9c2e5961554cada",
+    "previous_sha256": "5e22a3abeac8747652db78502b5b26e9e8cb9b00ae6467e30066d3c1f604ca4d",
+    "revision": "fgng03-nagisa-original-ground-v6",
     "status": "adopted",
     "user_acceptance": "approved"
   },
