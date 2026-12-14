@@ -18,6 +18,7 @@ pub(crate) mod setup;
 pub(crate) mod sources;
 pub(crate) use sources::take_failure as take_source_failure;
 use music::MusicSource;
+use clannad_remake::movies::TV_ENDING;
 pub use settings::{
     AudioBus, AudioSettings, VOICE_CHARACTERS, actor_group, voice_actor, voice_preview_id,
 };
@@ -371,6 +372,28 @@ impl Audio {
         {
             self.decoded_music = None;
         }
+        if theme == TV_ENDING {
+            // Movie sound is a single seekable stream, including dialogue and music.
+            let bytes = music_bytes(theme);
+            let byte_len = bytes.len() as u64;
+            let source = Decoder::builder().with_data(Cursor::new(bytes))
+                .with_byte_len(byte_len).with_seekable(true).build();
+            match source {
+                Ok(source) => {
+                    let player = Player::connect_new(device.mixer());
+                    player.set_volume(self.music_output_gain());
+                    player.append(source);
+                    if elapsed_ms > 0
+                        && let Err(error) = player.try_seek(std::time::Duration::from_millis(elapsed_ms))
+                    {
+                        eprintln!("TV ending seek failed: {error}");
+                    }
+                    self.music = Some(player);
+                }
+                Err(error) => eprintln!("TV ending soundtrack decode failed: {error}"),
+            }
+            return;
+        }
         let loaded = if let Some((_, source)) = &self.decoded_music {
             Ok(source.clone())
         } else {
@@ -627,7 +650,10 @@ impl Audio {
                 ambient.gain * self.settings.bus_gain(AudioBus::Effects, self.focused),
             ));
         }
-        if !self.theme.is_empty() {
+        if self.theme == TV_ENDING {
+            result.push(track("bgm", TV_ENDING, "assets/cinematics/tv-ending/soundtrack.ogg".into(),
+                self.music.as_ref(), self.music_output_gain()));
+        } else if !self.theme.is_empty() {
             let spec = music::specification(self.theme);
             result.push(track(
                 "bgm",
@@ -707,6 +733,7 @@ impl Audio {
         for entry in &mut result {
             let kind = match entry.channel {
                 "voice" | "preview" => Some("voice"),
+                "bgm" | "album" if entry.id == TV_ENDING => Some("anime"),
                 "bgm" | "album" | "preview_music" => Some("music"),
                 "ambience" => Some("effect"),
                 "sfx" if matches!(entry.id, "TRET" | "S00") => Some("effect"),
@@ -750,7 +777,7 @@ impl Audio {
     }
     pub fn pause_scene_audio(&mut self) {
         // Movie audio follows the frozen picture; ordinary BGM keeps playing in menus.
-        if matches!(self.theme, "OP00")
+        if matches!(self.theme, "OP00" | TV_ENDING)
             && let Some(player) = &self.music
         {
             player.pause();
@@ -778,7 +805,7 @@ impl Audio {
         }
     }
     pub fn resume_scene_audio(&mut self) {
-        if matches!(self.theme, "OP00")
+        if matches!(self.theme, "OP00" | TV_ENDING)
             && let Some(player) = &self.music
         {
             player.play();
@@ -873,7 +900,7 @@ impl Audio {
 
     fn music_output_gain(&self) -> f32 {
         // The score schedules the OP on the music player to keep it in sync on restore.
-        if matches!(self.theme, "OP00") {
+        if matches!(self.theme, "OP00" | TV_ENDING) {
             return self.settings.bus_gain(AudioBus::Movie, self.focused) * self.music_gain;
         }
         // In settings a paused line should not lower the level used to adjust the sliders.
@@ -1058,6 +1085,11 @@ pub(crate) fn check_audio_playback() -> anyhow::Result<()> {
 // Normal play prefers real local files; original archives are opened only on demand.
 // Verification can force original-only reads.
 fn music_bytes(theme: &str) -> Cow<'static, [u8]> {
+    if theme == TV_ENDING {
+        // This independent soundtrack never goes through the player's game directory.
+        return Cow::Borrowed(clannad_remake::assets::music_bytes(TV_ENDING)
+            .expect("bundled TV ending soundtrack"));
+    }
     let spec = music::specification(theme);
     let (kind,id,local)=("music", spec.resource.as_str(), spec.asset.as_str());
     sources::current().load(kind, id, &[local.into()], None, |provider| {
@@ -1198,9 +1230,10 @@ mod tests {
         for theme in music::specifications()
             .iter()
             .map(|track| track.theme.as_str())
+            .chain(std::iter::once(TV_ENDING))
         {
             let mut audio = Audio::inactive();
-            audio.restore_music(theme, 0, !matches!(theme, "OP00"));
+            audio.restore_music(theme, 0, !matches!(theme, "OP00" | TV_ENDING));
             let (player, _output) = Player::new();
             player.append(
                 rodio::source::SineWave::new(440.)
@@ -1212,7 +1245,7 @@ mod tests {
             audio.update_mix(250, MusicContext::Pause);
             let player = audio.music.as_ref().unwrap();
             assert!(!player.empty(), "{theme}");
-            assert_eq!(player.is_paused(), matches!(theme, "OP00"), "{theme}");
+            assert_eq!(player.is_paused(), matches!(theme, "OP00" | TV_ENDING), "{theme}");
             assert!(player.volume() > 0., "{theme}");
 
             audio.resume_scene_audio();

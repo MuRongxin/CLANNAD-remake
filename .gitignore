@@ -54,7 +54,12 @@ __pycache__/
 /assets/cinematics/provenance.json
 /assets/cinematics/op00/
 /assets/cinematics/memories/
-/assets/cinematics/tv-ending/
+# Only the two independently bundled ending clips and their metadata.
+/assets/cinematics/tv-ending/*
+!/assets/cinematics/tv-ending/After-Story-11m33s-16m17s-part1.mp4
+!/assets/cinematics/tv-ending/After-Story-11m33s-16m17s-part2.mp4
+!/assets/cinematics/tv-ending/source.json
+!/tools/import_tv_ending.py
 *.dbs
 *.wmv
 *.omv

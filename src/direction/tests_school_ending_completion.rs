@@ -62,30 +62,37 @@ fn school_ending_completion_completed_no_fuko_exit_does_not_inherit_an_older_rev
 }
 
 #[test]
-fn school_ending_completion_retired_film_has_no_wait_and_resumes_legacy_saves() {
+fn school_ending_completion_tv_film_plays_and_resumes_legacy_saves() {
     let id = "after-story.19140430";
     let mut direct = base();
     direct.seek(id).unwrap();
+    let mut previous = direct.snapshot();
+    previous.fingerprint = "92ba94672b3b5052".into();
+    let mut restored = direct.clone();
+    restored.restore(previous, id).unwrap();
+    direct.advance();
+    restored.advance();
+    assert_eq!(restored.snapshot(), direct.snapshot());
+    let start = direct.state.effects.true_credits.expect("TV ending did not start");
+    assert_eq!(direct.state.music.resource.as_deref(), Some(crate::movies::TV_ENDING));
+    assert_eq!(direct.now_ms, start);
+
+    direct.tick(12000);
     let mut legacy = direct.snapshot();
     legacy.fingerprint = "5969dde81406d786".into();
-    legacy.cursor = 199446;
-    legacy.state.effects.true_credits = Some(legacy.now_ms);
-    legacy.state.music.resource = Some("TV_ENDING".into());
-    legacy.gate = Gate::Time {
-        until_ms: legacy.now_ms + 25000,
-        interruptible: false,
-        barrier: Barrier::Wait,
-    };
-    let mut resumed = direct.clone();
-    resumed.restore(legacy, id).unwrap();
-    resumed.tick(0);
-    direct.advance();
-    for d in [direct, resumed] {
-        assert!(d.state.effects.true_credits.is_none());
-        assert_ne!(d.state.music.resource.as_deref(), Some("TV_ENDING"));
-        assert!(d.cursor() >= 199459);
-        if let Gate::Time { until_ms, .. } = d.gate {
-            assert!(until_ms - d.now_ms < 10000);
-        }
+    // The last line before the film advances without waiting for input.
+    let film_node = "after-story.19140470";
+    assert_eq!(legacy.state.message.as_deref(), Some(film_node));
+    restored.restore(legacy, film_node).unwrap();
+    assert_eq!(restored.snapshot(), direct.snapshot());
+    restored.advance();
+    assert_eq!(restored.now_ms, start + 12000);
+    assert_eq!(restored.state.effects.true_credits, Some(start));
+    for _ in 0..10 {
+        if restored.state.effects.true_credits.is_none() { break; }
+        tick(&mut restored);
     }
+    assert_eq!(restored.now_ms - start, 284000);
+    assert!(restored.state.effects.true_credits.is_none());
+    assert_ne!(restored.state.music.resource.as_deref(), Some(crate::movies::TV_ENDING));
 }
