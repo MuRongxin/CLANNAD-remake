@@ -27,10 +27,12 @@ pub struct Progress {
     pub done: [usize; 4],
     pub total: [usize; 4],
     pub active: Option<usize>,
+    pub opening_failed: bool,
     pub errors: Vec<String>,
     pub message: String,
 }
 pub struct Verified {
+    pub(crate) text: Option<clannad_remake::legacy::local_text::Catalogue>,
     pub(super) sources: sources::Sources,
     pub root: Option<PathBuf>,
     plan: Option<background::Plan>,
@@ -116,9 +118,19 @@ pub fn check(directory: Option<PathBuf>, force: bool, copy: bool, config: Option
         let outcome = (|| {
             let store = import::store().map_err(|e| failure("无法定位 remake 目录", e))?;
             import::cleanup(&store);
-            run_check(
+            let root = directory.ok_or_else(|| Progress {
+                message: "请选择原版游戏安装目录。".into(), ..Default::default()
+            })?.canonicalize().map_err(|e|failure("原版游戏位置无法访问，请重新选择。",e))?;
+            let _ = sender.send(Event::Progress(Progress{
+                message:"正在检查原版双语文本和影片…".into(), ..Default::default()
+            }));
+            let text = clannad_remake::local_content::load(&root, ||cancellation.load(Ordering::Relaxed))
+                .map_err(|e|failure("无法读取原版双语文本，请选择包含 dat 的官方中文版目录。",format!("{e:#}")))?;
+            crate::movie_stream::verify(&root,&cancellation)
+                .map_err(|e|failure("无法读取原版影片，请检查 mov 目录和 FFmpeg。",format!("{e:#}")))?;
+            let mut verified = run_check(
                 sources::local_roots(),
-                directory,
+                Some(root.clone()),
                 force,
                 copy.then_some(store.as_path()),
                 cache.as_deref(),
@@ -127,7 +139,13 @@ pub fn check(directory: Option<PathBuf>, force: bool, copy: bool, config: Option
                     let _ = sender.send(Event::Progress(progress.clone()));
                 },
                 &requirements(),
-            )
+            )?;
+            verified.text = Some(text);
+            verified.root = Some(root);
+            if let Some(plan)=&mut verified.plan {
+                plan.add_local_content().map_err(|e|failure("无法准备原版资源加速",e))?;
+            }
+            Ok(verified)
         })();
         if !cancellation.load(Ordering::Relaxed) {
             let _ = sender.send(Event::Finished(outcome));
@@ -204,6 +222,7 @@ fn run_check(
     }
     report(&progress);
     let mut missing = Vec::new();
+    let mut opening_audio = sources::OpeningAudio::LocalFirst;
     if force || roots.is_empty() {
         missing.extend(required);
     } else {
@@ -264,6 +283,11 @@ fn run_check(
                         progress.done[item.group] += 1;
                     }
                     Ok(None) => missing.push(item),
+                    Err(_) if item.group == 3 => {
+                        // A bad loose OP must not mask a working soundtrack in the movie.
+                        opening_audio = sources::OpeningAudio::OriginalOnly;
+                        missing.push(item);
+                    }
                     Err(error) => record(&mut progress, format!("本地音频 {}：{error}", item.id)),
                 }
                 if index % 256 == 0 {
@@ -284,6 +308,7 @@ fn run_check(
     if missing.is_empty() {
         save_index(cache_path, &cache, &next);
         return Ok(Verified {
+            text: None,
             // Retain a supplied fallback lazily, without touching the original directory.
             sources: sources::Sources::verified(roots, directory, false, None),
             root: None,
@@ -357,12 +382,22 @@ fn run_check(
             if cache.original.get(path) != Some(&entry) {
                 for item in &items {
                     import::interrupted(cancel)?;
-                    check_binding(&original, item, cancel)
-                        .map_err(|e| io::Error::new(e.kind(), format!("{}：{e}", item.id)))?;
+                    if let Err(e) = check_binding(&original, item, cancel) {
+                        if item.group != 3 {
+                            return Err(io::Error::new(e.kind(), format!("{}：{e}", item.id)));
+                        }
+                        import::interrupted(cancel)?;
+                        // The video is checked independently. Accept the movie without
+                        // sound for this session, but retry its audio on the next launch.
+                        opening_audio = sources::OpeningAudio::Silent;
+                        progress.opening_failed = true;
+                    }
                 }
                 stamp.ensure_same(path)?;
             }
-            next.original.insert(path.to_owned(), entry);
+            if group != 3 || opening_audio != sources::OpeningAudio::Silent {
+                next.original.insert(path.to_owned(), entry);
+            }
             Ok(import::Input {
                 path: path.to_owned(),
                 name,
@@ -396,11 +431,15 @@ fn run_check(
             source: root.clone(),
             roots: roots.clone(),
             force,
+            opening_audio,
             files,
             index: next,
         });
+    let mut sources = sources::Sources::verified(roots, Some(root.clone()), force, Some(original));
+    sources.opening_audio = opening_audio;
     Ok(Verified {
-        sources: sources::Sources::verified(roots, Some(root.clone()), force, Some(original)),
+        text: None,
+        sources,
         root: Some(root),
         plan,
     })
@@ -505,6 +544,7 @@ pub fn install(verified: Verified) -> BackgroundImport {
 #[cfg(test)]
 pub(crate) fn test_verified(root: PathBuf) -> Verified {
     Verified {
+        text: None,
         sources: sources::Sources::verified(Vec::new(), Some(root.clone()), false, None),
         root: Some(root),
         plan: None,
@@ -521,7 +561,7 @@ pub fn check_headless(directory: Option<PathBuf>, force: bool) -> anyhow::Result
         match job.receiver.recv_timeout(Duration::from_secs(60))? {
             Event::Finished(Ok(verified)) => {
                 install(verified);
-                println!("audio_setup result=passed embedded_original_fallback=disabled");
+                println!("audio_setup result=passed embedded_original_fallback=disabled text=external movies=external");
                 return Ok(());
             }
             Event::Finished(Err(progress)) => {
@@ -924,6 +964,42 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn unreadable_opening_track_is_nonblocking_and_not_cached_on_import() {
+        let base = std::env::temp_dir().join(format!("clannad-op-audio-{}", std::process::id()));
+        let root = base.join("original");
+        let store = base.join(import::FOLDER);
+        fs::create_dir_all(&root).unwrap();
+        fs::create_dir_all(base.join("assets/audio")).unwrap();
+        fs::write(base.join("assets/audio/OP00.ogg"), b"bad local track").unwrap();
+        // This is the audio-only check. The startup video gate runs separately.
+        fs::write(root.join("OP00_HIGH.wmv"), b"no audio stream").unwrap();
+        let cancel = AtomicBool::new(false);
+        let mut items = vec![Required {
+            group: 3,
+            id: "OP00".into(),
+            paths: vec!["assets/audio/OP00.ogg".into()],
+        }];
+        let mut last = Progress::default();
+        let verified = run_check(
+            vec![base.clone()], Some(root.clone()), false, Some(&store), None,
+            &cancel, |p| last = p.clone(), &items,
+        ).unwrap();
+        assert!(last.opening_failed && last.errors.is_empty());
+        assert_eq!(verified.sources.opening_audio, sources::OpeningAudio::Silent);
+        let imported = verified.plan.unwrap().copy(&cancel, &base.join("config.json")).unwrap();
+        assert_eq!(imported.opening_audio, sources::OpeningAudio::Silent);
+        let live = store.join("current");
+        assert_eq!(fs::read(live.join("OP00_HIGH.wmv")).unwrap(), b"no audio stream");
+        assert!(Index::load(&live.join(INDEX_FILE)).original.is_empty());
+        items.push(Required { group: 2, id: "TRET".into(), paths: vec![] });
+        let Err(progress) = verify_required(vec![], Some(root), true, &cancel, |_| {}, &items)
+        else { panic!("missing effect must still block startup") };
+        assert!(progress.opening_failed);
+        assert!(progress.errors.iter().any(|s| s.contains("TRET")));
+        fs::remove_dir_all(base).unwrap();
+    }
+
     #[test]
     fn mixed_local_and_original_sources_only_require_the_missing_resource() {
         let base =

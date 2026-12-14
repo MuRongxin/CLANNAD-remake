@@ -104,6 +104,7 @@ impl HdCache {
 }
 
 pub(super) struct TextureCache {
+    movie: crate::movie_stream::Player,
     original_pack: Option<Arc<Pack>>,
     originals: HashMap<Key, (wgpu::BindGroup, usize, u64)>,
     layout: wgpu::BindGroupLayout,
@@ -126,6 +127,7 @@ impl TextureCache {
     ) -> Result<Self> {
         let count = bytes.len();
         Ok(Self {
+            movie: Default::default(),
             layout,
             sampler,
             bytes,
@@ -223,6 +225,9 @@ impl TextureCache {
                 }
             }
         }
+        if !quads.iter().any(|q| clannad_remake::movies::frame(q.texture).is_some()) {
+            self.movie.stop();
+        }
         let used: HashSet<_> = quads
             .iter()
             .filter(|quad| {
@@ -254,6 +259,19 @@ impl TextureCache {
                 Cow::Owned(clannad_remake::credits::photo_image(
                     index - clannad_remake::credits::texture_start(),
                 )?)
+            } else if let Some((id,frame)) = clannad_remake::movies::frame(index) {
+                let sources=crate::audio::sources::current();
+                let result=sources.original_path.as_deref()
+                    .ok_or_else(||anyhow::anyhow!("需要原版影片目录"))
+                    .and_then(|root| self.movie.image(root,id,frame));
+                match result {
+                    Ok(image)=>Cow::Owned(image),
+                    Err(e)=>{
+                        self.movie.stop();
+                        crate::audio::sources::failed("movie",id,&e);
+                        Cow::Owned(image::RgbaImage::new(1,1))
+                    }
+                }
             } else if let Some(bytes) = self.bytes[index] {
                 Cow::Owned(image::load_from_memory(bytes)?.to_rgba8())
             } else {

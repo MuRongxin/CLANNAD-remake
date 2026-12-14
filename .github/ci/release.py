@@ -70,7 +70,7 @@ def source_metadata(commit):
     return tomllib.loads(base64.b64decode(data["content"]).decode())["package"]
 
 
-def make_sources(tag, macos=False, test_build=False):
+def make_sources(tag, macos=True, test_build=False):
     version = tag_version(tag)
     # Resolve every branch once; all build jobs subsequently check out these SHAs.
     tag_commit = api("commits/" + ("main" if test_build else quote(tag, safe="")))["sha"]
@@ -159,7 +159,9 @@ def release_body(tag, sources):
         lines[0] += " · 测试草稿，不用于正式发布"
     if any(row["platform"] == "macos-arm64" for row in sources):
         section = lines.index("### 切换游戏美术")
-        lines[section:section] = ["macOS 为实验性 Apple Silicon 版，未使用 Apple Developer 签名或公证。", ""]
+        lines[section:section] = [
+            "macOS 实验版仅支持 Apple Silicon。解压 ZIP 后打开 `CLANNAD.app`，按提示选择原版游戏目录。"
+            "应用使用临时签名，未经 Apple 公证。", ""]
     for row in sources:
         lines.append(f"| {row['platform']} | `{row['branch']}` | "
                      f"[{row['sha'][:12]}](https://github.com/{repository()}/commit/{row['sha']}) |")
@@ -202,7 +204,7 @@ def validate_draft(tag, sources, release):
 def plan():
     tag = os.environ["RELEASE_TAG"]
     test_build = os.environ.get("TEST_BUILD") == "true"
-    sources = make_sources(tag, os.environ.get("INCLUDE_MACOS") == "true", test_build=test_build)
+    sources = make_sources(tag, macos=os.environ.get("INCLUDE_MACOS", "true") == "true", test_build=test_build)
     if test_build:
         if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
             raise ValueError("Specify the base version, such as v2.0.0, for a test build")

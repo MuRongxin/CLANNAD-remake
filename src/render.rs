@@ -26,7 +26,7 @@ pub const TITLE_COPYRIGHT_TEXTURE: usize = 14;
 pub const TITLE_BACKGROUND_ASSET: &str = "assets/art/title-v1/grove.png";
 // Keep UI art after the generated chapter and opening sequence indices.
 pub const STAFF_ALBUM_TEXTURE: usize =
-    17 + clannad_remake::assets::CHAPTER_ART.len() + clannad_remake::assets::OP00_FRAMES.len() + clannad_remake::assets::SZZC_CANONICAL_FRAMES.len() + clannad_remake::credits::PHOTO_COUNT;
+    17 + clannad_remake::assets::CHAPTER_ART.len() + clannad_remake::movies::SLOTS + clannad_remake::credits::PHOTO_COUNT;
 pub const STAFF_ORNAMENTS_TEXTURE: usize = STAFF_ALBUM_TEXTURE + 1;
 pub const STAFF_DEDICATION_TEXTURE: usize = STAFF_ALBUM_TEXTURE + 2;
 pub const TITLE_LETTERS_TEXTURE: usize = STAFF_DEDICATION_TEXTURE + 1;
@@ -38,7 +38,6 @@ pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
 pub const GAMEPAD_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
 pub const CONFIRM_TEXTURE: usize = GAMEPAD_TEXTURE + 1;
 pub const HILL_ENVIRONMENT_TEXTURE: usize = CONFIRM_TEXTURE + 1;
-pub const TV_ENDING_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     ChevronDown = 2,
@@ -575,16 +574,7 @@ impl Renderer {
                 .map(|art| (Some(art.bytes), Some(art.path))),
         )
         .unzip();
-        texture_bytes.extend(
-            clannad_remake::assets::OP00_FRAMES
-                .iter()
-                .map(|(_, bytes)| Some(*bytes)),
-        );
-        texture_bytes.extend(
-            clannad_remake::assets::SZZC_CANONICAL_FRAMES
-                .iter()
-                .map(|(_, bytes)| Some(*bytes)),
-        );
+        texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::movies::SLOTS));
         texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::credits::PHOTO_COUNT));
         texture_bytes.extend([
             Some(include_bytes!("../assets/branding/staff/album.png").as_slice()),
@@ -600,8 +590,7 @@ impl Renderer {
             Some(include_bytes!("../assets/ui/confirm/blossom.png").as_slice()),
             Some(include_bytes!("../assets/cinematics/hill/environment.png").as_slice()),
         ]);
-        debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
-        texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));
+        debug_assert_eq!(texture_bytes.len(), HILL_ENVIRONMENT_TEXTURE + 1);
         let textures = textures::TextureCache::new(layout, sampler, texture_bytes, hd_sources)?;
         let fonts = fonts::font_system();
         let cache = Cache::new(&device);

@@ -27,16 +27,42 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "windows_platform"):
                 release.make_sources("v2.0.1")
 
-    def test_each_source_is_pinned_and_macos_is_opt_in(self):
-        def api(path):
-            if path.startswith("commits/"):
-                return {"sha": "a" * 40}
-            return {"content": base64.b64encode(
-                b'[package]\nversion="2.0.0"\nauthors=["Murongxin"]\n').decode()}
-        with patch.object(release, "api", side_effect=api):
-            platforms = {row["platform"] for row in release.make_sources("v2.0.0")}
-            self.assertEqual(platforms, {"linux-x86_64", "windows-x64", "android-arm64", "ios-arm64"})
-            self.assertEqual(len(release.make_sources("v2.0.0", macos=True)), 5)
+    def test_plan_includes_macos_by_default_and_keeps_ipad_separate(self):
+        refs = ["v2.2.0", "windows_platform", "android_platform", "ios_platform", "macos_platform"]
+        commits = {f"commits/{ref}": {"sha": str(i) * 40} for i, ref in enumerate(refs)}
+        metadata = {"version": "2.2.0", "authors": ["Murongxin"]}
+        for setting in (None, "true", "false"):
+            with self.subTest(setting=setting), tempfile.TemporaryDirectory() as temp:
+                output, summary = Path(temp) / "output", Path(temp) / "summary"
+                env = {"RUNNER_TEMP": temp, "GITHUB_OUTPUT": str(output), "GITHUB_STEP_SUMMARY": str(summary),
+                       "GITHUB_REPOSITORY": "owner/repo", "RELEASE_TAG": "v2.2.0", "VALIDATE_ONLY": "true"}
+                if setting is not None:
+                    env["INCLUDE_MACOS"] = setting
+                with patch.dict(os.environ, env, clear=True), patch.object(release, "prepare_signing"), \
+                        patch.object(release, "api", side_effect=commits.__getitem__) as api, \
+                        patch.object(release, "source_metadata", return_value=metadata):
+                    release.plan()
+                values = dict(line.split("=", 1) for line in output.read_text().splitlines())
+                matrix = {row["platform"]: row for row in json.loads(values["matrix"])["include"]}
+                platforms = {"linux-x86_64", "windows-x64", "android-arm64"}
+                if setting != "false":
+                    platforms.add("macos-arm64")
+                    self.assertEqual(matrix["macos-arm64"], dict(platform="macos-arm64", branch="macos_platform",
+                                                                runner="macos-15", sha="4" * 40))
+                self.assertEqual(set(matrix), platforms)
+                self.assertEqual(values["ios_sha"], "3" * 40)
+                self.assertEqual({s["platform"] for s in json.loads(values["sources"])}, platforms | {"ios-arm64"})
+                self.assertEqual(api.call_count, len(platforms) + 1)
+
+    def test_macos_version_must_match_the_tag(self):
+        def metadata(branch):
+            return {"version": "2.1.1" if branch == "macos_platform" else "2.2.0", "authors": ["Murongxin"]}
+        with patch.object(release, "api", side_effect=lambda path: {"sha": path.split("/")[-1]}), \
+                patch.object(release, "source_metadata", side_effect=metadata):
+            with self.assertRaisesRegex(ValueError, "macos_platform"):
+                release.make_sources("v2.2.0")
+
+    def test_rejects_unsafe_tag(self):
         with self.assertRaises(ValueError):
             release.tag_version("v2.0.0; echo unsafe")
 

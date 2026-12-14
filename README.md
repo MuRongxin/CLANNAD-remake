@@ -12,12 +12,11 @@
 
 《CLANNAD》是一部从校园延伸到家庭的视觉小说。
 
-本项目只是相当于原版游戏的外置Mod，提供了一套全新的游戏系统；
-**运行 Remake 必须依赖《CLANNAD》原版游戏。** remake不包含任何原作的内容；
+这是非官方的《CLANNAD》扩展项目。**运行时需要玩家自行准备原版游戏。**
 
 ## 开始游玩
 
-先准备好《CLANNAD》原版游戏。重制版需要依附在原版游戏的基础上运行！
+当前 Linux 开发版从官方中文版安装目录读取双语剧本、音频和影片。请选择包含 `dat`、`mov`、`bgm`、`koe` 与 `wav` 的游戏根目录。旧版仅缓存音频的玩家需要重新选择一次原版目录。
 
 在[游戏发行页][game-release]下载自己平台的全部 7z 分卷，放在同一文件夹，用 7-Zip 打开 `.7z.001` 并解压。如果已拿到完整的游戏包，直接按下表操作。
 
@@ -112,7 +111,7 @@ Android 在同一设置页点击「选择资源包」，通过系统文件选择
 
 平台源码分支：[Linux（main）][linux] · [Windows][windows] · [Android][android] · [macOS][macos]。
 
-以下命令都在含有完整 `assets/` 的仓库根目录执行。共用依赖为 **Rust 1.94+、Node.js 18+、Python 3 和 FFmpeg**（含 `ffprobe`）。Node.js 生成时间线布局，FFmpeg 转换游戏内影片。Linux、Windows 和 macOS 还需安装 CMake 来编译 SDL3。展开对应平台查看命令。
+以下命令都在含有完整 `assets/` 的仓库根目录执行。共用依赖为 **Rust 1.94+、Node.js 18+、Python 3 和 FFmpeg**（含 `ffprobe`）。Node.js 生成时间线布局，Linux 运行时由 FFmpeg 解码本地影片。Linux、Windows 和 macOS 还需安装 CMake 来编译 SDL3。展开对应平台查看命令。
 
 <details>
 <summary><strong>Linux</strong> · 日常开发与便携包</summary>
@@ -132,7 +131,7 @@ bash tools/build.sh build --release --locked
 python3 tools/package.py --profile release
 ```
 
-开发目录已有的 `assets/audio/` 音频优先使用。也可用 `./launch.sh --original-audio "/path/to/CLANNAD"` 指定原版目录。
+即使开发目录已有音频，仍需原版剧本和影片。可用 `./launch.sh --original-audio "/path/to/CLANNAD"` 指定原版目录。
 
 </details>
 

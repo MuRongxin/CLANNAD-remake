@@ -10,9 +10,9 @@ on:
         required: true
         type: string
       include_macos:
-        description: Also build the experimental macOS Apple Silicon package
+        description: Build the experimental macOS Apple Silicon package
         type: boolean
-        default: false
+        default: true
       test_build:
         description: Build current platform branches into a separate test draft (never publish)
         type: boolean
@@ -55,7 +55,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
-          INCLUDE_MACOS: ${{ inputs.include_macos || false }}
+          INCLUDE_MACOS: ${{ github.event_name == 'push' || inputs.include_macos }}
           VALIDATE_ONLY: ${{ inputs.validate_only || false }}
           TEST_BUILD: ${{ inputs.test_build || false }}
           CLANNAD_RELEASE_P12_BASE64: ${{ secrets.CLANNAD_RELEASE_P12_BASE64 }}
@@ -140,10 +140,6 @@ jobs:
             /*
             !/assets/direction/opening-*-v5.json
             !/assets/story/opening-*-v5.json
-            /assets/direction/opening-school-ending-complete-v5.json
-            /assets/direction/opening-after90-complete-v5.json
-            /assets/direction/opening-after89-complete-v5.json
-            /assets/story/opening-school-ending-complete-v5.json
       - uses: dtolnay/rust-toolchain@stable
       - name: Install Linux tools
         if: runner.os == 'Linux'
@@ -153,6 +149,7 @@ jobs:
       - name: Install macOS tools
         if: runner.os == 'macOS'
         run: |
+          test "$(uname -m)" = arm64
           brew install ffmpeg-full sevenzip openssl@3
           echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
           echo "$(brew --prefix openssl@3)/bin" >> "$GITHUB_PATH"
