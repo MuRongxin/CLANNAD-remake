@@ -54,7 +54,7 @@ struct Layout { photos: Vec<Photo> }
 static LAYOUT: LazyLock<Layout> = LazyLock::new(|| serde_json::from_str(include_str!("../assets/cinematics/true-credits/layout.json")).expect("true-credit photo layout"));
 pub const PHOTO_COUNT: usize = 15;
 pub fn photos() -> &'static [Photo] { &LAYOUT.photos }
-pub fn texture_start() -> usize { 17 + crate::assets::CHAPTER_ART.len() + crate::assets::OP00_FRAMES.len() + crate::assets::SZZC_CANONICAL_FRAMES.len() }
+pub fn texture_start() -> usize { 17 + crate::assets::CHAPTER_ART.len() + crate::movies::SLOTS }
 pub fn photo_image(index: usize) -> anyhow::Result<image::RgbaImage> {
     let p=&photos()[index];
     let art=crate::assets::art(&p.base_resource).expect("canonical recap CG");

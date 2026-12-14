@@ -34,6 +34,7 @@ pub struct Progress {
     pub message: String,
 }
 pub struct Verified {
+    pub(crate) text: Option<clannad_remake::legacy::local_text::Catalogue>,
     pub(super) sources: sources::Sources,
     pub root: Option<PathBuf>,
     plan: Option<background::Plan>,
@@ -118,9 +119,19 @@ pub fn check(directory: Option<PathBuf>, force: bool, copy: bool, config: Option
         let outcome = (|| {
             let store = import::store().map_err(|e| failure("无法定位 remake 目录", e))?;
             import::cleanup(&store);
-            run_check(
+            let root = directory.ok_or_else(|| Progress {
+                message: "请选择原版游戏安装目录。".into(), ..Default::default()
+            })?.canonicalize().map_err(|e|failure("原版游戏位置无法访问，请重新选择。",e))?;
+            let _ = sender.send(Event::Progress(Progress{
+                message:"正在检查原版双语文本和影片…".into(), ..Default::default()
+            }));
+            let text = clannad_remake::local_content::load(&root, ||cancellation.load(Ordering::Relaxed))
+                .map_err(|e|failure("无法读取原版双语文本，请选择包含 dat 的官方中文版目录。",format!("{e:#}")))?;
+            crate::movie_stream::verify(&root,&cancellation)
+                .map_err(|e|failure("无法读取原版影片，请检查 mov 目录和 FFmpeg。",format!("{e:#}")))?;
+            let mut verified = run_check(
                 sources::local_roots(),
-                directory,
+                Some(root.clone()),
                 force,
                 copy.then_some(store.as_path()),
                 cache.as_deref(),
@@ -129,7 +140,14 @@ pub fn check(directory: Option<PathBuf>, force: bool, copy: bool, config: Option
                     let _ = sender.send(Event::Progress(progress.clone()));
                 },
                 &requirements(),
-            )
+            )?;
+            verified.text = Some(text);
+            verified.root = Some(root);
+            if let Some(plan)=&mut verified.plan {
+                plan.add_local_content().map_err(|e|failure("无法准备原版资源加速",e))?;
+            }
+            Ok(verified)
+
         })();
         if !cancellation.load(Ordering::Relaxed) {
             let _ = sender.send(Event::Finished(outcome));
@@ -286,6 +304,7 @@ fn run_check(
     if missing.is_empty() {
         save_index(cache_path, &cache, &next);
         return Ok(Verified {
+            text: None,
             // Retain a supplied fallback lazily, without touching the original directory.
             sources: sources::Sources::verified(roots, directory, false, None),
             root: None,
@@ -407,6 +426,7 @@ fn run_check(
             index: next,
         });
     Ok(Verified {
+        text: None,
         sources: sources::Sources::verified(roots, Some(root.clone()), force, Some(original)),
         root: Some(root),
         plan,
@@ -512,6 +532,7 @@ pub fn install(verified: Verified) -> BackgroundImport {
 #[cfg(test)]
 pub(crate) fn test_verified(root: PathBuf) -> Verified {
     Verified {
+        text: None,
         sources: sources::Sources::verified(Vec::new(), Some(root.clone()), false, None),
         root: Some(root),
         plan: None,
@@ -528,7 +549,7 @@ pub fn check_headless(directory: Option<PathBuf>, force: bool) -> anyhow::Result
         match job.receiver.recv_timeout(Duration::from_secs(60))? {
             Event::Finished(Ok(verified)) => {
                 install(verified);
-                println!("audio_setup result=passed embedded_original_fallback=disabled");
+                println!("audio_setup result=passed embedded_original_fallback=disabled text=external movies=external");
                 return Ok(());
             }
             Event::Finished(Err(progress)) => {

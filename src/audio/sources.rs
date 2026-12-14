@@ -41,7 +41,7 @@ pub(super) fn configure(original: Option<PathBuf>, force_original: bool) -> io::
     Ok(())
 }
 
-pub(super) fn current() -> Arc<Sources> {
+pub(crate) fn current() -> Arc<Sources> {
     Arc::clone(
         &SOURCES
             .get_or_init(|| RwLock::new(Arc::new(Sources::new(local_roots(), None, false))))
@@ -57,11 +57,11 @@ pub(super) fn install(sources: Sources) {
     let _ = take_failure();
 }
 
-pub(super) fn failed(kind: &str, id: &str, error: &dyn std::fmt::Display) {
-    if matches!(kind, "voice" | "music" | "effect") {
+pub(crate) fn failed(kind: &str, id: &str, error: &dyn std::fmt::Display) {
+    if matches!(kind, "voice" | "music" | "effect" | "movie") {
         let mut failure = FAILURE.lock().unwrap_or_else(|e| e.into_inner());
         if failure.is_none() {
-            *failure = Some(format!("音频资源无法读取：{kind}/{id}\n{error}"));
+            *failure = Some(format!("原版资源无法读取：{kind}/{id}\n{error}"));
         }
     }
 }
@@ -85,9 +85,9 @@ pub(super) fn local_roots() -> Vec<PathBuf> {
     roots
 }
 
-pub(super) struct Sources {
+pub(crate) struct Sources {
     roots: Vec<PathBuf>,
-    original_path: Option<PathBuf>,
+    pub(crate) original_path: Option<PathBuf>,
     original: OnceLock<Result<OriginalAudio, String>>,
     force_original: bool,
     selected: Mutex<BTreeMap<(String, String), String>>,

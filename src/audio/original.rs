@@ -17,7 +17,7 @@ fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message.into())
 }
 
-pub(super) fn ffmpeg() -> std::process::Command {
+pub(crate) fn ffmpeg() -> std::process::Command {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

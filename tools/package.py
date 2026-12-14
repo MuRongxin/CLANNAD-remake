@@ -17,6 +17,8 @@ parser.add_argument('--target', choices=['x86_64-pc-windows-msvc', 'x86_64-pc-wi
                     help='build and package the specified Windows x64 target')
 parser.add_argument('--signing-config', type=Path, help='local publisher signing.json (never packaged)')
 args=parser.parse_args()
+from verify_audio_policy import check_source
+check_source(base)
 release=metadata()
 identity=signing_identity(args.signing_config) if args.profile=='release' else None
 system=platform.system().lower()

@@ -3,6 +3,7 @@
     windows_subsystem = "windows"
 )]
 mod audio;
+mod movie_stream;
 mod bindings;
 mod fonts;
 mod render;
@@ -591,7 +592,7 @@ impl ApplicationHandler for App {
                     }
                 }
                 if let Some(setup) = &mut self.audio_setup
-                    && let Some(verified) = setup.poll()
+                    && let Some(mut verified) = setup.poll()
                 {
                     if self.setup_smoke.is_some() {
                         assert_eq!(self.setup_smoke_stage, 2);
@@ -603,6 +604,13 @@ impl ApplicationHandler for App {
                             "SMOKE_AUDIO_SETUP_OK invalid_path=rejected auto_enter=verified remembered=verified"
                         );
                         self.setup_smoke = None;
+                    }
+                    if let Some(db) = verified.text.take()
+                        && let Err(e) = self.ui.bind_original(db)
+                    {
+                        *setup = ui::audio_setup::State::recover(self.audio_config.clone(),self.force_original,format!("{e:#}"));
+                        if let Some(renderer)=&self.renderer { setup.set_window(Arc::clone(&renderer.window)); }
+                        return;
                     }
                     let warning = setup.warning.take();
                     let offer_legacy_import = std::mem::take(&mut self.offer_legacy_import);
@@ -753,7 +761,7 @@ fn main() -> Result<()> {
     }
     if std::env::args().any(|arg| arg == "--audio-policy") {
         println!(
-            "{{\"schema\":1,\"policy\":\"CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1\",\"original_audio_embedded\":false,\"local_audio_directory\":\"assets/audio\"}}"
+            "{{\"schema\":1,\"policy\":\"CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1\",\"original_audio_embedded\":false,\"content_policy\":\"CLANNAD_EXTERNAL_CONTENT_V1\",\"local_audio_directory\":\"assets/audio\"}}"
         );
         return Ok(());
     }
@@ -797,21 +805,9 @@ fn run() -> Result<()> {
     {
         clannad_remake::windows_pack::initialize()?;
         if std::env::args().any(|a| a == "--verify-resources") {
-            use clannad_remake::{assets, movies, windows_pack};
+            use clannad_remake::{assets, windows_pack};
             windows_pack::verify()?;
             image::load_from_memory(assets::art("CGNG13Z").context("缺少标准立绘")?.bytes.get())?;
-            let film: serde_json::Value = serde_json::from_str(include_str!("../assets/cinematics/tv-ending/source.json"))?;
-            let first_part = film["parts"][0]["frames"].as_u64().context("缺少 TV 动画分段记录")?;
-            let duration = film["duration_seconds"].as_u64().context("缺少 TV 动画时长")? * 1000;
-            let seam = (first_part * 1001).div_ceil(24);
-            for time in [0, seam - 42, seam, duration - 1] {
-                let index = movies::TV_FILM.picture_at(time);
-                let frame = image::load_from_memory(movies::TV_FILM.pictures[index])?;
-                anyhow::ensure!((frame.width(), frame.height()) == (1280, 720), "TV 动画画面尺寸不匹配");
-            }
-            anyhow::ensure!(ui::music_theme(movies::TV_ENDING) == movies::TV_ENDING, "TV 动画音轨映射错误");
-            audio::verify_tv_ending_audio(duration)?;
-            anyhow::ensure!(assets::music_bytes("BGM26A").is_none(), "标准包不应内置原版配乐");
             println!("STANDARD_PACK_OK");
             return Ok(());
         }

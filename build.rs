@@ -463,68 +463,6 @@ pub fn art(resource:&str)->Option<&'static Art>{
 }
 "#,
     );
-    let frame_folder = base.join("assets/cinematics/op00");
-    println!("cargo:rerun-if-changed={}", frame_folder.display());
-    let mut movie_frames: Vec<_> = fs::read_dir(frame_folder)
-        .unwrap()
-        .map(|e| e.unwrap().path())
-        .filter(|p| p.extension().is_some_and(|s| s == "jpg"))
-        .collect();
-    movie_frames.sort();
-    source.push_str("pub static OP00_FRAMES: &[(usize,AssetBytes)] = &[\n");
-    for (i, file) in movie_frames.iter().enumerate() {
-        let bytes = embedded.slice(file);
-        source.push_str(&format!("({},{bytes}),\n", 17 + arts.len() + i));
-    }
-    source.push_str("];\n");
-    let memory_folder = base.join("assets/cinematics/memories");
-    println!("cargo:rerun-if-changed={}", memory_folder.display());
-    let frame_index = fs::read_to_string(memory_folder.join("frames.txt")).unwrap();
-    let memory_frames: Vec<_> = frame_index.lines().collect();
-    assert_eq!(memory_frames.len(), 7200);
-    let mut memory_indices = HashMap::new();
-    let mut canonical = Vec::new();
-    for name in &memory_frames {
-        if !memory_indices.contains_key(name) {
-            memory_indices.insert(*name, canonical.len());
-            canonical.push(*name);
-        }
-    }
-    source.push_str("pub static SZZC_CANONICAL_FRAMES: &[(usize,AssetBytes)] = &[\n");
-    for (i, name) in canonical.iter().enumerate() {
-        let bytes = embedded.slice(&memory_folder.join(name));
-        source.push_str(&format!("({},{bytes}),\n", 17 + arts.len() + movie_frames.len() + i));
-    }
-    source.push_str("];\npub static SZZC_FRAMES: &[(usize,AssetBytes)] = &[\n");
-    for name in &memory_frames {
-        source.push_str(&format!("SZZC_CANONICAL_FRAMES[{}],\n", memory_indices[name]));
-    }
-    source.push_str("];\npub static SZZC_FRAME_FILES: &[&str] = &[\n");
-    for name in &memory_frames { source.push_str(&format!("{name:?},\n")); }
-    source.push_str("];\n");
-    println!("cargo:rerun-if-changed=assets/cinematics/tv-ending");
-    println!("cargo:rerun-if-changed=tools/import_tv_ending.py");
-    let tv_folder = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("tv-ending");
-    let python = if cfg!(windows) { "python" } else { "python3" };
-    let status = Command::new(python).arg("tools/import_tv_ending.py").arg(&tv_folder)
-        .current_dir(&base).status().expect("Python is required to prepare the ending movie");
-    assert!(status.success(), "could not prepare the two ending clips with FFmpeg");
-    let mut banks: Vec<_> = fs::read_dir(&tv_folder).unwrap().map(|e| e.unwrap().path())
-        .filter(|p| p.extension().is_some_and(|ext| ext == "mjpg")).collect();
-    banks.sort();
-    assert!(!banks.is_empty(), "missing TV ending frames");
-    source.push_str("pub static TV_ENDING_BANKS: &[AssetBytes] = &[\n");
-    for bank in banks {
-        source.push_str(&embedded.slice(&bank));
-        source.push_str(",\n");
-    }
-    source.push_str("];\n");
-    let sizes = embedded.slice(&tv_folder.join("sizes.le32"));
-    source.push_str(&format!("pub static TV_ENDING_SIZES: AssetBytes = {sizes};\n"));
-    let soundtrack = embedded.slice(&tv_folder.join("soundtrack.ogg"));
-    source.push_str(&format!(
-        "pub static TV_ENDING_AUDIO: AssetBytes = {soundtrack};\n"
-    ));
     let catalog: serde_json::Value = serde_json::from_str(
         &fs::read_to_string(base.join("assets/audio/music-loops.json")).unwrap(),
     )
@@ -540,7 +478,7 @@ pub fn art(resource:&str)->Option<&'static Art>{
     for id in ids {
         source.push_str(&format!("{id:?},\n"));
     }
-    source.push_str("];\npub fn has_music(resource: &str) -> bool { resource == \"TV_ENDING\" || MUSIC_IDS.contains(&resource) }\npub fn music_bytes(resource: &str) -> Option<&'static [u8]> { (resource == \"TV_ENDING\").then(|| TV_ENDING_AUDIO.get()) }\n");
+    source.push_str("];\npub fn has_music(resource: &str) -> bool { MUSIC_IDS.contains(&resource) }\n");
     fs::write(
         PathBuf::from(env::var("OUT_DIR").unwrap()).join("chapter_assets.rs"),
         source,
