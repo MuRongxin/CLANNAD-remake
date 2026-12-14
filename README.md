@@ -245,9 +245,9 @@ NRO 和精简 NSP 使用 SD 卡上 `switch/clannad-remake/` 下并排的 `data/`
 
 ## 贡献者与致谢
 
-- **makabaka11（Retr0）** 将游戏移植到 iPad，完善了原版目录识别、启动时的资源检查和提示，并把 iPadOS 包纳入统一发布。[iPad 移植](https://github.com/MuRongxin/CLANNAD-remake/pull/1) · [资源引导](https://github.com/MuRongxin/CLANNAD-remake/pull/2) · [启动检查](https://github.com/MuRongxin/CLANNAD-remake/pull/4) · [发布流程](https://github.com/MuRongxin/CLANNAD-remake/pull/5)
-- **niceboat0** 提交了 Nintendo Switch 移植，支持手柄操作与主机存档。其中署名 **GTA5-NX** 的提交优化了启动时的资源读取和标题淡入。[Switch 移植](https://github.com/MuRongxin/CLANNAD-remake/pull/3)
-- **AlbireoSaya** 完善了 Apple Silicon Mac 的原生构建、应用打包和首次启动时的原版目录选择，并修复了启动和片尾音轨转换问题。[macOS 适配](https://github.com/MuRongxin/CLANNAD-remake/pull/7)
+- **makabaka11（Retr0）** 将游戏移植到 iPad，完善了原版目录识别、启动时的资源检查和提示，并把 iPadOS 包纳入统一发布。
+- **niceboat0** 提交了 Nintendo Switch 移植，支持手柄操作与主机存档。其中署名 **GTA5-NX** 的提交优化了启动时的资源读取和标题淡入。
+- **AlbireoSaya** 完善了 Apple Silicon Mac 的原生构建、应用打包和首次启动时的原版目录选择，并修复了启动和片尾音轨转换问题。
 
 感谢下载后继续做种的玩家，让更多人能通过 P2P 获取游戏和高清美术扩展包。
 
