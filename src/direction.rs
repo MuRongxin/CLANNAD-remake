@@ -1209,8 +1209,7 @@ impl Director {
                     "未绑定的影片"
                 ),
                 Step::TrueCredits { .. } => ensure!(
-                    !crate::movies::TV_FILM.pictures.is_empty()
-                        && crate::assets::music_bytes(crate::movies::TV_ENDING).is_some(),
+                    crate::assets::music_bytes(crate::movies::TV_ENDING).is_some(),
                     "未绑定的真结局片尾资源"
                 ),
                 Step::RouteCredits { .. } => ensure!(

@@ -771,7 +771,9 @@ fn main() -> Result<()> {
     }
     let result = run();
     #[cfg(windows)]
-    if let Err(error) = &result && std::env::args_os().len() == 1 {
+    if let Err(error) = &result
+        && (std::env::args_os().len() == 1 || std::env::args_os().any(|arg| arg == "--safe-mode" || arg == "--dx12"))
+    {
         use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
         let message: Vec<u16> = format!("{error:#}\0").encode_utf16().collect();
         let title: Vec<u16> = "CLANNAD\0".encode_utf16().collect();
@@ -815,8 +817,9 @@ fn run() -> Result<()> {
             let seam = (first_part * 1001).div_ceil(24);
             for time in [0, seam - 42, seam, duration - 1] {
                 let index = movies::TV_FILM.picture_at(time);
-                let frame = image::load_from_memory(movies::TV_FILM.pictures[index])?;
-                anyhow::ensure!((frame.width(), frame.height()) == (1280, 720), "TV 动画画面尺寸不匹配");
+                let bytes = movies::TV_FILM.pictures.get(index)
+                    .context("真结局片尾动画索引损坏")?;
+                movies::decode_tv_frame(bytes)?;
             }
             anyhow::ensure!(ui::music_theme(movies::TV_ENDING) == movies::TV_ENDING, "TV 动画音轨映射错误");
             audio::verify_tv_ending_audio(duration)?;

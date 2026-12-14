@@ -435,7 +435,12 @@ pub(crate) struct PresentedArtwork {
     pub variant: &'static str,
 }
 
+#[cfg(windows)]
+mod gpu_startup;
+
 pub struct Renderer {
+    #[cfg(windows)]
+    startup: gpu_startup::Startup,
     instance: wgpu::Instance,
     surface: wgpu::Surface<'static>,
     device: wgpu::Device,
@@ -473,22 +478,50 @@ impl Renderer {
             let surface = instance.create_surface(window.clone())?;
             let adapter = instance.request_adapter(&wgpu::RequestAdapterOptions {
                 compatible_surface: Some(&surface),
-                power_preference: wgpu::PowerPreference::LowPower,
+                // Try a discrete adapter on the Windows fallback path when available.
+                power_preference: if cfg!(windows) && backends == wgpu::Backends::VULKAN {
+                    wgpu::PowerPreference::HighPerformance
+                } else {
+                    wgpu::PowerPreference::LowPower
+                },
                 ..Default::default()
             }).await?;
             let (device, queue) = adapter.request_device(&wgpu::DeviceDescriptor::default()).await?;
             Ok((instance, surface, adapter, device, queue))
         };
         #[cfg(windows)]
-        let gpu = if let Some(backends) = wgpu::Backends::from_env() {
-            open_device(backends).await?
-        } else {
-            match open_device(wgpu::Backends::DX12).await {
-                Ok(gpu) => gpu,
-                Err(dx12) => {
-                    eprintln!("DirectX 12 初始化失败，尝试 Vulkan：{dx12:#}");
+        let mut startup = gpu_startup::Startup::default();
+        #[cfg(windows)]
+        let gpu = {
+            let flag = |name: &str| std::env::args_os().any(|arg| arg == name);
+            let force_dx12 = flag("--dx12");
+            if flag("--safe-mode") {
+                open_device(wgpu::Backends::VULKAN).await.context("无法启动 Vulkan 兼容模式")?
+            } else if let Some(backends) = wgpu::Backends::from_env().filter(|_| !force_dx12) {
+                open_device(backends).await?
+            } else {
+                if !flag("--smoke-test") {
+                    startup = clannad_remake::persistence::save_directory()
+                        .and_then(|dir| Ok(gpu_startup::Startup::begin(&dir, force_dx12)?))
+                        .unwrap_or_else(|error| {
+                            eprintln!("Graphics startup marker unavailable: {error}");
+                            Default::default()
+                        });
+                }
+                if startup.use_vulkan {
+                    eprintln!("Using Vulkan after an incomplete DX12 startup");
                     open_device(wgpu::Backends::VULKAN).await
-                        .with_context(|| format!("DirectX 12 初始化失败（{dx12:#}），Vulkan 也不可用"))?
+                        .context("上次 DirectX 12 启动未完成，Vulkan 也不可用。请更新显卡驱动后使用 --dx12 重试。")?
+                } else {
+                    match open_device(wgpu::Backends::DX12).await {
+                        Ok(gpu) => gpu,
+                        Err(dx12) => {
+                            eprintln!("DirectX 12 初始化失败，尝试 Vulkan：{dx12:#}");
+                            startup.use_vulkan = true;
+                            open_device(wgpu::Backends::VULKAN).await
+                                .with_context(|| format!("DirectX 12 初始化失败（{dx12:#}），Vulkan 也不可用"))?
+                        }
+                    }
                 }
             }
         };
@@ -633,6 +666,8 @@ impl Renderer {
             mapped_at_creation: false,
         });
         Ok(Self {
+            #[cfg(windows)]
+            startup,
             instance,
             surface,
             device,
@@ -1138,6 +1173,8 @@ impl Renderer {
             self.surface.configure(&self.device, &self.config);
         }
         self.atlas.trim();
+        #[cfg(windows)]
+        self.startup.presented();
         Ok(true)
     }
 }

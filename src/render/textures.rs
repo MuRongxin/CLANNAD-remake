@@ -105,7 +105,8 @@ impl HdCache {
 
 pub(super) struct TextureCache {
     picture_source: std::sync::Weak<crate::audio::sources::Sources>,
-    movie: crate::movie_stream::Player,
+    movie: Option<crate::movie_stream::Playback>,
+    movie_frame: Option<wgpu::BindGroup>,
     original_pack: Option<Arc<Pack>>,
     originals: HashMap<Key, (wgpu::BindGroup, usize, u64)>,
     layout: wgpu::BindGroupLayout,
@@ -129,7 +130,8 @@ impl TextureCache {
         let count = bytes.len();
         Ok(Self {
             picture_source: Default::default(),
-            movie: Default::default(),
+            movie: None,
+            movie_frame: None,
             layout,
             sampler,
             bytes,
@@ -237,9 +239,12 @@ impl TextureCache {
                 }
             }
             self.picture_source = source_key;
+            self.movie = None;
+            self.movie_frame = None;
         }
         if !quads.iter().any(|q| clannad_remake::movies::frame(q.texture).is_some()) {
-            self.movie.stop();
+            self.movie = None;
+            self.movie_frame = None;
         }
         let used: HashSet<_> = quads
             .iter()
@@ -258,6 +263,36 @@ impl TextureCache {
                 "Invalid artwork texture index {index}"
             );
             self.last_used[index] = self.frame;
+            if let Some((id, frame)) = clannad_remake::movies::frame(index) {
+                if self.movie.as_ref().is_none_or(|m| m.id != id) {
+                    self.movie_frame = None;
+                    self.movie = match crate::movie_stream::Playback::start(id, picture_source.clone()) {
+                        Ok(movie) => Some(movie),
+                        Err(error) => {
+                            crate::audio::sources::failed("movie", id, &error);
+                            None
+                        }
+                    };
+                }
+                if let Some(movie) = &mut self.movie {
+                    if movie.rewound(frame) {
+                        self.movie_frame = None;
+                    }
+                    match movie.poll(frame) {
+                        Ok(Some(image)) => self.movie_frame = Some(upload(
+                            device, queue, &self.layout, &self.sampler, &image,
+                        )),
+                        Ok(None) => {}
+                        Err(error) => crate::audio::sources::failed("movie", id, &error),
+                    }
+                }
+                // Keep the last completed frame while the script clock advances.
+                let view = self.movie_frame.get_or_insert_with(|| upload(
+                    device, queue, &self.layout, &self.sampler, &RgbaImage::new(1, 1),
+                ));
+                self.groups[index] = Some(view.clone());
+                continue;
+            }
             if self.groups[index].is_some() {
                 continue;
             }
@@ -282,21 +317,15 @@ impl TextureCache {
                             image::RgbaImage::new(1, 1)
                         }))
                 }
-            } else if let Some((id,frame)) = clannad_remake::movies::frame(index) {
-                let sources=crate::audio::sources::current();
-                let result=sources.original_path.as_deref()
-                    .ok_or_else(||anyhow::anyhow!("需要原版影片目录"))
-                    .and_then(|root| self.movie.image(root,id,frame));
-                match result {
-                    Ok(image)=>Cow::Owned(image),
-                    Err(e)=>{
-                        self.movie.stop();
-                        crate::audio::sources::failed("movie",id,&e);
-                        Cow::Owned(image::RgbaImage::new(1,1))
-                    }
-                }
             } else if let Some(bytes) = self.bytes[index] {
-                Cow::Owned(image::load_from_memory(bytes)?.to_rgba8())
+                if index >= super::TV_ENDING_TEXTURE {
+                    Cow::Owned(clannad_remake::movies::decode_tv_frame(bytes).unwrap_or_else(|error| {
+                        eprintln!("TV ending texture {index}: {error}");
+                        RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255]))
+                    }))
+                } else {
+                    Cow::Owned(image::load_from_memory(bytes)?.into_rgba8())
+                }
             } else {
                 Cow::Owned(image::RgbaImage::from_pixel(
                     1,
@@ -306,7 +335,20 @@ impl TextureCache {
             };
             self.groups[index] = Some(upload(device, queue, &self.layout, &self.sampler, &image));
         }
-        let mut resident = self.groups.iter().filter(|g| g.is_some()).count();
+        // Movies are sequential. Keeping 24 old 720p frames would pin another 84 MiB.
+        let mut resident = 0;
+        for (index, group) in self.groups.iter_mut().enumerate() {
+            if group.is_none() {
+                continue;
+            }
+            if (index >= super::TV_ENDING_TEXTURE || clannad_remake::movies::frame(index).is_some())
+                && !used.contains(&index)
+            {
+                *group = None;
+            } else {
+                resident += 1;
+            }
+        }
         let limit = 24.max(used.len());
         if resident > limit {
             let mut candidates: Vec<_> = self
