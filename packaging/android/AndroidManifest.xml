@@ -7,8 +7,8 @@
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
         android:extractNativeLibs="true" android:enableOnBackInvokedCallback="false">
         <activity android:name=".GameActivity" android:process=":game" android:exported="true"
-            android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|density">
+            android:screenOrientation="sensorLandscape" android:launchMode="singleTop"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|density|layoutDirection|fontScale|colorMode|fontWeightAdjustment|grammaticalGender">
             <meta-data android:name="android.app.lib_name" android:value="clannad_remake"/>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

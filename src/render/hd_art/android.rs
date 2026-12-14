@@ -10,7 +10,7 @@ use jni::{
 };
 use std::sync::{
     Arc, Mutex,
-    atomic::{AtomicBool, Ordering},
+    atomic::{AtomicBool, AtomicU32, Ordering},
 };
 use std::{
     collections::HashMap,
@@ -18,6 +18,21 @@ use std::{
     os::fd::BorrowedFd,
     sync::{LazyLock, atomic::AtomicI64},
 };
+
+static BUDGET_MIB: AtomicU32 = AtomicU32::new(0);
+
+#[unsafe(no_mangle)]
+extern "system" fn Java_org_springhill_clannadremake_GameActivity_setArtworkBudget(
+    _env: JNIEnv,
+    _class: JClass,
+    mib: jni::sys::jint,
+) {
+    BUDGET_MIB.store(mib.max(0) as u32, Ordering::Relaxed);
+}
+
+pub(crate) fn budget_bytes() -> u64 {
+    u64::from(BUDGET_MIB.load(Ordering::Relaxed)) << 20
+}
 
 type OpenZip = Arc<Mutex<Archive<File>>>;
 static ZIPS: LazyLock<Mutex<HashMap<i64, OpenZip>>> = LazyLock::new(|| Mutex::new(HashMap::new()));

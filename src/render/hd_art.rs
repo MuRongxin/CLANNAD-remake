@@ -18,6 +18,8 @@ use std::{env, fs};
 pub(crate) mod android;
 #[cfg(target_os = "android")]
 mod zip_reader;
+#[path = "hd_art/downscale.rs"]
+mod downscale;
 
 #[cfg(not(target_os = "android"))]
 const PACK_DIR: &str = "assets/art-upscaled/4x";
@@ -177,6 +179,13 @@ impl Pack {
         &self.entries[index].path
     }
 
+    // Check before reading the ZIP or allocating the lossless decoder. Running
+    // out of memory is temporary and must not mark an installed pack incomplete.
+    pub(super) fn fits(&self, index: usize, limit: u64) -> bool {
+        let entry = &self.entries[index];
+        fits_budget(entry.size, entry.bytes, limit)
+    }
+
     pub(super) fn decode(
         &self,
         index: usize,
@@ -244,12 +253,7 @@ impl Pack {
         }
         let scaled =
             |length| ((u64::from(length) * u64::from(edge) / u64::from(largest)) as u32).max(1);
-        Ok(image::imageops::resize(
-            &rgba,
-            scaled(width),
-            scaled(height),
-            image::imageops::FilterType::Triangle,
-        ))
+        Ok(downscale::triangle(&rgba, scaled(width), scaled(height)))
     }
 }
 
@@ -268,6 +272,11 @@ fn incomplete_sources<'a>(
                 .is_some_and(|hash| !entries[index].input_sha256.eq_ignore_ascii_case(hash))
         })
     })
+}
+
+// Include VP8L scratch, conversion, output and transient copies across SAF/JNI.
+fn fits_budget([w, h]: [u32; 2], compressed: u64, limit: u64) -> bool {
+    u64::from(w) * u64::from(h) * 12 + compressed * 3 <= limit
 }
 
 impl Entry {
@@ -323,6 +332,14 @@ fn source_matches(bytes: &[u8], expected: &str, original_hash: Option<&str>) -> 
 
 #[cfg(all(test, not(target_os = "android")))]
 mod tests {
+    #[test]
+    fn pressure_can_skip_4x_without_disabling_small_images() {
+        assert!(!fits_budget([6688, 3764], 6 << 20, 128 << 20));
+        assert!(fits_budget([3344, 1882], 3 << 20, 128 << 20));
+        assert!(fits_budget([6688, 3764], 6 << 20, 448 << 20));
+        assert!(!fits_budget([32, 32], 256, 0));
+    }
+
     use super::*;
     use serde_json::json;
 

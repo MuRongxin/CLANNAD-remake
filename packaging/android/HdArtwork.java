@@ -27,6 +27,13 @@ final class HdArtwork {
     private static final int MANIFEST_LIMIT = 16 * 1024 * 1024;
     private static final int IMAGE_LIMIT = 64 * 1024 * 1024;
 
+    // Leave room for the game, GPU textures, other apps and the system low-memory reserve.
+    static int budgetMiB(long total, long available, long threshold, boolean lowRam, boolean pressure) {
+        if (pressure || available <= threshold) return 0;
+        long mib = Math.min(total / (lowRam ? 32 : 12), (available - threshold) / 3) >> 20;
+        return mib < 48 ? 0 : (int) Math.min(mib, 448);
+    }
+
     interface EntrySize {
         long size(String name) throws IOException;
     }

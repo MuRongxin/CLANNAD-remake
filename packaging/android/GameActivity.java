@@ -1,5 +1,6 @@
 package org.springhill.clannadremake;
 
+import android.app.ActivityManager;
 import android.app.NativeActivity;
 import android.content.Intent;
 import android.graphics.Color;
@@ -36,6 +37,7 @@ public final class GameActivity extends NativeActivity {
     };
     private static native void requestExit();
     private static native void requestBack();
+    private static native void setArtworkBudget(int mib);
     private static native void setInsets(int left, int top, int right, int bottom);
     static native boolean mountHdPack(long generation, byte[] manifest, boolean activate);
     static native void hdPackResult(String message);
@@ -184,7 +186,46 @@ public final class GameActivity extends NativeActivity {
     }
 
     @Override
+    public void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        View view = getWindow().getDecorView();
+        view.requestLayout();
+        view.requestApplyInsets();
+        view.post(originalAudio::resize);
+        enterFullscreen();
+    }
+
+    // Sample outside the render thread and recheck after temporary memory pressure.
+    private final Runnable refreshBudget = new Runnable() {
+        @Override public void run() {
+            try {
+                ActivityManager manager = getSystemService(ActivityManager.class);
+                ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+                manager.getMemoryInfo(info);
+                setArtworkBudget(HdArtwork.budgetMiB(info.totalMem, info.availMem, info.threshold,
+                    manager.isLowRamDevice(), info.lowMemory));
+            } catch (RuntimeException unavailable) {
+                setArtworkBudget(0);
+            }
+            getWindow().getDecorView().postDelayed(this, 30000);
+        }
+    };
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_RUNNING_LOW) setArtworkBudget(0);
+    }
+
+    @Override
+    public void onLowMemory() {
+        setArtworkBudget(0);
+        super.onLowMemory();
+    }
+
+    @Override
     protected void onPause() {
+        getWindow().getDecorView().removeCallbacks(refreshBudget);
         subscreen.suspend();
         super.onPause();
     }
@@ -192,6 +233,7 @@ public final class GameActivity extends NativeActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        refreshBudget.run();
         subscreen.resume();
     }
 

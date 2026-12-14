@@ -30,6 +30,15 @@ public final class HdArtworkTest {
 
     public static void main(String[] args) throws Exception {
         checkFormats();
+        long mb = 1L << 20;
+        if (HdArtwork.budgetMiB(8192*mb, 4096*mb, 512*mb, false, false) != 448
+                || HdArtwork.budgetMiB(4096*mb, 1024*mb, 640*mb, false, false) != 128
+                || HdArtwork.budgetMiB(2048*mb, 1024*mb, 128*mb, true, false) != 64
+                || HdArtwork.budgetMiB(4096*mb, 300*mb, 256*mb, false, false) != 0
+                || HdArtwork.budgetMiB(4096*mb, 1024*mb, 256*mb, false, true) != 0
+                || HdArtwork.budgetMiB(4096*mb, 200*mb, 256*mb, false, false) != 0) {
+            throw new AssertionError("Unexpected HD decode budget");
+        }
         for (String path : new String[] { "CGAK.webp", "april19-21/CGYS10.webp", "日本語/立绘.webp" }) {
             if (!HdArtwork.validPath(path)) throw new AssertionError(path);
         }

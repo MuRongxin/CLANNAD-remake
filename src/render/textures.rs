@@ -14,8 +14,8 @@ use wgpu::util::DeviceExt;
 mod thumbnails;
 mod originals;
 
-const HD_CACHE_BYTES: u64 = 256 * 1024 * 1024;
-const HD_PENDING_LIMIT: usize = 2;
+const HD_CACHE_BYTES: u64 = 192 * 1024 * 1024;
+const HD_PENDING_LIMIT: usize = 1;
 
 /// 场景色相指纹：资源名（`BG031`）→ 主色相 + 平均亮度。
 ///
@@ -254,20 +254,21 @@ impl HdCache {
         })
     }
 
-    fn trim(&mut self, active: &HashSet<HdKey>) {
+    fn trim(&mut self, active: &HashSet<HdKey>, limit: u64) {
         let mut resident: u64 = self.textures.values().map(|texture| texture.bytes).sum();
-        if resident <= HD_CACHE_BYTES {
+        if resident <= limit {
             return;
         }
         let mut candidates = self
             .textures
             .iter()
-            .map(|(&key, texture)| (active.contains(&key), texture.last_used, key))
+            .filter(|(key, _)| !active.contains(key))
+            .map(|(&key, texture)| (texture.last_used, key))
             .collect::<Vec<_>>();
-        candidates.sort_unstable_by_key(|&(active, last_used, _)| (active, last_used));
-        for (_, _, key) in candidates {
+        candidates.sort_unstable_by_key(|&(last_used, _)| last_used);
+        for (_, key) in candidates {
             resident -= self.textures.remove(&key).unwrap().bytes;
-            if resident <= HD_CACHE_BYTES {
+            if resident <= limit {
                 break;
             }
         }
@@ -276,7 +277,8 @@ impl HdCache {
 
 pub(super) struct TextureCache {
     picture_source: std::sync::Weak<crate::audio::sources::Sources>,
-    movie: crate::movie_stream::Player,
+    movie: Option<crate::movie_stream::Playback>,
+    movie_frame: Option<wgpu::BindGroup>,
     originals: Option<originals::Cache>,
     layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
@@ -299,7 +301,8 @@ impl TextureCache {
         let count = bytes.len();
         Ok(Self {
             picture_source: Default::default(),
-            movie: Default::default(),
+            movie: None,
+            movie_frame: None,
             layout,
             sampler,
             bytes,
@@ -322,6 +325,10 @@ impl TextureCache {
         scale: f32,
     ) -> Result<bool> {
         self.frame += 1;
+        #[cfg(target_os = "android")]
+        let budget = hd_art::android::budget_bytes();
+        #[cfg(not(target_os = "android"))]
+        let budget = u64::MAX;
         #[cfg(target_os = "android")]
         {
             let installed = hd_art::installed();
@@ -360,24 +367,29 @@ impl TextureCache {
             // Choose a sampling size for the current viewport. Decode one source
             // at a time off the render thread while the bundled art remains visible.
             let desired = super::W * scale * 1.25;
-            hd.edge = if hd_enabled {
+            hd.edge = if hd_enabled && budget > 0 {
                 // Pack sources can be up to 2048 px before upscaling.
                 [2160, 2880, 4096]
                     .into_iter()
                     .find(|&edge| edge as f32 >= desired)
                     .unwrap_or(4096)
+                    .min(if budget < 256 << 20 { 2160 } else { 4096 })
                     .min(device.limits().max_texture_dimension_2d)
             } else {
                 0
             };
-            hd.textures.retain(|key, _| key.edge == hd.edge);
+            hd.textures.retain(|key, _| {
+                key.edge == hd.edge && hd.pack.fits(key.entry, budget)
+            });
             // 一边收集活跃的 HD key，一边记住「图集条目 → 普通贴图索引」：
             // 色相指纹要靠它换回 `artwork_paths` 里的资源名。
             let mut active = HashSet::new();
             let tint_enabled = crate::dualscreen::attached();
             let mut entry_texture = HashMap::new();
             for quad in quads {
-                if let Some(key) = hd.key(quad) {
+                if let Some(key) = hd.key(quad)
+                    && hd.pack.fits(key.entry, budget)
+                {
                     active.insert(key);
                     if tint_enabled {
                         entry_texture.insert(key.entry, quad.texture);
@@ -429,9 +441,12 @@ impl TextureCache {
                     }
                 }
             }
-            hd.trim(&active);
+            hd.trim(&active, HD_CACHE_BYTES.min(budget / 2));
             for quad in quads {
                 let Some(key) = hd.key(quad) else { continue };
+                if !active.contains(&key) {
+                    continue;
+                }
                 if let Some(texture) = hd.textures.get_mut(&key) {
                     texture.last_used = self.frame;
                 } else if hd.pending.len() < HD_PENDING_LIMIT
@@ -464,9 +479,12 @@ impl TextureCache {
                 }
             }
             self.picture_source = source_key;
+            self.movie = None;
+            self.movie_frame = None;
         }
         if !quads.iter().any(|q| clannad_remake::movies::frame(q.texture).is_some()) {
-            self.movie.stop();
+            self.movie = None;
+            self.movie_frame = None;
         }
         let used: HashSet<_> = quads
             .iter()
@@ -483,6 +501,36 @@ impl TextureCache {
                 "Invalid artwork texture index {index}"
             );
             self.last_used[index] = self.frame;
+            if let Some((id, frame)) = clannad_remake::movies::frame(index) {
+                if self.movie.as_ref().is_none_or(|m| m.id != id) {
+                    self.movie_frame = None;
+                    self.movie = match crate::movie_stream::Playback::start(id, picture_source.clone()) {
+                        Ok(movie) => Some(movie),
+                        Err(error) => {
+                            crate::audio::sources::failed("movie", id, &error);
+                            None
+                        }
+                    };
+                }
+                if let Some(movie) = &mut self.movie {
+                    if movie.rewound(frame) {
+                        self.movie_frame = None;
+                    }
+                    match movie.poll(frame) {
+                        Ok(Some(image)) => self.movie_frame = Some(upload(
+                            device, queue, &self.layout, &self.sampler, &image,
+                        )),
+                        Ok(None) => {}
+                        Err(error) => crate::audio::sources::failed("movie", id, &error),
+                    }
+                }
+                // Keep the last completed frame while the script clock advances.
+                let view = self.movie_frame.get_or_insert_with(|| upload(
+                    device, queue, &self.layout, &self.sampler, &RgbaImage::new(1, 1),
+                ));
+                self.groups[index] = Some(view.clone());
+                continue;
+            }
             if self.groups[index].is_some() {
                 continue;
             }
@@ -511,21 +559,15 @@ impl TextureCache {
                             image::RgbaImage::new(1, 1)
                         }))
                 }
-            } else if let Some((id,frame)) = clannad_remake::movies::frame(index) {
-                let sources=crate::audio::sources::current();
-                let result=sources.original_path.as_deref()
-                    .ok_or_else(||anyhow::anyhow!("需要原版影片目录"))
-                    .and_then(|root| self.movie.image(&sources.media,root,id,frame));
-                match result {
-                    Ok(image)=>Cow::Owned(image),
-                    Err(e)=>{
-                        self.movie.stop();
-                        crate::audio::sources::failed("movie",id,&e);
-                        Cow::Owned(image::RgbaImage::new(1,1))
-                    }
-                }
             } else if let Some(bytes) = self.bytes[index] {
-                Cow::Owned(image::load_from_memory(bytes)?.to_rgba8())
+                if index >= super::TV_ENDING_TEXTURE {
+                    Cow::Owned(clannad_remake::movies::decode_tv_frame(bytes).unwrap_or_else(|error| {
+                        eprintln!("TV ending texture {index}: {error}");
+                        RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255]))
+                    }))
+                } else {
+                    Cow::Owned(image::load_from_memory(bytes)?.into_rgba8())
+                }
             } else {
                 Cow::Owned(image::RgbaImage::from_pixel(
                     1,
@@ -542,8 +584,22 @@ impl TextureCache {
             }
             self.groups[index] = Some(upload(device, queue, &self.layout, &self.sampler, &image));
         }
-        let mut resident = self.groups.iter().filter(|g| g.is_some()).count();
-        let limit = 24.max(used.len());
+        // Movies are sequential. Keeping 24 old 720p frames would pin another 84 MiB.
+        let mut resident = 0;
+        for (index, group) in self.groups.iter_mut().enumerate() {
+            if group.is_none() {
+                continue;
+            }
+            if (index >= super::TV_ENDING_TEXTURE || clannad_remake::movies::frame(index).is_some())
+                && !used.contains(&index)
+            {
+                *group = None;
+            } else {
+                resident += 1;
+            }
+        }
+        let limit = if budget < 128 << 20 { 6 } else { 24 };
+        let limit = limit.max(used.len());
         if resident > limit {
             let mut candidates: Vec<_> = self
                 .groups
