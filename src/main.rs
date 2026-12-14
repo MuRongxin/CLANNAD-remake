@@ -20,7 +20,7 @@ fn main() -> anyhow::Result<()> {
     }
     if std::env::args().any(|arg| arg == "--audio-policy") {
         println!(
-            r#"{{"schema":1,"policy":"CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1","original_audio_embedded":false}}"#
+            r#"{{"schema":1,"policy":"CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1","original_audio_embedded":false,"content_policy":"CLANNAD_EXTERNAL_CONTENT_V1"}}"#
         );
         return Ok(());
     }

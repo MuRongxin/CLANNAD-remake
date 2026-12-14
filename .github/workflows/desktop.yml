@@ -45,17 +45,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          # Historical full-story snapshots are needed only by selected regression tests.
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /*
-            !/assets/direction/opening-*-v5.json
-            !/assets/story/opening-*-v5.json
-            /assets/direction/opening-school-ending-complete-v5.json
-            /assets/direction/opening-after90-complete-v5.json
-            /assets/direction/opening-after89-complete-v5.json
-            /assets/story/opening-school-ending-complete-v5.json
       - uses: dtolnay/rust-toolchain@stable
+      - run: python tools/verify_audio_policy.py --source .
       - run: python tools/export_timeline.py --check
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg libasound2-dev libxkbcommon-dev libwayland-dev

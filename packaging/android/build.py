@@ -19,7 +19,6 @@ from release_metadata import metadata, signing_identity, certificate, sign_archi
 TARGET = "aarch64-linux-android"
 RUNTIME_TEXT = (
     "assets/story/opening.json",
-    "assets/story/japanese.json",
     "assets/direction/opening.json",
 )
 
@@ -140,6 +139,8 @@ def main():
     parser.set_defaults(release_key=True)
     parser.add_argument("--signing-config", type=Path, help="local publisher signing.json (never packaged)")
     args = parser.parse_args()
+    from verify_audio_policy import check_source
+    check_source(ROOT)
     release = metadata()
     identity = signing_identity(args.signing_config) if args.release_key else None
     sdk = Path(os.getenv("ANDROID_HOME") or os.getenv("ANDROID_SDK_ROOT") or Path.home() / "android-sdk")

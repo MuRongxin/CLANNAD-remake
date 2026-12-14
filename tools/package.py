@@ -13,6 +13,8 @@ parser=argparse.ArgumentParser()
 parser.add_argument('--profile',choices=['release','debug'],default='release')
 parser.add_argument('--signing-config', type=Path, help='local publisher signing.json (never packaged)')
 args=parser.parse_args()
+from verify_audio_policy import check_source
+check_source(base)
 release=metadata()
 identity=signing_identity(args.signing_config) if args.profile=='release' else None
 system=platform.system().lower()

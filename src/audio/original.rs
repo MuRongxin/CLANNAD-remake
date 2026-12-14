@@ -29,7 +29,7 @@ pub(super) fn canonical_directory(path: &Path) -> Result<PathBuf> {
     Ok(path)
 }
 
-pub(super) fn open_file(path: &Path) -> Result<File> {
+pub(crate) fn open_file(path: &Path) -> Result<File> {
     #[cfg(target_os = "android")]
     if super::documents::is_uri(path) {
         return super::documents::open(path);

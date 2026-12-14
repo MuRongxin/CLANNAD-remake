@@ -29,7 +29,6 @@
 /tools/**/*.py
 !/tools/prepare_linux.py
 !/tools/install_linux_desktop.py
-!/tools/import_tv_ending.py
 !/tools/export_timeline.py
 !/tools/chapter_dates.py
 !/tools/package.py
@@ -46,3 +45,17 @@ __pycache__/
 !/assets/audio/*.json
 !/assets/audio/menu-hover.wav
 !/tools/verify_audio_policy.py
+
+# Private development snapshots and local movies must never enter source releases.
+/assets/story/japanese.json
+/assets/story/opening-*.json
+/assets/story/timeline-*-v5.json
+/assets/story/after*-captions.json
+/assets/direction/opening-*.json
+/assets/cinematics/provenance.json
+/assets/cinematics/op00/
+/assets/cinematics/memories/
+/assets/cinematics/tv-ending/
+*.dbs
+*.wmv
+*.omv

@@ -1,4 +1,5 @@
 mod audio;
+mod movie_stream;
 mod bindings;
 mod dualscreen;
 mod fonts;

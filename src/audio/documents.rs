@@ -43,13 +43,13 @@ pub(crate) fn private() -> io::Result<&'static Path> {
         .map(PathBuf::as_path)
         .ok_or_else(|| io::Error::other("应用目录尚未就绪"))
 }
-pub(super) fn helper() -> io::Result<&'static Path> {
+pub(crate) fn helper() -> io::Result<&'static Path> {
     HELPER
         .get()
         .map(PathBuf::as_path)
         .ok_or_else(|| io::Error::other("片头音轨读取工具不可用"))
 }
-pub(super) fn is_uri(p: &Path) -> bool {
+pub(crate) fn is_uri(p: &Path) -> bool {
     p.to_str().is_some_and(|s| s.starts_with("content://"))
 }
 
@@ -221,7 +221,11 @@ impl Gate {
         if let Some(result) = result {
             self.job = None;
             match result {
-                Ok(v) => {
+                Ok(mut v) => {
+                    if let Some(db)=v.text.take() && let Err(e)=ui.bind_original(db) {
+                        display("error",&format!("原版剧情载入失败：{e:#}"))?;
+                        return Ok(());
+                    }
                     if let Some(root) = &v.root
                         && let Err(error) = setup::remember(&Self::config(), root, v.will_import())
                     {

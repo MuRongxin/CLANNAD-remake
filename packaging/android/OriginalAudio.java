@@ -68,7 +68,7 @@ final class OriginalAudio {
                         || lower.equals("siglusengine_steam.exe") || lower.equals("mode.cgm")
                     : artwork ? lower.endsWith(".g00")
                     : lower.endsWith(".nwa") || lower.endsWith(".ovk")
-                        || lower.endsWith(".wmv") || lower.endsWith(".omv");
+                        || lower.endsWith(".wmv") || lower.endsWith(".omv") || lower.endsWith(".dbs");
                 if (!folder && !matches)
                     continue;
                 Uri child = DocumentsContract.buildDocumentUriUsingTree(uri, cursor.getString(0));
