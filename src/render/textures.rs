@@ -108,6 +108,7 @@ impl HdCache {
 }
 
 pub(super) struct TextureCache {
+    movie: crate::movie_stream::Player,
     original_pack: Option<Arc<Pack>>,
     originals: HashMap<Key, (wgpu::BindGroup, usize, u64)>,
     layout: wgpu::BindGroupLayout,
@@ -119,10 +120,7 @@ pub(super) struct TextureCache {
     frame: u64,
     hd: Option<HdCache>,
     thumbnails: thumbnails::Cache,
-    /// The Switch: an ending-film texture uploaded black because its picture was not decoded
-    /// yet; dropped next frame so the real picture replaces it.
-    #[cfg(target_os = "horizon")]
-    tv_placeholder: Option<usize>,
+
 }
 
 impl TextureCache {
@@ -134,6 +132,7 @@ impl TextureCache {
     ) -> Result<Self> {
         let count = bytes.len();
         Ok(Self {
+            movie: Default::default(),
             layout,
             sampler,
             bytes,
@@ -145,8 +144,6 @@ impl TextureCache {
             last_used: vec![0; count],
             frame: 0,
             thumbnails: thumbnails::Cache::new()?,
-            #[cfg(target_os = "horizon")]
-            tv_placeholder: None,
         })
     }
     pub fn prepare(
@@ -160,10 +157,6 @@ impl TextureCache {
     ) -> Result<()> {
         self.frame += 1;
         self.prepare_originals(device, queue, quads, original_pack);
-        #[cfg(target_os = "horizon")]
-        if let Some(index) = self.tv_placeholder.take() {
-            self.groups[index] = None;
-        }
         self.thumbnails.prepare(device, queue, &self.layout, &self.sampler, quads, &self.bytes, self.frame);
         if let Some(hd) = &mut self.hd {
             // Choose a sampling size for the current viewport. Decode one source
@@ -234,6 +227,9 @@ impl TextureCache {
                 }
             }
         }
+        if !quads.iter().any(|q| clannad_remake::movies::frame(q.texture).is_some()) {
+            self.movie.stop();
+        }
         let used: HashSet<_> = quads
             .iter()
             .filter(|quad| {
@@ -254,19 +250,6 @@ impl TextureCache {
             if self.groups[index].is_some() {
                 continue;
             }
-            #[cfg(target_os = "horizon")]
-            if (super::TV_ENDING_TEXTURE
-                ..super::TV_ENDING_TEXTURE + clannad_remake::movies::TV_FILM.pictures.len())
-                .contains(&index)
-            {
-                let image = clannad_remake::movies::tv_take(index - super::TV_ENDING_TEXTURE)
-                    .unwrap_or_else(|| {
-                        self.tv_placeholder = Some(index);
-                        RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255]))
-                    });
-                self.groups[index] = Some(upload(device, queue, &self.layout, &self.sampler, &image));
-                continue;
-            }
             let image = if index == super::TITLE_LETTERS_TEXTURE {
                 Cow::Borrowed(&crate::title_lettering::ATLAS.image)
             } else if (super::TIMELINE_NAV_TEXTURE..super::TIMELINE_NAV_TEXTURE+3).contains(&index) {
@@ -278,6 +261,19 @@ impl TextureCache {
                 Cow::Owned(clannad_remake::credits::photo_image(
                     index - clannad_remake::credits::texture_start(),
                 )?)
+            } else if let Some((id,frame)) = clannad_remake::movies::frame(index) {
+                let sources=crate::audio::sources::current();
+                let result=sources.original_path.as_deref()
+                    .ok_or_else(||anyhow::anyhow!("需要原版影片目录"))
+                    .and_then(|root| self.movie.image(root,id,frame));
+                match result {
+                    Ok(image)=>Cow::Owned(image),
+                    Err(e)=>{
+                        self.movie.stop();
+                        crate::audio::sources::failed("movie",id,&e);
+                        Cow::Owned(image::RgbaImage::new(1,1))
+                    }
+                }
             } else if let Some(bytes) = self.bytes[index] {
                 Cow::Owned(image::load_from_memory(&clannad_remake::asset_data::load(bytes))?.to_rgba8())
             } else {
@@ -302,10 +298,6 @@ impl TextureCache {
             candidates.sort_unstable();
             for (_, index) in candidates {
                 self.groups[index] = None;
-                #[cfg(target_os = "horizon")]
-                if index >= super::TV_ENDING_TEXTURE {
-                    clannad_remake::movies::tv_forget(index - super::TV_ENDING_TEXTURE);
-                }
                 resident -= 1;
                 if resident <= limit {
                     break;

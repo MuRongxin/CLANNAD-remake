@@ -547,6 +547,7 @@ impl Ui {
     }
     pub(super) fn open_timeline(&mut self) {
         let from_story = matches!(self.previous, View::Play | View::End);
+        let resume_slots = [self.slot(0), self.resume_path()];
         let s = &mut self.timeline;
         if !s.journal.imported {
             let cursor = s.journal.cursor;
@@ -557,7 +558,7 @@ impl Ui {
                 .filter(|p| p.is_file())
                 .collect();
             slots.sort_by_cached_key(|p| p.metadata().and_then(|m| m.modified()).ok());
-            slots.push(self.save_dir.join("slot-0.json"));
+            slots.extend(resume_slots);
             for path in slots {
                 if let Ok(slot) = persistence::read_snapshot(&path)
                     && !slot.review
@@ -694,7 +695,7 @@ impl Ui {
         self.last_tick = Instant::now();
         self.submillis_us = 0;
         self.resume_story_view();
-        if let Err(error) = self.write_slot(0) {
+        if let Err(error) = self.write_progress(&self.resume_path()) {
             self.notify(format!("续玩进度保存失败：{error}"));
         }
     }
@@ -1024,7 +1025,7 @@ mod tests {
         ui.play_from_timeline(MAP.start);
         let resume = ui.timeline.journal.resume;
         let visits = ui.timeline.journal.visits.len();
-        let saved = std::fs::read(ui.slot(0)).unwrap();
+        let saved = std::fs::read(ui.resume_path()).unwrap();
         for entry in ["chapter2.ryou.02002020", "after-story.19000030"] {
             let message = ui
                 .engine
@@ -1070,7 +1071,7 @@ mod tests {
         assert_eq!(ui.timeline.selected, Some(menu));
         assert_eq!(ui.timeline.journal.resume, resume);
         assert_eq!(ui.timeline.journal.visits.len(), visits);
-        assert_eq!(std::fs::read(ui.slot(0)).unwrap(), saved);
+        assert_eq!(std::fs::read(ui.resume_path()).unwrap(), saved);
         ui.perform(Action::Open(View::Title));
         ui.perform(Action::Open(View::Timeline));
         assert_eq!(ui.timeline.current, MAP.start);
@@ -1153,12 +1154,12 @@ mod tests {
                 .iter()
                 .any(|t| t.id == "tl-route" && t.value.contains("学园篇 · 共通线"))
         );
-        assert!(!ui.slot(0).exists());
+        assert!(!ui.resume_path().exists());
         ui.timeline_key(&Key::Named(NamedKey::Enter));
         assert_eq!(ui.view, View::Play);
         assert!(!ui.review_mode && ui.navigation.is_empty());
         assert!(MAP.nodes[menu].matches_options(ui.director.choice_options()));
-        let saved = persistence::read_snapshot(&ui.slot(0)).unwrap();
+        let saved = persistence::read_snapshot(&ui.resume_path()).unwrap();
         assert!(!saved.review && saved.direction.unwrap().gate == Gate::Choice);
         assert_eq!(saved.node_id, ui.engine.node().id);
         assert_eq!(saved.timeline_visit, ui.timeline.journal.cursor);
@@ -1167,13 +1168,16 @@ mod tests {
         ui.perform(Action::Open(View::Title));
         ui.perform(Action::Open(View::Timeline));
         assert_eq!(ui.timeline.current, menu);
+        ui.save(0);
+        let quick = std::fs::read(ui.slot(0)).unwrap();
         let after = MAP.scenes["after-story.19000030"];
         ui.story_progress.flags.insert("@光".into(), 4);
         ui.play_from_timeline(after);
+        assert_eq!(std::fs::read(ui.slot(0)).unwrap(), quick);
         assert_eq!(ui.engine.node().id, "after-story.19000030");
         assert_eq!(ui.engine.history_nodes().count(), 0);
         assert_eq!(ui.director.state.flags.get("@光"), Some(&4));
-        let saved = persistence::read_snapshot(&ui.slot(0)).unwrap();
+        let saved = persistence::read_snapshot(&ui.resume_path()).unwrap();
         assert_eq!(saved.node_id, ui.engine.node().id);
         assert!(!saved.review);
         for key in ui.director.persistent_flags() {
@@ -1220,7 +1224,7 @@ mod tests {
         assert_eq!(MAP.route_ids[ui.timeline.selected.unwrap()], kotomi);
         assert_eq!(ui.timeline.current, start);
         assert!(ui.timeline.visible.iter().all(|v| *v));
-        assert!(!ui.slot(0).exists());
+        assert!(!ui.resume_path().exists());
         ui.timeline_control(Control::Fit);
         let frame = ui.frame();
         assert!(frame.text.iter().any(|t| t.id == "tl-macro-After Story"));
@@ -1271,7 +1275,7 @@ mod tests {
         s.pointer_moved((start.0 - 30., start.1));
         assert!(s.release() && (s.x - before).abs() > 100. && onscreen(s));
         assert_eq!((s.zoom, s.current), (scale, saved));
-        assert!(!ui.slot(0).exists());
+        assert!(!ui.resume_path().exists());
         assert!(!dir.exists());
     }
 

@@ -13,6 +13,7 @@ use clannad_remake::{
 };
 use std::{path::PathBuf, time::Instant};
 mod archive;
+mod save_files;
 mod achievements;
 mod bindings;
 use bindings::BindingAction;
@@ -39,7 +40,6 @@ mod settings;
 mod settings_design;
 mod settings_input;
 mod stage;
-mod true_credits;
 mod after_captions;
 mod text;
 mod title;
@@ -89,6 +89,9 @@ pub enum Action {
     Load(usize),
     ArchivePage(usize),
     PickArchive(usize),
+    ArchiveMode(bool),
+    ArchiveRead,
+    ArchiveDecide(bool),
     Auto,
     Replay,
     SelectFont(FontTarget, String),
@@ -250,9 +253,9 @@ fn placeholder_story() -> anyhow::Result<StoryData> {
     })
 }
 
-/// Story, Japanese catalogue, animations and direction score, on up to three cores.
+/// Story, animations and direction score, on up to three cores.
 /// `background`: called off the main thread at start-up; the main core stays free for the
-/// renderer, so the Japanese catalogue and animations follow the story on this thread.
+/// renderer, so the animations follow the story on this thread.
 fn parse_story_data(background: bool) -> anyhow::Result<StoryData> {
     // The Switch: the card serializes, so the story's 117 MB waits until start-up's own reads
     // are done (fonts, first frame, title audio). Otherwise every main-thread read queues
@@ -264,26 +267,29 @@ fn parse_story_data(background: bool) -> anyhow::Result<StoryData> {
     // The direction score (the largest file) parses on another core while the story
     // parses here.
     let director_job = spawn_director_parse();
-    // The Japanese catalogue and the animation bank parse on a third core meanwhile.
+    // The animations parse on a third core meanwhile.
     let side_job = if background { None } else { spawn_side_parse() };
-    let mut engine = Engine::parse(&clannad_remake::bundled_text!("assets/story/opening.json")?)?;
+    #[allow(unused_mut)]
+    let mut engine = Engine::embedded()?;
     clannad_remake::startup_mark("剧本已解析");
-    let (japanese, animations) = match side_job {
-        Some(job) => job
-            .join()
-            .map_err(|_| anyhow::anyhow!("日文文本解析线程异常退出"))?,
-        None => (parse_japanese(), AnimationBank::embedded()),
+    let animations = match side_job {
+        Some(job) => job.join().map_err(|_| anyhow::anyhow!("动画解析线程异常退出"))??,
+        None => AnimationBank::embedded()?,
     };
-    engine.attach_japanese_catalogue(japanese?)?;
-    let animations = animations?;
-    clannad_remake::startup_mark("日文文本与动画已解析");
-    let director = match director_job {
+    #[allow(unused_mut)]
+    let mut director = match director_job {
         Some(job) => job
             .join()
             .map_err(|_| anyhow::anyhow!("演出时间轴解析线程异常退出"))??,
         None => Director::embedded()?,
     };
     clannad_remake::startup_mark("演出时间轴已解析");
+    #[cfg(target_os="horizon")]
+    {
+        let db = clannad_remake::local_content::installed().ok_or_else(|| anyhow::anyhow!("缺少已校验的原版剧本"))?;
+        director.bind_text(db,&mut engine)?;
+        engine.bind_text(db)?;
+    }
     director.validate_nodes(
         &engine
             .story
@@ -318,18 +324,8 @@ fn spawn_story_parse() -> Option<std::thread::JoinHandle<anyhow::Result<StoryDat
         None
     }
 }
-fn parse_japanese() -> anyhow::Result<clannad_remake::story::JapaneseCatalogue> {
-    clannad_remake::story::JapaneseCatalogue::parse(&clannad_remake::bundled_text!(
-        "assets/story/japanese.json"
-    )?)
-}
+type SideParse = anyhow::Result<AnimationBank>;
 
-type SideParse = (
-    anyhow::Result<clannad_remake::story::JapaneseCatalogue>,
-    anyhow::Result<AnimationBank>,
-);
-
-/// The Japanese catalogue and the animation bank on their own thread (core 2 on the Switch).
 fn spawn_side_parse() -> Option<std::thread::JoinHandle<SideParse>> {
     #[cfg(target_os = "horizon")]
     if !clannad_remake::switch::full_memory() || clannad_remake::switch::serial_parse() {
@@ -341,11 +337,9 @@ fn spawn_side_parse() -> Option<std::thread::JoinHandle<SideParse>> {
         .spawn(|| {
             #[cfg(target_os = "horizon")]
             clannad_remake::switch::pin_current_thread(2);
-            let japanese = parse_japanese();
-            clannad_remake::startup_mark("  [核心2] 日文文本解析完");
             let animations = AnimationBank::embedded();
             clannad_remake::startup_mark("  [核心2] 动画解析完");
-            (japanese, animations)
+            animations
         })
         .ok()
 }
@@ -371,6 +365,15 @@ fn spawn_director_parse() -> Option<std::thread::JoinHandle<anyhow::Result<Direc
 }
 
 impl Ui {
+    pub fn bind_original(&mut self, db: clannad_remake::legacy::local_text::Catalogue) -> anyhow::Result<()> {
+        if clannad_remake::local_content::installed().is_none() {
+            self.director.bind_text(&db, &mut self.engine)?;
+            self.engine.bind_text(&db)?;
+            clannad_remake::local_content::install(db);
+            self.archive = archive::Archive::new(&self.engine)?;
+        }
+        Ok(())
+    }
     pub fn cursor_visible(&self) -> bool {
         self.view != View::Play || !self.director.state.effects.cursor_hidden
     }
@@ -628,11 +631,17 @@ impl Ui {
     }
     fn apply_cues(&mut self, cues: Vec<Cue>) {
         let ended = matches!(cues.last(), Some(Cue::End));
+        let mut day_changed = false;
         let mut message_changed = false;
         for cue in cues {
             match cue {
                 Cue::Message(id) => {
                     let entry = self.director.take_message_snapshot(&id);
+                    if let (Some(before), Some(after)) = (&self.departure, &entry) {
+                        day_changed |= !before.state.date.is_empty()
+                            && !after.state.date.is_empty()
+                            && before.state.date != after.state.date;
+                    }
                     if self.engine.node().id != id {
                         if let Some(saved) = self.departure.take() {
                             self.direction_history.push(saved);
@@ -664,10 +673,6 @@ impl Ui {
                 }
                 Cue::Music(resource) => {
                     let theme = music_theme(&resource);
-                    if theme == clannad_remake::movies::TV_ENDING {
-                        self.audio.play_voice(None);
-                        self.audio.stop_effects();
-                    }
                     self.audio.restore_music(theme, 0, self.director.state.music.looping);
                     if self.audio.available() {
                         self.heard_music(theme);
@@ -697,8 +702,10 @@ impl Ui {
         }
         self.sync_story_progress();
         self.save_achievements();
-        if ended {
+        if ended || day_changed {
             self.autosave();
+        }
+        if ended {
             self.show_story_end();
         } else {
             self.sync_ambience();
@@ -714,16 +721,23 @@ impl Ui {
         }
     }
     fn slot(&self, slot: usize) -> PathBuf {
-        self.save_dir.join(format!("slot-{slot}.json"))
+        if slot == 0 {
+            self.save_dir.join("quick.json")
+        } else {
+            self.save_dir.join(format!("slot-{slot}.json"))
+        }
     }
     fn write_slot(&self, slot: usize) -> anyhow::Result<()> {
+        self.write_progress(&self.slot(slot))
+    }
+    fn write_progress(&self, path: &std::path::Path) -> anyhow::Result<()> {
         let mut snapshot = self.engine.snapshot();
         snapshot.review = self.review_mode;
         snapshot.timeline_visit = self.timeline.journal.cursor.filter(|_| !self.review_mode);
         snapshot.direction = Some(self.director.snapshot());
         snapshot.direction_history = self.direction_history.clone();
         snapshot.direction_pending = self.departure.clone();
-        persistence::write_snapshot(&self.slot(slot), &snapshot)
+        persistence::write_snapshot(path, &snapshot)
     }
     pub fn save(&mut self, slot: usize) {
         if self.director.gate == clannad_remake::direction::Gate::Ready {
@@ -745,8 +759,11 @@ impl Ui {
         }
     }
     pub fn load(&mut self, slot: usize) {
+        self.load_progress(self.slot(slot));
+    }
+    fn load_progress(&mut self, path: PathBuf) {
         let restored = (|| -> anyhow::Result<_> {
-            let mut saved = persistence::read_snapshot(&self.slot(slot))?;
+            let mut saved = persistence::read_snapshot(&path)?;
             if let Some(node) = self.engine.node_by_id(&saved.node_id) {
                 saved.node_id = node.id.clone();
             }
@@ -822,6 +839,8 @@ impl Ui {
                 self.toast = None;
                 self.stop_skipping();
                 self.review_mode = review;
+                self.choices = Default::default();
+                self.automatic = false;
                 if self.director.is_story_ending() {
                     self.restore_ending_progress();
                 } else {
@@ -897,6 +916,14 @@ impl Ui {
         signal
     }
     fn perform_inner(&mut self, action: Action) -> Signal {
+        if matches!(self.view, View::Load | View::Save) && self.archive.confirming() {
+            match action {
+                Action::Back => self.archive_decide(false),
+                Action::ArchiveDecide(yes) => self.archive_decide(yes),
+                _ => {}
+            }
+            return Signal::None;
+        }
         if self.view == View::History && self.history.rewinding() {
             match action {
                 Action::Back | Action::CloseHistory | Action::FinishHistoryJump => self.finish_history_jump(),
@@ -961,7 +988,8 @@ impl Ui {
                 }
                 Err(error) => self.notify(error.to_string()),
             },
-            Action::Continue => self.load(0),
+            Action::Continue if self.view == View::Load => self.request_resume(),
+            Action::Continue => self.load_progress(self.resume_path()),
             Action::Calendar(id) => match self.director.seek_calendar(&id) {
                 Ok(()) => {
                     let node = self
@@ -1152,6 +1180,11 @@ impl Ui {
             }
             Action::ArchivePage(page) => self.set_archive_page(page),
             Action::PickArchive(slot) => self.pick_archive(slot),
+            Action::ArchiveMode(auto) => self.archive_mode(auto),
+            Action::ArchiveRead => self.read_selected(),
+            Action::ArchiveDecide(_) => {}
+            Action::Save(slot) if self.view == View::Save => self.request_archive(slot),
+            Action::Load(0) if self.view == View::Load => self.request_archive(0),
             Action::Save(slot) => self.save(slot),
             Action::Load(slot) => self.load(slot),
             Action::Auto => {
@@ -1358,6 +1391,7 @@ impl Ui {
             Action::Scroll(delta) => self.history.scroll(delta),
             Action::Choice(i) => {
                 if self.view == View::Play {
+                    self.save_before_choice(i);
                     if let Ok(cues) = self.director.choose(i) {
                         if let Some(cursor) = &mut self.timeline.journal.cursor {
                             cursor.1 = Some(i);
@@ -1861,7 +1895,6 @@ impl Ui {
             self.settings.text_mode.primary() == FontTarget::Japanese,
         );
         if !self.hidden {
-            true_credits::draw_subtitles(f, &state.effects, now);
         }
         if let Some(skill) = &state.effects.skill_master {
             let t =
@@ -2366,7 +2399,6 @@ fn draw_scene(f: &mut Frame, scene: Scene, alpha: f32) {
 fn music_theme(resource: &str) -> &'static str {
     match resource {
         // The TV soundtrack is bundled separately from the original BGM catalog.
-        clannad_remake::movies::TV_ENDING => clannad_remake::movies::TV_ENDING,
         "BGM30" => "title",
         "BGM26A" => "fantasy",
         "BGM01" => "town",

@@ -19,7 +19,7 @@ fn invalid(message: impl Into<String>) -> io::Error {
 
 /// Portable Linux builds keep the OP00 helper beside the game, regardless of the
 /// launch directory. Source builds can use the FFmpeg already on PATH.
-pub(super) fn ffmpeg() -> std::process::Command {
+pub(crate) fn ffmpeg() -> std::process::Command {
     #[cfg(target_os = "linux")]
     if let Ok(exe) = std::env::current_exe()
         && let Some(dir) = exe.parent()

@@ -23,7 +23,6 @@ BANK_LIMIT = 512 * 1024 * 1024
 # no --files list is given (kits made before the list existed).
 DEFAULT_FILES = [
     "assets/story/opening.json",
-    "assets/story/japanese.json",
     "assets/direction/opening.json",
 ]
 MANIFEST = "ASSETS_VERSION"
@@ -171,7 +170,7 @@ def main():
     parser.add_argument("--root", type=Path, help="repository checkout holding assets/")
     parser.add_argument("--list", type=Path, required=True, help="assets.txt (slot order)")
     parser.add_argument("--generated", type=Path,
-                        help="folder holding tv-ending/ from switch/scripts/build.sh")
+                        help="folder holding generated assets")
     parser.add_argument("--files", type=Path,
                         help="files.txt: files the program reads whole (copied under text/)")
     parser.add_argument("--commit", default="unknown", help="asset commit, recorded in ASSETS_VERSION")

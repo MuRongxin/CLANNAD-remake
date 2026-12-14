@@ -2,6 +2,7 @@
 import argparse
 import json
 import shutil
+import struct
 import subprocess
 import tempfile
 from pathlib import Path
@@ -17,6 +18,30 @@ def required_files():
                    if e["source_audio"].lower().endswith((".nwa", ".ovk", ".wmv"))})
 
 
+def frames(movie, output, count, size, fps, skip=0):
+    # Off-device conversion for the player's own SD card. Never part of RomFS.
+    with tempfile.TemporaryDirectory(dir=output.parent) as folder:
+        cmd = ["ffmpeg", "-nostdin", "-v", "error", "-threads", "2"]
+        if skip:
+            cmd.extend(["-skip_initial_bytes", str(skip), "-f", "ogg"])
+        subprocess.run([*cmd, "-i", str(movie), "-map", "0:v:0", "-an", "-vf",
+                        f"scale={size},fps={fps},tpad=stop_mode=clone:stop_duration=1",
+                        "-frames:v", str(count), "-q:v", "3", "-threads", "2",
+                        str(Path(folder) / "%05d.jpg")], check=True)
+        with output.open("xb") as out:
+            out.write(b"CLMF" + struct.pack("<I", count))
+            out.seek(8 + count * 4)
+            lengths = []
+            for i in range(1, count + 1):
+                data = (Path(folder) / f"{i:05d}.jpg").read_bytes()
+                if not 0 < len(data) <= 4 << 20:
+                    raise ValueError(f"影片帧无效 {movie.name} #{i}")
+                lengths.append(len(data))
+                out.write(data)
+            out.seek(8)
+            out.write(struct.pack(f"<{count}I", *lengths))
+
+
 def prepare(game, dest, required):
     game = game.resolve(strict=True)
     dest = dest.resolve()
@@ -24,6 +49,7 @@ def prepare(game, dest, required):
         raise ValueError("请选择原版安装目录，并在该目录之外指定输出位置")
     if dest.exists():
         raise ValueError(f"输出位置已经存在，请指定新的文件夹：{dest}")
+    required = [*required, "mov/SZZC.omv", *(f"dat/text{i:02}.dbs" for i in range(21))]
     names = {Path(name).name.casefold(): Path(name) for name in required}
     found = {}
     art = []
@@ -46,7 +72,14 @@ def prepare(game, dest, required):
         for key, relative in names.items():
             target = staging / relative
             target.parent.mkdir(parents=True, exist_ok=True)
-            if relative.suffix.lower() == ".wmv":
+            if key == "szzc.omv":
+                with found[key].open("rb") as src:
+                    offset = src.read(1 << 20).find(b"OggS\0\x02")
+                if offset < 0:
+                    raise ValueError("回忆影片格式不支持")
+                frames(found[key], target.with_suffix(".clmf"), 7200, "640:480", "30", offset)
+            elif relative.suffix.lower() == ".wmv":
+                frames(found[key], target.with_suffix(".clmf"), 4566, "960:720", "30000/1001")
                 subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(found[key]),
                                 "-map", "0:a:0", "-vn", "-ac", "2", "-ar", "48000",
                                 "-c:a", "pcm_s16le", str(target.with_suffix(".wav"))], check=True)
@@ -75,7 +108,7 @@ def prepare(game, dest, required):
                 (staging / "dat").mkdir(exist_ok=True)
                 shutil.copyfile(cg, staging / "dat" / cg.name)
         staging.rename(dest)
-    print(f"原版资源已准备好：{dest}（{len(found)} 个音频源文件，{len(art)} 张原版美术）")
+    print(f"原版资源已准备好：{dest}（{len(found)} 个原版源文件，{len(art)} 张原版美术）")
 
 
 def main():

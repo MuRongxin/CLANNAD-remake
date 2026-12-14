@@ -405,7 +405,7 @@ mod tests {
         );
         ui.perform(Action::PickArchive(0));
         assert_eq!(ui.view, View::Load);
-        ui.perform(Action::PickArchive(0));
+        ui.perform(Action::ArchiveDecide(true));
         assert_eq!(ui.view, View::Play);
         assert_eq!(ui.engine.node().id, "hill.question");
         assert_eq!(ui.director.snapshot(), before);

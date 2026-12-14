@@ -51,12 +51,15 @@ impl Ui {
                     Pad::Menu if play => self.perform(Action::Open(View::Pause)),
                     Pad::Menu => key(self, NamedKey::Escape),
                     Pad::HideUi if self.view == View::LegacyImport => key(self, NamedKey::Space),
+                    Pad::HideUi if self.view == View::Load => self.perform(Action::Continue),
                     Pad::HideUi if play => self.perform(Action::ToggleDialogue),
                     Pad::Backlog if play => self.perform(Action::Open(View::History)),
                     Pad::Backlog if self.view == View::History => key(self, NamedKey::Escape),
                     Pad::Rewind if play => self.perform(Action::Rollback),
+                    Pad::Auto if self.view == View::Load => key(self, NamedKey::Tab),
+                    Pad::QuickSave if self.view == View::Load => self.perform(Action::PickArchive(0)),
                     Pad::Auto if play => self.perform(Action::Auto),
-                    Pad::QuickSave if play => self.perform(Action::Save(0)),
+                    Pad::QuickSave if play || self.view == View::Save => self.perform(Action::Save(0)),
                     _ => Signal::None,
                 }
             }
