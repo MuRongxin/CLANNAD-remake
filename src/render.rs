@@ -52,7 +52,8 @@ pub const TIMELINE_NAV_TEXTURE: usize = ACHIEVEMENT_ICONS_TEXTURE + 1;
 pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
 pub const GAMEPAD_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
 pub const CONFIRM_TEXTURE: usize = GAMEPAD_TEXTURE + 1;
-pub const TV_ENDING_TEXTURE: usize = CONFIRM_TEXTURE + 1;
+pub const HILL_ENVIRONMENT_TEXTURE: usize = CONFIRM_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     // The sheet of controls that the settings screens draw from, one cell per
@@ -791,6 +792,7 @@ impl Renderer {
             Some(include_bytes!("../assets/ui/icons/controls.png").as_slice()),
             Some(include_bytes!("../assets/ui/gamepad/controllers.png").as_slice()),
             Some(include_bytes!("../assets/ui/confirm/blossom.png").as_slice()),
+            Some(include_bytes!("../assets/cinematics/hill/environment.png").as_slice()),
         ]);
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));
