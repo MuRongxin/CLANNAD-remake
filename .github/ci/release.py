@@ -140,7 +140,14 @@ def release_body(tag, sources):
     lines = []
     if tag.startswith("build-test-"):
         lines.extend(["**测试草稿，不用于正式发布。**", ""])
-    if tag_version(tag) == "2.2.0":
+    if tag_version(tag) == "2.2.1":
+        lines.extend([
+            "### 修复内容", "",
+            "修复解锁「长长的坡道」或「樱花再开时」后，打开「本地成就」可能导致游戏崩溃的问题。",
+            "建议 v2.2.0 玩家更新，无需删除存档或成就记录。",
+            "",
+        ])
+    elif tag_version(tag) == "2.2.0":
         lines.extend([
             "### 更新内容", "",
             "- 更新角色立绘和事件 CG，减少切换表情时发型、脸型的跳变。",
