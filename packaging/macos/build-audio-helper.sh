@@ -137,9 +137,9 @@ cd "$work/ffmpeg-$version"
     --arch=aarch64 --target-os=darwin --cc="$cc" --ld="$cc" --sysroot="$sdk" \
     --extra-cflags="-mmacosx-version-min=$deployment_target" \
     --extra-ldflags="-mmacosx-version-min=$deployment_target" \
-    --enable-protocol=file,pipe --enable-demuxer=asf --enable-muxer=wav,asf,null \
-    --enable-decoder=wmav2,pcm_s16le --enable-encoder=pcm_s16le \
-    --enable-filter=aresample,aformat,anull,atrim
+    --enable-protocol=file,pipe --enable-demuxer=asf,ogg --enable-muxer=wav,asf,null,rawvideo \
+    --enable-decoder=wmav2,wmv3,theora,pcm_s16le --enable-encoder=pcm_s16le,rawvideo \
+    --enable-filter=aresample,aformat,anull,atrim,scale,format,fps,trim,null,tpad
 make -j"$jobs" ffmpeg
 
 # Only FFmpeg's own static libraries and Apple system dynamic libraries are

@@ -45,18 +45,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          # Historical full-story snapshots are needed only by selected regression tests.
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /*
-            !/assets/direction/opening-*-v5.json
-            !/assets/story/opening-*-v5.json
-            /assets/direction/opening-school-ending-complete-v5.json
-            /assets/direction/opening-after90-complete-v5.json
-            /assets/direction/opening-after89-complete-v5.json
-            /assets/story/opening-school-ending-complete-v5.json
       - uses: dtolnay/rust-toolchain@stable
-      - name: Verify public audio distribution policy
+      - name: Verify external dialogue, films and audio
         run: python tools/verify_audio_policy.py --source .
       - run: python tools/export_timeline.py --check
       - name: Verify external resource descriptor alias compatibility
@@ -98,7 +88,7 @@ jobs:
         run: bash tools/build.sh build --locked
       - if: runner.os != 'Linux' && !(github.event_name == 'workflow_dispatch' && inputs.build_release)
         run: cargo build --locked
-      - name: Verify default Linux binary requires external original audio
+      - name: Verify Linux binary requires original game files
         if: runner.os == 'Linux' && !(github.event_name == 'workflow_dispatch' && inputs.build_release)
         run: |
           python3 tools/verify_audio_policy.py --binary target/debug/clannad-remake --expect-missing-source
@@ -109,7 +99,7 @@ jobs:
       - if: runner.os != 'Linux' && github.event_name == 'workflow_dispatch' && inputs.build_release
         run: cargo build --locked --release
       - if: github.event_name == 'workflow_dispatch' && inputs.build_release
-        name: Verify default release audio policy
+        name: Verify release content policy
         shell: bash
         run: python tools/verify_audio_policy.py --binary "target/release/clannad-remake${{ runner.os == 'Windows' && '.exe' || '' }}" --expect-missing-source
       - if: github.event_name == 'workflow_dispatch' && inputs.build_release

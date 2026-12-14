@@ -73,7 +73,7 @@ fn read_audio_child(
 }
 
 #[derive(Clone, Copy)]
-pub(super) enum FfmpegPurpose {
+pub(crate) enum FfmpegPurpose {
     Decode,
     Import,
 }
@@ -252,7 +252,7 @@ fn select_ffmpeg(
 /// Native helpers are discovered regardless of the launch directory. Source
 /// builds can still use FFmpeg already on PATH. On macOS selection exercises
 /// the requested operation on one audio frame before handing back a command.
-pub(super) fn ffmpeg(
+pub(crate) fn ffmpeg(
     path: &Path,
     cancel: &AtomicBool,
     purpose: FfmpegPurpose,

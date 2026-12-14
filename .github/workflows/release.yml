@@ -139,10 +139,6 @@ jobs:
             /*
             !/assets/direction/opening-*-v5.json
             !/assets/story/opening-*-v5.json
-            /assets/direction/opening-school-ending-complete-v5.json
-            /assets/direction/opening-after90-complete-v5.json
-            /assets/direction/opening-after89-complete-v5.json
-            /assets/story/opening-school-ending-complete-v5.json
       - uses: dtolnay/rust-toolchain@stable
       - name: Install Linux tools
         if: runner.os == 'Linux'

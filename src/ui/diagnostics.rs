@@ -491,11 +491,6 @@ impl Ui {
             let _ = writeln!(out, "  movie_fade_to_white={:?}", effects.movie_fade_to_white);
             if effects.movie.as_ref().is_some_and(|m| m.resource == "SZZC") { let _ = writeln!(out, "  memory_captions={:?}", effects.graphic_captions); }
             if let Some((id,start))=&effects.caption_voice {let _=writeln!(out,"  caption_voice={id} started_ms={start} elapsed_ms={}",now.saturating_sub(*start));}
-            if let Some(start) = effects.true_credits {
-                let elapsed=now.saturating_sub(start);
-                let picture = clannad_remake::movies::TV_FILM.picture_at(elapsed);
-                let _ = writeln!(out, "  true_credits=Some({start}) elapsed_ms={elapsed} movie=TV_ENDING picture={picture} true_credits_skip_fade={:?}", effects.true_credits_skip_fade);
-            }
             if let Some(movie) = &effects.movie {
                 let index = clannad_remake::movies::frame_index(&movie.resource, now.saturating_sub(movie.started_ms));
                 let _ = writeln!(out, "  render overlay resource={} frame={index} asset={}", movie.resource, clannad_remake::movies::frame_file(&movie.resource, index));

@@ -1,5 +1,6 @@
 pub mod asset_data;
 pub mod resource_image;
+pub mod local_content;
 pub mod legacy;
 pub mod gamepad;
 pub mod legacy_cli;

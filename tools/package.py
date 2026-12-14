@@ -19,6 +19,8 @@ parser.add_argument('--bundle-resource-root', type=Path,
 parser.add_argument('--bundle-audio-helper', type=Path,
                     help='macOS arm64 only: prebuilt helper output from packaging/macos/build-audio-helper.sh (local testing)')
 args=parser.parse_args()
+from verify_audio_policy import check_source
+check_source(base)
 system=platform.system().lower()
 local_bundle = args.bundle_resource_root is not None or args.bundle_audio_helper is not None
 if local_bundle:

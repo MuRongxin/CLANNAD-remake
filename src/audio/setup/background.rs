@@ -25,6 +25,23 @@ pub(super) struct Plan {
     pub index: Index,
 }
 impl Plan {
+    pub(super) fn add_local_content(&mut self) -> io::Result<()> {
+        let mut extra = clannad_remake::legacy::local_text::FILES
+            .map(|i| format!("dat/text{i:02}.dbs")).collect::<Vec<_>>();
+        extra.push("mov/SZZC.omv".into());
+        if !self.files.iter().any(|file|file.movie) {
+            extra.push("mov/OP00_HIGH.wmv".into());
+        }
+        for name in extra {
+            let path=self.source.join(&name);
+            let stamp=Stamp::read(&path)?;
+            self.index.original.insert(path.clone(),(stamp.clone(), "local-content-v1".into()));
+            self.files.push(import::Input{path,name,stamp,movie:false});
+        }
+        Ok(())
+    }
+
+
     pub(super) fn copy(self, cancel: &AtomicBool, config: &Path) -> io::Result<sources::Sources> {
         let stage = import::Staging::new(&self.store)?;
         import::copy_files(&stage, &self.files, cancel)?;

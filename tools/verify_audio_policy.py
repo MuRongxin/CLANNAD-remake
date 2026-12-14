@@ -1,15 +1,32 @@
-"""Check that public sources and native packages use external original-game audio."""
+"""Check that public sources and native packages require player-supplied dialogue, audio and films."""
 from pathlib import Path
 import argparse
+import fnmatch
 import json
 import mmap
 import os
+import re
 import subprocess
 import tempfile
 
 MARKER = b"CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1"
+CONTENT_POLICY = "CLANNAD_EXTERNAL_CONTENT_V1"
+PRIVATE = (
+    "assets/story/japanese.json", "assets/story/after*-captions.json",
+    "tools/import_tv_ending.py", "src/ui/true_credits.rs",
+    "assets/story/opening-*.json", "assets/direction/opening-*.json",
+    "assets/story/timeline-*-v5.json", "assets/cinematics/tv-ending/*",
+    "assets/cinematics/op00/*", "assets/cinematics/memories/*",
+)
 ALLOWED_AUDIO = {"assets/audio/menu-hover.wav"}
-MEDIA = {".ogg", ".wav", ".mp3", ".flac", ".nwa", ".ovk", ".mp4", ".wmv"}
+MEDIA = {".ogg", ".wav", ".mp3", ".flac", ".nwa", ".ovk", ".mp4", ".wmv", ".omv", ".dbs", ".mjpg", ".mjpeg", ".webm"}
+
+
+def forbidden(name):
+    name = name.lower()
+    return (Path(name).suffix in MEDIA and name not in ALLOWED_AUDIO) or any(
+        fnmatch.fnmatchcase(name, pattern) for pattern in PRIVATE
+    )
 
 
 def check_source(source):
@@ -17,17 +34,42 @@ def check_source(source):
     policy = json.loads((source / "packaging/audio-policy.json").read_text())
     if policy.get("schema") != 1 or policy.get("original_audio_embedded") is not False or policy.get("original_audio_distributed") is not False:
         raise ValueError("Source branch has not adopted the external-original-audio policy; synchronize it before releasing")
-    result = subprocess.run(["git", "-C", str(source), "ls-files", "-z", "assets/audio"], check=True, capture_output=True)
-    tracked = result.stdout.decode().split("\0")
-    forbidden = [p for p in tracked if Path(p).suffix.lower() in MEDIA and p not in ALLOWED_AUDIO]
-    if forbidden:
-        raise ValueError(f"Public source still tracks {len(forbidden)} original audio files: {forbidden[0]}")
+    if policy.get("content_policy") != CONTENT_POLICY or any(
+        policy.get(flag) is not False for flag in (
+            "original_dialogue_embedded", "original_movies_embedded", "tv_excerpt_embedded"
+        )
+    ):
+        raise ValueError("Source has not adopted external dialogue and film loading. Synchronize this branch before release.")
+
+    def paths(*args):
+        files = subprocess.check_output(["git", "-C", str(source), "ls-files", "-z", *args])
+        return set(filter(None, files.decode().split("\0")))
+
+    # Include sparse paths in CI, but allow pending local removals to be verified.
+    tracked = paths() - paths("--deleted")
+    for name in sorted(tracked):
+        if forbidden(name):
+            raise ValueError(f"Private game data still tracked: {name}")
+    for filename in ("opening.json", "prologue.json"):
+        story = json.loads((source / "assets/story" / filename).read_bytes())
+        for node in story["nodes"]:
+            if not re.fullmatch(r"@db:\d+(?:,\d+)*", node["text"]) or node.get("parallel") or node.get("japanese_text"):
+                raise ValueError(f"Embedded dialogue in {filename} node {node['id']}")
+        del story
+    score = json.loads((source / "assets/direction/opening.json").read_bytes())
+    for i, step in enumerate(score["steps"]):
+        if step.get("resource") == "TV_ENDING" or (step["kind"] == "true_credits" and step.get("show")):
+            raise ValueError(f"Retired TV sequence at step {i}")
+        if not step.get("system_dialog"):
+            for opt in step.get("options", []):
+                if opt.get("text") != f"@db:{opt.get('text_id')}":
+                    raise ValueError(f"Embedded choice text at step {i}")
+    del score
     # Catch literal Rust includes even in tests: clean checkouts must compile without these files.
-    import re
-    for file in (source / "src").rglob("*.rs"):
-        for value in re.findall(r'include_bytes!\s*\(\s*"([^"]*assets/audio/[^\"]+)"', file.read_text()):
-            if not value.endswith("/menu-hover.wav"):
-                raise ValueError(f"Original audio include remains in {file.relative_to(source)}: {value}")
+    for file in [source / "build.rs", *(source / "src").rglob("*.rs")]:
+        for value in re.findall(r'include_(?:bytes|str)!\s*\(\s*"[^"]*?(assets/[^"]+)"', file.read_text()):
+            if forbidden(value):
+                raise ValueError(f"Private include remains in {file.relative_to(source)}: {value}")
 
 
 def check_binary(binary, missing_source=False):
@@ -39,6 +81,8 @@ def check_binary(binary, missing_source=False):
     policy = json.loads(result.stdout)
     if policy.get("original_audio_embedded") is not False or policy.get("policy", "").encode() != MARKER:
         raise ValueError("Executable is not an external-original-audio build")
+    if policy.get("content_policy") != CONTENT_POLICY:
+        raise ValueError("Executable predates external dialogue and film loading. Rebuild before packaging.")
     if missing_source:
         with tempfile.TemporaryDirectory(prefix="clannad-no-audio-", dir=binary.parent) as directory:
             isolated = Path(directory) / binary.name
@@ -51,11 +95,10 @@ def check_binary(binary, missing_source=False):
 
 def check_package(folder):
     folder = Path(folder)
-    forbidden = [p for p in (folder / "assets/audio").rglob("*")
-                 if p.is_file() and p.suffix.lower() in MEDIA
-                 and p.relative_to(folder).as_posix() not in ALLOWED_AUDIO]
-    if forbidden:
-        raise ValueError(f"Public package contains original audio: {forbidden[0].relative_to(folder)}")
+    for file in folder.rglob("*"):
+        name = file.relative_to(folder).as_posix()
+        if file.is_file() and forbidden(name):
+            raise ValueError(f"Public package contains private game data: {name}")
 
 
 if __name__ == "__main__":
@@ -71,5 +114,5 @@ if __name__ == "__main__":
         if args.binary: check_binary(args.binary, args.expect_missing_source)
         if args.package: check_package(args.package)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
-        raise SystemExit(f"Audio distribution policy failed: {error}")
-    print("External-original-audio policy: passed")
+        raise SystemExit(f"Distribution policy failed: {error}")
+    print("External dialogue, audio and film checks passed")
