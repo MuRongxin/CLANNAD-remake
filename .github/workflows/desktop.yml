@@ -60,7 +60,7 @@ jobs:
           python3 -B -m unittest discover -s tools -p test_macos_bundle.py -v
           python3 -B -m unittest discover -s tools -p test_staged_movie_banks.py -v
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg libasound2-dev libxkbcommon-dev libwayland-dev
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg libasound2-dev libxkbcommon-dev libwayland-dev libegl-dev libudev-dev
       - if: runner.os == 'macOS'
         run: bash .github/ci/macos-ffmpeg.sh
       - if: runner.os == 'Windows'
