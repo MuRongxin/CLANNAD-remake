@@ -212,25 +212,25 @@ extern "system" fn Java_org_springhill_clannadremake_GameActivity_mountHdPack(
     bytes: JByteArray,
     activate: jboolean,
 ) -> jboolean {
-    let result = (|| -> Result<usize> {
+    let result = (|| -> Result<(u32, usize)> {
         ensure!(
             generation > 0 && env.get_array_length(&bytes)? <= 16 * 1024 * 1024,
             "Invalid HD import"
         );
         let mut pack = Pack::from_manifest(Default::default(), &env.convert_byte_array(bytes)?)?;
         pack.generation = generation;
-        let count = pack.entries.len();
+        let summary = (pack.scale, pack.entries.len());
         *INSTALLED
             .write()
             .map_err(|_| anyhow::anyhow!("HD pack lock poisoned"))? = Some(Arc::new(pack));
-        Ok(count)
+        Ok(summary)
     })();
     match result {
-        Ok(count) => {
+        Ok((scale, count)) => {
             notice(
                 activate != 0,
                 if activate != 0 {
-                    format!("已导入高清包（{count} 张）")
+                    format!("已导入 {scale}× 高清包（{count} 张）")
                 } else {
                     String::new()
                 },

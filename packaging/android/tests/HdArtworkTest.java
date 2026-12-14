@@ -5,9 +5,31 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** Host checks cover path validation and preserving split packs when supplementing. */
+/** Host checks for ZIP layout, path validation and supplementing split packs. */
 public final class HdArtworkTest {
+    private static void checkFormats() throws IOException {
+        for (int scale : new int[] {2, 4}) {
+            int other = scale == 2 ? 4 : 2;
+            String prefix = "art-upscaled/" + scale + "x/";
+            String id = "clannad-art-animesharp-" + scale + "x";
+            HdArtwork.PackFormat format = HdArtwork.PackFormat.detect(
+                name -> name.equals(prefix + "manifest.json") ? 10 : -1);
+            if (!format.prefix.equals(prefix) || !format.matches(1, scale, id)
+                    || format.matches(2, scale, id) || format.matches(1, other, id)
+                    || format.matches(1, scale, "clannad-art-animesharp-" + other + "x")) {
+                throw new AssertionError("Wrong format validation for " + prefix);
+            }
+        }
+        for (long size : new long[] {-1, 10}) {
+            try {
+                HdArtwork.PackFormat.detect(name -> size);
+                throw new AssertionError("Expected exactly one supported manifest per ZIP");
+            } catch (IOException expected) { }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+        checkFormats();
         for (String path : new String[] { "CGAK.webp", "april19-21/CGYS10.webp", "日本語/立绘.webp" }) {
             if (!HdArtwork.validPath(path)) throw new AssertionError(path);
         }
@@ -30,6 +52,6 @@ public final class HdArtworkTest {
             HdArtwork.mergeUris(maximum, selected, true);
             throw new AssertionError("Combined selection must respect the limit");
         } catch (IOException expected) { }
-        System.out.println("Android HD path and supplement checks passed.");
+        System.out.println("Android HD format, path and supplement checks passed.");
     }
 }

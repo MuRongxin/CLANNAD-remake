@@ -21,7 +21,6 @@ mod zip_reader;
 
 #[cfg(not(target_os = "android"))]
 const PACK_DIR: &str = "assets/art-upscaled/4x";
-const PACK_SCALE: u32 = 4;
 const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_IMAGE_EDGE: u32 = 8192;
 static INSTALLED: LazyLock<RwLock<Option<Arc<Pack>>>> =
@@ -53,6 +52,7 @@ struct Entry {
 pub(super) struct Pack {
     #[cfg(not(target_os = "android"))]
     root: PathBuf,
+    scale: u32,
     entries: Vec<Entry>,
     sources: HashMap<String, usize>,
     #[cfg(target_os = "android")]
@@ -120,8 +120,8 @@ impl Pack {
         let manifest: Manifest = serde_json::from_slice(bytes)?;
         ensure!(
             manifest.format_version == 1
-                && manifest.pack_id == "clannad-art-animesharp-4x"
-                && manifest.scale == PACK_SCALE,
+                && matches!(manifest.scale, 2 | 4)
+                && manifest.pack_id == format!("clannad-art-animesharp-{}x", manifest.scale),
             "Unsupported HD artwork pack"
         );
         let mut entries = Vec::new();
@@ -148,6 +148,7 @@ impl Pack {
         Ok(Self {
             #[cfg(not(target_os = "android"))]
             root,
+            scale: manifest.scale,
             entries,
             sources,
             #[cfg(target_os = "android")]
@@ -167,7 +168,7 @@ impl Pack {
     }
 
     pub(super) fn scale(&self, index: usize) -> u32 {
-        self.entries[index].scale.unwrap_or(PACK_SCALE)
+        self.entries[index].scale.unwrap_or(self.scale)
     }
 
     /// 图集里这张图的相对路径。副屏的色相指纹要靠它反查资源名，
@@ -270,9 +271,9 @@ fn incomplete_sources<'a>(
 }
 
 impl Entry {
-    fn usable(&self, scale: u32) -> bool {
-        let scale = self.scale.unwrap_or(scale);
-        matches!(scale, 1 | 4)
+    fn usable(&self, pack_scale: u32) -> bool {
+        let scale = self.scale.unwrap_or(pack_scale);
+        (scale == pack_scale || scale == 1)
             && self.status == "ready"
             && self.lossless_verified
             && (1..=MAX_FILE_BYTES).contains(&self.bytes)
@@ -384,6 +385,29 @@ mod tests {
     }
 
     #[test]
+    fn entries_follow_pack_scale_and_allow_standard_size_overrides() {
+        for scale in [2, 4] {
+            let mut m = manifest("test/portrait.webp");
+            m["scale"] = json!(scale);
+            m["pack_id"] = json!(format!("clannad-art-animesharp-{scale}x"));
+            let load = |value: &serde_json::Value| {
+                Pack::from_manifest(Default::default(), &serde_json::to_vec(value).unwrap())
+            };
+            m["results"]["portrait"]["size"] = json!([scale, scale]);
+            assert_eq!(load(&m).unwrap().scale(0), scale);
+            for entry_scale in [1, 2, 4] {
+                m["results"]["portrait"]["scale"] = json!(entry_scale);
+                m["results"]["portrait"]["size"] = json!([entry_scale, entry_scale]);
+                if entry_scale == 1 || entry_scale == scale {
+                    assert_eq!(load(&m).unwrap().scale(0), entry_scale);
+                } else {
+                    assert!(load(&m).is_err());
+                }
+            }
+        }
+    }
+
+    #[test]
     fn invalid_or_incompatible_manifests_are_rejected() {
         for path in [
             "../escape.webp",
@@ -400,6 +424,7 @@ mod tests {
         for (key, value) in [
             ("format_version", json!(2)),
             ("scale", json!(2)),
+            ("pack_id", json!("clannad-art-animesharp-2x")),
             ("pack_id", json!("other")),
         ] {
             let mut value_manifest = manifest("test/portrait.webp");

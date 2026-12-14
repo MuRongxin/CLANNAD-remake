@@ -538,6 +538,7 @@ impl TextureCache {
             } else {
                 match hd {
                     Some(texture) if texture.scale == 4 => "4x",
+                    Some(texture) if texture.scale == 2 => "2x",
                     Some(_) => "1x-pack",
                     None => "standard",
                 }

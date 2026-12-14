@@ -24,9 +24,41 @@ import java.util.concurrent.Executors;
 /** Retains SAF grants and seekable ZIP descriptors, never an extracted image tree. */
 final class HdArtwork {
     static final int REQUEST = 4204;
-    private static final String PREFIX = "art-upscaled/4x/";
     private static final int MANIFEST_LIMIT = 16 * 1024 * 1024;
     private static final int IMAGE_LIMIT = 64 * 1024 * 1024;
+
+    interface EntrySize {
+        long size(String name) throws IOException;
+    }
+
+    enum PackFormat {
+        TWO(2), FOUR(4);
+
+        final int scale;
+        final String prefix;
+
+        PackFormat(int scale) {
+            this.scale = scale;
+            this.prefix = "art-upscaled/" + scale + "x/";
+        }
+
+        static PackFormat detect(EntrySize zip) throws IOException {
+            PackFormat found = null;
+            for (PackFormat format : values()) {
+                if (zip.size(format.prefix + "manifest.json") < 0) continue;
+                if (found != null) throw new IOException("一个 ZIP 内只能包含一种高清倍率");
+                found = format;
+            }
+            if (found == null) throw new IOException("未找到 2× 或 4× 高清包清单");
+            return found;
+        }
+
+        boolean matches(int version, int declaredScale, String packId) {
+            return version == 1 && declaredScale == scale
+                && ("clannad-art-animesharp-" + scale + "x").equals(packId);
+        }
+    }
+
     private final GameActivity activity;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Object lock = new Object();
@@ -155,23 +187,25 @@ final class HdArtwork {
                     throw new IOException("请选择已下载到本地的 ZIP 文件", error);
                 }
                 next.archives.add(source);
-                byte[] bytes = readEntry(source.zip, PREFIX + "manifest.json", MANIFEST_LIMIT);
+                PackFormat format = PackFormat.detect(source.zip::size);
+                byte[] bytes = readEntry(source.zip, format.prefix + "manifest.json", MANIFEST_LIMIT);
                 byte[] digest = MessageDigest.getInstance("SHA-256").digest(bytes);
-                if (manifestHash != null && !Arrays.equals(manifestHash, digest)) {
+                if (manifestHash != null && (next.format != format || !Arrays.equals(manifestHash, digest))) {
                     if (!required.contains(value)) {
                         next.archives.remove(source);
                         source.close();
                         continue;
                     }
-                    throw new IOException("所选分包版本不一致，请选择同一版本");
+                    throw new IOException("请选择同一倍率、同一版本的高清分包");
                 }
                 manifestHash = digest;
                 if (manifest == null) {
                     manifest = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
-                    if (manifest.getInt("format_version") != 1 || manifest.getInt("scale") != 4
-                        || !"clannad-art-animesharp-4x".equals(manifest.getString("pack_id"))) {
-                        throw new IOException("不是兼容的 CLANNAD 高清包");
+                    if (!format.matches(manifest.getInt("format_version"), manifest.getInt("scale"),
+                            manifest.getString("pack_id"))) {
+                        throw new IOException("高清包清单版本或倍率与目录不匹配");
                     }
+                    next.format = format;
                 }
                 next.uris.add(value);
                 JSONObject entries = manifest.getJSONObject("results");
@@ -181,7 +215,7 @@ final class HdArtwork {
                     JSONObject entry = entries.getJSONObject(id);
                     String path = entry.getString("path");
                     if (!validPath(path)) throw new IOException("高清包含有无效路径");
-                    long member = source.zip.size(PREFIX + path);
+                    long member = source.zip.size(format.prefix + path);
                     if (member < 0) continue;
                     long length = entry.getLong("bytes");
                     if (length <= 0 || length > IMAGE_LIMIT || member != length) {
@@ -225,7 +259,7 @@ final class HdArtwork {
             }
             OpenZip source = mounted.files.get(path);
             if (source == null) throw new IOException("高清图片缺失");
-            byte[] bytes = readEntry(source.zip, PREFIX + path, length);
+            byte[] bytes = readEntry(source.zip, mounted.format.prefix + path, length);
             if (bytes.length != length) throw new IOException("高清图片长度不符");
             return bytes;
         }
@@ -270,6 +304,7 @@ final class HdArtwork {
     }
 
     private static final class ArchiveSet {
+        PackFormat format;
         long generation;
         final List<String> uris = new ArrayList<>();
         final List<OpenZip> archives = new ArrayList<>();
