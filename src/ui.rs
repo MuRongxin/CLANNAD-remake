@@ -30,6 +30,7 @@ mod fonts;
 #[cfg(target_os = "horizon")]
 mod gamepad;
 mod history;
+mod hill;
 mod menu;
 mod original_art;
 mod legacy_import;
@@ -1847,6 +1848,7 @@ impl Ui {
                 );
             }
         }
+        hill::draw(f, state, now);
         f.pillarbox_stage(start);
     }
 

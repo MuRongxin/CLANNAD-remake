@@ -37,7 +37,8 @@ pub const TIMELINE_NAV_TEXTURE: usize = ACHIEVEMENT_ICONS_TEXTURE + 1;
 pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
 pub const SWITCH_GUIDE_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
 pub const CONFIRM_TEXTURE: usize = SWITCH_GUIDE_TEXTURE + 1;
-pub const TV_ENDING_TEXTURE: usize = CONFIRM_TEXTURE + 1;
+pub const HILL_ENVIRONMENT_TEXTURE: usize = CONFIRM_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     ChevronDown = 2,
@@ -632,6 +633,8 @@ impl Renderer {
         texture_bytes.push(None);
         debug_assert_eq!(texture_bytes.len(), CONFIRM_TEXTURE);
         texture_bytes.push(Some(bundled_asset!("assets/ui/confirm/blossom.png")));
+        debug_assert_eq!(texture_bytes.len(), HILL_ENVIRONMENT_TEXTURE);
+        texture_bytes.push(Some(bundled_asset!("assets/cinematics/hill/environment.png")));
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         // The Switch reads assets on demand; its ending film is not decoded up front
         // (milestone 1 leaves those textures blank).
