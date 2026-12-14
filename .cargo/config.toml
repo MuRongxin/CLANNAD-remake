@@ -1,0 +1,8 @@
+# Keep SDL3's CMake build at the same deployment target as Rust on Apple Silicon.
+[env]
+MACOSX_DEPLOYMENT_TARGET = "11.0"
+
+# SDL3's Cocoa backend uses @available. Let Apple Clang link its compiler-rt
+# version checks when linking the static SDL3 objects into the executable.
+[target.aarch64-apple-darwin]
+rustflags = ["-C", "default-linker-libraries=yes"]
