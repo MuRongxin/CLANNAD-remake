@@ -40,6 +40,7 @@ mod settings;
 mod settings_design;
 mod settings_input;
 mod stage;
+mod true_credits;
 mod after_captions;
 mod text;
 mod title;
@@ -484,6 +485,10 @@ impl Ui {
                 }
                 Cue::Music(resource) => {
                     let theme = music_theme(&resource);
+                    if theme == clannad_remake::movies::TV_ENDING {
+                        self.audio.play_voice(None);
+                        self.audio.stop_effects();
+                    }
                     self.audio.restore_music(theme, 0, self.director.state.music.looping);
                     if self.audio.available() {
                         self.heard_music(theme);
@@ -1686,6 +1691,7 @@ impl Ui {
             self.settings.text_mode.primary() == FontTarget::Japanese,
         );
         if !self.hidden {
+            true_credits::draw_subtitles(f, &state.effects, now);
         }
         if let Some(skill) = &state.effects.skill_master {
             let t =
@@ -2191,6 +2197,7 @@ fn draw_scene(f: &mut Frame, scene: Scene, alpha: f32) {
 fn music_theme(resource: &str) -> &'static str {
     match resource {
         // The TV soundtrack is bundled separately from the original BGM catalog.
+        clannad_remake::movies::TV_ENDING => clannad_remake::movies::TV_ENDING,
         "BGM30" => "title",
         "BGM26A" => "fantasy",
         "BGM01" => "town",
