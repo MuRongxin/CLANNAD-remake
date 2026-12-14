@@ -805,10 +805,22 @@ fn run() -> Result<()> {
     {
         clannad_remake::windows_pack::initialize()?;
         if std::env::args().any(|a| a == "--verify-resources") {
-            use clannad_remake::{assets, windows_pack};
+            use clannad_remake::{assets, movies, windows_pack};
             windows_pack::verify()?;
             image::load_from_memory(assets::art("CGNG13Z")
                 .and_then(|art| art.bytes).context("缺少标准立绘")?.get())?;
+            let film: serde_json::Value = serde_json::from_str(include_str!("../assets/cinematics/tv-ending/source.json"))?;
+            let first_part = film["parts"][0]["frames"].as_u64().context("缺少 TV 动画分段记录")?;
+            let duration = film["duration_seconds"].as_u64().context("缺少 TV 动画时长")? * 1000;
+            let seam = (first_part * 1001).div_ceil(24);
+            for time in [0, seam - 42, seam, duration - 1] {
+                let index = movies::TV_FILM.picture_at(time);
+                let frame = image::load_from_memory(movies::TV_FILM.pictures[index])?;
+                anyhow::ensure!((frame.width(), frame.height()) == (1280, 720), "TV 动画画面尺寸不匹配");
+            }
+            anyhow::ensure!(ui::music_theme(movies::TV_ENDING) == movies::TV_ENDING, "TV 动画音轨映射错误");
+            audio::verify_tv_ending_audio(duration)?;
+            anyhow::ensure!(assets::music_bytes("BGM26A").is_none(), "标准包不应内置原版配乐");
             println!("STANDARD_PACK_OK");
             return Ok(());
         }
