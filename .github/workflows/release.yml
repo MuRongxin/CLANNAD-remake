@@ -145,7 +145,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg libasound2-dev libxkbcommon-dev libwayland-dev p7zip-full osslsigncode mingw-w64 webp
+          sudo apt-get install -y ffmpeg libasound2-dev libxkbcommon-dev libwayland-dev libegl-dev libudev-dev p7zip-full osslsigncode mingw-w64 webp
       - name: Install macOS tools
         if: runner.os == 'macOS'
         run: |

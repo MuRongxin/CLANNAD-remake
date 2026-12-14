@@ -50,7 +50,7 @@ jobs:
         run: python tools/verify_audio_policy.py --source .
       - run: python tools/export_timeline.py --check
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg libasound2-dev libxkbcommon-dev libwayland-dev
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg libasound2-dev libxkbcommon-dev libwayland-dev libegl-dev libudev-dev
       - if: runner.os == 'macOS'
         run: command -v ffmpeg >/dev/null || brew install ffmpeg
       - if: runner.os == 'Windows'
