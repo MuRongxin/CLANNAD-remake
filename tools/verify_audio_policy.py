@@ -12,6 +12,13 @@ import tempfile
 MARKER = b"CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1"
 CONTENT_POLICY = "CLANNAD_EXTERNAL_CONTENT_V1"
 PRIVATE = (
+    "assets/cinematics/credits/*.png",
+    "assets/cinematics/true-credits/*.png",
+    "assets/cinematics/kotomi-letter/*.png",
+    "assets/branding/clannad-copyright.png",
+    "assets/branding/clannad-ruby.png",
+    "assets/branding/clannad-wordmark.png",
+    "assets/branding/key-presented.png",
     "assets/story/japanese.json", "assets/story/after*-captions.json",
     "tools/import_tv_ending.py", "src/ui/true_credits.rs",
     "assets/story/opening-*.json", "assets/direction/opening-*.json",
@@ -19,7 +26,7 @@ PRIVATE = (
     "assets/cinematics/op00/*", "assets/cinematics/memories/*",
 )
 ALLOWED_AUDIO = {"assets/audio/menu-hover.wav"}
-MEDIA = {".clmf", ".ogg", ".wav", ".mp3", ".flac", ".nwa", ".ovk", ".mp4", ".wmv", ".omv", ".dbs", ".mjpg", ".mjpeg", ".webm"}
+MEDIA = {".g00", ".clmf", ".ogg", ".wav", ".mp3", ".flac", ".nwa", ".ovk", ".mp4", ".wmv", ".omv", ".dbs", ".mjpg", ".mjpeg", ".webm"}
 
 
 def forbidden(name):
@@ -72,11 +79,20 @@ def check_source(source):
                 raise ValueError(f"Private include remains in {file.relative_to(source)}: {value}")
 
 
+def check_binary_marker(binary):
+    """Validate foreign executables and Android libraries without running them."""
+    binary = Path(binary).resolve()
+    with binary.open("rb") as stream:
+        if not os.fstat(stream.fileno()).st_size:
+            raise ValueError(f"Empty native binary: {binary.name}")
+        with mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data:
+            if data.find(MARKER) < 0 or data.find(CONTENT_POLICY.encode()) < 0:
+                raise ValueError(f"Missing external audio/content markers in {binary.name}. Rebuild before packaging.")
+
+
 def check_binary(binary, missing_source=False):
     binary = Path(binary).resolve()
-    with binary.open("rb") as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data:
-        if data.find(MARKER) < 0:
-            raise ValueError("Executable predates the external-audio policy; rebuild it before packaging")
+    check_binary_marker(binary)
     result = subprocess.run([str(binary), "--audio-policy"], check=True, capture_output=True, text=True, timeout=10)
     policy = json.loads(result.stdout)
     if policy.get("original_audio_embedded") is not False or policy.get("policy", "").encode() != MARKER:

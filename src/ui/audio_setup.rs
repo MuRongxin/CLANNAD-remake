@@ -672,7 +672,7 @@ impl State {
         );
         frame.text(
             "audio-setup-intro",
-            "请选择含 dat、mov、bgm、koe 和 wav 的原版目录，用于读取双语文本、影片与音频。",
+            "请选择含 dat、g00、mov、bgm、koe 和 wav 的原版目录，用于读取文本、图片、影片与音频。",
             [298., y + 86., 712., 30.],
             16.,
             MUTED,
