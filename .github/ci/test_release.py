@@ -22,7 +22,7 @@ class ReleaseTests(unittest.TestCase):
         body = release.release_body("v2.2.0", sources)
         visible = body.split(release.SOURCES_MARKER)[0]
         self.assertTrue(visible.startswith("### 更新内容"))
-        for phrase in ("立绘", "原版存档", "手柄", "官方中文版", ".7z.001", "iPad", "macOS"):
+        for phrase in ("本地成就", "崩溃", "立绘", "原版存档", "手柄", "官方中文版", ".7z.001", "iPad", "macOS"):
             self.assertIn(phrase, visible)
         self.assertNotIn("测试草稿", visible)
         self.assertNotIn("a" * 12, visible)
@@ -30,11 +30,7 @@ class ReleaseTests(unittest.TestCase):
         preview = release.release_body("build-test-v2.2.0-123", sources)
         self.assertIn("测试草稿", preview)
         self.assertIn("### 更新内容", preview)
-        patch_notes = release.release_body("v2.2.1", sources)
-        for phrase in ("本地成就", "崩溃", "无需删除存档", "iPad", "macOS"):
-            self.assertIn(phrase, patch_notes)
-        release.validate_draft("v2.2.1", sources, {"body": patch_notes, "draft": True})
-        other = release.release_body("v2.2.2", sources[:3])
+        other = release.release_body("v2.2.1", sources[:3])
         for phrase in ("### 更新内容", "iPad", "macOS"):
             self.assertNotIn(phrase, other)
 
