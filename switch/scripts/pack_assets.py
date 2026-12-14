@@ -170,7 +170,7 @@ def main():
     parser.add_argument("--root", type=Path, help="repository checkout holding assets/")
     parser.add_argument("--list", type=Path, required=True, help="assets.txt (slot order)")
     parser.add_argument("--generated", type=Path,
-                        help="folder holding generated assets")
+                        help="folder holding tv-ending/ from switch/scripts/build.sh")
     parser.add_argument("--files", type=Path,
                         help="files.txt: files the program reads whole (copied under text/)")
     parser.add_argument("--commit", default="unknown", help="asset commit, recorded in ASSETS_VERSION")

@@ -1211,6 +1211,11 @@ impl Director {
                     crate::movies::duration_ms(resource) == Some(*duration_ms),
                     "未绑定的影片"
                 ),
+                Step::TrueCredits { .. } => ensure!(
+                    crate::movies::has_tv_film()
+                        && crate::assets::has_music(crate::movies::TV_ENDING),
+                    "未绑定的真结局片尾资源"
+                ),
                 Step::RouteCredits { .. } => ensure!(
                     crate::credits::SCHOOL_ROLLS.iter().flat_map(|roll| roll.sheets).all(|id| crate::assets::art(id).is_some())
                         && crate::assets::art("BG043B").is_some() && crate::captions::get("FGMS15").is_some(),
@@ -1898,7 +1903,7 @@ impl Director {
                 Step::TrueCredits { show } => {
                     self.state.effects.true_credits = show.then_some(self.now_ms);
                     self.state.effects.true_credits_skip_fade = None;
-                    if !show && self.state.music.resource.as_deref() == Some("TV_ENDING") {
+                    if !show && self.state.music.resource.as_deref() == Some(crate::movies::TV_ENDING) {
                         self.state.music = MusicState::default();
                         cues.push(Cue::StopMusic);
                     }
@@ -2289,16 +2294,12 @@ impl Director {
                 saved.gate = Gate::Ready;
             }
             saved.fingerprint = self.fingerprint.clone();
-            // A save in the retired TV clip resumes at the original roll end.
             if saved.state.effects.true_credits.is_some()
-                && let Some(end) = self.score.steps.iter().position(|s| matches!(s,Step::TrueCredits { show:false }))
-                && !self.score.steps.iter().any(|s| matches!(s,Step::TrueCredits { show:true }))
+                && saved.state.music.resource.as_deref() == Some("BGM34")
+                && self.score.steps.iter().any(|step| matches!(step,
+                    Step::Music { resource, .. } if resource == crate::movies::TV_ENDING))
             {
-                saved.cursor = end;
-                saved.gate = Gate::Ready;
-                saved.state.music = MusicState::default();
-                saved.state.effects.true_credits = None;
-                saved.state.effects.true_credits_skip_fade = None;
+                saved.state.music.resource = Some(crate::movies::TV_ENDING.into());
             }
         }
         Ok(saved)

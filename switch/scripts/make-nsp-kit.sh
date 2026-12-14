@@ -8,7 +8,7 @@
 #                                   canary (a minimal libnx NSO), logo/ (generated, not Nintendo's)
 #   nsp-kit/scripts/                make_nacp.py, patch_npdm.py (variants with other title IDs)
 #   nsp-kit/romfs-src/              how to build the game data folder: assets.txt (slot order),
-#                                   files.txt (files read whole, under text/) (the
+#                                   files.txt (files read whole, under text/), tv-ending/ (the
 #                                   film build.rs cut), pack_assets.py, REPO and COMMIT of the
 #                                   assets to fetch
 #   nsp-kit/make-nsp.sh             ./make-nsp.sh /path/to/prod.keys: slim NSP (program only;
@@ -58,6 +58,7 @@ done
 
 cp "$SWITCH_BUILD/assets.txt" "$OUT/romfs-src/assets.txt"
 cp "$SWITCH_BUILD/files.txt" "$OUT/romfs-src/files.txt"
+cp -r "$SWITCH_BUILD/tv-ending" "$OUT/romfs-src/tv-ending"
 cp "$SWITCH_DIR/scripts/pack_assets.py" "$OUT/romfs-src/"
 cp "$SWITCH_DIR/scripts/prepare-original.py" "$OUT/"
 python3 "$SWITCH_DIR/scripts/prepare-original.py" --write-list "$OUT/original-files.txt"

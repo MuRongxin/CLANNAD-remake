@@ -1271,22 +1271,38 @@ mod tests {
         for id in ["after-story.19139400","after-story.19139450","after-story.19140010","after-story.19140210","after-story.19140430"]{ui.perform(Action::Jump(id.into()));let saved=ui.director.snapshot();ui.save(1);ui.load(1);assert_eq!(ui.director.snapshot(),saved);assert_eq!(ui.director.state.flags.get("@光"),Some(&13));assert_eq!(ui.director.state.flags.get("@渚は助けた"),Some(&1));assert!(!ui.director.state.date_visible());assert!(ui.director.state.return_stack.is_empty());}
         ui.perform(Action::Open(View::History));assert!(ui.frame().text.iter().any(|t|t.id=="history_date"&&t.value.contains("小镇的奇迹")));assert!(ui.story_progress.flags.is_empty());
         ui.perform(Action::Jump("after-story.19139380".into()));for _ in 0..100{if ui.director.state.effects.movie.is_some(){break;}tick(&mut ui);}assert_eq!(ui.director.state.effects.movie.as_ref().unwrap().resource,"SZZC");let saved=ui.director.snapshot();ui.perform(Action::Skip);ui.update_skipping();assert_eq!(ui.director.snapshot(),saved);ui.stop_skipping();ui.save(2);ui.load(2);assert_eq!(ui.director.snapshot(),saved);assert!(ui.frame().quads.iter().any(|q|q.texture==clannad_remake::movies::texture("SZZC",0).unwrap()));
-        tick(&mut ui);let cues=ui.director.tick(3000);ui.apply_cues(cues);let frame=ui.frame();assert!(frame.text.iter().any(|t|t.value == clannad_remake::captions::get("SZZD00").unwrap().chinese));tick(&mut ui);ui.perform(Action::Jump("after-story.19140430".into()));tick(&mut ui);assert!(ui.director.state.effects.true_credits.is_none());assert_ne!(ui.director.state.music.resource.as_deref(),Some("TV_ENDING"));ui.sync_story_progress();assert!(ui.story_progress.flags.is_empty());std::fs::remove_dir_all(path).unwrap();
+        tick(&mut ui);let cues=ui.director.tick(3000);ui.apply_cues(cues);let frame=ui.frame();assert!(frame.text.iter().any(|t|t.value == clannad_remake::captions::get("SZZD00").unwrap().chinese));tick(&mut ui);ui.perform(Action::Jump("after-story.19140430".into()));tick(&mut ui);assert!(ui.director.state.effects.true_credits.is_some());assert_eq!(ui.director.state.music.resource.as_deref(),Some(clannad_remake::movies::TV_ENDING));ui.sync_story_progress();assert!(ui.story_progress.flags.is_empty());std::fs::remove_dir_all(path).unwrap();
     }
 
     #[test]
-    fn after89_retired_clip_save_history_and_progress_isolation() {
+    fn after89_true_credits_timed_save_skip_gate_history_and_progress_isolation() {
         let path=std::env::temp_dir().join(format!("clannad-after89-ui-{}",std::process::id()));let mut ui=Ui::new(path.clone()).unwrap();ui.perform(Action::Open(View::Continue));ui.perform(Action::ReviewGroup(37));
         for id in ["after-story.19140440","after-story.19140450","after-story.19140460"]{ui.perform(Action::Jump(id.into()));let saved=ui.director.snapshot();ui.save(1);ui.load(1);assert_eq!(ui.director.snapshot(),saved);assert_eq!(ui.director.state.flags.get("@光"),Some(&13));}
         ui.perform(Action::Open(View::History));assert!(ui.frame().text.iter().any(|t|t.id=="history_date"&&t.value.contains("献给小镇的歌")));assert!(ui.story_progress.flags.is_empty());
         ui.perform(Action::Jump("after-story.19140430".into()));
         tick(&mut ui);
-        assert!(ui.director.state.effects.true_credits.is_none());
-        assert_ne!(ui.director.state.music.resource.as_deref(), Some("TV_ENDING"));
+        let start = ui.director.state.effects.true_credits.expect("singing leads directly into the film");
+        assert_eq!(start, ui.director.now_ms);
+        assert_eq!(ui.director.state.music.resource.as_deref(), Some(clannad_remake::movies::TV_ENDING));
         let saved = ui.director.snapshot();
-        ui.save(2);
-        ui.load(2);
+        ui.perform(Action::Skip);
+        ui.update_skipping();
         assert_eq!(ui.director.snapshot(), saved);
+        ui.stop_skipping();
+
+        for (slot, time) in [(2, 25000), (3, 50000), (4, 159000), (5, 279000)] {
+            let cues = ui.director.tick(start + time - ui.director.now_ms);
+            ui.apply_cues(cues);
+            let texture = crate::render::TV_ENDING_TEXTURE + clannad_remake::movies::TV_FILM.picture_at(time);
+            assert!(ui.frame().quads.iter().any(|q| q.texture == texture && q.rect == [0., 0., 1280., 720.]));
+            ui.save(slot);
+            let saved = ui.director.snapshot();
+            ui.load(slot);
+            assert_eq!(ui.director.snapshot(), saved);
+        }
+        while ui.director.state.effects.true_credits.is_some() { tick(&mut ui); }
+        assert_eq!(ui.director.now_ms - start, 284000);
+        assert_ne!(ui.director.state.music.resource.as_deref(), Some(clannad_remake::movies::TV_ENDING));
         ui.sync_story_progress();
         assert!(ui.story_progress.flags.is_empty());
         std::fs::remove_dir_all(path).unwrap();

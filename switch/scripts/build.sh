@@ -2,7 +2,7 @@
 # Builds the Switch homebrew: switch/build/clannad-remake.nro (and .elf).
 # Usage (from the repository root): switch/scripts/build.sh
 # Needs devkitPro (devkitA64, libnx, switch-mesa, switch-libdrm_nouveau, switch-tools), the pinned
-# nightly Rust with rust-src, Node.js, Python 3 and FFmpeg (icon),
+# nightly Rust with rust-src, Node.js, Python 3 and FFmpeg (build.rs prepares the ending film),
 # and the full assets/ tree (build.rs indexes every asset; nothing is embedded).
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
@@ -27,13 +27,15 @@ cargo +"$RUST_TOOLCHAIN" build --profile "$PROFILE" \
 OUT_TARGET=target/aarch64-nintendo-switch-newlib/$PROFILE
 cp "$OUT_TARGET/clannad-remake.elf" "$SWITCH_BUILD/clannad-remake.elf"
 
-# The slot list and the text/ file list, for
+# The slot list, the text/ file list and the ending film build.rs cut with FFmpeg, for
 # pack_assets.py (newest build of this profile).
 # Cargo's build-dir layout differs between versions (build/<pkg>-<hash>/out or
 # build/<pkg>/<hash>/out), so look the file up instead of globbing one layout.
 LIST=$(find target -path "*/$PROFILE/build/*" -name horizon-assets.txt -printf '%T@ %p\n' \
     | sort -n | tail -n1 | cut -d' ' -f2-)
 [ -n "$LIST" ] || { echo "error: build.rs wrote no horizon-assets.txt under target/" >&2; exit 1; }
+rm -rf "$SWITCH_BUILD/tv-ending"
+cp -r "$(dirname "$LIST")/tv-ending" "$SWITCH_BUILD/tv-ending"
 cp "$LIST" "$SWITCH_BUILD/assets.txt"
 cp "$(dirname "$LIST")/horizon-files.txt" "$SWITCH_BUILD/files.txt"
 

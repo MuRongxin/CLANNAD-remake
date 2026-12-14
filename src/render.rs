@@ -38,6 +38,7 @@ pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
 pub const SWITCH_GUIDE_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
 pub const CONFIRM_TEXTURE: usize = SWITCH_GUIDE_TEXTURE + 1;
 pub const HILL_ENVIRONMENT_TEXTURE: usize = CONFIRM_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     ChevronDown = 2,
@@ -625,7 +626,14 @@ impl Renderer {
         texture_bytes.push(Some(bundled_asset!("assets/ui/confirm/blossom.png")));
         debug_assert_eq!(texture_bytes.len(), HILL_ENVIRONMENT_TEXTURE);
         texture_bytes.push(Some(bundled_asset!("assets/cinematics/hill/environment.png")));
-        debug_assert_eq!(texture_bytes.len(), HILL_ENVIRONMENT_TEXTURE + 1);
+        debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
+        // The Switch reads assets on demand; its ending film is not decoded up front
+        // (milestone 1 leaves those textures blank).
+        #[cfg(not(target_os = "horizon"))]
+        texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));
+        #[cfg(target_os = "horizon")]
+        texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::movies::tv_picture_count()));
+        clannad_remake::startup_mark("纹理清单已建立（美术按帧惰性读取）");
         let textures = textures::TextureCache::new(layout, sampler, texture_bytes, hd_sources)?;
         clannad_remake::startup_mark("纹理缓存已建立");
         let fonts = fonts::font_system();

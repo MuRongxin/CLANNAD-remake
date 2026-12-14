@@ -2,6 +2,7 @@
 from pathlib import Path
 import argparse
 import fnmatch
+import hashlib
 import json
 import mmap
 import os
@@ -11,6 +12,12 @@ import tempfile
 
 MARKER = b"CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1"
 CONTENT_POLICY = "CLANNAD_EXTERNAL_CONTENT_V1"
+# This standalone excerpt is separate from the original game's external movie files.
+TV_SOURCES = {
+    "assets/cinematics/tv-ending/After-Story-11m33s-16m17s-part1.mp4": "82da3435dadaec285eb5e22711dc53c05530ef3e2894b66fcc85079deb1d2b1a",
+    "assets/cinematics/tv-ending/After-Story-11m33s-16m17s-part2.mp4": "7fe85f76114b2e5cf2c690185b02bc964472621077c9099731bc1525a24944f6",
+    "assets/cinematics/tv-ending/source.json": "e768021b0f6f630b2c9d59cbed89acb2a7a2476e90e57bd6e887998050af9b2d"
+}
 PRIVATE = (
     "assets/cinematics/credits/*.png",
     "assets/cinematics/true-credits/*.png",
@@ -20,7 +27,6 @@ PRIVATE = (
     "assets/branding/clannad-wordmark.png",
     "assets/branding/key-presented.png",
     "assets/story/japanese.json", "assets/story/after*-captions.json",
-    "tools/import_tv_ending.py", "src/ui/true_credits.rs",
     "assets/story/opening-*.json", "assets/direction/opening-*.json",
     "assets/story/timeline-*-v5.json", "assets/cinematics/tv-ending/*",
     "assets/cinematics/op00/*", "assets/cinematics/memories/*",
@@ -43,10 +49,20 @@ def check_source(source):
         raise ValueError("Source branch has not adopted the external-original-audio policy; synchronize it before releasing")
     if policy.get("content_policy") != CONTENT_POLICY or any(
         policy.get(flag) is not False for flag in (
-            "original_dialogue_embedded", "original_movies_embedded", "tv_excerpt_embedded"
+            "original_dialogue_embedded", "original_movies_embedded"
         )
     ):
         raise ValueError("Source has not adopted external dialogue and film loading. Synchronize this branch before release.")
+
+    if policy.get("tv_excerpt_embedded") is not True:
+        raise ValueError("The standalone TV ending must be included")
+    for name, expected in TV_SOURCES.items():
+        path = source / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"Missing TV ending source: {name}")
+        with path.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
+                raise ValueError(f"Unexpected TV ending source: {name}")
 
     def paths(*args):
         files = subprocess.check_output(["git", "-C", str(source), "ls-files", "-z", *args])
@@ -54,7 +70,7 @@ def check_source(source):
 
     # Include sparse paths in CI, but allow pending local removals to be verified.
     tracked = paths() - paths("--deleted")
-    for name in sorted(tracked):
+    for name in sorted(tracked - TV_SOURCES.keys()):
         if forbidden(name):
             raise ValueError(f"Private game data still tracked: {name}")
     for filename in ("opening.json", "prologue.json"):
@@ -64,9 +80,12 @@ def check_source(source):
                 raise ValueError(f"Embedded dialogue in {filename} node {node['id']}")
         del story
     score = json.loads((source / "assets/direction/opening.json").read_bytes())
-    for i, step in enumerate(score["steps"]):
-        if step.get("resource") == "TV_ENDING" or (step["kind"] == "true_credits" and step.get("show")):
-            raise ValueError(f"Retired TV sequence at step {i}")
+    steps = score["steps"]
+    starts = [i for i, step in enumerate(steps) if step["kind"] == "true_credits" and step.get("show")]
+    music = [i for i, step in enumerate(steps) if step["kind"] == "music" and step.get("resource") == "TV_ENDING"]
+    if len(starts) != 1 or music != [starts[0] - 1]:
+        raise ValueError("Expected the TV ending with its synchronized soundtrack")
+    for i, step in enumerate(steps):
         if not step.get("system_dialog"):
             for opt in step.get("options", []):
                 if opt.get("text") != f"@db:{opt.get('text_id')}":
@@ -75,7 +94,7 @@ def check_source(source):
     # Catch literal Rust includes even in tests: clean checkouts must compile without these files.
     for file in [source / "build.rs", *(source / "src").rglob("*.rs")]:
         for value in re.findall(r'include_(?:bytes|str)!\s*\(\s*"[^"]*?(assets/[^"]+)"', file.read_text()):
-            if forbidden(value):
+            if value not in TV_SOURCES and forbidden(value):
                 raise ValueError(f"Private include remains in {file.relative_to(source)}: {value}")
 
 
