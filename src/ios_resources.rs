@@ -9,6 +9,10 @@ use std::{
     },
 };
 
+static TEXT: Mutex<Option<crate::legacy::local_text::Catalogue>> = Mutex::new(None);
+pub fn take_text() -> Option<crate::legacy::local_text::Catalogue> {
+    TEXT.lock().unwrap_or_else(|e|e.into_inner()).take()
+}
 static READY: AtomicBool = AtomicBool::new(false);
 static CHECKED: AtomicBool = AtomicBool::new(false);
 static LEGACY_SOURCE: Mutex<Option<PathBuf>> = Mutex::new(None);
@@ -86,7 +90,7 @@ const GROUP_HINTS: [&str; 4] = [
     "bgm（应有 51 个 BGM*.nwa）",
     "koe（应有 ZNNNN.ovk）",
     "wav（应有音效 .nwa）",
-    "mov（应有 OP00_HIGH.wmv）",
+    "mov（应有 OP00_HIGH.wmv 和 SZZC.omv）",
 ];
 
 /// The wizard only has room for the first few lines, and "Missing original
@@ -147,7 +151,8 @@ pub unsafe extern "C" fn clannad_ios_check_directory(path: *const c_char) {
                     status(0, &p.message);
                     last = p.message;
                 }
-                Event::Finished(Ok(verified)) => {
+                Event::Finished(Ok(mut verified)) => {
+                    *TEXT.lock().unwrap_or_else(|e| e.into_inner()) = verified.text.take();
                     let original = verified.root.clone().unwrap_or_else(|| root.clone());
                     *LEGACY_SOURCE.lock().unwrap_or_else(|e| e.into_inner()) = Some(original);
                     setup::install(verified);

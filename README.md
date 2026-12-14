@@ -14,7 +14,7 @@
 
 ## 开始游玩
 
-先准备好《CLANNAD》原版游戏。重制版从你的原版游戏目录读取必要的游戏资源。4× 高清美术包可按需安装。
+请自行准备《CLANNAD》官方中文版。游戏从原版安装目录读取双语剧本、音频和影片。请选择包含 `dat`、`mov`、`bgm`、`koe` 与 `wav` 的完整游戏根目录。旧版仅缓存音频的玩家需要重新选择一次目录。
 
 在[游戏发行页][game-release]下载自己平台的全部 7z 分卷，放在同一文件夹，用 7-Zip 打开 `.7z.001` 并解压。如果已拿到完整的游戏包，直接按下表操作。
 
@@ -36,7 +36,7 @@
 - **Android**　把电脑上的整个原版游戏文件夹复制到手机上容易找到的位置。启动重制版，按引导点「选择文件夹」，选中刚复制的目录，并允许访问。
 - **iPad**　在「文件」App 中把整个原版游戏文件夹放进「我的 iPad / CLANNAD」。配套的 `standard.pak` 可以放在同一位置，也可以在向导中选择导入。资源包核验通过并找到原版文件夹后，按提示关闭并重新打开游戏。原版资源核验通过后会自动进入游戏。
 
-选中目录后，游戏会自动查找所需资源。核验通过即进入游戏，下次启动会记住这个位置（iPad 上固定从「我的 iPad / CLANNAD」读取）。若提示缺少资源，请确认原版游戏文件夹完整、且四个音频目录直接位于其中。
+选中目录后，游戏会自动查找所需资源。核验通过即进入游戏，下次启动会记住这个位置（iPad 上固定从「我的 iPad / CLANNAD」读取）。若提示缺少资源，请确认原版游戏文件夹完整、且上述五个目录直接位于其中。
 
 默认直接读取原版目录。想把资源复制到重制版，可以在选择目录前勾选「游戏资源加速」。进入游戏后会在后台复制所需资源，期间可以正常游玩。磁盘空间有限时，保持默认即可。
 
@@ -102,7 +102,7 @@ Android 在同一设置页点击「选择资源包」，通过系统文件选择
 
 平台源码分支：[Linux（main）][linux] · [Windows][windows] · [Android][android] · [macOS][macos]。
 
-以下命令都在含有完整 `assets/` 的仓库根目录执行。共用依赖为 **Rust 1.94+、Node.js 18+、Python 3 和 FFmpeg**（含 `ffprobe`）。Node.js 生成时间线布局，FFmpeg 转换游戏内影片。展开对应平台查看命令。
+以下命令都在含有完整 `assets/` 的仓库根目录执行。共用依赖为 **Rust 1.94+、Node.js 18+、Python 3 和 FFmpeg**（含 `ffprobe`）。Node.js 生成时间线布局，FFmpeg 读取玩家本地影片。展开对应平台查看命令。
 
 <details>
 <summary><strong>Linux</strong> · 日常开发与便携包</summary>
@@ -122,7 +122,7 @@ bash tools/build.sh build --release --locked
 python3 tools/package.py --profile release
 ```
 
-开发目录已有的 `assets/audio/` 音频优先使用。也可用 `./launch.sh --original-audio "/path/to/CLANNAD"` 指定原版目录。
+开发目录已有音频时仍需原版剧本和影片。可用 `./launch.sh --original-audio "/path/to/CLANNAD"` 指定原版目录。
 
 </details>
 

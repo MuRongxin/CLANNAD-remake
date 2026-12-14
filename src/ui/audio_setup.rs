@@ -75,7 +75,7 @@ impl State {
     pub fn recover(config: PathBuf, force: bool, error: String) -> Self {
         let mut state = Self::new(config, None, force, true);
         state.force = force;
-        state.progress.message = "音频来源已失效，剧情已暂停，请重新检查或选择目录。".into();
+        state.progress.message = "原版资源已失效，剧情已暂停，请重新检查或选择目录。".into();
         state.progress.errors.push(error);
         state
     }
@@ -654,7 +654,7 @@ impl State {
         );
         frame.text(
             "audio-setup-intro",
-            "首次启动remake，请指定《CLANNAD》原版游戏安装目录",
+            "请选择含 dat、mov、bgm、koe 和 wav 的原版目录，用于读取双语文本、影片与音频。",
             [298., y + 86., 712., 30.],
             16.,
             MUTED,

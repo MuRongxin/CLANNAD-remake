@@ -657,6 +657,13 @@ impl ApplicationHandler for App {
         }
         #[cfg(target_os = "ios")]
         if self.active && crate::ios_resources::ready() && !self.audio_started {
+            if let Some(db) = crate::ios_resources::take_text()
+                && let Err(error) = self.ui.bind_original(db)
+            {
+                eprintln!("原版剧情载入失败：{error:#}");
+                crate::ios_resources::reopen();
+                return;
+            }
             if let Some(root) = crate::ios_resources::take_legacy_source() {
                 self.ui.resume_artwork(&root);
                 self.ui.legacy_import_source(&root);

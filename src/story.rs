@@ -163,38 +163,21 @@ pub struct Engine {
 }
 
 impl Engine {
-    pub fn attach_japanese(&mut self, json: &str) -> Result<()> {
-        #[derive(Deserialize)]
-        struct Message {
-            text: String,
-            speaker: String,
-        }
-        #[derive(Deserialize)]
-        struct Catalogue {
-            story_id: String,
-            messages: HashMap<String, Message>,
-            choices: HashMap<u64, String>,
-        }
-        let catalogue: Catalogue = serde_json::from_str(json).context("日文文本目录无效")?;
-        if catalogue.story_id != self.story.id {
-            bail!("日文文本与当前剧情不匹配");
-        }
-        for node in &self.story.nodes {
-            if !catalogue
-                .messages
-                .get(&node.id)
-                .is_some_and(|m| !m.text.is_empty())
-            {
-                bail!("缺少日文文本：{}", node.id);
+    pub fn bind_text(&mut self, db: &crate::legacy::local_text::Catalogue) -> Result<()> {
+        for node in &mut self.story.nodes {
+            if !node.text.starts_with("@db:") { continue; }
+            let lines = db.lines(&node.text)?;
+            node.japanese_speaker = lines.iter().map(|row| row.who.trim_matches(['【','】'])).collect::<Vec<_>>().join(" / ");
+            node.japanese_text = db.resolve(&node.text, true)?;
+            node.text = db.resolve(&node.text, false)?;
+            for choice in &mut node.choices {
+                choice.text = db.resolve(&choice.text, false)?;
             }
         }
-        for node in &mut self.story.nodes {
-            let message = &catalogue.messages[&node.id];
-            node.japanese_text = message.text.clone();
-            node.japanese_speaker = message.speaker.clone();
-        }
-        self.japanese_choices = catalogue.choices;
         Ok(())
+    }
+    pub fn bind_choice(&mut self, id:u64, text:String) {
+        self.japanese_choices.insert(id, text);
     }
     pub fn japanese_choice(&self, id: Option<u64>) -> Option<&str> {
         self.japanese_choices.get(&id?).map(String::as_str)

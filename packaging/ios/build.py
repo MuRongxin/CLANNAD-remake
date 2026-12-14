@@ -163,9 +163,9 @@ def bundle(app, library, native, simulator, version, build, audio):
     av = audio / "install"
     host = [flag for name in HOST_FRAMEWORKS for flag in ("-framework", name)]
     run("xcrun", "--sdk", sdk, "clang", *flags,
-        str(PACKAGING / "main.m"), str(PACKAGING / "setup.m"), str(PACKAGING / "opening.c"),
+        str(PACKAGING / "main.m"), str(PACKAGING / "setup.m"), str(PACKAGING / "opening.c"), str(PACKAGING / "movie.c"),
         "-I" + str(av / "include"), str(library),
-        *[str(av / "lib" / f"lib{name}.a") for name in ("avformat", "avcodec", "avutil")],
+        *[str(av / "lib" / f"lib{name}.a") for name in ("avformat", "avcodec", "swscale", "avutil")],
         "-o", str(app / EXECUTABLE), *link_flags(native), *host, "-Wl,-dead_strip")
     license_dir = app / "Licenses" / "FFmpeg"
     license_dir.mkdir(parents=True)
@@ -226,6 +226,9 @@ def main():
     parser.add_argument("--sign", metavar="IDENTITY",
                         help="codesign the .app with this identity (default: unsigned)")
     args = parser.parse_args()
+    sys.path.insert(0, str(ROOT / "tools"))
+    from verify_audio_policy import check_source
+    check_source(ROOT)
     if args.release:
         args.profile = "release"
     target = SIMULATOR if args.simulator else DEVICE

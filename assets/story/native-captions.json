@@ -1,0 +1,396 @@
+{
+  "FGMS01": {
+    "chinese": "@db:20002200",
+    "japanese": "@db:20002200"
+  },
+  "FGMS02": {
+    "chinese": "@db:20002210",
+    "japanese": "@db:20002210"
+  },
+  "FGMS03": {
+    "chinese": "@db:20002220",
+    "japanese": "@db:20002220"
+  },
+  "FGMS04": {
+    "chinese": "@db:20002230",
+    "japanese": "@db:20002230"
+  },
+  "FGMS05": {
+    "chinese": "@db:20002240",
+    "japanese": "@db:20002240"
+  },
+  "FGMS06": {
+    "chinese": "@db:20002250",
+    "japanese": "@db:20002250"
+  },
+  "FGMS07": {
+    "chinese": "@db:20002260",
+    "japanese": "@db:20002260"
+  },
+  "FGMS08": {
+    "chinese": "@db:20002270",
+    "japanese": "@db:20002270"
+  },
+  "FGMS09": {
+    "chinese": "@db:20002280",
+    "japanese": "@db:20002280"
+  },
+  "FGMS11": {
+    "chinese": "@db:20002290",
+    "japanese": "@db:20002290"
+  },
+  "FGMS12": {
+    "chinese": "@db:20002300",
+    "japanese": "@db:20002300"
+  },
+  "FGMS13": {
+    "chinese": "@db:20002310",
+    "japanese": "@db:20002310"
+  },
+  "FGMS14": {
+    "chinese": "@db:20002320",
+    "japanese": "@db:20002320"
+  },
+  "FGMS15": {
+    "chinese": "@db:20002330",
+    "japanese": "@db:20002330"
+  },
+  "FGMS16": {
+    "chinese": "@db:20002350",
+    "japanese": "@db:20002350"
+  },
+  "FGMS17": {
+    "chinese": "@db:20002360",
+    "japanese": "@db:20002360"
+  },
+  "FGMS18": {
+    "chinese": "@db:20002370",
+    "japanese": "@db:20002370"
+  },
+  "FGMS19": {
+    "chinese": "@db:20002380",
+    "japanese": "@db:20002380"
+  },
+  "FGMS20": {
+    "chinese": "@db:20002390",
+    "japanese": "@db:20002390"
+  },
+  "FGMS21": {
+    "chinese": "@db:20002400",
+    "japanese": "@db:20002400"
+  },
+  "FGMS22": {
+    "chinese": "@db:20002410",
+    "japanese": "@db:20002410"
+  },
+  "FGMS23": {
+    "chinese": "@db:20002420",
+    "japanese": "@db:20002420"
+  },
+  "KAPPEI_THANKS": {
+    "chinese": "@db:11030050",
+    "japanese": "@db:11030050",
+    "text_id": 11030050
+  },
+  "KAPPEI_REUNION": {
+    "chinese": "@db:11032270",
+    "japanese": "@db:11032270",
+    "text_id": 11032270,
+    "preserve_on_scene": true
+  },
+  "AFTER_INHERIT": {
+    "chinese": "@db:20000160",
+    "japanese": "@db:20000160",
+    "text_id": 20000160
+  },
+  "FGMS42": {
+    "chinese": "@db:20002560",
+    "japanese": "@db:20002560",
+    "source_text_id": 20002560,
+    "color": [
+      0,
+      0,
+      0
+    ]
+  },
+  "FGMS43": {
+    "chinese": "@db:20002580",
+    "japanese": "@db:20002580",
+    "source_text_id": 20002580,
+    "color": [
+      255,
+      255,
+      255
+    ]
+  },
+  "FGMS44": {
+    "chinese": "@db:20002590",
+    "japanese": "@db:20002590",
+    "source_text_id": 20002590,
+    "color": [
+      255,
+      255,
+      255
+    ]
+  },
+  "FGMS45": {
+    "chinese": "@db:20002600",
+    "japanese": "@db:20002600",
+    "source_text_id": 20002600,
+    "color": [
+      255,
+      255,
+      255
+    ]
+  },
+  "FGMS46": {
+    "chinese": "@db:20002610",
+    "japanese": "@db:20002610",
+    "source_text_id": 20002610,
+    "color": [
+      255,
+      255,
+      255
+    ]
+  },
+  "FGMS47": {
+    "chinese": "@db:20002620",
+    "japanese": "@db:20002620",
+    "source_text_id": 20002620,
+    "color": [
+      255,
+      255,
+      255
+    ]
+  },
+  "FGMS48": {
+    "chinese": "@db:20002630",
+    "japanese": "@db:20002630",
+    "source_text_id": 20002630,
+    "color": [
+      255,
+      255,
+      255
+    ]
+  },
+  "FGMS49": {
+    "chinese": "@db:20002640",
+    "japanese": "@db:20002640",
+    "source_text_id": 20002640,
+    "color": [
+      255,
+      255,
+      255
+    ]
+  },
+  "NAGISA_EC_INTRO": {
+    "chinese": "CLANNAD",
+    "japanese": "- クラナド -"
+  },
+  "NAGISA_EC": {
+    "chinese": "CLANNAD",
+    "japanese": "- クラナド -"
+  },
+  "SPAPA00": {
+    "chinese": "@db:20002970",
+    "japanese": "@db:20002970"
+  },
+  "SPAPA10": {
+    "chinese": "@db:20002980",
+    "japanese": "@db:20002980"
+  },
+  "SZZD00": {
+    "chinese": "@db:20003000",
+    "japanese": "@db:20003000",
+    "source_text_id": 20003000,
+    "color": [
+      0,
+      0,
+      0
+    ]
+  },
+  "SZZD10": {
+    "chinese": "@db:20003010",
+    "japanese": "@db:20003010",
+    "source_text_id": 20003010,
+    "color": [
+      0,
+      0,
+      0
+    ]
+  },
+  "SZZD20_0": {
+    "chinese": "@db:20003030",
+    "japanese": "@db:20003030",
+    "source_text_id": 20003030,
+    "color": [
+      0,
+      0,
+      0
+    ]
+  },
+  "SZZD20_1": {
+    "chinese": "@db:20003040",
+    "japanese": "@db:20003040",
+    "source_text_id": 20003040,
+    "color": [
+      0,
+      0,
+      0
+    ]
+  },
+  "SZZD20_2": {
+    "chinese": "@db:20003050",
+    "japanese": "@db:20003050",
+    "source_text_id": 20003050,
+    "color": [
+      0,
+      0,
+      0
+    ]
+  },
+  "SZZD20_5": {
+    "chinese": "@db:20003070",
+    "japanese": "@db:20003070",
+    "source_text_id": 20003070,
+    "color": [
+      0,
+      0,
+      0
+    ]
+  },
+  "SZZD20_3": {
+    "chinese": "@db:20003060",
+    "japanese": "@db:20003060",
+    "source_text_id": 20003060,
+    "color": [
+      0,
+      0,
+      0
+    ],
+    "source_split_line": true,
+    "split_at": [
+      3,
+      5
+    ],
+    "second_part": false
+  },
+  "SZZD20_4": {
+    "chinese": "@db:20003060",
+    "japanese": "@db:20003060",
+    "source_text_id": 20003060,
+    "color": [
+      0,
+      0,
+      0
+    ],
+    "source_split_line": true,
+    "split_at": [
+      3,
+      5
+    ],
+    "second_part": true
+  },
+  "SZZD20_6": {
+    "chinese": "@db:20003080",
+    "japanese": "@db:20003080",
+    "source_text_id": 20003080,
+    "color": [
+      0,
+      0,
+      0
+    ],
+    "source_split_line": true,
+    "split_at": [
+      4,
+      4
+    ],
+    "second_part": false
+  },
+  "SZZD20_7": {
+    "chinese": "@db:20003080",
+    "japanese": "@db:20003080",
+    "source_text_id": 20003080,
+    "color": [
+      0,
+      0,
+      0
+    ],
+    "source_split_line": true,
+    "split_at": [
+      4,
+      4
+    ],
+    "second_part": true
+  },
+  "FGMS35": {
+    "chinese": "@db:20002480",
+    "japanese": "@db:20002480",
+    "source_text_id": 20002480,
+    "color": [
+      255,
+      255,
+      255
+    ]
+  },
+  "FGMS36": {
+    "chinese": "@db:20002490",
+    "japanese": "@db:20002490",
+    "source_text_id": 20002490,
+    "color": [
+      255,
+      255,
+      255
+    ]
+  },
+  "FGMS37": {
+    "chinese": "@db:20002500",
+    "japanese": "@db:20002500",
+    "source_text_id": 20002500,
+    "color": [
+      255,
+      255,
+      255
+    ]
+  },
+  "FGMS38": {
+    "chinese": "@db:20002510",
+    "japanese": "@db:20002510",
+    "source_text_id": 20002510,
+    "color": [
+      255,
+      255,
+      255
+    ]
+  },
+  "FGMS39": {
+    "chinese": "@db:20002520",
+    "japanese": "@db:20002520",
+    "source_text_id": 20002520,
+    "color": [
+      255,
+      255,
+      255
+    ]
+  },
+  "FGMS40": {
+    "chinese": "@db:20002530",
+    "japanese": "@db:20002530",
+    "source_text_id": 20002530,
+    "color": [
+      255,
+      255,
+      255
+    ]
+  },
+  "FGMS41": {
+    "chinese": "@db:20002540",
+    "japanese": "@db:20002540",
+    "source_text_id": 20002540,
+    "color": [
+      255,
+      255,
+      255
+    ]
+  }
+}

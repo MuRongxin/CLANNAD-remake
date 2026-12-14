@@ -22,6 +22,6 @@ esac
     --cc="$(xcrun --sdk "$sdk" -f clang)" --sysroot="$(xcrun --sdk "$sdk" --show-sdk-path)" \
     --extra-cflags="--target=$target" --extra-ldflags="--target=$target" \
     --disable-autodetect --disable-network --disable-doc --disable-debug --disable-everything \
-    --disable-programs --disable-avdevice --disable-avfilter --disable-swscale --disable-swresample \
-    --enable-protocol=file --enable-demuxer=asf --enable-decoder=wmav2 --prefix="$out/install"
+    --disable-programs --disable-avdevice --disable-avfilter --disable-swresample \
+    --enable-protocol=file --enable-demuxer=asf,ogg --enable-decoder=wmav2,wmv3,theora --prefix="$out/install"
 make -j"$(sysctl -n hw.logicalcpu)" install >/dev/null

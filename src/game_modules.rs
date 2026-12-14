@@ -1,4 +1,6 @@
 mod audio;
+#[cfg_attr(target_os="ios", path="ios_movies.rs")]
+mod movie_stream;
 mod bindings;
 mod fonts;
 mod render;

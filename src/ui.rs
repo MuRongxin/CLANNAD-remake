@@ -14,6 +14,7 @@ use clannad_remake::{
 };
 use std::{path::PathBuf, time::Instant};
 mod archive;
+mod save_files;
 mod achievements;
 mod bindings;
 mod gamepad;
@@ -40,7 +41,6 @@ mod settings;
 mod settings_design;
 mod settings_input;
 mod stage;
-mod true_credits;
 mod after_captions;
 mod text;
 mod title;
@@ -99,6 +99,9 @@ pub enum Action {
     Load(usize),
     ArchivePage(usize),
     PickArchive(usize),
+    ArchiveMode(bool),
+    ArchiveRead,
+    ArchiveDecide(bool),
     Auto,
     Replay,
     SelectFont(FontTarget, String),
@@ -249,8 +252,7 @@ pub(crate) struct LoadedStory {
 
 impl LoadedStory {
     pub(crate) fn load() -> anyhow::Result<Self> {
-        let mut engine = Engine::parse(&clannad_remake::bundled_text!("assets/story/opening.json")?)?;
-        engine.attach_japanese(&clannad_remake::bundled_text!("assets/story/japanese.json")?)?;
+        let engine = Engine::embedded()?;
         let director = Director::embedded()?;
         director.validate_nodes(
             &engine
@@ -266,6 +268,15 @@ impl LoadedStory {
 }
 
 impl Ui {
+    pub fn bind_original(&mut self, db: clannad_remake::legacy::local_text::Catalogue) -> anyhow::Result<()> {
+        if clannad_remake::local_content::installed().is_none() {
+            self.director.bind_text(&db, &mut self.engine)?;
+            self.engine.bind_text(&db)?;
+            clannad_remake::local_content::install(db);
+            self.archive = archive::Archive::new(&self.engine)?;
+        }
+        Ok(())
+    }
     pub fn cursor_visible(&self) -> bool {
         !self.controller.presentation.gamepad
             && (self.view != View::Play || !self.director.state.effects.cursor_hidden)
@@ -396,7 +407,7 @@ impl Ui {
             theme,
             position_ms,
             paused,
-            looping: theme != clannad_remake::movies::TV_ENDING,
+            looping: true,
         })
     }
     pub fn start_audio(&mut self) {
@@ -485,11 +496,17 @@ impl Ui {
     }
     fn apply_cues(&mut self, cues: Vec<Cue>) {
         let ended = matches!(cues.last(), Some(Cue::End));
+        let mut day_changed = false;
         let mut message_changed = false;
         for cue in cues {
             match cue {
                 Cue::Message(id) => {
                     let entry = self.director.take_message_snapshot(&id);
+                    if let (Some(before), Some(after)) = (&self.departure, &entry) {
+                        day_changed |= !before.state.date.is_empty()
+                            && !after.state.date.is_empty()
+                            && before.state.date != after.state.date;
+                    }
                     if self.engine.node().id != id {
                         if let Some(saved) = self.departure.take() {
                             self.direction_history.push(saved);
@@ -521,10 +538,6 @@ impl Ui {
                 }
                 Cue::Music(resource) => {
                     let theme = music_theme(&resource);
-                    if theme == clannad_remake::movies::TV_ENDING {
-                        self.audio.play_voice(None);
-                        self.audio.stop_effects();
-                    }
                     self.audio.restore_music(theme, 0, self.director.state.music.looping);
                     if self.audio.available() {
                         self.heard_music(theme);
@@ -554,8 +567,10 @@ impl Ui {
         }
         self.sync_story_progress();
         self.save_achievements();
-        if ended {
+        if ended || day_changed {
             self.autosave();
+        }
+        if ended {
             self.show_story_end();
         } else {
             self.sync_ambience();
@@ -571,16 +586,23 @@ impl Ui {
         }
     }
     fn slot(&self, slot: usize) -> PathBuf {
-        self.save_dir.join(format!("slot-{slot}.json"))
+        if slot == 0 {
+            self.save_dir.join("quick.json")
+        } else {
+            self.save_dir.join(format!("slot-{slot}.json"))
+        }
     }
     fn write_slot(&self, slot: usize) -> anyhow::Result<()> {
+        self.write_progress(&self.slot(slot))
+    }
+    fn write_progress(&self, path: &std::path::Path) -> anyhow::Result<()> {
         let mut snapshot = self.engine.snapshot();
         snapshot.review = self.review_mode;
         snapshot.timeline_visit = self.timeline.journal.cursor.filter(|_| !self.review_mode);
         snapshot.direction = Some(self.director.snapshot());
         snapshot.direction_history = self.direction_history.clone();
         snapshot.direction_pending = self.departure.clone();
-        persistence::write_snapshot(&self.slot(slot), &snapshot)
+        persistence::write_snapshot(path, &snapshot)
     }
     pub fn save(&mut self, slot: usize) {
         if self.director.gate == clannad_remake::direction::Gate::Ready {
@@ -602,8 +624,11 @@ impl Ui {
         }
     }
     pub fn load(&mut self, slot: usize) {
+        self.load_progress(self.slot(slot));
+    }
+    fn load_progress(&mut self, path: PathBuf) {
         let restored = (|| -> anyhow::Result<_> {
-            let mut saved = persistence::read_snapshot(&self.slot(slot))?;
+            let mut saved = persistence::read_snapshot(&path)?;
             if let Some(node) = self.engine.node_by_id(&saved.node_id) {
                 saved.node_id = node.id.clone();
             }
@@ -679,6 +704,8 @@ impl Ui {
                 self.toast = None;
                 self.stop_skipping();
                 self.review_mode = review;
+                self.choices = Default::default();
+                self.automatic = false;
                 if self.director.is_story_ending() {
                     self.restore_ending_progress();
                 } else {
@@ -734,6 +761,14 @@ impl Ui {
         signal
     }
     fn perform_inner(&mut self, action: Action) -> Signal {
+        if matches!(self.view, View::Load | View::Save) && self.archive.confirming() {
+            match action {
+                Action::Back => self.archive_decide(false),
+                Action::ArchiveDecide(yes) => self.archive_decide(yes),
+                _ => {}
+            }
+            return Signal::None;
+        }
         if self.view == View::History && self.history.rewinding() {
             match action {
                 Action::Back | Action::CloseHistory | Action::FinishHistoryJump => self.finish_history_jump(),
@@ -798,7 +833,8 @@ impl Ui {
                 }
                 Err(error) => self.notify(error.to_string()),
             },
-            Action::Continue => self.load(0),
+            Action::Continue if self.view == View::Load => self.request_resume(),
+            Action::Continue => self.load_progress(self.resume_path()),
             Action::Calendar(id) => match self.director.seek_calendar(&id) {
                 Ok(()) => {
                     let node = self
@@ -989,6 +1025,11 @@ impl Ui {
             }
             Action::ArchivePage(page) => self.set_archive_page(page),
             Action::PickArchive(slot) => self.pick_archive(slot),
+            Action::ArchiveMode(auto) => self.archive_mode(auto),
+            Action::ArchiveRead => self.read_selected(),
+            Action::ArchiveDecide(_) => {}
+            Action::Save(slot) if self.view == View::Save => self.request_archive(slot),
+            Action::Load(0) if self.view == View::Load => self.request_archive(0),
             Action::Save(slot) => self.save(slot),
             Action::Load(slot) => self.load(slot),
             Action::Auto => {
@@ -1197,6 +1238,7 @@ impl Ui {
             Action::Scroll(delta) => self.history.scroll(delta),
             Action::Choice(i) => {
                 if self.view == View::Play {
+                    self.save_before_choice(i);
                     if let Ok(cues) = self.director.choose(i) {
                         if let Some(cursor) = &mut self.timeline.journal.cursor {
                             cursor.1 = Some(i);
@@ -1751,7 +1793,6 @@ impl Ui {
             self.settings.text_mode.primary() == FontTarget::Japanese,
         );
         if !self.hidden {
-            true_credits::draw_subtitles(f, &state.effects, now);
         }
         if let Some(skill) = &state.effects.skill_master {
             let t =
@@ -2292,7 +2333,6 @@ fn draw_scene(f: &mut Frame, scene: Scene, alpha: f32) {
 fn music_theme(resource: &str) -> &'static str {
     match resource {
         // The TV soundtrack is bundled separately from the original BGM catalog.
-        clannad_remake::movies::TV_ENDING => clannad_remake::movies::TV_ENDING,
         "BGM30" => "title",
         "BGM26A" => "fantasy",
         "BGM01" => "town",
