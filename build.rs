@@ -1,3 +1,6 @@
+#[path = "src/render/original_art/picture_list.rs"]
+mod picture_list;
+
 use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
@@ -381,12 +384,9 @@ fn main() {
         "assets/art/after88",
         "assets/art/after89",
         "assets/art/after90",
-        "assets/cinematics/true-credits",
         "assets/art/after67",
         "assets/art/after66",
         "assets/art/after65",
-        "assets/cinematics/credits",
-        "assets/cinematics/kotomi-letter",
         "assets/art/scene-lighting",
     ] {
         println!("cargo:rerun-if-changed={folder}");
@@ -402,7 +402,7 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/art/chapter-layout.tsv");
     let layouts = fs::read_to_string(base.join("assets/art/chapter-layout.tsv")).unwrap();
     let mut source = String::from(
-        "pub struct Art { pub resource: &'static str, pub texture: usize, pub path: &'static str, pub bytes: AssetBytes, pub size: [f32;2], pub sprite_rect: [f32;4] }\npub static CHAPTER_ART: &[Art] = &[\n",
+        "pub struct Art { pub resource: &'static str, pub texture: usize, pub path: &'static str, pub bytes: Option<AssetBytes>, pub size: [f32;2], pub sprite_rect: [f32;4] }\npub static CHAPTER_ART: &[Art] = &[\n",
     );
     // Match the optional ZIPs to this build, including file aliases.
     let mut hd = String::from("pub static HD_SOURCES: &[(&str, &str, [u32; 2])] = &[\n");
@@ -449,7 +449,16 @@ fn main() {
             [0., 0., 1280., 720.]
         };
         let embedded_bytes = embedded.slice(q98_file.as_deref().unwrap_or(&source_file));
-        source.push_str(&format!("Art {{resource:{resource:?},texture:{},path:{path:?},bytes:{embedded_bytes},size:[{width}.,{height}.],sprite_rect:{rect:?}}},\n", i+17));
+        source.push_str(&format!("Art {{resource:{resource:?},texture:{},path:{path:?},bytes:Some({embedded_bytes}),size:[{width}.,{height}.],sprite_rect:{rect:?}}},\n", i+17));
+    }
+    println!("cargo:rerun-if-changed=src/render/original_art/picture_list.rs");
+    for (i, picture) in picture_list::OVERLAYS.iter().enumerate() {
+        let picture_list::Picture { id, path, size: [width, height], layer } = *picture;
+        assert!(layer < 3, "unexpected credit layer for {id}");
+        source.push_str(&format!(
+            "Art {{resource:{id:?},texture:{},path:{path:?},bytes:None,size:[{width}.,{height}.],sprite_rect:[0.,0.,1280.,720.]}},\n",
+            17 + arts.len() + i
+        ));
     }
     hd.push_str("];\n");
     fs::write(PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("hd_sources.rs"), hd).unwrap();

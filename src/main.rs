@@ -807,7 +807,8 @@ fn run() -> Result<()> {
         if std::env::args().any(|a| a == "--verify-resources") {
             use clannad_remake::{assets, windows_pack};
             windows_pack::verify()?;
-            image::load_from_memory(assets::art("CGNG13Z").context("缺少标准立绘")?.bytes.get())?;
+            image::load_from_memory(assets::art("CGNG13Z")
+                .and_then(|art| art.bytes).context("缺少标准立绘")?.get())?;
             println!("STANDARD_PACK_OK");
             return Ok(());
         }

@@ -123,10 +123,12 @@ pub fn check(directory: Option<PathBuf>, force: bool, copy: bool, config: Option
                 message: "请选择原版游戏安装目录。".into(), ..Default::default()
             })?.canonicalize().map_err(|e|failure("原版游戏位置无法访问，请重新选择。",e))?;
             let _ = sender.send(Event::Progress(Progress{
-                message:"正在检查原版双语文本和影片…".into(), ..Default::default()
+                message:"正在检查原版双语文本、图片和影片…".into(), ..Default::default()
             }));
             let text = clannad_remake::local_content::load(&root, ||cancellation.load(Ordering::Relaxed))
                 .map_err(|e|failure("无法读取原版双语文本，请选择包含 dat 的官方中文版目录。",format!("{e:#}")))?;
+            crate::render::original_art::required::verify(&root)
+                .map_err(|e|failure("请检查原版游戏的 g00 目录。",format!("{e:#}")))?;
             crate::movie_stream::verify(&root,&cancellation)
                 .map_err(|e|failure("无法读取原版影片，请检查 mov 目录和 FFmpeg。",format!("{e:#}")))?;
             let mut verified = run_check(
