@@ -594,7 +594,7 @@ impl Ui {
 }
 
 fn visible_portrait_bounds(art: &Art) -> Option<Rect> {
-    let pixels = image::load_from_memory(clannad_remake::asset_data::resolve(art.bytes)).ok()?.into_rgba8();
+    let pixels = image::load_from_memory(clannad_remake::asset_data::resolve(art.bytes?)).ok()?.into_rgba8();
     let (width, height) = pixels.dimensions();
     let (mut left, mut top, mut right, mut bottom) = (width, height, 0, 0);
     let (mut solid_left, mut solid_top, mut solid_right) = (width, height, 0);

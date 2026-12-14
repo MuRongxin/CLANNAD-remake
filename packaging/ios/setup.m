@@ -28,7 +28,7 @@ static void WriteReadme(NSString *documents) {
         @"1. standard.pak —— 与本次安装包同一次构建下载的资源包（约 3 GB）。\n"
         @"   资源包未变化时，可以沿用旧的。\n"
         @"2. 《CLANNAD》原版游戏文件夹 —— 整个目录原样复制进来，\n"
-        @"   其中应有 dat、bgm、koe、wav、mov 五个文件夹。\n"
+        @"   其中应有 dat、g00、bgm、koe、wav、mov 六个文件夹。\n"
         @"\n"
         @"资源包核验通过并找到原版文件夹后，请按提示重新打开游戏。原版资源核验通过后会自动进入游戏。\n"
         @"存档保存在 saves 文件夹，你可以自行备份或替换。\n";
@@ -101,6 +101,7 @@ static void PreparePack(void) {
 static BOOL HasGameFile(NSURL *path) {
     NSString *extension = path.pathExtension.lowercaseString;
     NSString *stem = path.lastPathComponent.stringByDeletingPathExtension.uppercaseString;
+    if ([extension isEqualToString:@"g00"]) return YES;
     if ([extension isEqualToString:@"dbs"] || [extension isEqualToString:@"nwa"]) return YES;
     if ([extension isEqualToString:@"wmv"] || [extension isEqualToString:@"omv"]) return YES;
     if ([extension isEqualToString:@"ovk"] && stem.length == 5 && [stem hasPrefix:@"Z"]) {
@@ -117,7 +118,7 @@ static BOOL HasGameFile(NSURL *path) {
 /// reduces the whole check to effects and reports every other group as missing.
 static NSInteger CategoryCount(NSURL *folder) {
     NSFileManager *manager = NSFileManager.defaultManager;
-    NSSet *names = [NSSet setWithArray:@[@"bgm", @"koe", @"wav", @"mov"]];
+    NSSet *names = [NSSet setWithArray:@[@"dat", @"g00", @"bgm", @"koe", @"wav", @"mov"]];
     NSInteger found = 0;
     for (NSString *name in [manager contentsOfDirectoryAtPath:folder.path error:nil] ?: @[]) {
         if (![names containsObject:name.lowercaseString]) continue;
@@ -151,7 +152,7 @@ static BOOL Sniff(NSURL *folder, NSInteger depth, NSInteger *budget) {
 /// A category folder handed over as the root would hide every other group
 /// from the runtime, so climb out of one before checking.
 static NSURL *RootOf(NSURL *folder) {
-    NSSet *names = [NSSet setWithArray:@[@"bgm", @"koe", @"wav", @"mov"]];
+    NSSet *names = [NSSet setWithArray:@[@"dat", @"g00", @"bgm", @"koe", @"wav", @"mov"]];
     if ([names containsObject:folder.lastPathComponent.lowercaseString])
         return [folder URLByDeletingLastPathComponent];
     return folder;
@@ -462,7 +463,7 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
     self.scanButton = Tinted(@"重新扫描原版文件夹", @"arrow.clockwise", self, @selector(scanFolder));
     UILabel *folderHint =
         Line(@"把整个原版游戏目录原样复制进「文件」App 的「我的 iPad / CLANNAD」"
-              "（其中应有 dat、bgm、koe、wav、mov 五个文件夹），再点上方按钮。",
+              "（其中应有 dat、g00、bgm、koe、wav、mov 六个文件夹），再点上方按钮。",
              UIFontTextStyleFootnote, UIColor.secondaryLabelColor);
     UIStackView *folderBody =
         [[UIStackView alloc] initWithArrangedSubviews:@[folderHead, self.scanButton, folderHint]];

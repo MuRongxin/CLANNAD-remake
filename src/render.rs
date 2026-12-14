@@ -29,7 +29,7 @@ fn mouse_shell(uv: vec2<f32>, size: vec2<f32>, part: f32, tint: vec4<f32>, strok
 pub use layout::{H, W};
 use layout::{Layout, Placement};
 pub const KEY_PRESENTED_TEXTURE: usize = 10;
-pub const KEY_PRESENTED_ASSET: &str = "assets/branding/key-presented.png";
+pub const KEY_PRESENTED_ASSET: &str = "g00/SPSCKEY10.g00";
 pub const KEY_PRESENTED_SIZE: [f32; 2] = [480., 141.];
 pub const TITLE_BACKGROUND_TEXTURE: usize = 11;
 pub const TITLE_WORDMARK_TEXTURE: usize = 12;
@@ -736,30 +736,18 @@ impl Renderer {
             artwork!("assets/art/opening-v3/nagisa-b.png"),
             artwork!("assets/art/opening-v3/nagisa-c.png"),
             artwork!("assets/art/opening-v3/nagisa-d.png"),
-            (
-                Some(include_bytes!("../assets/branding/key-presented.png").as_slice()),
-                None,
-            ),
+            (None, None),
             artwork!("assets/art/title-v1/grove.png"),
-            (
-                Some(include_bytes!("../assets/branding/clannad-wordmark.png").as_slice()),
-                None,
-            ),
-            (
-                Some(include_bytes!("../assets/branding/clannad-ruby.png").as_slice()),
-                None,
-            ),
-            (
-                Some(include_bytes!("../assets/branding/clannad-copyright.png").as_slice()),
-                None,
-            ),
+            (None, None),
+            (None, None),
+            (None, None),
             artwork!("assets/art/opening-v4/nagisa-e.png"),
             artwork!("assets/art/opening-v4/uphill.png"),
         ]
         .into_iter()
         .chain(clannad_remake::assets::CHAPTER_ART.iter().map(|art| {
             (
-                Some(clannad_remake::asset_data::resolve(art.bytes)),
+                art.bytes.map(clannad_remake::asset_data::resolve),
                 Some(art.path),
             )
         }))
