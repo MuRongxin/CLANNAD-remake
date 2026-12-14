@@ -29,6 +29,7 @@ mod music_room;
 mod diagnostics;
 mod fonts;
 mod history;
+mod hill;
 mod hd_import;
 mod hd_direct;
 mod menu;
@@ -1644,6 +1645,7 @@ impl Ui {
                 );
             }
         }
+        hill::draw(f, state, now);
         f.pillarbox_stage(start);
     }
 

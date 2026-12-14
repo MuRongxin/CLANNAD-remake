@@ -38,7 +38,8 @@ pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
 pub const GAMEPAD_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
 pub const CONFIRM_TEXTURE: usize = GAMEPAD_TEXTURE + 1;
 pub const HD_HELP_TEXTURE: usize = CONFIRM_TEXTURE + 1;
-pub const TV_ENDING_TEXTURE: usize = HD_HELP_TEXTURE + 1;
+pub const HILL_ENVIRONMENT_TEXTURE: usize = HD_HELP_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     ChevronDown = 2,
@@ -604,6 +605,8 @@ impl Renderer {
         texture_bytes.push(Some(AssetData::Embedded(include_bytes!("../assets/ui/help/hd-zip-install-guide.png"))));
         #[cfg(not(any(target_os = "macos", test)))]
         texture_bytes.push(None);
+        debug_assert_eq!(texture_bytes.len(), HILL_ENVIRONMENT_TEXTURE);
+        texture_bytes.push(Some(AssetData::Embedded(include_bytes!("../assets/cinematics/hill/environment.png"))));
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(|bytes| Some(AssetData::Embedded(bytes))));
         let textures = textures::TextureCache::new(layout, sampler, texture_bytes, hd_sources)?;
