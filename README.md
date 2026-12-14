@@ -10,11 +10,9 @@
   <a href="#开始游玩">开始游玩</a>　·　<a href="#首次启动">首次启动</a>　·　<a href="#阅读与鉴赏">阅读与鉴赏</a>　·　<a href="#游戏美术">游戏美术</a>　·　<a href="#高清素材">高清素材</a>　·　<a href="#从源码构建">从源码构建</a>
 </p>
 
-**CLANNAD Remake 必须配合《CLANNAD》原版游戏使用。** 这是玩家制作的非官方扩展，用 Rust 重写了剧情引擎和界面，提供重绘美术、中日双语、剧情时间线和本地成就。
+**CLANNAD Remake 不包含《CLANNAD》原作的任何游戏资源文件，必须配合原版游戏使用。** 目前支持官方中文版。
 
-请先准备好《CLANNAD》原版游戏。目前支持官方中文版。remake 从你的原版目录读取必要的游戏资源，包括剧本、音频、游戏影片、标题标识和书信等画面文字。
-
-After Story 真结局的 TV 动画片段、配套音轨和中文字幕随 remake 提供，无需另外下载。
+这是玩家制作的非官方扩展，用 Rust 重写了剧情引擎和界面，提供重绘美术、中日双语、剧情时间线和本地成就。
 
 > 本分支为 Nintendo Switch 实验性移植。安装步骤见 [Switch 指南](switch/README.md)，原版资源需要在电脑上预先准备。
 
@@ -50,7 +48,7 @@ After Story 真结局的 TV 动画片段、配套音轨和中文字幕随 remake
 <summary>目录核验失败或需要更换原版位置</summary>
 
 - **提示缺少资源**　确认选中的是完整安装目录。请选中包含 `dat`、`g00` 等文件夹的上一级目录。
-- **只有片头音轨解析失败**　仍可进入游戏，片头将静音播放。真结局的 TV 动画使用独立音轨。
+- **只有片头音轨解析失败**　仍可进入游戏，片头将静音播放。
 - **桌面端更换目录**　启动时加上 `--setup-original-audio` 可重新打开引导。位置记录保存在[存档目录](#存档位置)中的 `audio-sources.json`，无需删除存档。
 
 </details>
@@ -143,7 +141,7 @@ Android 可轻点台词推进，点选分支，用系统返回键打开菜单或
 <details>
 <summary><strong>Linux</strong> · x86_64</summary>
 
-Ubuntu 需安装 `libasound2-dev`、`libxkbcommon-dev` 和 `libwayland-dev`。
+Ubuntu 需安装 `libasound2-dev`、`libxkbcommon-dev`、`libwayland-dev`、`libegl-dev` 和 `libudev-dev`。
 
 ```bash
 git switch main
@@ -245,17 +243,20 @@ NRO 和精简 NSP 使用 SD 卡上 `switch/clannad-remake/` 下并排的 `data/`
 
 ## 贡献者与致谢
 
-- **makabaka11（Retr0）** 将游戏移植到 iPad，完善了原版目录识别、启动时的资源检查和提示，并把 iPadOS 包纳入统一发布。
-- **niceboat0** 提交了 Nintendo Switch 移植，支持手柄操作与主机存档。其中署名 **GTA5-NX** 的提交优化了启动时的资源读取和标题淡入。
-- **AlbireoSaya** 完善了 Apple Silicon Mac 的原生构建、应用打包和首次启动时的原版目录选择，并修复了启动和片尾音轨转换问题。
+- **makabaka11（Retr0）**　iPad 移植与打包
+- **niceboat0**　Nintendo Switch 移植、手柄与存档支持
+- **GTA5-NX**　Switch 启动与资源加载优化
+- **AlbireoSaya**　Apple Silicon Mac 移植与打包
+- **okasakinagi（岡崎凪）**　原版存档、成就与鉴赏进度导入
+- **zjz1012（Zhimiao）**　Android 掌机手柄与双屏适配
 
-感谢下载后继续做种的玩家，让更多人能通过 P2P 获取游戏和高清美术扩展包。
+感谢持续做种、分享游戏和高清素材的玩家。
 
-欢迎提交修复和改进。目标分支、验证命令与 PR 说明见[贡献指南](CONTRIBUTING.md)。
+欢迎参与改进，详见[贡献指南](CONTRIBUTING.md)。
 
 ## 免责声明
 
-本项目由玩家制作，与原作发行方无隶属关系。原版游戏的剧本、音频、影片和原画由玩家自行提供。原作及 TV 动画的角色、美术、文字、音乐、配音、影像和标识等权利归各自权利人所有。请支持正版《CLANNAD》。
+本项目由玩家制作，与原作发行方无隶属关系。原作及 TV 动画的角色、美术、文字、音乐、配音、影像和标识等权利归各自权利人所有。请支持正版《CLANNAD》。
 
 [game-release]: https://github.com/MuRongxin/CLANNAD-remake/releases
 [hd-2x]: https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-2x-20261214
