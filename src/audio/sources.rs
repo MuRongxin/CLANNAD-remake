@@ -58,7 +58,7 @@ pub(super) fn install(sources: Sources) {
 }
 
 pub(crate) fn failed(kind: &str, id: &str, error: &dyn std::fmt::Display) {
-    if matches!(kind, "voice" | "music" | "effect" | "movie") {
+    if matches!(kind, "voice" | "music" | "effect" | "movie" | "picture") {
         let mut failure = FAILURE.lock().unwrap_or_else(|e| e.into_inner());
         if failure.is_none() {
             *failure = Some(format!("原版资源无法读取：{kind}/{id}\n{error}"));

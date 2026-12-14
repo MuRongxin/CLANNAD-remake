@@ -68,7 +68,10 @@ final class OriginalAudio {
                         || lower.equals("siglusengine_steam.exe") || lower.equals("mode.cgm")
                     : artwork ? lower.endsWith(".g00")
                     : lower.endsWith(".nwa") || lower.endsWith(".ovk")
-                        || lower.endsWith(".wmv") || lower.endsWith(".omv") || lower.endsWith(".dbs");
+                        || lower.endsWith(".wmv") || lower.endsWith(".omv") || lower.endsWith(".dbs")
+                        || (lower.endsWith(".g00") && (lower.startsWith("ktc")
+                            || lower.startsWith("sr_name") || lower.startsWith("sr_als")
+                            || lower.startsWith("stt_lb") || lower.equals("spsckey10.g00")));
                 if (!folder && !matches)
                     continue;
                 Uri child = DocumentsContract.buildDocumentUriUsingTree(uri, cursor.getString(0));

@@ -3,12 +3,14 @@ import os
 import shutil
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
 
 
 def main():
+    subprocess.run([sys.executable, "-B", ROOT / "packaging/android/test_build_policy.py"], check=True)
     sdk = Path(os.getenv("ANDROID_HOME") or os.getenv("ANDROID_SDK_ROOT") or Path.home() / "android-sdk")
     android = sdk / "platforms/android-35/android.jar"
     with tempfile.TemporaryDirectory(prefix="clannad-hd-java-") as temp:

@@ -275,6 +275,7 @@ impl HdCache {
 }
 
 pub(super) struct TextureCache {
+    picture_source: std::sync::Weak<crate::audio::sources::Sources>,
     movie: crate::movie_stream::Player,
     originals: Option<originals::Cache>,
     layout: wgpu::BindGroupLayout,
@@ -297,6 +298,7 @@ impl TextureCache {
     ) -> Result<Self> {
         let count = bytes.len();
         Ok(Self {
+            picture_source: Default::default(),
             movie: Default::default(),
             layout,
             sampler,
@@ -452,6 +454,17 @@ impl TextureCache {
                 }
             }
         }
+        // Discard placeholders from setup and textures from a previous installation.
+        let picture_source = crate::audio::sources::current();
+        let source_key = std::sync::Arc::downgrade(&picture_source);
+        if !self.picture_source.ptr_eq(&source_key) {
+            for (index, group) in self.groups.iter_mut().enumerate() {
+                if super::original_art::required::picture(index).is_some() {
+                    *group = None;
+                }
+            }
+            self.picture_source = source_key;
+        }
         if !quads.iter().any(|q| clannad_remake::movies::frame(q.texture).is_some()) {
             self.movie.stop();
         }
@@ -488,6 +501,16 @@ impl TextureCache {
                 Cow::Owned(clannad_remake::credits::photo_image(
                     index - clannad_remake::credits::texture_start(),
                 )?)
+            } else if let Some(picture) = super::original_art::required::picture(index) {
+                if picture_source.original_path.is_none() {
+                    Cow::Owned(image::RgbaImage::new(1, 1))
+                } else {
+                    Cow::Owned(super::original_art::required::decode(&picture_source, picture)
+                        .unwrap_or_else(|error| {
+                            crate::audio::sources::failed("picture", picture.id, &error);
+                            image::RgbaImage::new(1, 1)
+                        }))
+                }
             } else if let Some((id,frame)) = clannad_remake::movies::frame(index) {
                 let sources=crate::audio::sources::current();
                 let result=sources.original_path.as_deref()

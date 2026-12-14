@@ -1136,7 +1136,7 @@ fn android_main(app: android_activity::AndroidApp) {
     use winit::platform::android::EventLoopBuilderExtAndroid;
     let launch = || -> Result<()> {
         crate::asset_data::mount(&app)?;
-        eprintln!("CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1");
+        eprintln!("CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1 CLANNAD_EXTERNAL_CONTENT_V1");
         crate::android_bridge::init(&app)?;
         if let Err(error) = render::hd_art::android::restore() {
             eprintln!("Android HD initialization: {error:#}; using bundled artwork");

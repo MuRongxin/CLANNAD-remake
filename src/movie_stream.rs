@@ -18,7 +18,8 @@ impl Files {
         if crate::audio::documents::is_uri(root) {
             crate::audio::documents::walk(root, _cancel, false, |name, uri| {
                 let key = name.to_string_lossy().to_ascii_lowercase();
-                if (key.ends_with(".dbs") || key == "op00_high.wmv" || key == "szzc.omv")
+                if (key.ends_with(".dbs") || key.ends_with(".g00")
+                    || key == "op00_high.wmv" || key == "szzc.omv")
                     && files.0.insert(key, uri).is_some()
                 {
                     return Err(std::io::Error::other("所选目录包含重名原版文件"));

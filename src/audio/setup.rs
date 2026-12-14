@@ -117,7 +117,7 @@ pub fn check(directory: Option<PathBuf>, force: bool, copy: bool, config: Option
             let files = crate::movie_stream::Files::find(&root,&cancellation)
                 .map_err(|e|failure("请选择完整的原版游戏目录",e))?;
             let _ = sender.send(Event::Progress(Progress{
-                message:"正在检查原版双语文本和影片…".into(), ..Default::default()
+                message:"正在检查原版双语文本、图片和影片…".into(), ..Default::default()
             }));
             let cancelled=||cancellation.load(Ordering::Relaxed);
             let text = clannad_remake::legacy::local_text::Catalogue::read_tables(cancelled,|i| {
@@ -125,6 +125,8 @@ pub fn check(directory: Option<PathBuf>, force: bool, copy: bool, config: Option
                 Ok(super::original::open_file(&path)?)
             }).and_then(|db|clannad_remake::local_content::validate(db,cancelled))
                 .map_err(|e|failure("无法读取原版双语文本，请选择包含 dat 的官方中文版目录。",format!("{e:#}")))?;
+            crate::render::original_art::required::verify(&files, &root)
+                .map_err(|e|failure("请检查原版游戏的 g00 目录。",format!("{e:#}")))?;
             crate::movie_stream::verify(&files,&root,&cancellation)
                 .map_err(|e|failure("无法读取原版影片，请检查 mov 目录和 FFmpeg。",format!("{e:#}")))?;
             let mut verified = run_check(

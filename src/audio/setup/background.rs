@@ -26,6 +26,7 @@ impl Plan {
     pub(super) fn add_local_content(&mut self, files:&crate::movie_stream::Files) -> io::Result<()> {
         let mut extra = clannad_remake::legacy::local_text::FILES
             .map(|i| format!("dat/text{i:02}.dbs")).collect::<Vec<_>>();
+        extra.extend(crate::render::original_art::required::paths().map(str::to_owned));
         extra.push("mov/SZZC.omv".into());
         if !self.files.iter().any(|file|file.movie) {
             extra.push("mov/OP00_HIGH.wmv".into());

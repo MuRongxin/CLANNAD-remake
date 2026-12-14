@@ -15,6 +15,7 @@ from icons import compile_icons
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 from release_metadata import metadata, signing_identity, certificate, sign_archive
+from verify_audio_policy import check_binary_marker, check_source, forbidden
 
 TARGET = "aarch64-linux-android"
 RUNTIME_TEXT = (
@@ -111,6 +112,17 @@ def native_library(sdk):
     return library, [Path(p) for p in manifest.read_text().splitlines()], ndk
 
 
+def check_asset_paths(paths):
+    for path in paths:
+        if (ROOT / "assets/audio") in path.resolve().parents:
+            raise RuntimeError(f"Original audio entered an APK asset bank: {path}")
+        if path.suffix.lower() == ".g00" or (
+            path.suffix.lower() == ".png" and path.is_relative_to(ROOT)
+            and forbidden(path.relative_to(ROOT).as_posix())
+        ):
+            raise RuntimeError(f"Original image entered an APK asset bank: {path}")
+
+
 def signing_key(release, work, identity=None):
     if release:
         identity = identity or signing_identity()
@@ -139,7 +151,6 @@ def main():
     parser.set_defaults(release_key=True)
     parser.add_argument("--signing-config", type=Path, help="local publisher signing.json (never packaged)")
     args = parser.parse_args()
-    from verify_audio_policy import check_source
     check_source(ROOT)
     release = metadata()
     identity = signing_identity(args.signing_config) if args.release_key else None
@@ -148,13 +159,9 @@ def main():
     work = ROOT / "target/android-packaging"
     work.mkdir(parents=True, exist_ok=True)
     signing = signing_key(args.release_key, work, identity)
-    from verify_audio_policy import check_source, check_binary_marker
-    check_source(ROOT)
     library, paths, ndk = native_library(sdk)
     check_binary_marker(library)
-    forbidden = [p for p in paths if (ROOT / "assets/audio") in p.resolve().parents]
-    if forbidden:
-        raise RuntimeError(f"Original audio entered an APK asset bank: {forbidden[0]}")
+    check_asset_paths(paths)
     helper = ROOT / "target/android-audio-helper"
     # 交叉编译 ffmpeg 需要 POSIX make，Windows 上默认没有。若设置了
     # `CLANNAD_PREBUILT_AUDIO_HELPER`，就直接复用已编译好的 arm64 helper，
