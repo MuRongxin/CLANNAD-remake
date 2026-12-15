@@ -117,7 +117,7 @@ impl Ui {
         use super::settings_design::color;
         let action = action.into();
 
-        let x = rect[0] + rect[2] - 108.;
+        let x = rect[0] + (rect[2] - 108.).max(0.);
         let y = rect[1];
         let (ink, scale, lift) = if action.is_some() {
             self.settings_hover_style(rect)
@@ -198,7 +198,11 @@ impl Ui {
         self.settings_slider_presented(f, id, rect, target, enabled, value);
     }
     fn draw_display_settings(&mut self, f: &mut Frame) {
-        let row_y = |row: u8| 236. + 48. * f32::from(row);
+        let original = self.settings.original_art;
+        let row_y = |row: u8| {
+            let index = if original && row > 2 { row - 1 } else { row };
+            236. + 48. * f32::from(index)
+        };
         Self::settings_label(f, "display_mode_label", "画面模式", row_y(0));
         let animated = !self.settings.no_window_animation;
         let selected = usize::from(self.settings.fullscreen);
@@ -217,7 +221,6 @@ impl Ui {
             selected,
             motion,
         );
-        let original = self.settings.original_art;
         Self::settings_label(f, "art_style_label", "游戏美术", row_y(1));
         let selected = usize::from(original);
         let motion = self
@@ -230,7 +233,14 @@ impl Ui {
             [375., row_y(1), 216., 40.],
             [
                 ("重绘", Action::Setting(SettingChange::OriginalArt(false))),
-                ("原版", Action::Setting(SettingChange::OriginalArt(true))),
+                (
+                    "原版",
+                    if self.hd_import.busy() {
+                        Action::Ignore
+                    } else {
+                        Action::Setting(SettingChange::OriginalArt(true))
+                    },
+                ),
             ],
             selected,
             motion,
@@ -244,26 +254,8 @@ impl Ui {
                 MUTED,
             );
         }
-        Self::settings_label(f, "hd_art_label", "高清素材", row_y(2));
-        if original {
-            f.text.last_mut().unwrap().color = MUTED;
-            let enabled = crate::render::hd_art::available() && self.settings.hd_art;
-            self.labeled_settings_toggle(
-                f,
-                "hd_art",
-                [375., row_y(2), 108., 40.],
-                if enabled { "开启" } else { "关闭" },
-                enabled,
-                None,
-            );
-            f.text(
-                "hd_art_inactive",
-                "仅用于重绘美术",
-                [505., row_y(2) + 9., 260., 30.],
-                16.,
-                MUTED,
-            );
-        } else {
+        if !original {
+            Self::settings_label(f, "hd_art_label", "高清素材", row_y(2));
             self.draw_hd_controls(f, row_y(2));
         }
         Self::settings_label(f, "transition_speed_label", "场景转场", row_y(3));

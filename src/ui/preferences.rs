@@ -39,6 +39,7 @@ impl Ui {
                 self.settings.click_skip_transitions = !self.settings.click_skip_transitions
             }
             ReduceCpu => self.settings.reduce_cpu = !self.settings.reduce_cpu,
+            OriginalArt(true) if self.hd_import.busy() => return Signal::None,
             OriginalArt(true) => {
                 self.select_original_art(true);
                 return Signal::None;
