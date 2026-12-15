@@ -603,6 +603,11 @@ impl ApplicationHandler for App {
                 }
                 #[cfg(not(target_os = "ios"))]
                 self.ui.update();
+                // UIKit can publish new safe-area insets after winit's Resized
+                // event while rotating; refresh each frame so the layout does not
+                // keep the previous orientation's insets.
+                #[cfg(target_os = "ios")]
+                sync_insets();
                 let ignore_safe_area = self.ui.ignores_safe_area();
                 if let Some(renderer) = &self.renderer {
                     self.ui.set_display_bounds(
