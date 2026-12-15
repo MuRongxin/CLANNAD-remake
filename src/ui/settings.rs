@@ -119,7 +119,7 @@ impl Ui {
         use super::settings_design::color;
         let action = action.into();
 
-        let x = rect[0] + rect[2] - 108.;
+        let x = rect[0] + (rect[2] - 108.).max(0.);
         let y = rect[1];
         let (ink, scale, lift) = if action.is_some() {
             self.settings_hover_style(rect)
@@ -234,7 +234,14 @@ impl Ui {
             [375., row_y(1), 216., 40.],
             [
                 ("重绘", Action::Setting(SettingChange::OriginalArt(false))),
-                ("原版", Action::Setting(SettingChange::OriginalArt(true))),
+                (
+                    "原版",
+                    if super::hd_row::busy() {
+                        Action::Ignore
+                    } else {
+                        Action::Setting(SettingChange::OriginalArt(true))
+                    },
+                ),
             ],
             selected,
             motion,
@@ -248,6 +255,22 @@ impl Ui {
                 MUTED,
             );
         }
+        let show_hd = !original && (cfg!(target_os = "android") || crate::render::hd_art::available());
+        if show_hd {
+            Self::settings_label(f, "hd_art_label", "高清素材", row_y(2));
+            #[cfg(target_os = "android")]
+            self.draw_android_hd_settings(f, row_y(2));
+            #[cfg(not(target_os = "android"))]
+            self.settings_toggle(
+                f,
+                "hd_art",
+                375.,
+                row_y(2),
+                self.settings.hd_art,
+                SettingChange::HdArt,
+            );
+        }
+        let row_y = |row| row_y(row + u8::from(show_hd));
         Self::settings_label(f, "transition_speed_label", "场景转场", row_y(2));
         let selected = if self.settings.no_transition_animation {
             2
@@ -306,24 +329,6 @@ impl Ui {
             self.settings.reduce_cpu,
             SettingChange::ReduceCpu,
         );
-        Self::settings_label(f, "hd_art_label", "高清素材", row_y(7));
-        if original {
-            f.text("hd_art_inactive", "仅用于重绘美术", [375., row_y(7) + 9., 250., 30.], 16., MUTED);
-        } else {
-            #[cfg(target_os = "android")]
-            self.draw_android_hd_settings(f, row_y(7));
-            #[cfg(not(target_os = "android"))]
-            {
-                let available = crate::render::hd_art::available();
-                self.settings_toggle(
-                    f, "hd_art", 375., row_y(7), available && self.settings.hd_art,
-                    SettingChange::HdArt,
-                );
-                if !available {
-                    f.text("hd_art_missing", "未安装高清包", [505., row_y(7) + 9., 225., 30.], 16., MUTED);
-                }
-            }
-        }
         let preview = [835., 236., 310., 310. * 9. / 16.];
         self.settings_preview(f, "display", preview, false);
         if !cfg!(target_os = "android") && !self.settings.fullscreen {

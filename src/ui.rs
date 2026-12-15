@@ -37,6 +37,7 @@ mod legacy_import;
 mod preferences;
 mod settings;
 mod settings_design;
+mod hd_row;
 mod settings_input;
 mod stage;
 mod true_credits;
@@ -111,6 +112,7 @@ pub enum Action {
     CloseFontColor,
     FontColorPreset([u8; 3]),
     Ignore,
+    PickHd,
     SettingsTab(usize),
     Setting(settings::SettingChange),
     SelectVoice(usize),
@@ -739,6 +741,14 @@ impl Ui {
         signal
     }
     fn perform_inner(&mut self, action: Action) -> Signal {
+        if self.panel.hd_prompt.is_some() {
+            match action {
+                Action::Back | Action::ReturnFromSettings => self.close_hd_prompt(false),
+                Action::PickHd => self.close_hd_prompt(true),
+                _ => {}
+            }
+            return Signal::None;
+        }
         if matches!(self.view, View::Load | View::Save) && self.archive.confirming() {
             match action {
                 Action::Back => self.archive_decide(false),
@@ -1097,7 +1107,7 @@ impl Ui {
                     self.save_font_preferences();
                 }
             }
-            Action::Ignore => {}
+            Action::Ignore | Action::PickHd => {}
             Action::SettingsTab(tab) => {
                 self.inputs.edit = None;
                 let tab = tab.min(5);

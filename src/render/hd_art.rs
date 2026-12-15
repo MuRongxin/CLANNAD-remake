@@ -68,6 +68,11 @@ pub(crate) fn available() -> bool {
 }
 
 #[cfg(target_os = "android")]
+pub(crate) fn installed_scale() -> Option<u32> {
+    installed().map(|pack| pack.scale)
+}
+
+#[cfg(target_os = "android")]
 pub(crate) fn needs_supplement() -> bool {
     installed().is_some_and(|pack| pack.incomplete.load(Ordering::Relaxed))
 }

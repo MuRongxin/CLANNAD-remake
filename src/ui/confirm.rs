@@ -491,6 +491,41 @@ impl Ui {
         self.draw_overlay_confirmation(frame, self.reset_dialog(scope));
     }
 
+    pub(super) fn draw_hd_confirmation(&mut self, frame: &mut Frame, prompt: super::hd_row::Prompt) {
+        use super::hd_row::Prompt;
+        let (question, detail, accept) = match prompt {
+            Prompt::Install => (
+                "导入高清素材",
+                "请选择 2× 或 4× 高清素材 ZIP。\n可多选同倍率、同版本的分包，导入后自动开启。",
+                "选择资源包",
+            ),
+            Prompt::Supplement => (
+                "补充高清素材",
+                "缺失或过期的图片会使用标准画质。\n请选择与已安装素材同倍率、同版本的 ZIP。",
+                "补充素材",
+            ),
+            Prompt::Upgrade => (
+                "升级高清素材",
+                "当前已安装 2× 素材，重新导入将更换整套素材。\n升级时请选择同一版本的全部 4× 分包。",
+                "选择资源包",
+            ),
+            Prompt::Ready => (
+                "管理高清素材",
+                "已安装完整的 4× 高清素材。\n重新导入会更换整套素材，请选齐同版本的分包。",
+                "重新导入",
+            ),
+        };
+        self.draw_overlay_confirmation(frame, Dialog {
+            question: question.into(),
+            detail,
+            accept,
+            yes: Action::PickHd,
+            no: Action::Back,
+            portrait: None,
+            danger: false,
+        });
+    }
+
     fn draw_overlay_confirmation(&mut self, frame: &mut Frame, dialog: Dialog) {
         self.buttons.clear();
         self.panel.sliders.clear();
@@ -558,7 +593,9 @@ impl Ui {
 
         let cursor = self.menu.local_point(false, self.cursor);
         let hover = (!self.menu.keyboard).then_some(cursor);
-        let focus = *self.panel.focus.get_or_insert(layout.cancel);
+        let manage = self.panel.hd_prompt == Some(super::hd_row::Prompt::Ready);
+        let default = if manage { layout.accept } else { layout.cancel };
+        let focus = *self.panel.focus.get_or_insert(default);
         let selected = if hover.is_some_and(|pt| contains(layout.accept, pt)) {
             layout.accept
         } else if hover.is_some_and(|pt| contains(layout.cancel, pt)) {
@@ -566,10 +603,18 @@ impl Ui {
         } else {
             focus
         };
-        for (rect, label, action, accept) in [
-            (layout.cancel, "取消", dialog.no, false),
-            (layout.accept, dialog.accept, dialog.yes, true),
-        ] {
+        let buttons = if manage {
+            [
+                (layout.cancel, dialog.accept, dialog.yes, false),
+                (layout.accept, "完成", dialog.no, true),
+            ]
+        } else {
+            [
+                (layout.cancel, "取消", dialog.no, false),
+                (layout.accept, dialog.accept, dialog.yes, true),
+            ]
+        };
+        for (rect, label, action, accept) in buttons {
             paper.button(
                 frame,
                 rect,

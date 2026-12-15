@@ -576,120 +576,27 @@ impl State {
 impl Ui {
     #[cfg(target_os = "android")]
     pub(super) fn draw_android_hd_settings(&mut self, f: &mut Frame, y: f32) {
-        use crate::render::{UiIcon, hd_art};
-
-        let available = hd_art::available();
-        let incomplete = hd_art::needs_supplement();
-        let busy = hd_art::android::busy();
-        if available {
-            let count = self.buttons.len();
-            self.settings_toggle(
-                f,
-                "hd_art",
-                375.,
-                y,
-                self.settings.hd_art,
-                SettingChange::HdArt,
-            );
-            if busy {
-                self.buttons.truncate(count);
-            } else {
-                f.text(
-                    "hd_art_status",
-                    if incomplete {
-                        "资源不完整"
-                    } else {
-                        "资源已就绪"
-                    },
-                    [505., y + 11., 240., 28.],
-                    14.,
-                    if incomplete {
-                        [132, 98, 60, 255]
-                    } else {
-                        [58, 116, 88, 255]
-                    },
-                );
-            }
-        }
-        let action_y = y + if available { 44. } else { 0. };
-        let rect = [375., action_y, if busy { 170. } else { 100. }, 44.];
-        let amount = if busy {
-            0.
-        } else {
-            self.settings_hover_amount(rect)
-        };
-        let lift = if self.settings.no_window_animation {
-            0.
-        } else {
-            amount
-        };
-        rounded(
-            f,
-            [375., action_y + 3., rect[2], 38.],
-            color([243, 251, 241], 0.55 * amount),
-            5.,
-            0.,
-        );
-        let ink = if busy {
-            [100, 131, 116, 255]
-        } else {
-            [40, 107, 80, 255]
-        };
-        if busy {
+        use super::hd_row::{Prompt, busy};
+        if busy() {
             f.icon(
-                [378., action_y + 12. - lift, 20., 20.],
-                UiIcon::Spinner,
-                color([ink[0], ink[1], ink[2]], 1.),
+                [378., y + 10., 20., 20.],
+                crate::render::UiIcon::Spinner,
+                color([40, 107, 80], 1.),
             );
             if !self.settings.no_window_animation {
                 let quad = f.quads.last_mut().unwrap();
                 quad.rotation = self.settings_design.time * std::f32::consts::TAU / 1.1;
-                quad.pivot = [388., action_y + 22.];
+                quad.pivot = [388., y + 20.];
             }
+            f.text("hd_progress", "正在读取高清素材…", [410., y + 9., 275., 28.], 17., ACCENT);
+            return;
         }
-        let text_x = if busy { 425. } else { 378. };
-        f.text(
-            "hd_art_import",
-            if busy {
-                "正在读取…"
-            } else if !available {
-                "选择资源包"
-            } else if incomplete {
-                "补充资源包"
-            } else {
-                "更换资源包"
-            },
-            [text_x, action_y + 9. - lift, 120., 30.],
-            17.,
-            ink,
-        );
-        if !busy {
-            line(
-                f,
-                [text_x, action_y + 36. - lift],
-                [text_x + 85., action_y + 36. - lift],
-                color([40, 107, 80], 0.35 + 0.4 * amount),
-            );
-            self.buttons.push(Button {
-                rect,
-                action: Action::Setting(SettingChange::ImportHdArt),
-            });
-            f.text(
-                "hd_art_format",
-                "2× 或 4×，可多选同倍率同版本 ZIP",
-                [560., action_y + 12., 245., 26.],
-                12.,
-                [99, 128, 107, 220],
-            );
-            if incomplete {
-                f.text(
-                    "hd_art_incomplete",
-                    "缺失或过期的高清素材将使用标准画质。",
-                    [378., action_y + 48., 435., 26.],
-                    13.,
-                    [110, 121, 100, 255],
-                );
-            }
+        let action = Action::Setting(SettingChange::ImportHdArt);
+        match Prompt::current() {
+            Prompt::Install => self.hd_install_button(f, y, action),
+            Prompt::Supplement => self.hd_status_button(f, y, "补充素材", true, action),
+            Prompt::Upgrade => self.hd_status_button(f, y, "2× 可升级", false, action),
+            Prompt::Ready => self.hd_status_button(f, y, "4× 已就绪", false, action),
         }
     }
 
@@ -701,7 +608,7 @@ impl Ui {
         (self.settings_hover_ready()
             && self.font_color_picker.is_none()
             && self.menu.pointer_ready()
-            && self.panel.reset.is_none()
+            && !self.panel.overlay_open()
             && self.panel.dragging.is_none())
         .then(|| self.menu.local_point(false, self.cursor))
     }
@@ -864,7 +771,7 @@ impl Ui {
         let pointer = self.menu.local_point(false, self.cursor);
         let highlight = if !self.settings.no_window_animation
             && self.menu.pointer_ready()
-            && self.panel.reset.is_none()
+            && !self.panel.overlay_open()
             && contains(TAB_RAIL, pointer)
         {
             ((pointer.0 - lens[0]) / width).clamp(0., 1.)
@@ -994,7 +901,11 @@ impl Ui {
                     ..Default::default()
                 },
             );
-            self.buttons.push(Button { rect, action });
+            if matches!(action, Action::Ignore) {
+                frame.text.last_mut().unwrap().color[3] = 128;
+            } else {
+                self.buttons.push(Button { rect, action });
+            }
         }
     }
 
@@ -1085,7 +996,7 @@ impl Ui {
         let interactive = enabled
             && self.settings_design.page.elapsed >= 400
             && self.menu.pointer_ready()
-            && self.panel.reset.is_none()
+            && !self.panel.overlay_open()
             && self.panel.dragging.is_none();
         let dragging = enabled && self.panel.dragging.is_some_and(|hit| hit.target == target);
         let active = dragging || (interactive && contains(track, pointer));

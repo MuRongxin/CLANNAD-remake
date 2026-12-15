@@ -36,8 +36,14 @@ pub(super) struct PanelState {
     pub sliders: Vec<SliderHit>,
     pub dragging: Option<SliderHit>,
     pub reset: Option<ResetScope>,
+    pub hd_prompt: Option<super::hd_row::Prompt>,
     shift: bool,
     ctrl: bool,
+}
+impl PanelState {
+    pub(super) fn overlay_open(&self) -> bool {
+        self.reset.is_some() || self.hd_prompt.is_some()
+    }
 }
 fn same_rect(a: Rect, b: Rect) -> bool {
     a.iter().zip(b).all(|(a, b)| (a - b).abs() < 0.01)
@@ -103,7 +109,7 @@ impl Ui {
     pub fn slider_pressed(&mut self) {
         if !matches!(self.view, View::Settings | View::Fonts)
             || !self.menu.pointer_ready()
-            || self.panel.reset.is_some()
+            || self.panel.overlay_open()
         {
             return;
         }
@@ -147,7 +153,7 @@ impl Ui {
         true
     }
     pub(super) fn settings_key(&mut self, key: &Key) -> Option<Signal> {
-        if self.panel.reset.is_some() {
+        if self.panel.overlay_open() {
             self.menu.keyboard = true;
         }
         if let Some(signal) = self.font_size_key(key) { return Some(signal); }
@@ -169,7 +175,7 @@ impl Ui {
                 return self.font_dropdown_key(key).or(Some(Signal::None));
             }
         }
-        if self.view == View::Settings && self.settings_tab == 3 && self.panel.reset.is_none() {
+        if self.view == View::Settings && self.settings_tab == 3 && !self.panel.overlay_open() {
             if matches!(key, Key::Named(NamedKey::PageUp | NamedKey::PageDown)) {
                 self.perform(Action::ScrollVoice(
                     if matches!(key, Key::Named(NamedKey::PageUp)) {
@@ -199,7 +205,7 @@ impl Ui {
         });
         controls.dedup_by(|a, b| a.rect == b.rect);
         if matches!(key, Key::Named(NamedKey::Escape)) {
-            let action = if self.view == View::Settings && self.panel.reset.is_none() {
+            let action = if self.view == View::Settings && !self.panel.overlay_open() {
                 Action::ReturnFromSettings
             } else {
                 Action::Back
@@ -250,7 +256,7 @@ impl Ui {
             Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown) => {
                 self.move_settings_focus(&controls, key)
             }
-            _ if self.panel.reset.is_some() => {}
+            _ if self.panel.overlay_open() => {}
             _ => return None,
         }
         Some(Signal::None)
@@ -283,6 +289,10 @@ impl Ui {
     }
     pub(super) fn draw_settings_overlay(&mut self, f: &mut Frame) {
         if !matches!(self.view, View::Settings | View::Fonts) {
+            return;
+        }
+        if let Some(prompt) = self.panel.hd_prompt {
+            self.draw_hd_confirmation(f, prompt);
             return;
         }
         if let Some(scope) = self.panel.reset {

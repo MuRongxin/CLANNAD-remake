@@ -39,34 +39,21 @@ impl Ui {
                 self.settings.click_skip_transitions = !self.settings.click_skip_transitions
             }
             ReduceCpu => self.settings.reduce_cpu = !self.settings.reduce_cpu,
+            OriginalArt(true) if super::hd_row::busy() => return Signal::None,
             OriginalArt(true) => {
                 self.select_original_art(true);
                 return Signal::None;
             }
             OriginalArt(false) => self.cancel_artwork_selection(),
             HdArt => {
-                if self.settings.original_art {
-                    return Signal::None;
-                }
-                if !crate::render::hd_art::available() {
-                    #[cfg(target_os = "android")]
-                    {
-                        if let Err(error) = crate::render::hd_art::android::request_import(false) {
-                            self.notify(format!("无法打开文件选择器：{error}"));
-                        }
-                    }
-                    #[cfg(not(target_os = "android"))]
-                    self.notify("请到游戏发布页下载高清素材包，解压到 assets 后重启游戏");
+                if self.settings.original_art || super::hd_row::busy() || !crate::render::hd_art::available() {
                     return Signal::None;
                 }
                 self.settings.hd_art = !self.settings.hd_art;
             }
             #[cfg(target_os = "android")]
             ImportHdArt => {
-                let supplement = crate::render::hd_art::needs_supplement();
-                if let Err(error) = crate::render::hd_art::android::request_import(supplement) {
-                    self.notify(format!("无法打开文件选择器：{error}"));
-                }
+                self.open_hd_prompt(super::hd_row::Prompt::current());
                 return Signal::None;
             }
             NoWindowAnimation => {
