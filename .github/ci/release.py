@@ -481,16 +481,21 @@ def expected_original(tag, platform):
     return f"clannad-remake-v{tag_version(tag)}-{suffix}"
 
 
-def download_notes(body, tag, groups, assets=None):
+def download_notes(body, tag, groups):
     """Replace just the generated section, preserving edits and pinned commits."""
     base = f"https://github.com/{repository()}/releases/download/{tag}/"
-    # Test releases stay private. GitHub serves these under untagged-...,
-    # while formal releases need stable URLs that survive publication.
-    draft = (assets or {}) if tag.startswith("build-test-") else {}
-    lines = [DOWNLOADS_START, "", "| 平台 | 请下载对应行的全部文件 |", "| --- | --- |"]
+    # Editing a draft rotates GitHub's untagged-... URLs. Test builds stay
+    # unpublished, so point to their files in Assets without embedding stale links.
+    test_build = tag.startswith("build-test-")
+    heading = "从下方 Assets 下载（按文件名末尾识别，需下载整行）" if test_build else "请下载对应行的全部文件"
+    lines = [DOWNLOADS_START, "", f"| 平台 | {heading} |", "| --- | --- |"]
     for platform, names in groups.items():
-        links = []
+        entries = []
         for name in names:
+            if test_build:
+                suffix = name.removeprefix(f"clannad-remake-{tag}-")
+                entries.append(f"`{suffix}`")
+                continue
             if name == android_app(tag):
                 label = "下载 APK"
             elif name == ipad_app(tag):
@@ -498,9 +503,8 @@ def download_notes(body, tag, groups, assets=None):
             else:
                 prefix = "资源卷" if platform == "ios-arm64" else "分卷"
                 label = f"{prefix} {name.rsplit('.', 1)[1]}"
-            url = draft.get(name, {}).get("browser_download_url", base + name)
-            links.append(f"[{label}]({url})")
-        lines.append(f"| {DOWNLOAD_ORDER[platform]} | {' · '.join(links)} |")
+            entries.append(f"[{label}]({base}{name})")
+        lines.append(f"| {DOWNLOAD_ORDER[platform]} | {' · '.join(entries)} |")
     lines.extend(["", DOWNLOADS_END])
     table = "\n".join(lines)
     if DOWNLOADS_START not in body and DOWNLOADS_END not in body:
@@ -650,7 +654,7 @@ def finish():
             raise ValueError("Attachment list changed during finalization")
         for name, value in {**parts, **checksums}.items():
             check_asset(final[name], name, value)
-        notes = download_notes(current["body"], tag, groups, final)
+        notes = download_notes(current["body"], tag, groups)
         if notes != current["body"]:
             note_file = root / "release.md"
             note_file.write_text(notes, encoding="utf-8")

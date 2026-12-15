@@ -281,16 +281,22 @@ class ReleaseTests(unittest.TestCase):
                         release.package_archive(archive, fallback, tag, platform)
                         split.assert_called_once_with(archive, fallback, tag, platform)
 
-    def test_test_draft_uses_private_asset_links_but_formal_release_uses_published_urls(self):
+    def test_draft_lists_files_and_formal_release_links_the_apk(self):
         for tag in ("v2.2.0", "build-test-v2.2.0-123"):
             apk = release.android_app(tag)
             base = "https://github.com/owner/repo/releases/download/"
             draft_url = base + "untagged-abcdef/" + apk
+            old = f"{release.DOWNLOADS_START}\n[下载 APK]({draft_url})\n{release.DOWNLOADS_END}"
             with patch.dict(os.environ, {"GITHUB_REPOSITORY": "owner/repo"}):
-                notes = release.download_notes("### 下载安装", tag, {"android-arm64": [apk]},
-                                               {apk: {"browser_download_url": draft_url}})
-            expected = draft_url if tag.startswith("build-test-") else base + tag + "/" + apk
-            self.assertIn(f"[下载 APK]({expected})", notes)
+                notes = release.download_notes(old, tag, {"android-arm64": [apk]})
+                self.assertEqual(release.download_notes(notes, tag, {"android-arm64": [apk]}), notes)
+            self.assertNotIn("untagged-", notes)
+            if tag.startswith("build-test-"):
+                self.assertIn("Assets", notes)
+                self.assertIn("`android-arm64.apk`", notes)
+                self.assertNotIn("/download/", notes)
+            else:
+                self.assertIn(f"[下载 APK]({base}{tag}/{apk})", notes)
 
     def test_android_direct_finalization_requires_identical_signed_bytes(self):
         tag, platform = "build-test-v2.2.0-123", "android-arm64"
@@ -322,8 +328,7 @@ class ReleaseTests(unittest.TestCase):
             release.finish()
             self.assertTrue(draft.record["draft"])
             self.assertEqual(draft.files[name][1], archive.read_bytes())
-            self.assertIn(f"[下载 APK](https://github.com/owner/repo/releases/download/{tag}/{name})",
-                          draft.record["body"])
+            self.assertIn("| Android ARM64 | `android-arm64.apk` |", draft.record["body"])
             self.assertEqual(set(draft.files), {name, "SHA256SUMS.txt", "ORIGINAL-SHA256SUMS.txt"})
             release.finish()
             self.assertEqual(draft.uploads.count(name), 1)
@@ -436,7 +441,8 @@ class ReleaseTests(unittest.TestCase):
                         patch.object(release, "api", draft.assets), patch.object(release, "gh", wraps=draft.gh) as calls:
                     release.finish()
                     self.assertTrue(draft.record["draft"])
-                    self.assertIn(f"/download/{tag}/{name}", draft.record["body"])
+                    expected = "`linux-x86_64.7z.001`" if tag.startswith("build-test-") else f"/download/{tag}/{name}"
+                    self.assertIn(expected, draft.record["body"])
                     calls.reset_mock()
                     release.finish()
                     self.assertTrue(all(c.args[0] == "download" for c in calls.call_args_list))
