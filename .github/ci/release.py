@@ -15,6 +15,7 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 VOLUME_MIB = 2000
+ASSET_SIZE_LIMIT = 2 * 1024**3  # GitHub requires strictly less than 2 GiB.
 PUBLISHER = "Murongxin"
 CERTIFICATE_SHA256 = "05e14ea8c2cf252bf78ff75c6233909116418cf8d743ea4dcd7af89fc46950cd"
 SOURCES_MARKER = "<!-- clannad-release-sources:"
@@ -167,7 +168,7 @@ def release_body(tag, sources):
         "旧版若只缓存了音频，升级后请重新指定完整的原版游戏目录。",
         "", "### 下载安装", "",
         DOWNLOADS_START, DOWNLOADS_END, "",
-        "把同一平台的分卷放在同一文件夹，用 7-Zip 从 `.7z.001` 解压。",
+        "下载到 APK 可直接安装。下载到分卷时，将同一平台的全部分卷放在一起，用 7-Zip 从 `.7z.001` 解压。",
         "",
         "- **Windows / Linux**　再解压 ZIP 或 `.tar.gz`，启动后选择原版游戏目录。",
         "- **Android**　安装 APK，把整个原版游戏文件夹复制到手机，首次启动时选中它。",
@@ -302,6 +303,27 @@ def ipad_app(tag):
     return f"clannad-remake-{tag}-ios-arm64-unsigned.ipa"
 
 
+def android_app(tag):
+    return f"clannad-remake-{tag}-android-arm64.apk"
+
+
+def package_archive(archive, output, tag, platform):
+    if platform != "android-arm64" or archive.stat().st_size >= ASSET_SIZE_LIMIT:
+        split_archive(archive, output, tag, platform)
+        return
+    if archive.name != expected_original(tag, platform) or not archive.stat().st_size:
+        raise ValueError("Missing or unexpected signed Android APK")
+    if output.exists() and any(output.iterdir()):
+        raise ValueError("Package output directory must be empty")
+    output.mkdir(parents=True, exist_ok=True)
+    # Preserve the signed bytes. Only test drafts use a distinct download name.
+    app = output / android_app(tag)
+    app.hardlink_to(archive)
+    checksum = digest(archive)
+    for prefix, name in [("SHA256SUMS", app.name), ("ORIGINAL-SHA256SUMS", archive.name)]:
+        (output / f"{prefix}-{platform}.txt").write_text(f"{checksum}  {name}\n", encoding="utf-8")
+
+
 def split_archive(archive, output, tag, platform, volume_mib=VOLUME_MIB):
     if output.exists() and any(output.iterdir()):
         raise ValueError("Package output directory must be empty")
@@ -400,7 +422,7 @@ def build(source, output):
     archive = source / "dist" / expected_original(tag, platform)
     if not archive.is_file():
         raise ValueError("Missing expected release package: " + archive.name)
-    split_archive(archive, output, tag, platform)
+    package_archive(archive, output, tag, platform)
 
 
 def stage(output):
@@ -409,18 +431,22 @@ def stage(output):
     if not release:
         raise ValueError("Release draft disappeared")
     platform = os.environ["RELEASE_PLATFORM"]
+    if platform not in {row["platform"] for row in sources}:
+        raise ValueError("Platform not in release plan")
     prefix = volume_stem(tag, platform) + "."
     files = sorted(output.iterdir())
     if not files:
         raise ValueError("No release package files to upload")
+    direct_apk = platform == "android-arm64" and (output / android_app(tag)).is_file()
     for path in files:
-        if path.is_symlink() or not path.is_file() or not (re.fullmatch(re.escape(prefix) + r"\d{3}", path.name)
+        package = path.name == android_app(tag) if direct_apk else re.fullmatch(re.escape(prefix) + r"\d{3}", path.name)
+        if path.is_symlink() or not path.is_file() or not (package
                 or (platform == "ios-arm64" and path.name == ipad_app(tag)) or path.name in
                 (f"SHA256SUMS-{platform}.txt", f"ORIGINAL-SHA256SUMS-{platform}.txt")):
             raise ValueError("Unexpected release output: " + path.name)
-        if not 0 < path.stat().st_size < 2 * 1024**3:
+        if not 0 < path.stat().st_size < ASSET_SIZE_LIMIT:
             raise ValueError("Empty or oversized release asset")
-    if not any(p.name.startswith(prefix) for p in files):
+    if not direct_apk and not any(p.name.startswith(prefix) for p in files):
         raise ValueError("Missing release volumes for " + platform)
     # Builders run in parallel. Only the final job creates player-facing assets.
     # Hard links avoid another copy of a multi-GiB package on the build runner.
@@ -462,7 +488,9 @@ def download_notes(body, tag, groups):
     for platform, names in groups.items():
         links = []
         for name in names:
-            if name == ipad_app(tag):
+            if name == android_app(tag):
+                label = "下载 APK"
+            elif name == ipad_app(tag):
                 label = "未签名 IPA"
             else:
                 prefix = "资源卷" if platform == "ios-arm64" else "分卷"
@@ -492,7 +520,7 @@ def draft_assets(release):
 
 
 def check_asset(asset, name, checksum):
-    if not asset or not 0 < asset["size"] < 2 * 1024**3:
+    if not asset or not 0 < asset["size"] < ASSET_SIZE_LIMIT:
         raise ValueError("Missing or oversized uploaded part: " + name)
     if asset.get("digest") != "sha256:" + checksum:
         raise ValueError("Uploaded part checksum mismatch: " + name)
@@ -550,7 +578,7 @@ def finish():
         for row in sources:
             platform = row["platform"]
             volume_prefix = volume_stem(tag, platform) + "."
-            app = ipad_app(tag) if platform == "ios-arm64" else None
+            app = {"ios-arm64": ipad_app(tag), "android-arm64": android_app(tag)}.get(platform)
             for prefix, target in [("SHA256SUMS", parts), ("ORIGINAL-SHA256SUMS", originals)]:
                 file = root / f"{prefix}-{platform}.txt"
                 # Finalization may be retried after some temporary hash lists were removed.
@@ -562,7 +590,7 @@ def finish():
                     raise ValueError("Missing package checksums for " + platform)
                 if prefix == "ORIGINAL-SHA256SUMS" and set(entries) != {expected_original(tag, platform)}:
                     raise ValueError("Unexpected original package for " + platform)
-                if prefix == "SHA256SUMS" and app and app not in entries:
+                if prefix == "SHA256SUMS" and platform == "ios-arm64" and app not in entries:
                     raise ValueError("Missing iPad IPA checksum")
                 if prefix == "SHA256SUMS" and any(name != app and not re.fullmatch(
                         re.escape(volume_prefix) + r"\d{3}", name) for name in entries):
@@ -574,9 +602,14 @@ def finish():
                     temporary.append(file.name)
             platform_parts = sorted(name for name in parts if
                                     name.startswith(volume_prefix))
+            if platform == "android-arm64" and app in parts:
+                if platform_parts or parts[app] != originals[expected_original(tag, platform)]:
+                    raise ValueError("Mixed Android formats or APK checksum mismatch")
+                groups[platform] = [app]
+                continue
             if not platform_parts or [int(name.rsplit(".", 1)[1]) for name in platform_parts] != list(range(1, len(platform_parts) + 1)):
                 raise ValueError("Missing or non-contiguous package volumes for " + platform)
-            groups[platform] = ([app] if app else []) + platform_parts
+            groups[platform] = ([app] if platform == "ios-arm64" else []) + platform_parts
         groups = {key: groups[key] for key in DOWNLOAD_ORDER if key in groups}
         ordered = {name: parts[name] for names in groups.values() for name in names}
         if ordered != parts:

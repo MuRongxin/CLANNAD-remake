@@ -42,11 +42,11 @@ python3 .github/ci/configure_signing.py
    git push origin v2.2.0
    ```
 
-3. 工作流检查版本和签名，创建未公开的 Release 草稿。各平台并行构建，分卷和 IPA 以 `ci-pending-` 前缀暂存在同一草稿中。
+3. 工作流检查版本和签名，创建未公开的 Release 草稿。各平台并行构建，分卷、APK 和 IPA 以 `ci-pending-` 前缀暂存在同一草稿中。
 4. 所有平台构建成功后，按 Windows、Android、Linux、macOS、iPad 的顺序逐个上传正式附件。每卷校验通过后移除对应的暂存文件，最后写入两份校验清单。发布说明按实际分卷生成分平台下载表，iPad 一行同时列出 IPA 和资源卷。
 5. 全部校验通过后才公开 Release。中途失败会保留草稿，重试时跳过已按顺序上传且校验一致的附件。已发布版本不会被覆盖。
 
-桌面和 Android 游戏包按 **2000 MiB** 分卷。iPad 单独提供未签名 IPA，配套的 `standard.pak` 按 **1800 MiB** 分卷。下载同平台全部分卷后用 7-Zip 打开 `.7z.001`。最终附带 `SHA256SUMS.txt` 和 `ORIGINAL-SHA256SUMS.txt`，不发布签名旁文件、证书或开发记录。包直接上传 Release 草稿，不另外长期保留整套 Actions artifacts。
+Android 签名 APK 小于 **2 GiB** 时直接提供下载，达到上限时才按 **2000 MiB** 分卷。桌面游戏包按 **2000 MiB** 分卷。iPad 单独提供未签名 IPA，配套的 `standard.pak` 按 **1800 MiB** 分卷。下载同平台全部分卷后用 7-Zip 打开 `.7z.001`。最终附带 `SHA256SUMS.txt` 和 `ORIGINAL-SHA256SUMS.txt`，不发布签名旁文件、证书或开发记录。包直接上传 Release 草稿，不另外长期保留整套 Actions artifacts。
 
 ## 手动验证与构建
 

@@ -168,7 +168,7 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
           rustup target add aarch64-linux-android
           python3 -m pip install Pillow
-      - name: Build signed game and split into 2000 MiB volumes
+      - name: Build signed game and prepare APK or 2000 MiB volumes
         env:
           CLANNAD_RELEASE_P12_BASE64: ${{ secrets.CLANNAD_RELEASE_P12_BASE64 }}
           CLANNAD_RELEASE_PASSWORD: ${{ secrets.CLANNAD_RELEASE_PASSWORD }}

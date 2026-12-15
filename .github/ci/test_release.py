@@ -261,6 +261,62 @@ class ReleaseTests(unittest.TestCase):
             with self.subTest(text=text), self.assertRaises(ValueError):
                 release.parse_checksums(text)
 
+    def test_android_direct_apk_and_exact_size_limit(self):
+        platform = "android-arm64"
+        for tag in ("v2.2.0", "build-test-v2.2.0-49433289365"):
+            with self.subTest(tag=tag), tempfile.TemporaryDirectory() as tmp:
+                archive = Path(tmp) / release.expected_original(tag, platform)
+                output = Path(tmp) / "packages"
+                archive.write_bytes(b"signed apk")
+                with patch.object(release, "split_archive") as split:
+                    release.package_archive(archive, output, tag, platform)
+                    split.assert_not_called()
+                    app = output / release.android_app(tag)
+                    self.assertEqual(app.read_bytes(), archive.read_bytes())
+                    for prefix, name in [("SHA256SUMS", app.name), ("ORIGINAL-SHA256SUMS", archive.name)]:
+                        text = (output / f"{prefix}-{platform}.txt").read_text()
+                        self.assertEqual(release.parse_checksums(text), {name: release.digest(archive)})
+                    with patch.object(release, "ASSET_SIZE_LIMIT", archive.stat().st_size):
+                        fallback = Path(tmp) / "split"
+                        release.package_archive(archive, fallback, tag, platform)
+                        split.assert_called_once_with(archive, fallback, tag, platform)
+
+    def test_android_direct_finalization_requires_identical_signed_bytes(self):
+        tag, platform = "build-test-v2.2.0-123", "android-arm64"
+        sources = [{"platform": platform, "sha": "a" * 40}]
+        env = {"RELEASE_TAG": tag, "RELEASE_PLATFORM": platform, "PUBLISH_RELEASE": "true",
+               "GITHUB_REPOSITORY": "owner/repo", "RELEASE_SOURCES": json.dumps(sources)}
+        draft = Draft(release.release_body(tag, sources))
+        name = release.android_app(tag)
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, env), \
+                patch.object(release, "require_draft", return_value=draft.record), \
+                patch.object(release, "api", draft.assets), patch.object(release, "gh", draft.gh):
+            archive = Path(tmp) / release.expected_original(tag, platform)
+            archive.write_bytes(b"signed APK")
+            output = Path(tmp) / "packages"
+            release.package_archive(archive, output, tag, platform)
+            extra = output / (release.volume_stem(tag, platform) + ".001")
+            extra.write_bytes(b"mixed format")
+            with self.assertRaisesRegex(ValueError, "Unexpected release output"):
+                release.stage(output)
+            extra.unlink()
+            release.stage(output)
+            manifest = f"ORIGINAL-SHA256SUMS-{platform}.txt"
+            original = draft.files[manifest]
+            draft.put(manifest, f"{'f' * 64}  {archive.name}\n".encode())
+            with self.assertRaisesRegex(ValueError, "APK checksum mismatch"):
+                release.finish()
+            self.assertNotIn(name, draft.files)
+            draft.files[manifest] = original
+            release.finish()
+            self.assertTrue(draft.record["draft"])
+            self.assertEqual(draft.files[name][1], archive.read_bytes())
+            self.assertIn(f"[下载 APK](https://github.com/owner/repo/releases/download/{tag}/{name})",
+                          draft.record["body"])
+            self.assertEqual(set(draft.files), {name, "SHA256SUMS.txt", "ORIGINAL-SHA256SUMS.txt"})
+            release.finish()
+            self.assertEqual(draft.uploads.count(name), 1)
+
     def test_parallel_builds_finish_in_platform_order_and_resume_at_interrupted_volume(self):
         tag = "v2.2.0"
         # Simulate independent jobs finishing in an arbitrary order.
