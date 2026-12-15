@@ -1,5 +1,7 @@
 """Focused release safety checks; no full game build or GitHub writes."""
 import base64
+from fnmatch import fnmatch
+from hashlib import sha256
 import importlib.util
 import json
 import os
@@ -13,6 +15,41 @@ from unittest.mock import patch
 spec = importlib.util.spec_from_file_location("release", Path(__file__).with_name("release.py"))
 release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
+
+
+class Draft:
+    """Model the GitHub CLI against in-memory attachments. Replacing a file assigns a new ID."""
+    def __init__(self, body):
+        self.record = {"id": 1, "draft": True, "body": body}
+        self.files = {}
+        self.uploads = []
+
+    def put(self, name, data):
+        self.uploads.append(name)
+        self.files[name] = (len(self.uploads), data)
+
+    def assets(self, path):
+        assert path == "releases/1/assets?per_page=100"
+        return [dict(id=i, name=n, size=len(data), digest="sha256:" + sha256(data).hexdigest())
+                for n, (i, data) in sorted(self.files.items())]
+
+    def gh(self, command, tag, *args):
+        if command == "upload":
+            for path in args:
+                if isinstance(path, Path):
+                    self.put(path.name, path.read_bytes())
+        elif command == "download":
+            for name, (_, data) in self.files.items():
+                if any(fnmatch(name, pattern) for pattern in args[1:-2:2]):
+                    (Path(args[-1]) / name).write_bytes(data)
+        elif command == "delete-asset":
+            del self.files[args[0]]
+        elif command == "edit" and args[0] == "--notes-file":
+            self.record["body"] = args[1].read_text()
+        elif command == "edit" and args == ("--draft=false",):
+            self.record["draft"] = False
+        else:
+            raise AssertionError((command, args))
 
 
 class ReleaseTests(unittest.TestCase):
@@ -124,28 +161,26 @@ class ReleaseTests(unittest.TestCase):
         tag, platform = "v2.1.1", "ios-arm64"
         app = release.ipad_app(tag)
         part = release.volume_stem(tag, platform) + ".001"
-        value = "a" * 64
-        env = {"RELEASE_TAG": tag, "PUBLISH_RELEASE": "true", "RELEASE_SOURCES": json.dumps([
-            {"platform": platform, "sha": "a" * 40}])}
-        for app_sum, remote_digest, failure in [(False, value, "Missing iPad IPA"),
-                                                (True, "b" * 64, "checksum mismatch"), (True, value, None)]:
-            def gh(*args):
-                if args[0] == "download":
-                    root = Path(args[-1])
-                    (root / "SHA256SUMS.txt").write_text(
-                        f"{value}  {part}\n" + (f"{value}  {app}\n" if app_sum else ""))
-                    (root / "ORIGINAL-SHA256SUMS.txt").write_text(f"{value}  standard.pak\n")
-            assets = [{"name": name, "size": 100, "digest": "sha256:" + digest}
-                      for name, digest in [(part, value), (app, remote_digest)]]
+        sources = [{"platform": platform, "sha": "a" * 40}]
+        env = {"RELEASE_TAG": tag, "PUBLISH_RELEASE": "true", "GITHUB_REPOSITORY": "owner/repo",
+               "RELEASE_SOURCES": json.dumps(sources)}
+        value = sha256(b"data").hexdigest()
+        for app_sum, app_data, failure in [(False, b"data", "Missing iPad IPA"),
+                                           (True, b"bad", "checksum mismatch"), (True, b"data", None)]:
+            draft = Draft(release.release_body(tag, sources))
+            draft.put(app, app_data)
+            draft.put(part, b"data")
+            draft.put("SHA256SUMS.txt", (f"{value}  {part}\n" + (f"{value}  {app}\n" if app_sum else "")).encode())
+            draft.put("ORIGINAL-SHA256SUMS.txt", f"{value}  standard.pak\n".encode())
             with self.subTest(failure=failure), patch.dict(os.environ, env), \
-                    patch.object(release, "require_draft", return_value={"id": 1}), \
-                    patch.object(release, "api", return_value=assets), patch.object(release, "gh", side_effect=gh) as calls:
+                    patch.object(release, "require_draft", return_value=draft.record), \
+                    patch.object(release, "api", draft.assets), patch.object(release, "gh", draft.gh):
                 if failure:
                     with self.assertRaisesRegex(ValueError, failure):
                         release.finish()
                 else:
                     release.finish()
-                self.assertEqual(any(c.args[0] == "edit" for c in calls.call_args_list), failure is None)
+                self.assertEqual(draft.record["draft"], failure is not None)
 
     def test_test_tags_keep_the_game_version_and_cannot_accept_arbitrary_suffixes(self):
         self.assertEqual(release.tag_version("build-test-v2.0.0-123"), "2.0.0")
@@ -216,7 +251,7 @@ class ReleaseTests(unittest.TestCase):
             root = Path(temp)
             (root / "publisher.p12").write_bytes(b"private")
             with self.assertRaisesRegex(ValueError, "Unexpected release output"):
-                release.upload(root)
+                release.stage(root)
             gh.assert_not_called()
 
     def test_checksum_parser_rejects_duplicates_and_paths(self):
@@ -225,6 +260,78 @@ class ReleaseTests(unittest.TestCase):
         for text in [f"{value}  ../game.zip", f"{value}  game.zip\n{value}  game.zip", ""]:
             with self.subTest(text=text), self.assertRaises(ValueError):
                 release.parse_checksums(text)
+
+    def test_parallel_builds_finish_in_platform_order_and_resume_at_interrupted_volume(self):
+        tag = "v2.2.0"
+        # Simulate independent jobs finishing in an arbitrary order.
+        counts = {"ios-arm64": 2, "linux-x86_64": 3, "android-arm64": 1, "macos-arm64": 2, "windows-x64": 2}
+        sources = [{"platform": key, "sha": "a" * 40} for key in counts]
+        env = {"RELEASE_TAG": tag, "PUBLISH_RELEASE": "true", "GITHUB_REPOSITORY": "owner/repo",
+               "RELEASE_SOURCES": json.dumps(sources)}
+        draft = Draft("维护者的补充说明\n\n" + release.release_body(tag, sources))
+        packages = {}
+        with patch.dict(os.environ, env), patch.object(release, "require_draft", return_value=draft.record), \
+                patch.object(release, "api", draft.assets), patch.object(release, "gh", wraps=draft.gh) as calls:
+            for platform, count in counts.items():
+                names = [f"{release.volume_stem(tag, platform)}.{i:03}" for i in range(1, count + 1)]
+                if platform == "ios-arm64":
+                    names.insert(0, release.ipad_app(tag))
+                packages[platform] = names
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    for name in names:
+                        (root / name).write_bytes(name.encode())
+                    (root / f"SHA256SUMS-{platform}.txt").write_text(
+                        "".join(f"{release.digest(root / name)}  {name}\n" for name in reversed(names)))
+                    original = release.expected_original(tag, platform)
+                    (root / f"ORIGINAL-SHA256SUMS-{platform}.txt").write_text(f"{'b' * 64}  {original}\n")
+                    os.environ["RELEASE_PLATFORM"] = platform
+                    release.stage(root)
+            self.assertTrue(all(n.startswith(release.STAGED) or n.endswith(".txt") for n in draft.files))
+            expected = [n for key in ("windows-x64", "android-arm64", "linux-x86_64", "macos-arm64", "ios-arm64")
+                        for n in packages[key]]
+            def interrupt(command, tag, *args):
+                if command == "upload" and args[0].name == expected[1]:
+                    raise RuntimeError("interrupted")
+                draft.gh(command, tag, *args)
+            calls.side_effect = interrupt
+            with self.assertRaisesRegex(RuntimeError, "interrupted"):
+                release.finish()
+            self.assertTrue(draft.record["draft"])
+            self.assertIn(expected[0], draft.files)
+            self.assertNotIn(expected[1], draft.files)
+            calls.side_effect = None
+            release.finish()
+            self.assertFalse(draft.record["draft"])
+            self.assertEqual(list(draft.files), expected + ["SHA256SUMS.txt", "ORIGINAL-SHA256SUMS.txt"])
+            self.assertEqual(draft.uploads.count(expected[0]), 1)
+            for call in calls.call_args_list:
+                if call.args[0] == "upload" and call.args[2].name in expected:
+                    self.assertEqual(len([v for v in call.args if isinstance(v, Path)]), 1)
+            body = draft.record["body"]
+            self.assertIn("维护者的补充说明", body)
+            self.assertEqual(body.count("| 平台 |"), 1)
+            self.assertNotIn(release.STAGED, body)
+            self.assertIn("资源卷 002", body)
+            self.assertIn("分卷 003", body)
+            links = [f"https://github.com/owner/repo/releases/download/{tag}/{n}" for n in expected]
+            self.assertTrue(all(body.count(url) == 1 for url in links))
+            self.assertEqual(sorted(links, key=body.index), links)
+            self.assertIn(release.SOURCES_MARKER, body)
+            self.assertEqual(set(release.parse_checksums(draft.files["SHA256SUMS.txt"][1].decode())), set(expected))
+
+    def test_unexpected_or_corrupt_staging_data_cannot_reach_the_release(self):
+        name = "clannad-remake-v2.2.0-windows-x64.7z.001"
+        checksum = sha256(b"correct").hexdigest()
+        staged = release.STAGED + name
+        assets = {staged: {"size": 7, "digest": "sha256:" + checksum}}
+        def corrupted(command, tag, *args):
+            if command == "download":
+                (Path(args[-1]) / staged).write_bytes(b"corrupt")
+        with patch.object(release, "gh", side_effect=corrupted) as calls:
+            with self.assertRaisesRegex(ValueError, "Staged download checksum mismatch"):
+                release.upload_in_order("v2.2.0", {}, assets, {name: checksum})
+            self.assertFalse(any(c.args[0] == "upload" for c in calls.call_args_list))
 
     def test_missing_uploaded_volume_prevents_publication(self):
         tag, platform = "v2.0.0", "linux-x86_64"
@@ -249,20 +356,23 @@ class ReleaseTests(unittest.TestCase):
             with self.subTest(tag=tag, publish=publish):
                 platform = "linux-x86_64"
                 name = f"clannad-remake-{tag}-{platform}.7z.001"
-                value = "a" * 64
-                def gh(*args):
-                    if args[0] == "download":
-                        root = Path(args[-1])
-                        (root / "SHA256SUMS.txt").write_text(f"{value}  {name}\n")
-                        (root / "ORIGINAL-SHA256SUMS.txt").write_text(
-                            f"{value}  {release.expected_original(tag, platform)}\n")
-                env = {"RELEASE_TAG": tag, "PUBLISH_RELEASE": publish, "RELEASE_SOURCES": json.dumps([
-                    {"platform": platform, "sha": "a" * 40}])}
-                assets = [{"name": name, "size": 1, "digest": "sha256:" + value}]
-                with patch.dict(os.environ, env), patch.object(release, "require_draft", return_value={"id": 1}), \
-                        patch.object(release, "api", return_value=assets), patch.object(release, "gh", side_effect=gh) as calls:
+                sources = [{"platform": platform, "sha": "a" * 40}]
+                env = {"RELEASE_TAG": tag, "PUBLISH_RELEASE": publish, "GITHUB_REPOSITORY": "owner/repo",
+                       "RELEASE_SOURCES": json.dumps(sources)}
+                draft = Draft(release.release_body(tag, sources))
+                value = sha256(b"volume").hexdigest()
+                draft.put(name, b"volume")
+                draft.put("SHA256SUMS.txt", f"{value}  {name}\n".encode())
+                draft.put("ORIGINAL-SHA256SUMS.txt",
+                          f"{value}  {release.expected_original(tag, platform)}\n".encode())
+                with patch.dict(os.environ, env), patch.object(release, "require_draft", return_value=draft.record), \
+                        patch.object(release, "api", draft.assets), patch.object(release, "gh", wraps=draft.gh) as calls:
                     release.finish()
-                    self.assertFalse(any(c.args[0] in ("edit", "delete-asset") for c in calls.call_args_list))
+                    self.assertTrue(draft.record["draft"])
+                    self.assertIn(f"/download/{tag}/{name}", draft.record["body"])
+                    calls.reset_mock()
+                    release.finish()
+                    self.assertTrue(all(c.args[0] == "download" for c in calls.call_args_list))
 
     @unittest.skipUnless(shutil.which("7z") or shutil.which("7zz"), "7-Zip is unavailable")
     def test_volumes_reconstruct_the_original_and_both_hash_lists(self):

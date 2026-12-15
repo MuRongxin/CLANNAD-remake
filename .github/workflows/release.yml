@@ -173,10 +173,10 @@ jobs:
           CLANNAD_RELEASE_P12_BASE64: ${{ secrets.CLANNAD_RELEASE_P12_BASE64 }}
           CLANNAD_RELEASE_PASSWORD: ${{ secrets.CLANNAD_RELEASE_PASSWORD }}
         run: python3 coordinator/.github/ci/release.py build --source game --output packages
-      - name: Upload packages to the draft
+      - name: Stage signed packages in the unpublished draft
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 coordinator/.github/ci/release.py upload --output packages
+        run: python3 coordinator/.github/ci/release.py stage --output packages
       - name: Remove temporary signing files
         if: always()
         run: python3 coordinator/.github/ci/release.py clean-signing
@@ -232,10 +232,10 @@ jobs:
           echo "$tools_dir/bin" >> "$GITHUB_PATH"
       - name: Build unsigned IPA and matching resource volumes
         run: python3 coordinator/.github/ci/release.py build --source game --output packages
-      - name: Upload to the draft
+      - name: Stage iPad app and resources in the unpublished draft
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 coordinator/.github/ci/release.py upload --output packages
+        run: python3 coordinator/.github/ci/release.py stage --output packages
 
   finish:
     needs: [plan, draft, package, ios]
@@ -248,7 +248,8 @@ jobs:
           ref: ${{ needs.plan.outputs.coordinator }}
           persist-credentials: false
           sparse-checkout: .github
-      - env:
+      - name: Verify packages, upload one platform at a time and add download links
+        env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.plan.outputs.tag }}
           RELEASE_SOURCES: ${{ needs.plan.outputs.sources }}
