@@ -360,8 +360,8 @@ class ReleaseTests(unittest.TestCase):
                     os.environ["RELEASE_PLATFORM"] = platform
                     release.stage(root)
             self.assertTrue(all(n.startswith(release.STAGED) or n.endswith(".txt") for n in draft.files))
-            expected = [n for key in ("windows-x64", "android-arm64", "linux-x86_64", "macos-arm64", "ios-arm64")
-                        for n in packages[key]]
+            order = ("linux-x86_64", "windows-x64", "android-arm64", "macos-arm64", "ios-arm64")
+            expected = [n for key in order for n in packages[key]]
             def interrupt(command, tag, *args):
                 if command == "upload" and args[0].name == expected[1]:
                     raise RuntimeError("interrupted")
@@ -390,7 +390,9 @@ class ReleaseTests(unittest.TestCase):
             self.assertTrue(all(body.count(url) == 1 for url in links))
             self.assertEqual(sorted(links, key=body.index), links)
             self.assertIn(release.SOURCES_MARKER, body)
-            self.assertEqual(set(release.parse_checksums(draft.files["SHA256SUMS.txt"][1].decode())), set(expected))
+            self.assertEqual(list(release.parse_checksums(draft.files["SHA256SUMS.txt"][1].decode())), expected)
+            originals = release.parse_checksums(draft.files["ORIGINAL-SHA256SUMS.txt"][1].decode())
+            self.assertEqual(list(originals), [release.expected_original(tag, key) for key in order])
 
     def test_unexpected_or_corrupt_staging_data_cannot_reach_the_release(self):
         name = "clannad-remake-v2.2.0-windows-x64.7z.001"

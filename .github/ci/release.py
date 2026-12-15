@@ -24,9 +24,9 @@ DOWNLOADS_START = "<!-- clannad-downloads -->"
 DOWNLOADS_END = "<!-- /clannad-downloads -->"
 # Keep this independent of the build matrix and the source pins in existing drafts.
 DOWNLOAD_ORDER = {
+    "linux-x86_64": "Linux x86_64",
     "windows-x64": "Windows x64",
     "android-arm64": "Android ARM64",
-    "linux-x86_64": "Linux x86_64",
     "macos-arm64": "macOS Apple Silicon",
     "ios-arm64": "iPad",
 }
@@ -170,7 +170,7 @@ def release_body(tag, sources):
         DOWNLOADS_START, DOWNLOADS_END, "",
         "下载到 APK 可直接安装。下载到分卷时，将同一平台的全部分卷放在一起，用 7-Zip 从 `.7z.001` 解压。",
         "",
-        "- **Windows / Linux**　再解压 ZIP 或 `.tar.gz`，启动后选择原版游戏目录。",
+        "- **Linux / Windows**　再解压 `.tar.gz` 或 ZIP，启动后选择原版游戏目录。",
         "- **Android**　安装 APK，把整个原版游戏文件夹复制到手机，首次启动时选中它。",
     ])
     if "macos-arm64" in platforms:
@@ -632,9 +632,11 @@ def finish():
         temporary.extend(staged.intersection(by_name))
         last_id = max(by_name[name]["id"] for name in ordered)
         checksums = {}
-        for name, entries in [("SHA256SUMS.txt", parts), ("ORIGINAL-SHA256SUMS.txt", originals)]:
+        original_names = [expected_original(tag, platform) for platform in groups]
+        for name, entries, names in [("SHA256SUMS.txt", parts, ordered),
+                                     ("ORIGINAL-SHA256SUMS.txt", originals, original_names)]:
             path = root / name
-            path.write_text("".join(f"{value}  {file}\n" for file, value in sorted(entries.items())), encoding="utf-8")
+            path.write_text("".join(f"{entries[file]}  {file}\n" for file in names), encoding="utf-8")
             checksums[name] = digest(path)
             existing = by_name.get(name, {})
             if existing.get("digest") != "sha256:" + checksums[name] or existing["id"] < last_id:
