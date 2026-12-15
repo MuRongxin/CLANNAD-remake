@@ -281,6 +281,17 @@ class ReleaseTests(unittest.TestCase):
                         release.package_archive(archive, fallback, tag, platform)
                         split.assert_called_once_with(archive, fallback, tag, platform)
 
+    def test_test_draft_uses_private_asset_links_but_formal_release_uses_published_urls(self):
+        for tag in ("v2.2.0", "build-test-v2.2.0-123"):
+            apk = release.android_app(tag)
+            base = "https://github.com/owner/repo/releases/download/"
+            draft_url = base + "untagged-abcdef/" + apk
+            with patch.dict(os.environ, {"GITHUB_REPOSITORY": "owner/repo"}):
+                notes = release.download_notes("### 下载安装", tag, {"android-arm64": [apk]},
+                                               {apk: {"browser_download_url": draft_url}})
+            expected = draft_url if tag.startswith("build-test-") else base + tag + "/" + apk
+            self.assertIn(f"[下载 APK]({expected})", notes)
+
     def test_android_direct_finalization_requires_identical_signed_bytes(self):
         tag, platform = "build-test-v2.2.0-123", "android-arm64"
         sources = [{"platform": platform, "sha": "a" * 40}]

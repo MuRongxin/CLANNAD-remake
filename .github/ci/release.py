@@ -481,9 +481,12 @@ def expected_original(tag, platform):
     return f"clannad-remake-v{tag_version(tag)}-{suffix}"
 
 
-def download_notes(body, tag, groups):
+def download_notes(body, tag, groups, assets=None):
     """Replace just the generated section, preserving edits and pinned commits."""
     base = f"https://github.com/{repository()}/releases/download/{tag}/"
+    # Test releases stay private. GitHub serves these under untagged-...,
+    # while formal releases need stable URLs that survive publication.
+    draft = (assets or {}) if tag.startswith("build-test-") else {}
     lines = [DOWNLOADS_START, "", "| 平台 | 请下载对应行的全部文件 |", "| --- | --- |"]
     for platform, names in groups.items():
         links = []
@@ -495,7 +498,8 @@ def download_notes(body, tag, groups):
             else:
                 prefix = "资源卷" if platform == "ios-arm64" else "分卷"
                 label = f"{prefix} {name.rsplit('.', 1)[1]}"
-            links.append(f"[{label}]({base}{name})")
+            url = draft.get(name, {}).get("browser_download_url", base + name)
+            links.append(f"[{label}]({url})")
         lines.append(f"| {DOWNLOAD_ORDER[platform]} | {' · '.join(links)} |")
     lines.extend(["", DOWNLOADS_END])
     table = "\n".join(lines)
@@ -646,7 +650,7 @@ def finish():
             raise ValueError("Attachment list changed during finalization")
         for name, value in {**parts, **checksums}.items():
             check_asset(final[name], name, value)
-        notes = download_notes(current["body"], tag, groups)
+        notes = download_notes(current["body"], tag, groups, final)
         if notes != current["body"]:
             note_file = root / "release.md"
             note_file.write_text(notes, encoding="utf-8")
