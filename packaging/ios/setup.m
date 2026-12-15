@@ -755,7 +755,7 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
 }
 
 /// Ask the runtime whether it would actually mount this file. Checks the header
-/// and the slot count without keeping the mapping, so a replacement pack is
+/// and the slot count without keeping the file open, so a replacement pack is
 /// never judged by a stale one.
 - (void)confirmPack {
     const char *problem = clannad_ios_pack_check();

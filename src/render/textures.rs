@@ -4,6 +4,7 @@ use super::{
     original_art::{Key, Pack},
 };
 use anyhow::{Result, ensure};
+use clannad_remake::asset_data::AssetSlice;
 use image::RgbaImage;
 use std::{
     borrow::Cow,
@@ -25,7 +26,7 @@ struct HdKey {
 
 struct HdRequest {
     key: HdKey,
-    standard: &'static [u8],
+    standard: AssetSlice,
     source: Option<&'static str>,
 }
 
@@ -61,13 +62,11 @@ impl HdCache {
                     source,
                 }) = work.recv()
                 {
-                    if completed
-                        .send((
-                            key,
-                            worker_pack.decode(key.entry, standard, source, key.edge),
-                        ))
-                        .is_err()
-                    {
+                    let result = match standard.load() {
+                        Ok(bytes) => worker_pack.decode(key.entry, &bytes, source, key.edge),
+                        Err(error) => Err(error),
+                    };
+                    if completed.send((key, result)).is_err() {
                         break;
                     }
                 }
@@ -124,7 +123,7 @@ pub(super) struct TextureCache {
     originals: Option<originals::Cache>,
     layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
-    bytes: Vec<Option<&'static [u8]>>,
+    bytes: Vec<Option<AssetSlice>>,
     artwork_paths: Vec<Option<&'static str>>,
     groups: Vec<Option<wgpu::BindGroup>>,
     last_used: Vec<u64>,
@@ -137,7 +136,7 @@ impl TextureCache {
     pub fn new(
         layout: wgpu::BindGroupLayout,
         sampler: wgpu::Sampler,
-        bytes: Vec<Option<&'static [u8]>>,
+        bytes: Vec<Option<AssetSlice>>,
         sources: Vec<Option<&'static str>>,
     ) -> Result<Self> {
         let count = bytes.len();
@@ -348,7 +347,8 @@ impl TextureCache {
                     }
                 }
             } else if let Some(bytes) = self.bytes[index] {
-                Cow::Owned(image::load_from_memory(bytes)?.to_rgba8())
+                let bytes = bytes.load()?;
+                Cow::Owned(image::load_from_memory(&bytes)?.to_rgba8())
             } else {
                 Cow::Owned(image::RgbaImage::from_pixel(
                     1,

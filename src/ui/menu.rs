@@ -376,10 +376,18 @@ impl MenuState {
                 self.drawer.hidden()
             }
     }
-    fn palette(&mut self, texture: usize, bytes: Option<&[u8]>, fallback: [u8; 3]) -> Palette {
-        if let Some(bytes) = bytes {
+    fn palette(
+        &mut self,
+        texture: usize,
+        bytes: Option<clannad_remake::asset_data::AssetSlice>,
+        fallback: [u8; 3],
+    ) -> Palette {
+        if let Some(slice) = bytes {
             *self.themes.entry(texture).or_insert_with(|| {
-                image::load_from_memory(bytes)
+                slice
+                    .load()
+                    .ok()
+                    .and_then(|bytes| image::load_from_memory(&bytes).ok())
                     .map(|im| {
                         Palette::from_rgb(
                             im.resize_exact(64, 36, image::imageops::FilterType::Triangle)
@@ -388,7 +396,7 @@ impl MenuState {
                                 .map(|p| p.0),
                         )
                     })
-                    .unwrap_or_else(|_| Palette::from_rgb(std::iter::once(fallback)))
+                    .unwrap_or_else(|| Palette::from_rgb(std::iter::once(fallback)))
             })
         } else {
             Palette::from_rgb(std::iter::once(fallback))
@@ -396,10 +404,29 @@ impl MenuState {
     }
 }
 
-fn source(ui: &Ui) -> (usize, Option<&'static [u8]>, [f32; 2], [u8; 3]) {
+type Source = (
+    usize,
+    Option<clannad_remake::asset_data::AssetSlice>,
+    [f32; 2],
+    [u8; 3],
+);
+
+fn embedded_art(bytes: &'static [u8]) -> Option<clannad_remake::asset_data::AssetSlice> {
+    Some(clannad_remake::asset_data::AssetSlice::whole(
+        clannad_remake::asset_data::embedded(bytes),
+    ))
+}
+
+fn source(ui: &Ui) -> Source {
+    use clannad_remake::asset_data::AssetSlice;
     if ui.title_background() {
         let art = ui.title_art();
-        return (art.texture, art.bytes.map(clannad_remake::asset_data::resolve), art.size, [230, 240, 235]);
+        return (
+            art.texture,
+            art.bytes.map(AssetSlice::whole),
+            art.size,
+            [230, 240, 235],
+        );
     }
     let resource = ui
         .director
@@ -409,24 +436,29 @@ fn source(ui: &Ui) -> (usize, Option<&'static [u8]>, [f32; 2], [u8; 3]) {
         .filter(|t| t.progress(ui.director.now_ms) < 0.5)
         .map_or(ui.director.state.resource.as_str(), |t| t.from.as_str());
     if let Some(art) = clannad_remake::assets::art(resource) {
-        return (art.texture, art.bytes.map(clannad_remake::asset_data::resolve), art.size, [128, 128, 128]);
+        return (
+            art.texture,
+            art.bytes.map(AssetSlice::whole),
+            art.size,
+            [128, 128, 128],
+        );
     }
     if resource == "AKA" {
         return (0, None, [1280., 720.], [255, 0, 0]);
     }
     let scene = resource_scene(resource);
-    let bytes: Option<&'static [u8]> = match scene {
-        Scene::Hill => Some(include_bytes!("../../assets/art/hill.png")),
-        Scene::Snow => Some(include_bytes!("../../assets/art/opening-v3/snow.png")),
-        Scene::Road => Some(include_bytes!("../../assets/art/opening-v3/road.png")),
-        Scene::Gate => Some(include_bytes!("../../assets/art/opening-v3/gate.png")),
-        Scene::Sky => Some(include_bytes!("../../assets/art/opening-v3/sky.png")),
-        Scene::NagisaA => Some(include_bytes!("../../assets/art/opening-v3/nagisa-a.png")),
-        Scene::NagisaB => Some(include_bytes!("../../assets/art/opening-v3/nagisa-b.png")),
-        Scene::NagisaC => Some(include_bytes!("../../assets/art/opening-v3/nagisa-c.png")),
-        Scene::NagisaD => Some(include_bytes!("../../assets/art/opening-v3/nagisa-d.png")),
-        Scene::NagisaE => Some(include_bytes!("../../assets/art/opening-v4/nagisa-e.png")),
-        Scene::Uphill => Some(include_bytes!("../../assets/art/opening-v4/uphill.png")),
+    let bytes = match scene {
+        Scene::Hill => embedded_art(include_bytes!("../../assets/art/hill.png")),
+        Scene::Snow => embedded_art(include_bytes!("../../assets/art/opening-v3/snow.png")),
+        Scene::Road => embedded_art(include_bytes!("../../assets/art/opening-v3/road.png")),
+        Scene::Gate => embedded_art(include_bytes!("../../assets/art/opening-v3/gate.png")),
+        Scene::Sky => embedded_art(include_bytes!("../../assets/art/opening-v3/sky.png")),
+        Scene::NagisaA => embedded_art(include_bytes!("../../assets/art/opening-v3/nagisa-a.png")),
+        Scene::NagisaB => embedded_art(include_bytes!("../../assets/art/opening-v3/nagisa-b.png")),
+        Scene::NagisaC => embedded_art(include_bytes!("../../assets/art/opening-v3/nagisa-c.png")),
+        Scene::NagisaD => embedded_art(include_bytes!("../../assets/art/opening-v3/nagisa-d.png")),
+        Scene::NagisaE => embedded_art(include_bytes!("../../assets/art/opening-v4/nagisa-e.png")),
+        Scene::Uphill => embedded_art(include_bytes!("../../assets/art/opening-v4/uphill.png")),
         _ => None,
     };
     (
