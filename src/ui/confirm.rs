@@ -18,13 +18,23 @@ use std::{
 };
 use winit::keyboard::{Key, NamedKey};
 
-const QUIT_PORTRAITS: [&str; 5] = ["CGNG10", "CGNG12Z", "CGNG13Z", "CGNG14Z", "CGNG17Z"];
+// Logical crop rectangles for the fixed quit candidates. Validate against
+// their alpha channels in tests instead of decoding every candidate on click.
+const QUIT_Z_BOUNDS: Rect = [395.5, 12.5, 682.5, 1073.5];
+const QUIT_PORTRAITS: [(&str, Rect); 5] = [
+    ("CGNG10", [397., 62., 654.5, 1024.]),
+    ("CGNG12Z", QUIT_Z_BOUNDS),
+    ("CGNG13Z", QUIT_Z_BOUNDS),
+    ("CGNG14Z", QUIT_Z_BOUNDS),
+    ("CGNG17Z", QUIT_Z_BOUNDS),
+];
 const LINE_HEIGHT: f32 = 27.;
 
 #[derive(Default)]
 pub(super) struct State {
     portrait: Option<Portrait>,
     last_quit: Option<usize>,
+    next_quit: Option<Portrait>,
     overlay_start: Option<std::time::Instant>,
     portrait_bounds: HashMap<usize, Option<Rect>>,
 }
@@ -48,11 +58,16 @@ impl State {
         Some(Portrait { art, bounds })
     }
 
-    fn quit_portrait(&mut self, now: std::time::Instant) -> Option<Portrait> {
+    fn prepare_quit(&mut self, now: std::time::Instant) -> Option<Portrait> {
+        if self.next_quit.is_some() {
+            return self.next_quit;
+        }
         let mut choices: Vec<_> = QUIT_PORTRAITS
             .into_iter()
-            .filter_map(assets::art)
-            .filter_map(|art| self.check(art))
+            .filter_map(|(name, bounds)| {
+                let art = assets::art(name)?;
+                art.bytes.map(|_| Portrait { art, bounds })
+            })
             .collect();
         if choices.len() > 1 {
             choices.retain(|p| Some(p.art.texture) != self.last_quit);
@@ -60,7 +75,21 @@ impl State {
         if choices.is_empty() {
             return None;
         }
-        let portrait = choices[RandomState::new().hash_one(now) as usize % choices.len()];
+        self.next_quit = Some(choices[RandomState::new().hash_one(now) as usize % choices.len()]);
+        self.next_quit
+    }
+
+    pub(super) fn hint_quit(&mut self, frame: &mut Frame, now: std::time::Instant) {
+        if let Some(portrait) = self.prepare_quit(now) {
+            frame.upcoming.push(crate::render::ArtKey::Bundled(
+                portrait.art.texture,
+            ));
+        }
+    }
+
+    fn quit_portrait(&mut self, now: std::time::Instant) -> Option<Portrait> {
+        let portrait = self.prepare_quit(now)?;
+        self.next_quit = None;
         self.last_quit = Some(portrait.art.texture);
         Some(portrait)
     }
@@ -819,6 +848,24 @@ mod tests {
     use super::*;
     use crate::render::CONFIRM_TEXTURE;
     use crate::ui::tests::temporary_ui;
+
+    #[test]
+    fn quit_crops_match_art_and_prefetch_only_the_next_choice() {
+        for (name, bounds) in QUIT_PORTRAITS {
+            assert_eq!(
+                visible_portrait_bounds(assets::art(name).unwrap()),
+                Some(bounds),
+                "{name}",
+            );
+        }
+        let mut state = State::default();
+        let now = std::time::Instant::now();
+        let mut frame = Frame::default();
+        state.hint_quit(&mut frame, now);
+        let chosen = state.quit_portrait(now).unwrap().art.texture;
+        assert_eq!(frame.upcoming, [crate::render::ArtKey::Bundled(chosen)]);
+        assert_ne!(state.quit_portrait(now).unwrap().art.texture, chosen);
+    }
 
     #[test]
     fn compact_dialog_keeps_cancel_selected_and_matches_both_hit_targets() {

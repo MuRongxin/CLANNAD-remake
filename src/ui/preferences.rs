@@ -133,6 +133,9 @@ impl Ui {
     }
 
     pub fn set_skip_held(&mut self, held: bool) {
+        if self.skip_held && !held {
+            self.flush_read_progress();
+        }
         if held != self.skip_held {
             self.skip_blocked = false;
         }
@@ -143,6 +146,9 @@ impl Ui {
     }
 
     pub(super) fn stop_skipping(&mut self) {
+        if self.skipping || self.skip_held {
+            self.flush_read_progress();
+        }
         self.inputs.held.clear();
         self.skipping = false;
         self.skip_held = false;
@@ -171,6 +177,21 @@ impl Ui {
         }
     }
 
+    pub(super) fn skipping_past_gate(&self) -> bool {
+        let d = &self.director;
+        if !self.is_fast_forwarding() || d.state.effects.movie.is_some()
+            || d.state.effects.true_credits.is_some()
+        {
+            return false;
+        }
+        match d.gate {
+            Gate::Message => self.settings.skip_unread || d.state.message.as_ref()
+                .is_some_and(|id| self.read_progress.nodes.contains(id)),
+            Gate::Time { interruptible, .. } => interruptible,
+            _ => false,
+        }
+    }
+
     pub(super) fn update_skipping(&mut self) {
         if self.director.state.effects.true_credits.is_some() || self.director.state.effects.movie.as_ref().is_some_and(|m| m.resource == "SZZC") { return; }
         if !self.is_fast_forwarding() {
@@ -183,6 +204,7 @@ impl Ui {
                 {
                     self.skipping = false;
                     self.skip_blocked = true;
+                    self.flush_read_progress();
                     self.notify("已到未读文本，快进已停止");
                 } else {
                     self.reveal_all = true;
@@ -199,6 +221,7 @@ impl Ui {
             Gate::Choice | Gate::Finished => {
                 self.skipping = false;
                 self.skip_blocked = true;
+                self.flush_read_progress();
             }
             _ => {}
         }
@@ -287,6 +310,39 @@ mod tests {
         assert_eq!(ui.settings, crate::settings::Settings::default());
         assert_eq!(Ui::new(path.clone()).unwrap().settings, ui.settings);
         std::fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn skipping_defers_read_voice_but_plays_it_when_stopping_on_that_line() {
+        let (mut ui, path) = temporary_ui("skip-voice");
+        ui.perform(Action::Jump("hill.question".into()));
+        let id = ui.director.state.effects.message_voice.clone().unwrap();
+        let has_voice = ui.audio.diagnostics().iter().any(|t| t.channel == "voice");
+        ui.audio.play_voice(None);
+        ui.read_progress.nodes.insert("hill.question".into());
+        ui.set_skip_held(true);
+        ui.apply_cues(vec![super::super::Cue::Voice(id.clone())]);
+        assert_eq!(ui.deferred_voice.as_ref(), Some(&id));
+        assert!(ui.audio.diagnostics().iter().all(|t| t.channel != "voice"));
+        ui.set_skip_held(false);
+        ui.apply_cues(vec![]);
+        assert!(ui.deferred_voice.is_none());
+        if has_voice {
+            assert!(ui.audio.diagnostics().iter().any(|t| t.channel == "voice" && t.id == id));
+        }
+        ui.read_progress.nodes.clear();
+        ui.audio.play_voice(None);
+        ui.set_skip_held(true);
+        ui.apply_cues(vec![super::super::Cue::Voice(id.clone())]);
+        assert!(ui.deferred_voice.is_none());
+        ui.update_skipping();
+        assert!(ui.skip_blocked);
+        if has_voice {
+            assert!(ui.audio.diagnostics().iter().any(|t| t.channel == "voice" && t.id == id));
+        }
+        if path.exists() {
+            std::fs::remove_dir_all(path).unwrap();
+        }
     }
 
     #[test]

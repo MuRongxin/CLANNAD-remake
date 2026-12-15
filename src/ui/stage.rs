@@ -2,6 +2,26 @@
 use super::*;
 use clannad_remake::direction::{PortraitChange, PortraitMotion};
 
+pub(super) fn hint_artwork(frame: &mut Frame, bg: &str, portraits: &[String]) {
+    use crate::render::{ArtKey, scene_texture};
+    // Lookups here must not read files, set Pack::failure, or add visible quads.
+    let ids = std::iter::once(bg).chain(portraits.iter().map(String::as_str));
+    for (i, id) in ids.take(4).enumerate() {
+        let key = if let Some(pack) = &frame.original_pack {
+            pack.key(id).map(ArtKey::Original)
+        } else if i > 0 {
+            clannad_remake::assets::portrait_art(id, bg).map(|a| ArtKey::Bundled(a.texture))
+        } else if let Some(art) = clannad_remake::assets::art(id) {
+            Some(ArtKey::Bundled(art.texture))
+        } else {
+            opening_scene(id).map(scene_texture).filter(|&i| i != 0).map(ArtKey::Bundled)
+        };
+        if let Some(key) = key {
+            frame.upcoming.push(key);
+        }
+    }
+}
+
 pub(super) struct Effects<'a> {
     pub composition: Option<&'a clannad_remake::direction::Composition>,
     pub filter: &'a str,

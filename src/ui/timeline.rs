@@ -569,7 +569,7 @@ impl Ui {
             slots.sort_by_cached_key(|p| p.metadata().and_then(|m| m.modified()).ok());
             slots.extend(resume_slots);
             for path in slots {
-                if let Ok(slot) = persistence::read_snapshot(&path)
+                if let Ok((slot, _)) = persistence::read_protected(&path)
                     && !slot.review
                     && slot.story_id == self.engine.story.id
                 {

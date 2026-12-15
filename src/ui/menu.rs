@@ -19,6 +19,19 @@ pub(super) struct Palette {
     pub ink: [u8; 4],
 }
 impl Palette {
+    fn from_image(bytes: &[u8], fallback: [u8; 3]) -> Self {
+        image::load_from_memory(bytes)
+            .map(|im| {
+                Self::from_rgb(
+                    im.resize_exact(64, 36, image::imageops::FilterType::Triangle)
+                        .to_rgb8()
+                        .pixels()
+                        .map(|p| p.0),
+                )
+            })
+            .unwrap_or_else(|_| Self::from_rgb(std::iter::once(fallback)))
+    }
+
     fn from_rgb(pixels: impl Iterator<Item = [u8; 3]>) -> Self {
         let mut values = Vec::new();
         let mut sum = [0f32; 3];
@@ -214,6 +227,7 @@ pub(super) struct MenuState {
     sheet_layer: Option<Layer>,
     pub(super) palette: Palette,
     themes: HashMap<usize, Palette>,
+    title_theme: Option<(usize, std::thread::JoinHandle<Palette>)>,
     pub selection: usize,
     pub keyboard: bool,
     selection_y: f32,
@@ -235,6 +249,7 @@ impl Default for MenuState {
             sheet_layer: None,
             palette: Palette::from_rgb(std::iter::once([235, 242, 248])),
             themes: HashMap::new(),
+            title_theme: None,
             selection: 0,
             keyboard: false,
             selection_y: ROWS[0],
@@ -376,30 +391,52 @@ impl MenuState {
                 self.drawer.hidden()
             }
     }
+    pub(super) fn warm_title_palette(&mut self, art: &'static clannad_remake::assets::Art) {
+        if self.themes.contains_key(&art.texture) || self.title_theme.is_some() {
+            return;
+        }
+        if let Some(bytes) = art.bytes {
+            match std::thread::Builder::new()
+                .name("title-palette".into())
+                .spawn(move || Palette::from_image(bytes, TITLE_FALLBACK))
+            {
+                Ok(job) => self.title_theme = Some((art.texture, job)),
+                Err(_) => {
+                    self.themes.insert(
+                        art.texture,
+                        Palette::from_rgb(std::iter::once(TITLE_FALLBACK)),
+                    );
+                }
+            }
+        }
+    }
+
     fn palette(&mut self, texture: usize, bytes: Option<&[u8]>, fallback: [u8; 3]) -> Palette {
+        if let Some((key, job)) = &self.title_theme {
+            if job.is_finished() {
+                let (key, job) = self.title_theme.take().unwrap();
+                if let Ok(theme) = job.join() {
+                    self.themes.insert(key, theme);
+                }
+            } else if *key == texture {
+                return Palette::from_rgb(std::iter::once(fallback));
+            }
+        }
         if let Some(bytes) = bytes {
-            *self.themes.entry(texture).or_insert_with(|| {
-                image::load_from_memory(bytes)
-                    .map(|im| {
-                        Palette::from_rgb(
-                            im.resize_exact(64, 36, image::imageops::FilterType::Triangle)
-                                .to_rgb8()
-                                .pixels()
-                                .map(|p| p.0),
-                        )
-                    })
-                    .unwrap_or_else(|_| Palette::from_rgb(std::iter::once(fallback)))
-            })
+            *self.themes.entry(texture)
+                .or_insert_with(|| Palette::from_image(bytes, fallback))
         } else {
             Palette::from_rgb(std::iter::once(fallback))
         }
     }
 }
 
+const TITLE_FALLBACK: [u8; 3] = [230, 240, 235];
+
 fn source(ui: &Ui) -> (usize, Option<&'static [u8]>, [f32; 2], [u8; 3]) {
     if ui.title_background() {
         let art = ui.title_art();
-        return (art.texture, art.bytes, art.size, [230, 240, 235]);
+        return (art.texture, art.bytes, art.size, TITLE_FALLBACK);
     }
     let resource = ui
         .director
@@ -1258,11 +1295,13 @@ mod tests {
                 for _ in 0..35 {
                     ui.menu.tick(16, true);
                     let frame = ui.frame();
-                    assert_eq!(frame.frost.unwrap().2, 1.);
-                    let drawer = frame
-                        .quads
+                    let (menu_start, _, frost) = frame.frost.unwrap();
+                    assert_eq!(frost, 1.);
+                    // Stage petals also encode data in overlay_tint. Track the
+                    // actual panel only, after the frosted scene boundary.
+                    let drawer = frame.quads[menu_start..]
                         .iter()
-                        .find(|q| q.rect[2] <= PANEL[2] && q.overlay_tint[3] > 0.);
+                        .find(|q| q.texture == original.texture && q.rect[2] <= PANEL[2] && q.overlay_tint[3] > 0.);
                     if let Some(drawer) = drawer {
                         assert!(!disappeared, "drawer reappeared in {view:?}");
                         assert!(
@@ -1276,6 +1315,7 @@ mod tests {
                         previous_right = drawer.rect[0] + drawer.rect[2];
                         previous_alpha = drawer.tint[3];
                     } else {
+                        assert!(ui.menu.drawer.hidden(), "drawer missing in {view:?}");
                         disappeared = true;
                     }
                 }

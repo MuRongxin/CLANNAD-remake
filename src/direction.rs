@@ -1209,8 +1209,7 @@ impl Director {
                     "未绑定的影片"
                 ),
                 Step::TrueCredits { .. } => ensure!(
-                    !crate::movies::TV_FILM.pictures.is_empty()
-                        && crate::assets::music_bytes(crate::movies::TV_ENDING).is_some(),
+                    crate::assets::music_bytes(crate::movies::TV_ENDING).is_some(),
                     "未绑定的真结局片尾资源"
                 ),
                 Step::RouteCredits { .. } => ensure!(
@@ -2105,6 +2104,35 @@ impl Director {
         self.cursor
     }
 
+    /// Only inspect the next linear shot. Never run commands, guess a branch,
+    /// or create a bookmark to decide what can be decoded while reading.
+    pub fn upcoming_art(&self) -> Option<(&str, &[String])> {
+        if matches!(self.gate, Gate::Choice | Gate::Finished)
+            || self.state.effects.movie.is_some() || self.state.effects.true_credits.is_some()
+        {
+            return None;
+        }
+        let mut background = self.state.effects.background_name.as_deref()
+            .unwrap_or(&self.state.resource);
+        for step in self.score.steps.get(self.cursor..)?.iter().take(48) {
+            match step {
+                Step::PrepareScene { resource, .. } => background = resource,
+                Step::Scene { resource, portraits, .. } => {
+                    let scene = if resource == "CURRENT" { background } else { resource };
+                    return Some((scene, portraits));
+                }
+                Step::PortraitSchedule { resource, .. } => {
+                    return Some((&self.state.resource, std::slice::from_ref(resource)));
+                }
+                Step::Choice { .. } | Step::Branch { .. } | Step::ClockBranch { .. }
+                | Step::Goto { .. } | Step::Call { .. } | Step::Return {}
+                | Step::Movie { .. } | Step::TrueCredits { .. } => break,
+                _ => {}
+            }
+        }
+        None
+    }
+
     /// Entry state for a message emitted during the last frame, including
     /// automatic lines that were followed immediately by another action.
     pub fn take_message_snapshot(&mut self, id: &str) -> Option<PlaybackSnapshot> {
@@ -2731,6 +2759,26 @@ mod tests {
               {"kind":"message","node_id":"c"}]}"#,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn upcoming_art_resolves_pending_scene_without_advancing_or_crossing_a_jump() {
+        let mut d = Director::parse(r#"{"steps":[
+            {"kind":"message","node_id":"a"},
+            {"kind":"prepare_scene","resource":"BG018","filter_mode":""},
+            {"kind":"scene","resource":"CURRENT","portraits":["CGNG13Z"],"duration_ms":0},
+            {"kind":"message","node_id":"b"},
+            {"kind":"goto","target":6},
+            {"kind":"scene","resource":"BG011","duration_ms":10},
+            {"kind":"message","node_id":"c"}]}"#).unwrap();
+        d.tick(0);
+        let before = d.snapshot();
+        let (bg, portraits) = d.upcoming_art().unwrap();
+        assert_eq!(bg, "BG018");
+        assert_eq!(portraits, ["CGNG13Z"]);
+        assert_eq!(d.snapshot(), before);
+        d.advance();
+        assert!(d.upcoming_art().is_none());
     }
 
     #[test]
