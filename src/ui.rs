@@ -39,6 +39,7 @@ mod legacy_import;
 mod preferences;
 mod settings;
 mod settings_design;
+mod hd_row;
 mod settings_input;
 mod stage;
 mod true_credits;

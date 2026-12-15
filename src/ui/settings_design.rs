@@ -868,7 +868,11 @@ impl Ui {
                     ..Default::default()
                 },
             );
-            self.buttons.push(Button { rect, action });
+            if matches!(action, Action::Ignore) {
+                frame.text.last_mut().unwrap().color[3] = 128;
+            } else {
+                self.buttons.push(Button { rect, action });
+            }
         }
     }
 

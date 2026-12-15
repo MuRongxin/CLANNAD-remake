@@ -1,6 +1,6 @@
 //! Shared confirmation layout and story-aware selection of the portrait beside it.
 use super::archive::Archive;
-use super::hd_import::{Control as HdControl, Prompt};
+use super::hd_import::{Control as HdControl, Prompt, Status as HdStatus};
 use super::settings_design::{PORTRAITS, color, rounded_all_corners as rounded};
 use super::settings_input::ResetScope;
 use super::{Action, Button, Frame, Rect, Signal, Ui, View, contains};
@@ -506,7 +506,7 @@ impl Ui {
         let dialog = Dialog {
             question: prompt.title.into(),
             detail: prompt.detail.clone(),
-            accept: "选择资源包",
+            accept: prompt.status.select(),
             yes: Action::Hd(HdControl::Pick),
             no: Action::Hd(HdControl::Cancel),
             portrait: None,
@@ -589,7 +589,9 @@ impl Ui {
 
         let cursor = self.menu.local_point(false, self.cursor);
         let hover = (!self.menu.keyboard).then_some(cursor);
-        let focus = *self.panel.focus.get_or_insert(layout.cancel);
+        let manage = self.hd_import.prompt.as_ref().is_some_and(|p| p.status == HdStatus::Ready);
+        let default = if manage { layout.accept } else { layout.cancel };
+        let focus = *self.panel.focus.get_or_insert(default);
         let selected = if hover.is_some_and(|pt| contains(layout.accept, pt)) {
             layout.accept
         } else if hover.is_some_and(|pt| contains(layout.cancel, pt)) {
@@ -608,10 +610,19 @@ impl Ui {
                 &mut self.buttons,
             );
         }
-        for (rect, label, action, accept) in [
-            (layout.cancel, "取消", dialog.no, false),
-            (layout.accept, dialog.accept, dialog.yes, true),
-        ] {
+        // A complete pack only needs a secondary repair action. Default to Done.
+        let buttons = if manage {
+            [
+                (layout.cancel, dialog.accept, dialog.yes, false),
+                (layout.accept, "完成", dialog.no, true),
+            ]
+        } else {
+            [
+                (layout.cancel, "取消", dialog.no, false),
+                (layout.accept, dialog.accept, dialog.yes, true),
+            ]
+        };
+        for (rect, label, action, accept) in buttons {
             paper.button(
                 frame,
                 rect,
@@ -849,6 +860,7 @@ mod tests {
         ui.perform(Action::Open(View::Settings));
         ui.menu.tick(1000, false);
         ui.hd_import.prompt = Some(Prompt {
+            status: HdStatus::Partial,
             title: "补充高清素材",
             detail: "缺少 28 张高清图，涉及以下章节或场景".into(),
             sections: (1..=7)
