@@ -4,6 +4,7 @@ mod background;
 mod import;
 pub use background::BackgroundImport;
 mod index;
+mod startup;
 use super::{music, original::OriginalAudio, sources};
 use index::{Index, OpenDocument, Stamp};
 use sha2::{Digest, Sha256};
@@ -86,6 +87,18 @@ fn requirements() -> Vec<Required> {
 
 const INDEX_FILE: &str = "audio-validation-v1.json";
 
+// A real read/verification failure supersedes a previous metadata-only success.
+// Keep the source so an accelerated copy cannot silently revive its bundled index.
+pub(crate) fn invalidate(config: &Path, source: &Path) {
+    let invalid = Index {
+        source: Some(source.to_owned()),
+        ..Default::default()
+    };
+    if let Err(error) = invalid.save(&config.with_file_name(INDEX_FILE)) {
+        eprintln!("原版资源校验记录未能清除：{error}");
+    }
+}
+
 pub fn startup_directory(saved: Option<PathBuf>) -> Option<PathBuf> {
     if saved
         .as_ref()
@@ -99,6 +112,14 @@ pub fn startup_directory(saved: Option<PathBuf>) -> Option<PathBuf> {
 }
 
 pub fn check(directory: Option<PathBuf>, force: bool, copy: bool, config: Option<&Path>) -> Job {
+    begin_check(directory, force, copy, config, false)
+}
+
+pub fn startup_check(directory: Option<PathBuf>, force: bool, copy: bool, config: &Path) -> Job {
+    begin_check(directory, force, copy, Some(config), !force && !copy)
+}
+
+fn begin_check(directory: Option<PathBuf>, force: bool, copy: bool, config: Option<&Path>, automatic: bool) -> Job {
     let (sender, receiver) = mpsc::channel();
     let cancel = Arc::new(AtomicBool::new(false));
     let cancellation = Arc::clone(&cancel);
@@ -114,27 +135,53 @@ pub fn check(directory: Option<PathBuf>, force: bool, copy: bool, config: Option
                 .map_err(|e|failure("原版游戏位置无法访问，请重新选择。",e))?;
             #[cfg(target_os="android")]
             let _guard = crate::android_bridge::attach_worker().map_err(|e|failure("无法访问所选目录",e))?;
-            let files = crate::movie_stream::Files::find(&root,&cancellation)
+            let mut files = crate::movie_stream::Files::find(&root,&cancellation)
                 .map_err(|e|failure("请选择完整的原版游戏目录",e))?;
-            let _ = sender.send(Event::Progress(Progress{
-                message:"正在检查原版双语文本、图片和影片…".into(), ..Default::default()
-            }));
-            let cancelled=||cancellation.load(Ordering::Relaxed);
-            let text = clannad_remake::legacy::local_text::Catalogue::read_tables(cancelled,|i| {
-                let path=files.file(&root,&format!("dat/text{i:02}.dbs"))?;
+            let roots = sources::local_roots();
+            let receipt = (!force).then(|| startup::capture(&root, &roots, &files)).flatten();
+            let mut validation = startup::Validation::new(cache.as_deref(), &root, automatic, receipt);
+            validation.provider = files.audio.take();
+            let cancelled = || cancellation.load(Ordering::Relaxed);
+            let fast = automatic && validation.hit(&cancellation);
+            if cancelled() {
+                return Err(failure("检查已取消", "已停止当前核验"));
+            }
+            if !fast {
+                let _ = sender.send(Event::Progress(Progress {
+                    message: "正在检查原版双语文本、图片和影片…".into(),
+                    ..Default::default()
+                }));
+            }
+            let text = clannad_remake::legacy::local_text::Catalogue::read_tables(cancelled, |i| {
+                let path = files.file(&root, &format!("dat/text{i:02}.dbs"))?;
                 Ok(super::original::open_file(&path)?)
-            }).and_then(|db|clannad_remake::local_content::validate(db,cancelled))
-                .map_err(|e|failure("无法读取原版双语文本，请选择包含 dat 的官方中文版目录。",format!("{e:#}")))?;
+            }).and_then(|db| {
+                if fast { Ok(db) } else { clannad_remake::local_content::validate(db, cancelled) }
+            })
+            .map_err(|e| failure("无法读取原版双语文本，请选择包含 dat 的官方中文版目录。", format!("{e:#}")))?;
+            if fast {
+                let provider = if validation.prior.original.is_empty() {
+                    None
+                } else {
+                    Some(validation.provider.unwrap_or_else(|| OriginalAudio::open_cancellable(&root, &cancellation))
+                        .map_err(|e| failure("无法识别所选目录中的原版资源。", e))?)
+                };
+                let mut sources = sources::Sources::verified(roots, Some(root.clone()), false, provider);
+                sources.media = files;
+                #[cfg(debug_assertions)]
+                eprintln!("Original resources: verified metadata unchanged");
+                return Ok(Verified { text: Some(text), sources, root: Some(root), plan: None });
+            }
             crate::render::original_art::required::verify(&files, &root)
                 .map_err(|e|failure("请检查原版游戏的 g00 目录。",format!("{e:#}")))?;
             crate::movie_stream::verify(&files,&root,&cancellation)
                 .map_err(|e|failure("无法读取原版影片，请检查 mov 目录和 FFmpeg。",format!("{e:#}")))?;
             let mut verified = run_check(
-                sources::local_roots(),
+                roots,
                 Some(root.clone()),
                 force,
                 copy.then_some(store.as_path()),
-                cache.as_deref(),
+                Some(validation),
                 &cancellation,
                 |progress| {
                     let _ = sender.send(Event::Progress(progress.clone()));
@@ -206,20 +253,13 @@ fn run_check(
     directory: Option<PathBuf>,
     force: bool,
     destination: Option<&Path>,
-    cache_path: Option<&Path>,
+    validation: Option<startup::Validation<'_>>,
     cancel: &AtomicBool,
     mut report: impl FnMut(&Progress),
     required: &[Required],
 ) -> Result<Verified, Progress> {
     let local = sources::Sources::verified(roots.clone(), None, false, None);
-    let mut cache = cache_path.map(Index::load).unwrap_or_default();
-    if let Some(root) = &directory
-        && cache.source.as_ref() != Some(root)
-        && root.ends_with(Path::new(import::FOLDER).join("current"))
-    {
-        cache = Index::load(&root.join(INDEX_FILE));
-    }
-    let mut next = Index::default();
+    let startup::Validation { path: cache_path, prior: cache, mut next, provider } = validation.unwrap_or_default();
     let mut progress = Progress {
         message: "正在检查本地音频…".into(),
         ..Default::default()
@@ -307,6 +347,7 @@ fn run_check(
         return Err(progress);
     }
     if missing.is_empty() {
+        next.seal_current();
         save_index(cache_path, &cache, &next);
         return Ok(Verified {
             text: None,
@@ -338,7 +379,7 @@ fn run_check(
     } else {
         None
     };
-    let original = match OriginalAudio::open_cancellable(&root, cancel) {
+    let original = match provider.unwrap_or_else(|| OriginalAudio::open_cancellable(&root, cancel)) {
         Ok(original) => original,
         Err(error) => {
             progress.message = "无法识别所选目录中的原版资源。".into();
@@ -448,6 +489,7 @@ fn run_check(
         progress.message = "部分资源未通过核验，请检查所选目录中的文件是否完整。".into();
         return Err(progress);
     }
+    next.seal_current();
     save_index(cache_path, &cache, &next);
     let plan = destination
         .filter(|store| store.join("current").canonicalize().ok().as_ref() != Some(&root))

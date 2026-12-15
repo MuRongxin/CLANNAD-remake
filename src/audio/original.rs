@@ -81,6 +81,19 @@ impl OriginalAudio {
     pub fn open_cancellable(root: &Path, cancel: &std::sync::atomic::AtomicBool) -> Result<Self> {
         let root = canonical_directory(root)?;
         let files = scan_cancellable(&root, cancel)?;
+        Self::from_index(&root, files)
+    }
+
+    #[cfg(target_os = "android")]
+    pub(crate) fn from_documents(root: &Path, entries: Vec<(PathBuf, PathBuf)>) -> Result<Self> {
+        let mut files = AudioIndex::default();
+        for (name, uri) in entries {
+            index_file(&mut files, &name, uri)?;
+        }
+        Self::from_index(root, files)
+    }
+
+    fn from_index(root: &Path, files: AudioIndex) -> Result<Self> {
         if files.music.is_empty()
             && files.effects.is_empty()
             && files.voices.is_empty()
@@ -397,7 +410,7 @@ struct AudioIndex {
     movies: BTreeMap<String, PathBuf>,
 }
 
-fn is_audio_candidate(path: &Path) -> bool {
+pub(crate) fn is_audio_candidate(path: &Path) -> bool {
     path.extension().and_then(|v| v.to_str()).is_some_and(|e| {
         ["nwa", "ovk", "wmv", "omv"]
             .iter()

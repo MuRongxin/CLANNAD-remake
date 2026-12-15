@@ -13,31 +13,54 @@ use std::{
 
 /// Document-tree URIs are opaque. Only ordinary file paths can be joined.
 #[derive(Default)]
-pub(crate) struct Files(std::collections::HashMap<String, PathBuf>);
+pub(crate) struct Files {
+    by_name: std::collections::HashMap<String, PathBuf>,
+    pub(crate) tree_stamp: Option<String>,
+    pub(crate) audio: Option<std::io::Result<crate::audio::original::OriginalAudio>>,
+}
 impl Files {
     pub fn find(root: &Path, _cancel: &AtomicBool) -> Result<Self> {
         let mut files = Self::default();
         #[cfg(target_os = "android")]
         if crate::audio::documents::is_uri(root) {
-            crate::audio::documents::walk(root, _cancel, false, |name, uri| {
+            use sha2::{Digest, Sha256};
+            // Use the same SAF traversal for access, resolution and change detection.
+            let mut tree = std::collections::BTreeMap::new();
+            let mut complete = true;
+            let mut audio = Vec::new();
+            crate::audio::documents::walk_with_metadata(root, _cancel, false, |name, uri, stamp| {
+                if let Some(stamp) = stamp {
+                    tree.insert((name.to_owned(), uri.clone()), stamp);
+                } else {
+                    complete = false;
+                }
+                if crate::audio::original::is_audio_candidate(name) {
+                    audio.push((name.to_owned(), uri.clone()));
+                }
                 let key = name.to_string_lossy().to_ascii_lowercase();
                 if (key.ends_with(".dbs") || key.ends_with(".g00")
                     || key == "op00_high.wmv" || key == "szzc.omv")
-                    && files.0.insert(key, uri).is_some()
+                    && files.by_name.insert(key, uri).is_some()
                 {
                     return Err(std::io::Error::other("所选目录包含重名原版文件"));
                 }
                 Ok(())
             })?;
-            anyhow::ensure!(!files.0.is_empty(), "所选目录缺少原版文本和影片");
+            anyhow::ensure!(!files.by_name.is_empty(), "所选目录缺少原版文本和影片");
+            // Preserve duplicate-name errors until an original audio provider is actually needed.
+            files.audio = Some(crate::audio::original::OriginalAudio::from_documents(root, audio));
+            if complete {
+                let entries: Vec<_> = tree.into_iter().collect();
+                files.tree_stamp = Some(format!("{:x}", Sha256::digest(serde_json::to_vec(&entries)?)));
+            }
         }
         Ok(files)
     }
     pub fn file(&self, root: &Path, name: &str) -> Result<PathBuf> {
-        if !self.0.is_empty() {
+        if !self.by_name.is_empty() {
             let key = name.rsplit('/').next().unwrap().to_ascii_lowercase();
             return self
-                .0
+                .by_name
                 .get(&key)
                 .cloned()
                 .with_context(|| format!("缺少 {name}"));

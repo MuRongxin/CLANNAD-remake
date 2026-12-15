@@ -18,6 +18,7 @@ import android.widget.*;
 import java.io.IOException;
 import java.util.Locale;
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 /** Only the user-selected document tree is traversed; media stays with its provider. */
 final class OriginalAudio {
@@ -49,12 +50,11 @@ final class OriginalAudio {
             : DocumentsContract.getTreeDocumentId(uri);
         Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(uri, id);
         JSONArray result = new JSONArray();
-        try (Cursor cursor = activity.getContentResolver().query(children,
-                 new String[] {Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
-                     Document.COLUMN_MIME_TYPE},
-                 null, null, null)) {
+        try (Cursor cursor = queryChildren(children, !artwork && !saves)) {
             if (cursor == null)
                 throw new IOException("目录不可访问");
+            int size = cursor.getColumnIndex(Document.COLUMN_SIZE);
+            int modified = cursor.getColumnIndex(Document.COLUMN_LAST_MODIFIED);
             int count = 0;
             while (cursor.moveToNext()) {
                 if (++count > 100000)
@@ -75,10 +75,30 @@ final class OriginalAudio {
                 if (!folder && !matches)
                     continue;
                 Uri child = DocumentsContract.buildDocumentUriUsingTree(uri, cursor.getString(0));
-                result.put(new JSONArray().put(name).put(child.toString()).put(folder));
+                JSONArray row = new JSONArray().put(name).put(child.toString()).put(folder);
+                if (!saves) {
+                    // Providers may omit metadata. Fall back to descriptor checks in that case.
+                    row.put(size < 0 || cursor.isNull(size) ? JSONObject.NULL : cursor.getLong(size));
+                    row.put(modified < 0 || cursor.isNull(modified) ? JSONObject.NULL : cursor.getLong(modified));
+                }
+                result.put(row);
             }
         }
         return result.toString();
+    }
+    private Cursor queryChildren(Uri children, boolean metadata) {
+        String[] basic = {Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
+            Document.COLUMN_MIME_TYPE};
+        if (metadata) {
+            String[] columns = {basic[0], basic[1], basic[2],
+                Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED};
+            try {
+                return activity.getContentResolver().query(children, columns, null, null, null);
+            } catch (IllegalArgumentException | UnsupportedOperationException ignored) {
+                // Some providers reject optional columns. Permission failures must propagate.
+            }
+        }
+        return activity.getContentResolver().query(children, basic, null, null, null);
     }
     int open(String uri) throws IOException {
         try (ParcelFileDescriptor fd =

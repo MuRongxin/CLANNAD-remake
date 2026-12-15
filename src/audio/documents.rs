@@ -79,6 +79,15 @@ pub(crate) fn walk(
     artwork: bool,
     mut visit: impl FnMut(&Path, PathBuf) -> io::Result<()>,
 ) -> io::Result<()> {
+    walk_with_metadata(root, cancel, artwork, |name, uri, _| visit(name, uri))
+}
+
+pub(crate) fn walk_with_metadata(
+    root: &Path,
+    cancel: &AtomicBool,
+    artwork: bool,
+    mut visit: impl FnMut(&Path, PathBuf, Option<(u64, i64)>) -> io::Result<()>,
+) -> io::Result<()> {
     let mut pending = vec![(root.to_owned(), 0)];
     let mut visited = HashSet::new();
     while let Some((dir, depth)) = pending.pop() {
@@ -104,12 +113,14 @@ pub(crate) fn walk(
             Ok(String::from(env.get_string(&JString::from(obj))?))
         })
         .map_err(|_| io::Error::other("无法读取所选目录，请重新授权或将文件保存到手机内部存储"))?;
-        let entries: Vec<(String, String, bool)> = serde_json::from_str(&data)?;
-        for (name, uri, folder) in entries {
+        type Entry = (String, String, bool, Option<u64>, Option<i64>);
+        let entries: Vec<Entry> = serde_json::from_str(&data)?;
+        for (name, uri, folder, bytes, modified) in entries {
             if folder {
                 pending.push((uri.into(), depth + 1));
             } else {
-                visit(Path::new(&name), uri.into())?;
+                let stamp = bytes.zip(modified).filter(|(_, date)| *date > 0);
+                visit(Path::new(&name), uri.into(), stamp)?;
             }
         }
     }
@@ -162,11 +173,15 @@ impl Gate {
             .expect("initialized before game")
             .join("original-audio.json")
     }
-    fn start(&mut self, dir: Option<PathBuf>, copy: bool) {
+    fn start(&mut self, dir: Option<PathBuf>, copy: bool, startup: bool) {
         self.ready = false;
         self.directory = dir.clone();
         self.last_message.clear();
-        self.job = Some(setup::check(dir, false, copy, Some(&Self::config())));
+        self.job = Some(if startup {
+            setup::startup_check(dir, false, copy, &Self::config())
+        } else {
+            setup::check(dir, false, copy, Some(&Self::config()))
+        });
     }
     pub fn after_present(&mut self, ui: &mut crate::ui::Ui) {
         if !self.presented && ui.title_menu_ready() {
@@ -177,6 +192,7 @@ impl Gate {
             self.start(
                 setup::startup_directory(saved.map(|s| s.original_directory)),
                 copy,
+                true,
             );
         } else if self.ready
             && let Some(message) = self.background.after_present(&Self::config())
@@ -190,13 +206,16 @@ impl Gate {
             return Ok(());
         }
         if let Some((dir, copy)) = SELECTION.lock().unwrap_or_else(|e| e.into_inner()).take() {
-            self.start(Some(dir), copy);
+            self.start(Some(dir), copy, false);
         }
         if self.ready
             && let Some(error) = super::take_source_failure()
         {
             self.ready = false;
             self.background = Default::default();
+            if let Some(root) = &super::sources::current().original_path {
+                setup::invalidate(&Self::config(), root);
+            }
             ui.audio = super::Audio::inactive();
             display("error", &error)?;
         }
