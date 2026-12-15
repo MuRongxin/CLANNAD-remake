@@ -65,6 +65,7 @@ impl Plan {
                 ),
             );
         }
+        imported.seal(super::startup::capture(&staging, &self.roots));
         imported.save(&staging.join(INDEX_FILE))?;
         import::interrupted(cancel)?;
         // Another open game may already have selected a different source.
