@@ -67,6 +67,7 @@ impl Plan {
                 ),
             );
         }
+        imported.seal(super::startup::capture(&staging, &self.roots));
         imported.save(&staging.join(INDEX_FILE))?;
         #[cfg(target_os = "macos")]
         let provider = OriginalAudio::open_for_publish(&staging, &live, cancel)?;

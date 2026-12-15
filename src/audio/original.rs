@@ -82,7 +82,7 @@ pub(crate) enum FfmpegPurpose {
 /// packaged helper, then standard Homebrew locations, and finally each PATH
 /// entry. Do not let an earlier executable shadow a later working candidate.
 #[cfg(any(target_os = "macos", all(test, unix)))]
-fn macos_ffmpeg_candidates(
+pub(super) fn macos_ffmpeg_candidates(
     exe: Option<&Path>,
     brew_prefixes: &[&Path],
     path: Option<&std::ffi::OsStr>,
