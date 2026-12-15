@@ -222,7 +222,12 @@ impl Ui {
         self.settings_slider_presented(f, id, rect, target, enabled, value);
     }
     fn draw_display_settings(&mut self, f: &mut Frame) {
-        let row_y = |row| display_row_y(row, cfg!(target_os = "horizon"));
+        let original = self.settings.original_art;
+        let show_hd = !original && crate::render::hd_art::available();
+        let row_y = |row: u8| {
+            let index = if !show_hd && row > 2 { row - 1 } else { row };
+            display_row_y(index, cfg!(target_os = "horizon"))
+        };
         let animated = !self.settings.no_window_animation;
         // The Switch has no window / fullscreen distinction: drop the display-mode row
         // and shift the remaining rows up so the page keeps its original spacing.
@@ -245,7 +250,6 @@ impl Ui {
                 motion,
             );
         }
-        let original = self.settings.original_art;
         Self::settings_label(f, "art_style_label", "游戏美术", row_y(1));
         let selected = usize::from(original);
         let motion = self
@@ -272,44 +276,16 @@ impl Ui {
                 MUTED,
             );
         }
-        Self::settings_label(f, "hd_art_label", "高清素材", row_y(2));
-        if original {
-            f.text.last_mut().unwrap().color = MUTED;
-            let enabled = crate::render::hd_art::available() && self.settings.hd_art;
-            self.labeled_settings_toggle(
-                f,
-                "hd_art",
-                [375., row_y(2), 108., 40.],
-                if enabled { "开启" } else { "关闭" },
-                enabled,
-                None,
-            );
-            f.text(
-                "hd_art_inactive",
-                "仅用于重绘美术",
-                [505., row_y(2) + 9., 260., 30.],
-                16.,
-                MUTED,
-            );
-        } else {
-            let available = crate::render::hd_art::available();
+        if show_hd {
+            Self::settings_label(f, "hd_art_label", "高清素材", row_y(2));
             self.settings_toggle(
                 f,
                 "hd_art",
                 375.,
                 row_y(2),
-                available && self.settings.hd_art,
+                self.settings.hd_art,
                 SettingChange::HdArt,
             );
-            if !available {
-                f.text(
-                    "hd_art_missing",
-                    "未安装高清包",
-                    [505., row_y(2) + 9., 225., 30.],
-                    16.,
-                    MUTED,
-                );
-            }
         }
         Self::settings_label(f, "transition_speed_label", "场景转场", row_y(3));
         let selected = if self.settings.no_transition_animation {
