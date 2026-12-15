@@ -104,10 +104,10 @@ impl State {
             .filter(|_| !self.compare_key && !self.compare_mouse)
         {
             let prev = &ALBUM.pictures[old];
-            f.picture_in(old, prev.texture, bounds, prev.size, 1.);
-            f.picture_in(id, pic.texture, bounds, pic.size, fade)
+            f.gallery_picture_in(old, prev.texture, bounds, prev.size, 1.);
+            f.gallery_picture_in(id, pic.texture, bounds, pic.size, fade)
         } else {
-            f.picture_in(id, pic.texture, bounds, pic.size, 1.)
+            f.gallery_picture_in(id, pic.texture, bounds, pic.size, 1.)
         }
     }
     fn backdrop(&self, f: &mut Frame, p: &Palette) {
@@ -144,16 +144,21 @@ impl State {
     }
     fn strip(&self, f: &mut Frame, buttons: &mut Vec<Button>, p: &Palette, bounds: Rect) {
         let group = self.current();
-        let n = group.frames.len();
+        let frames = self.visible_frames_of(self.group);
+        let n = frames.len();
+        if n == 0 {
+            return;
+        }
         let gap = 5.;
         let width = ((bounds[2] - gap * (n - 1) as f32) / n as f32).min(61.);
         let height = width * 9. / 16.;
         let left = bounds[0] + (bounds[2] - (width + gap) * n as f32 + gap) * 0.5;
-        for (i, id) in group.frames.iter().enumerate() {
+        for (i, &raw) in frames.iter().enumerate() {
+            let id = group.frames[raw];
             let x = left + i as f32 * (width + gap);
             let y = bounds[1] + (bounds[3] - height) * 0.5;
             let r = [x, y, width, height];
-            let active = i == self.shown();
+            let active = raw == self.shown();
             if active {
                 f.rect(
                     [x - 2., y - 2., width + 4., height + 4.],
@@ -170,7 +175,7 @@ impl State {
             hot(
                 buttons,
                 [x - 2., bounds[1], width + 4., bounds[3]],
-                Control::Frame(i),
+                Control::Frame(raw),
             );
         }
     }
@@ -187,10 +192,7 @@ impl State {
         );
         for (i, delta) in [-1isize, 1].into_iter().enumerate() {
             let x = 193. + i as f32 * 31.;
-            let next = self
-                .group
-                .checked_add_signed(delta)
-                .filter(|&n| n < ALBUM.groups.len());
+            let next = self.neighbor_group(delta);
             let tint = color(p.ink, if next.is_some() { 0.90 } else { 0.28 });
             let y = 80.;
             let dy = delta as f32 * 4.;
@@ -200,14 +202,16 @@ impl State {
                 hot(buttons, [x, 58., 30., 46.], Control::Group(group));
             }
         }
-        for (row, g) in ALBUM
-            .groups
+        let groups = self.visible_groups();
+        for (position, row) in groups
             .iter()
+            .copied()
             .enumerate()
             .skip(self.offset)
             .take(VISIBLE)
         {
-            let y = 108. + (row - self.offset) as f32 * 72.;
+            let g = &ALBUM.groups[row];
+            let y = 108. + (position - self.offset) as f32 * 72.;
             let r = [0., y, RAIL - 1., 72.];
             let selected = row == self.group;
             if selected || contains(r, mouse) {
@@ -217,7 +221,12 @@ impl State {
                 }
             }
             f.rect([14., y, RAIL - 28., 1.], p.rule());
-            thumb(f, g.frames[0], [16., y + 12., 79., 45.], 1.);
+            let first = self
+                .visible_frames_of(row)
+                .into_iter()
+                .next()
+                .unwrap_or(0);
+            thumb(f, g.frames[first], [16., y + 12., 79., 45.], 1.);
             word(
                 f,
                 &format!("album.g{row}"),
@@ -241,16 +250,18 @@ impl State {
             );
             hot(buttons, r, Control::Group(row));
         }
-        let top = 109. + self.offset as f32 / ALBUM.groups.len() as f32 * 576.;
-        f.rect(
-            [
-                RAIL - 3.,
-                top,
-                2.,
-                576. * VISIBLE as f32 / ALBUM.groups.len() as f32,
-            ],
-            color(p.ink, 0.42),
-        );
+        if !groups.is_empty() {
+            let top = 109. + self.offset as f32 / groups.len() as f32 * 576.;
+            f.rect(
+                [
+                    RAIL - 3.,
+                    top,
+                    2.,
+                    576. * VISIBLE as f32 / groups.len() as f32,
+                ],
+                color(p.ink, 0.42),
+            );
+        }
         word(
             f,
             "album.seen",
@@ -260,7 +271,58 @@ impl State {
             p.soft,
         );
     }
-    fn page(&self, f: &mut Frame, buttons: &mut Vec<Button>, p: &Palette, mouse: (f32, f32)) {
+    fn toggles(
+        &self,
+        f: &mut Frame,
+        buttons: &mut Vec<Button>,
+        p: &Palette,
+        original_available: bool,
+    ) {
+        let locked = [714., 34., 150., 22.];
+        let original = [874., 34., 150., 22.];
+        f.rect(locked, color(p.paper, 0.55));
+        f.rect(original, color(p.paper, 0.55));
+        word(
+            f,
+            "album.locked",
+            if self.show_locked {
+                "未解锁：显示"
+            } else {
+                "未解锁：隐藏"
+            },
+            [locked[0] + 8., locked[1] + 2., locked[2] - 16., locked[3] - 2.],
+            14.,
+            p.ink,
+        );
+        let ink = if original_available { p.ink } else { p.soft };
+        word(
+            f,
+            "album.original",
+            if self.original {
+                "画面：原版"
+            } else {
+                "画面：重绘"
+            },
+            [
+                original[0] + 8.,
+                original[1] + 2.,
+                original[2] - 16.,
+                original[3] - 2.,
+            ],
+            14.,
+            ink,
+        );
+        hot(buttons, locked, Control::ToggleLocked);
+        hot(buttons, original, Control::ToggleOriginal);
+    }
+    fn page(
+        &self,
+        f: &mut Frame,
+        buttons: &mut Vec<Button>,
+        p: &Palette,
+        mouse: (f32, f32),
+        original_available: bool,
+    ) {
         f.rect([0., 0., 1280., 56.], color(p.paper, 0.79));
         f.rect([0., 55., 1280., 1.], p.rule());
         f.image([25., 16., 110., 25.], TITLE_WORDMARK_TEXTURE, 0.88);
@@ -277,7 +339,37 @@ impl State {
             p.ink,
         );
         back_button(f, buttons, p, false);
+        self.toggles(f, buttons, p, original_available);
         self.rail(f, buttons, p, mouse);
+        let frames = self.visible_frames_of(self.group);
+        if frames.is_empty() {
+            f.rect([295., 622., 958., 77.], color(p.paper, 0.85));
+            word(
+                f,
+                "album.empty",
+                "还没有已解锁的 CG",
+                [420., 286., 460., 36.],
+                24.,
+                p.soft,
+            );
+            word(
+                f,
+                "album.empty.hint",
+                "完成剧情后会自动记录；可在上方切换为显示全部。",
+                [340., 330., 640., 28.],
+                15.,
+                p.soft,
+            );
+            word(
+                f,
+                "album.count",
+                "差分  00 / 00",
+                [1094., 631., 145., 26.],
+                16.,
+                p.ink,
+            );
+            return;
+        }
         let bounds = [300., 87., 948., 526.];
         let pic = &ALBUM.pictures[self.id()];
         let size = f
@@ -326,12 +418,16 @@ impl State {
         word(
             f,
             "album.count",
-            &format!("差分  {:02} / {:02}", self.frame + 1, g.frames.len()),
+            &format!(
+                "差分  {:02} / {:02}",
+                self.visible_position().unwrap_or(0) + 1,
+                frames.len()
+            ),
             [1094., 631., 145., 26.],
             16.,
             p.ink,
         );
-        if g.frames.len() > 1 {
+        if frames.len() > 1 {
             word(
                 f,
                 "album.rotate",
@@ -347,7 +443,13 @@ impl State {
             hot(buttons, [1084., 656., 160., 40.], Control::Rotate);
         }
     }
-    fn viewer(&self, f: &mut Frame, buttons: &mut Vec<Button>, p: &Palette) {
+    fn viewer(
+        &self,
+        f: &mut Frame,
+        buttons: &mut Vec<Button>,
+        p: &Palette,
+        original_available: bool,
+    ) {
         if self.clean {
             f.rect(SCREEN, [0., 0., 0., 1.]);
             self.image(f, SCREEN);
@@ -355,6 +457,7 @@ impl State {
             return;
         }
         let group = self.current();
+        let frames = self.visible_frames_of(self.group);
         f.rect([0., 0., 1280., 55.], color(p.paper, 0.83));
         word(
             f,
@@ -373,9 +476,30 @@ impl State {
             p.soft,
         );
         back_button(f, buttons, p, true);
+        self.toggles(f, buttons, p, original_available);
+        if frames.is_empty() {
+            f.rect([0., 640., 1280., 80.], color(p.paper, 0.83));
+            word(
+                f,
+                "album.full.empty",
+                "还没有已解锁的 CG",
+                [450., 260., 380., 40.],
+                24.,
+                p.soft,
+            );
+            word(
+                f,
+                "album.full.count",
+                "00  /  00",
+                [1143., 657., 125., 38.],
+                23.,
+                p.ink,
+            );
+            return;
+        }
         let r = self.image(f, [73., 63., 1134., 568.]);
         hot(buttons, r, Control::Clean);
-        if group.frames.len() > 1 {
+        if frames.len() > 1 {
             for (x, d) in [(31., -1), (1247., 1)] {
                 f.rect([x - 22., 323., 44., 46.], color(p.paper, 0.66));
                 arrow(f, x, 346., d as f32, p.ink);
@@ -383,7 +507,7 @@ impl State {
             }
         }
         f.rect([0., 640., 1280., 80.], color(p.paper, 0.83));
-        if group.frames.len() > 1 {
+        if frames.len() > 1 {
             let ink = if self.last_frame.is_some() {
                 p.ink
             } else {
@@ -406,7 +530,11 @@ impl State {
         word(
             f,
             "album.full.count",
-            &format!("{:02}  /  {:02}", self.shown() + 1, group.frames.len()),
+            &format!(
+                "{:02}  /  {:02}",
+                self.visible_position().unwrap_or(0) + 1,
+                frames.len()
+            ),
             [1143., 657., 125., 38.],
             23.,
             p.ink,
@@ -430,10 +558,10 @@ mod tests {
             let mut buttons = Vec::new();
             let palette = Palette::new(false);
             if full {
-                state.viewer(&mut frame, &mut buttons, &palette);
+                state.viewer(&mut frame, &mut buttons, &palette, true);
                 assert!(frame.text.iter().any(|text| text.id == "album.full.count"));
             } else {
-                state.page(&mut frame, &mut buttons, &palette, (-1., -1.));
+                state.page(&mut frame, &mut buttons, &palette, (-1., -1.), true);
             }
             assert!(!frame.text.is_empty());
             for text in &frame.text {
@@ -443,18 +571,63 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn empty_hidden_gallery_renders_no_picture_or_viewer_actions() {
+        let path = std::env::temp_dir().join(format!(
+            "gallery-empty-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let mut state = State::load(&path);
+        state.enter(false);
+        for full in [false, true] {
+            state.full = full;
+            let mut frame = Frame::default();
+            let mut buttons = Vec::new();
+            let palette = Palette::new(false);
+            if full {
+                state.viewer(&mut frame, &mut buttons, &palette, true);
+                assert!(frame.text.iter().any(|text| text.id == "album.full.empty"));
+                assert!(!buttons
+                    .iter()
+                    .any(|button| matches!(button.action, Action::Gallery(Control::Clean))));
+            } else {
+                state.page(&mut frame, &mut buttons, &palette, (-1., -1.), true);
+                assert!(frame.text.iter().any(|text| text.id == "album.empty"));
+                assert!(!buttons.iter().any(|button| matches!(
+                    button.action,
+                    Action::Gallery(Control::Enlarge | Control::Rotate | Control::Step(_))
+                )));
+            }
+            assert!(buttons
+                .iter()
+                .any(|button| matches!(button.action, Action::Gallery(Control::ToggleLocked))));
+            assert!(buttons
+                .iter()
+                .any(|button| matches!(button.action, Action::Gallery(Control::ToggleOriginal))));
+        }
+    }
 }
 impl Ui {
     pub(in crate::ui) fn draw_cg_gallery(&mut self, f: &mut Frame) {
+        let original_available = self.gallery_artwork_available();
         let s = &self.cg_gallery;
         let p = Palette::new(s.current().dark & (1 << s.shown()) != 0);
         if !s.clean {
-            s.backdrop(f, &p);
+            if s.has_content() {
+                s.backdrop(f, &p);
+            } else {
+                f.rect(SCREEN, color(p.paper, 1.));
+            }
         }
         if s.full {
-            s.viewer(f, &mut self.buttons, &p);
+            s.viewer(f, &mut self.buttons, &p, original_available);
         } else {
-            s.page(f, &mut self.buttons, &p, self.cursor);
+            s.page(f, &mut self.buttons, &p, self.cursor, original_available);
         }
     }
 }
