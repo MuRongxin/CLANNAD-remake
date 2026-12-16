@@ -313,12 +313,15 @@ mod tests {
                 }));
             }
             ui.menu_key(&Key::Named(NamedKey::Enter));
-            ui.tick_title(1000);
             assert_eq!(ui.view, view);
+            assert!(ui.title.pending.is_none());
             assert!(ui.title_background());
             assert_eq!(ui.director.snapshot(), before);
             if view == View::Timeline {
-                assert!(ui.frame().text.iter().any(|t| t.value == "← 返回标题"));
+                assert!(ui.frame().text.iter().any(|t| t.id == "tl-back" && t.value == "返回标题"));
+                assert!(ui.buttons.iter().any(|b| {
+                    matches!(b.action, Action::Timeline(super::timeline::Control::Exit))
+                }));
                 ui.perform(Action::Timeline(super::timeline::Control::Exit));
                 assert_eq!(ui.view, View::Title);
                 assert_eq!(ui.title.focused(), Some(index));
@@ -387,7 +390,8 @@ mod tests {
         ui.save(0);
         ui.perform(Action::Open(View::Title));
         ui.perform(Action::TitleSelect(1));
-        ui.tick_title(1000);
+        assert_eq!(ui.view, View::Load);
+        archive::settle(&mut ui);
         ui.frame();
         assert!(
             ui.buttons
@@ -396,6 +400,7 @@ mod tests {
         );
         ui.perform(Action::PickArchive(0));
         assert_eq!(ui.view, View::Load);
+        archive::settle(&mut ui);
         ui.perform(Action::ArchiveDecide(true));
         assert_eq!(ui.view, View::Play);
         assert_eq!(ui.engine.node().id, "hill.question");
@@ -573,9 +578,11 @@ impl Ui {
         if self.title.ready() && index < MENU_ITEMS.len() {
             self.title.selection = index;
             self.audio.play_title_select();
-            if matches!(MENU_ITEMS[index].1, Action::Open(View::Extras)) {
+            // Submenus already animate their own entrance. Only starting the
+            // story needs to wait for the title's departure sequence.
+            if let Action::Open(view) = MENU_ITEMS[index].1 {
                 self.title.has_focus = true;
-                self.perform_inner(Action::Open(View::Extras));
+                self.perform_inner(Action::Open(view));
             } else {
                 self.title.pending = Some((index, 0));
             }
@@ -748,16 +755,7 @@ impl Ui {
             .pending
             .map_or(0., |(_, elapsed)| (elapsed as f32 / 1000.).min(1.).powi(2));
         let logo = chrome
-            * if intro.logo == 0 { background } else { self.title.phase(intro.menu_start() - intro.logo, intro.logo) }
-            * if self.title.pending.is_some_and(|(index, _)| {
-                MENU_ITEMS
-                    .get(index)
-                    .is_some_and(|(_, action)| matches!(action, Action::Open(View::Load)))
-            }) {
-                1. - leaving
-            } else {
-                1.
-            };
+            * if intro.logo == 0 { background } else { self.title.phase(intro.menu_start() - intro.logo, intro.logo) };
         frame.image(
             [800., 88., 400., 400. * 110. / 480.],
             crate::render::TITLE_WORDMARK_TEXTURE,
