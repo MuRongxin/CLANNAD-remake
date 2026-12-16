@@ -221,16 +221,41 @@ impl EmbeddedBytes {
         hash.update(payload.to_le_bytes());
         hash.update((slots.len() as u64).to_le_bytes());
         hash.update([0u8; IOS_PACK_HEADER as usize - 24]);
+        // One pass over the payload feeds both the whole-pack digest and the
+        // per-slot digests the app checks each slot against when it is loaded.
         let mut next = IOS_PACK_HEADER;
-        for (path, &(offset, length)) in slots.iter().zip(&offsets) {
-            if offset == next {
-                let mut file = fs::File::open(path).expect("open iOS asset");
-                assert_eq!(std::io::copy(&mut file, &mut hash).expect("hash iOS asset"), length);
-                next += length;
+        let mut window = vec![0u8; 1 << 20];
+        let mut digests: Vec<[u8; 32]> = vec![[0u8; 32]; slots.len()];
+        let mut shared: HashMap<u64, [u8; 32]> = HashMap::new();
+        for (index, (path, &(offset, length))) in slots.iter().zip(&offsets).enumerate() {
+            if offset != next {
+                // A duplicate payload already hashed at the same offset.
+                digests[index] = shared[&offset];
+                continue;
             }
+            let mut file = fs::File::open(path).expect("open iOS asset");
+            let mut slot = Sha256::new();
+            let mut left = length;
+            while left > 0 {
+                let count = window.len().min(left as usize);
+                use std::io::Read;
+                file.read_exact(&mut window[..count]).expect("hash iOS asset");
+                hash.update(&window[..count]);
+                slot.update(&window[..count]);
+                left -= count as u64;
+            }
+            digests[index] = slot.finalize().into();
+            shared.insert(offset, digests[index]);
+            next += length;
         }
         let digest = format!("{:x}", hash.finalize());
         println!("cargo:rustc-env=CLANNAD_IOS_PACK_SHA256={digest}");
+        let mut table = String::from("&[\n");
+        for slot in &digests {
+            table.push_str(&format!("{slot:?},\n"));
+        }
+        table.push(']');
+        fs::write(out.join("ios-digests.rs"), table).unwrap();
         let mut entries = Vec::with_capacity(slots.len());
         for (index, path) in slots.iter().enumerate() {
             let name = path.to_str().expect("asset path");

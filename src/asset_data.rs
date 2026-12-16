@@ -86,7 +86,20 @@ pub use ios::*;
 #[cfg(target_os = "ios")]
 mod ios {
     use anyhow::{Context, Result, ensure};
-    use std::{borrow::Cow, fs::File, os::unix::fs::FileExt, path::PathBuf, sync::OnceLock};
+    use sha2::{Digest, Sha256};
+    use std::{
+        borrow::Cow,
+        fs::File,
+        os::unix::fs::FileExt,
+        path::PathBuf,
+        sync::{Mutex, OnceLock},
+    };
+
+    /// Verification and reads go through windows of this size, so a low-memory
+    /// iPad never maps or buffers more than a few megabytes of the pack.
+    const WINDOW: usize = 1 << 20;
+    /// The setup check hashes at most this many bytes per sampled slot.
+    const SAMPLE_LIMIT: u64 = 4 << 20;
 
     #[derive(Clone, Copy)]
     pub enum AssetData {
@@ -123,11 +136,64 @@ mod ios {
                 .with_context(|| format!("读取资源包失败（偏移 {offset}，长度 {len}）"))?;
             Ok(Cow::Owned(bytes))
         }
+
+        /// Stream one slot through SHA-256 in fixed windows.
+        fn digest_slot(file: &File, index: usize) -> Result<[u8; 32]> {
+            let (offset, len) = SLOTS[index];
+            let mut hasher = Sha256::new();
+            let mut window = vec![0u8; WINDOW.min(len as usize)];
+            let mut left = len;
+            let mut at = offset;
+            while left > 0 {
+                let count = window.len().min(left as usize);
+                file.read_exact_at(&mut window[..count], at)
+                    .with_context(|| format!("读取资源包失败（第 {index} 项）"))?;
+                hasher.update(&window[..count]);
+                at += count as u64;
+                left -= count as u64;
+            }
+            Ok(hasher.finalize().into())
+        }
+
+        /// Every slot is proven against the digest frozen into this executable the
+        /// first time its bytes are used, whole pack hashing is not needed.
+        fn ensure_verified(&self, index: usize) -> Result<()> {
+            if verified(index) {
+                return Ok(());
+            }
+            let digest = Self::digest_slot(&self.file, index)?;
+            ensure!(
+                digest == SLOT_DIGESTS[index],
+                "资源包损坏，或与本安装包不是同一次构建的（第 {index} 项校验不符）"
+            );
+            mark_verified(index);
+            Ok(())
+        }
     }
 
     static PACK: OnceLock<Pack> = OnceLock::new();
     const SLOTS: &[(u64, u64)] = include!(concat!(env!("OUT_DIR"), "/ios-offsets.rs"));
+    const SLOT_DIGESTS: &[[u8; 32]] = include!(concat!(env!("OUT_DIR"), "/ios-digests.rs"));
     const TEXTS: &[(&str, usize)] = include!(concat!(env!("OUT_DIR"), "/ios-texts.rs"));
+
+    fn verified_flags() -> &'static Mutex<Vec<bool>> {
+        static FLAGS: OnceLock<Mutex<Vec<bool>>> = OnceLock::new();
+        FLAGS.get_or_init(|| Mutex::new(vec![false; SLOTS.len()]))
+    }
+
+    fn verified(index: usize) -> bool {
+        *verified_flags()
+            .lock()
+            .unwrap()
+            .get(index)
+            .unwrap_or(&false)
+    }
+
+    fn mark_verified(index: usize) {
+        if let Some(flag) = verified_flags().lock().unwrap().get_mut(index) {
+            *flag = true;
+        }
+    }
 
     #[derive(Clone, Copy)]
     pub struct AssetSlice {
@@ -175,6 +241,20 @@ mod ios {
                         .checked_add(self.offset as u64)
                         .context("资源切片越界")?;
                     let pack = PACK.get().expect("资源包必须在界面初始化前挂载");
+                    if self.offset == 0 && self.len as u64 == slot_len {
+                        // The whole slot is read anyway, so its digest is checked in the same pass.
+                        let bytes = pack.read(offset, self.len)?;
+                        if !verified(index) {
+                            let digest: [u8; 32] = Sha256::digest(&bytes).into();
+                            ensure!(
+                                digest == SLOT_DIGESTS[index],
+                                "资源包损坏，或与本安装包不是同一次构建的（第 {index} 项校验不符）"
+                            );
+                            mark_verified(index);
+                        }
+                        return Ok(bytes);
+                    }
+                    pack.ensure_verified(index)?;
                     pack.read(offset, self.len)
                 }
             }
@@ -222,6 +302,7 @@ mod ios {
             )
         })?;
         let length = verify_pack(&file)?;
+        spot_check(&file)?;
         let _ = PACK.set(Pack { file, length });
         Ok(())
     }
@@ -256,27 +337,53 @@ mod ios {
         Ok(length)
     }
 
+    /// Hash a few small slots spread through the pack: enough to tell a pack
+    /// from another build in well under a second, instead of streaming all of
+    /// it. The rest is proven slot by slot when it is first loaded.
+    fn spot_check(file: &File) -> Result<()> {
+        let small: Vec<usize> = SLOTS
+            .iter()
+            .enumerate()
+            .filter(|(_, (_, size))| *size > 0 && *size <= SAMPLE_LIMIT)
+            .map(|(index, _)| index)
+            .collect();
+        for pick in [0, small.len() / 2, small.len().saturating_sub(1)] {
+            let Some(&index) = small.get(pick) else {
+                continue;
+            };
+            let digest = Pack::digest_slot(file, index)?;
+            ensure!(
+                digest == SLOT_DIGESTS[index],
+                "资源包损坏，或与本安装包不是同一次构建的（第 {index} 项校验不符，请使用与安装包同一次构建的 standard.pak）"
+            );
+        }
+        Ok(())
+    }
+
     /// The setup wizard asks before the runtime exists. Nothing is kept between
     /// calls, so a pack replaced by the wizard is judged on its own bytes
     /// rather than on the file opened for the one it replaced.
     #[unsafe(no_mangle)]
     pub extern "C" fn clannad_ios_pack_check() -> *const std::ffi::c_char {
-        use std::{ffi::CString, sync::OnceLock};
-        static MESSAGE: OnceLock<CString> = OnceLock::new();
+        use std::ffi::CString;
+        static MESSAGE: Mutex<Option<CString>> = Mutex::new(None);
         let outcome = (|| -> Result<()> {
             let path = pack_path()?;
             let file = File::open(&path)
                 .with_context(|| format!("没有找到 {}。请选择 standard.pak", path.display()))?;
-            verify_pack(&file).map(|_| ())
+            verify_pack(&file)?;
+            spot_check(&file)
         })();
-        match outcome {
-            Ok(()) => std::ptr::null(),
-            Err(error) => MESSAGE
-                .get_or_init(|| {
-                    CString::new(format!("{error:#}").replace('\0', "")).expect("no NUL")
-                })
-                .as_ptr(),
-        }
+        // Kept in a lock so a later call can report a different reason.
+        let mut slot = MESSAGE.lock().unwrap();
+        *slot = match outcome {
+            Ok(()) => None,
+            Err(error) => {
+                Some(CString::new(format!("{error:#}").replace('\0', "")).expect("no NUL"))
+            }
+        };
+        slot.as_ref()
+            .map_or(std::ptr::null(), |message| message.as_ptr())
     }
 
     pub fn read_text(path: &str) -> Result<Cow<'static, str>> {

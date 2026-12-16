@@ -4,10 +4,11 @@
 // when the pack is missing, and again after it when only the audio folder is.
 #import "setup.h"
 
-#import <CommonCrypto/CommonDigest.h>
 #include <errno.h>
+#include <os/proc.h>
 #include <stdio.h>
 #include <sys/stat.h>
+#include <sys/sysctl.h>
 
 extern const char *clannad_ios_pack_sha256(void);
 extern const char *clannad_ios_pack_check(void);
@@ -229,6 +230,22 @@ static void TraceAppend(NSString *line) {
     });
 }
 
+/// Model, system and memory headroom for setup.log, so a report from a
+/// low-memory iPad says what the device had rather than what it was guessed to.
+static NSString *DeviceLine(void) {
+    size_t size = 0;
+    sysctlbyname("hw.machine", NULL, &size, NULL, 0);
+    char machine[size + 1];
+    sysctlbyname("hw.machine", machine, &size, NULL, 0);
+    machine[size] = '\0';
+    NSProcessInfo *info = NSProcessInfo.processInfo;
+    unsigned long long ram = info.physicalMemory >> 20;
+    unsigned long long free = os_proc_available_memory() >> 20;
+    unsigned long long pack = [NSFileManager.defaultManager attributesOfItemAtPath:ClannadPackPath() error:nil].fileSize;
+    return [NSString stringWithFormat:@"device: %s %@ ram=%lluMB available=%lluMB pack=%llu bytes",
+            machine, info.operatingSystemVersionString, ram, free, pack];
+}
+
 /// A pill shaped label with real padding: a bare UILabel clips its rounded
 /// background against the glyphs.
 @interface SetupTag : UILabel
@@ -283,7 +300,6 @@ static UIViewController *Host(void) {
 @property(nonatomic) BOOL scoped;
 @property(nonatomic) BOOL pakReady;
 @property(nonatomic) BOOL folderReady;
-@property(nonatomic) BOOL pakBusy;
 @property(nonatomic) BOOL folderBusy;
 @property(nonatomic, copy) NSArray<NSURL *> *queue;
 @property(nonatomic) NSUInteger attempt;
@@ -600,7 +616,7 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
     BOOL ready = self.pakReady && self.folderReady;
     BOOL located = !self.runtime && self.url != nil;
     self.pakRescan.hidden = self.pakReady;
-    self.pakRescan.enabled = !self.pakBusy;
+    self.pakRescan.enabled = YES;
     self.scanButton.enabled = !self.folderBusy;
 
     [self paintBadge:self.pakBadge
@@ -608,7 +624,7 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
                 card:self.pakCard
               number:@"1"
                ready:self.pakReady
-                busy:self.pakBusy
+                busy:NO
               failed:IsFailure(self.pakState.text)];
     [self paintBadge:self.folderBadge
                  tag:self.folderTag
@@ -653,6 +669,7 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
 
 - (void)begin {
     TraceAppend([NSString stringWithFormat:@"begin: runtime=%d", (int)self.runtime]);
+    TraceAppend(DeviceLine());
     if (self.runtime) {
         self.pakReady = YES;
         self.pakState.text = @"✓ 已就绪（已挂载）";
@@ -673,12 +690,16 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
 }
 
 /// The "重新检查" action. No file picker exists on this platform: the pack is
-/// put in Documents through the Files app, and this re-reads it in place.
+/// put in Documents through the Files app, and this checks it in place.
 - (void)recheckPack {
-    if (self.pakBusy) return;
     [self verifyPack];
 }
 
+/// The pack is no longer streamed from end to end here. A 3 GB read through
+/// NSFileHandle ran out of memory on an iPad with 3 GB of RAM, and it took
+/// minutes on every device. The runtime now checks the header and hashes a
+/// few small slots, which takes well under a second; each remaining slot is
+/// checked against the digest built into the app when it is first loaded.
 - (void)verifyPack {
     NSString *path = ClannadPackPath();
     if (![NSFileManager.defaultManager fileExistsAtPath:path]) {
@@ -687,84 +708,20 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
         [self refresh];
         return;
     }
-    if (ClannadPackVerified()) {
-        [self confirmPack];
-        return;
-    }
-    [self hashPack:[NSURL fileURLWithPath:path]];
+    [self confirmPack];
 }
 
-/// Hash a pack that is already in place, without copying it anywhere.
-- (void)hashPack:(NSURL *)url {
-    if (self.pakBusy) return;
-    self.pakBusy = YES;
-    self.pakState.text = @"正在核验 standard.pak…";
-    [self refresh];
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        NSString *before = PackStamp();
-        NSError *error = nil;
-        NSFileHandle *input = [NSFileHandle fileHandleForReadingFromURL:url error:&error];
-        CC_SHA256_CTX hash;
-        CC_SHA256_Init(&hash);
-        unsigned long long read = 0;
-        while (!error) {
-            @autoreleasepool {
-                NSData *chunk = [input readDataUpToLength:4u << 20 error:&error];
-                if (!chunk.length) break;
-                CC_SHA256_Update(&hash, chunk.bytes, (CC_LONG)chunk.length);
-                read += chunk.length;
-                if ((read >> 20) % 256 == 0) {
-                    unsigned long long mb = read >> 20;
-                    dispatch_async(dispatch_get_main_queue(), ^{
-                      if (self.pakBusy)
-                          self.pakState.text = [NSString stringWithFormat:@"正在核验 standard.pak… %llu MB", mb];
-                    });
-                }
-            }
-        }
-        [input closeAndReturnError:nil];
-        NSString *digest = [self finishHash:&hash];
-        BOOL same = !error && [digest isEqualToString:[NSString stringWithUTF8String:clannad_ios_pack_sha256()]] &&
-                    [before isEqualToString:PackStamp()];
-        NSString *reason = error ? error.localizedDescription
-                                 : @"standard.pak 与本次安装包不匹配（可能是旧版本），请重新选择。";
-        dispatch_async(dispatch_get_main_queue(), ^{
-          self.pakBusy = NO;
-          if (!same) {
-              TraceAppend([NSString stringWithFormat:@"pack: %@", reason]);
-              self.pakReady = NO;
-              self.pakState.text = [@"✗ " stringByAppendingString:reason];
-              ForgetPack();
-              [self reveal];
-              [self refresh];
-              return;
-          }
-          PreparePack();
-          [NSUserDefaults.standardUserDefaults setObject:PackStamp() forKey:StampKey];
-          [self confirmPack];
-        });
-    });
-}
-
-- (NSString *)finishHash:(CC_SHA256_CTX *)hash {
-    unsigned char bytes[CC_SHA256_DIGEST_LENGTH];
-    CC_SHA256_Final(bytes, hash);
-    NSMutableString *hex = [NSMutableString string];
-    for (NSUInteger i = 0; i < sizeof(bytes); i++) [hex appendFormat:@"%02x", bytes[i]];
-    return hex;
-}
-
-/// Ask the runtime whether it would actually mount this file. Checks the header
-/// and the slot count without keeping the file open, so a replacement pack is
-/// never judged by a stale one.
 - (void)confirmPack {
     const char *problem = clannad_ios_pack_check();
     if (problem == NULL) {
+        PreparePack();
+        [NSUserDefaults.standardUserDefaults setObject:PackStamp() forKey:StampKey];
         self.pakReady = YES;
         self.pakState.text = @"✓ 已就绪";
     } else {
         self.pakReady = NO;
         self.pakState.text = [@"✗ " stringByAppendingString:[NSString stringWithUTF8String:problem]];
+        ForgetPack();
         TraceAppend([NSString stringWithFormat:@"pack rejected: %s", problem]);
         [self reveal];
     }
@@ -857,7 +814,7 @@ static UIStackView *StepHead(UILabel *badge, NSString *title, UILabel *state, UI
         [self findOriginal];
         return;
     }
-    if (!self.pakBusy && !self.pakReady) [self verifyPack];
+    if (!self.pakReady) [self verifyPack];
     [self locateOriginal];
 }
 
