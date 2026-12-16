@@ -1003,6 +1003,27 @@ mod tests {
     }
 
     #[test]
+    fn gallery_decode_failure_does_not_disable_story_artwork() {
+        let (mut ui, root) = gallery_ui("original-decode-failure");
+        let art = original_art_directory(&root, &["BG011", "FGNG01A"]);
+        let pack = Arc::new(Pack::open(&art).unwrap());
+        ui.artwork.pack = Some(pack.clone());
+        ui.settings.original_art = true;
+        ui.settings.original_art_directory = Some(art.clone());
+        mark_seen(&mut ui, &["FGNG01A"]);
+        ui.view = View::CgGallery;
+        ui.enter_cg_gallery();
+        assert!(ui.cg_gallery.original());
+        *pack.failure.lock().unwrap() = Some("decode error".into());
+        ui.poll_artwork();
+        assert!(!ui.cg_gallery.original());
+        assert!(ui.settings.original_art);
+        assert_eq!(ui.settings.original_art_directory.as_ref(), Some(&art));
+        assert!(Arc::ptr_eq(ui.artwork.pack.as_ref().unwrap(), &pack));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn gallery_missing_original_frame_falls_back_without_clearing_the_pack() {
         let (mut ui, root) = gallery_ui("missing-frame");
         let art = original_art_directory(&root, &["BG011", "FGNG01A"]);

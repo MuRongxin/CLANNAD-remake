@@ -318,7 +318,10 @@ mod tests {
             assert!(ui.title_background());
             assert_eq!(ui.director.snapshot(), before);
             if view == View::Timeline {
-                assert!(ui.frame().text.iter().any(|t| t.value == "← 返回标题"));
+                assert!(ui.frame().text.iter().any(|t| t.id == "tl-back" && t.value == "返回标题"));
+                assert!(ui.buttons.iter().any(|b| {
+                    matches!(b.action, Action::Timeline(super::timeline::Control::Exit))
+                }));
                 ui.perform(Action::Timeline(super::timeline::Control::Exit));
                 assert_eq!(ui.view, View::Title);
                 assert_eq!(ui.title.focused(), Some(index));
