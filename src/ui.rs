@@ -134,6 +134,7 @@ pub enum Action {
     Skip,
     HistoryVoice(String),
     HistoryJump(usize),
+    FavoriteLine(usize),
     FinishHistoryJump,
     CloseHistory,
     HistoryLanguages,
@@ -913,7 +914,7 @@ impl Ui {
                 if self.view == View::LegacyImport {
                     self.reset_legacy_import();
                 }
-                if self.view == View::Timeline && self.timeline.dismiss_details() {
+                if self.view == View::Timeline && self.timeline.back() {
                     return Signal::None;
                 }
                 if self.view == View::CgGallery && self.cg_gallery.back() {
@@ -1155,6 +1156,7 @@ impl Ui {
                     self.flush_read_progress();
                 }
             }
+            Action::FavoriteLine(index) => self.toggle_history_favorite(index),
             Action::HistoryJump(index) => self.begin_history_jump(index),
             Action::FinishHistoryJump => {}
             Action::HistoryVoice(id) => {
@@ -1175,8 +1177,8 @@ impl Ui {
                 if self.view == View::Play {
                     self.save_before_choice(i);
                     if let Ok(cues) = self.director.choose(i) {
-                        if let Some(cursor) = &mut self.timeline.journal.cursor {
-                            cursor.1 = Some(i);
+                        if !self.review_mode && !self.timeline.journal.choose(i) {
+                            self.notify("已选记录保存失败，本次游戏仍可查看");
                         }
 
                         if !self.director.state.effects.preserve_scene_voice {
@@ -1245,6 +1247,9 @@ impl Ui {
         }
         self.settings_design
             .tick(delta, !self.settings.no_window_animation);
+        if self.view == View::Timeline {
+            self.timeline.tick_toolbar(delta, !self.settings.no_window_animation);
+        }
         self.tick_settings_hover(delta);
         if matches!(self.view, View::Save | View::Load) {
             self.poll_archive();

@@ -1,6 +1,8 @@
 mod canvas;
 mod compact;
 mod entry;
+mod explore;
+use explore::{Explore, Filter};
 pub(super) mod navigator;
 mod trace;
 use trace::{Origin, Trace};
@@ -24,6 +26,16 @@ use winit::keyboard::{Key, NamedKey};
 
 #[derive(Clone, Debug)]
 pub enum Control {
+    Search,
+    SearchIcon,
+    EraseQuery,
+    ClearSearch,
+    Unfinished,
+    Favorites,
+    Shield,
+    Favorite,
+    Result(usize),
+    Read,
     Pick(usize),
     Fold(usize),
     Answer(usize, usize),
@@ -49,6 +61,7 @@ struct SlotImport {
 }
 
 pub(super) struct Timeline {
+    explore: Explore,
     entry: entry::Loader,
     import: Option<SlotImport>,
     pub(super) journal: Journal,
@@ -68,7 +81,6 @@ pub(super) struct Timeline {
     opened: Instant,
     bookmarks: HashMap<usize, usize>,
     current: usize,
-    current_choice: Option<String>,
     active_edges: HashSet<(usize, usize)>,
     folded: HashSet<usize>,
     visible: Vec<bool>,
@@ -109,7 +121,7 @@ impl Timeline {
 
     pub(super) fn hint_selected(&self, engine: &Engine, frame: &mut Frame) {
         let Some(i) = self.selected else { return };
-        if !self.details && self.entry.confirmed().is_none() { return; }
+        if self.hidden(i) || (!self.details && self.entry.confirmed().is_none()) { return; }
         if let Some(&j) = self.bookmarks.get(&i) {
             let state = &self.journal.visits[j].stage.state;
             stage::hint_artwork(frame, &state.resource, &state.portraits);
@@ -135,6 +147,7 @@ impl Timeline {
     pub fn new(dir: &Path) -> Self {
         Self {
             journal: Journal::load(dir),
+            explore: Explore::load(dir),
             import: None,
             entry: entry::Loader::default(),
             directory: true,
@@ -153,7 +166,6 @@ impl Timeline {
             opened: Instant::now(),
             bookmarks: HashMap::new(),
             current: 0,
-            current_choice: None,
             active_edges: HashSet::new(),
             visible: vec![],
             folded: HashSet::new(),
@@ -173,8 +185,17 @@ impl Timeline {
             last_node_word_click: None,
         }
     }
+    pub(super) fn back(&mut self) -> bool {
+        if self.explore.focused || self.explore.listing() {
+            self.entry.cancel();
+            self.explore.reset_filter();
+            return true;
+        }
+        self.dismiss_details()
+    }
     pub(super) fn dismiss_details(&mut self) -> bool {
         self.entry.cancel();
+        self.explore.line = None;
         self.last_click = None;
         self.pinned = None;
         self.detail_page = 0;
@@ -208,7 +229,6 @@ impl Timeline {
         }
         self.current = MAP.start;
         self.active_edges.clear();
-        self.current_choice = None;
         let mut next = None;
         while let Some(&j) = cursor.and_then(|id| self.journal.by_id.get(&id)) {
             let v = &self.journal.visits[j];
@@ -222,16 +242,10 @@ impl Timeline {
                 }
                 next = Some(i);
             }
-            if self.current_choice.is_none() {
-                self.current_choice = v
-                    .parent
-                    .and_then(|p| self.journal.by_id.get(&p))
-                    .and_then(|&p| self.journal.visits[p].options.get(v.option?))
-                    .cloned();
-            }
             cursor = v.parent;
         }
         self.visible = MAP.visible(&self.folded);
+        self.rebuild_progress(engine);
     }
     fn bottom(&self) -> f32 {
         if self.details { 572. } else { 680. }
@@ -264,7 +278,7 @@ impl Timeline {
         if z < 0.64 { MAP.stops[p.stop].y } else { p.y }
     }
     fn row_at(&self, p: (f32, f32)) -> Option<usize> {
-        if !(175. ..self.bottom()).contains(&p.1) {
+        if self.explore.listing() || !(175. ..self.bottom()-30.).contains(&p.1) {
             return None;
         }
         let row = (p.1 - 175. + self.directory_offset) / self.directory_row();
@@ -276,7 +290,7 @@ impl Timeline {
             .copied()
     }
     fn scroll_directory(&mut self, by: f32) {
-        let max = (self.directory_height() - (self.bottom() - 175.)).max(0.);
+        let max = (self.directory_height() - (self.bottom() - 205.)).max(0.);
         self.directory_offset = (self.directory_offset + by).clamp(0., max);
     }
     fn browse_route(&mut self, route: Option<usize>) {
@@ -461,12 +475,16 @@ impl Timeline {
         if self.library && p.0 >= self.left() {
             self.library_scroll = (self.library_scroll - y * 75.).clamp(0., self.library_height);
         } else if self.directory && p.0 < self.left() && p.1 >= 64. && p.1 < self.bottom() {
-            self.scroll_directory(-y * 55.);
+            if self.explore.listing() { self.scroll_results(-y * 65.); }
+            else { self.scroll_directory(-y * 55.); }
         } else if p.0 >= self.left() && p.1 >= 104. && p.1 < self.bottom() {
             self.scale_to(self.zoom * 1.22f32.powf(y.clamp(-4., 4.)), p);
         }
     }
     pub(super) fn press(&mut self, p: (f32, f32)) {
+        if !contains(self.explore.search_rect(), p) {
+            self.explore.blur();
+        }
         self.node_word_pressed = contains(canvas::node_word_rect(), p);
         if !self.node_word_pressed {
             self.last_node_word_click = None;
@@ -623,6 +641,11 @@ impl Ui {
         self.timeline.close_entries();
         let from_story = matches!(self.previous, View::Play | View::End);
         let s = &mut self.timeline;
+        s.explore.reset_filter();
+        s.explore.shield = self.settings.hide_spoilers;
+        s.explore.tick(0, false);
+        s.explore.marks = self.settings.mark_choices;
+        s.explore.line = None;
         s.library = false;
         s.pinned = None;
         s.detail_page = 0;
@@ -807,21 +830,26 @@ impl Ui {
     }
 
     fn enter_prepared(&mut self, i: usize, prepared: entry::Prepared) {
-        let node = &MAP.nodes[i];
-        let entry::Prepared { mut director, visit, exact } = prepared;
+        let entry::Prepared { director, visit, exact } = prepared;
         let cursor = visit.map(|id| (id, None));
         let id = if let Some(id) = visit {
             self.timeline.journal.visits[self.timeline.journal.by_id[&id]].message.clone()
         } else {
-            director.state.message.clone().unwrap_or_else(|| node.entry_message.clone())
+            director.state.message.clone().unwrap_or_else(|| MAP.nodes[i].entry_message.clone())
         };
         if !exact {
             self.notify("已定位到选择前的剧情");
         }
-        if let Err(error) = self.engine.seek(&id) {
+        self.finish_timeline_jump(i, director, &id, cursor);
+    }
+
+    fn finish_timeline_jump(&mut self, i: usize, mut director: Director, id: &str, cursor: Option<visits::Cursor>) {
+        let node = &MAP.nodes[i];
+        if let Err(error) = self.engine.seek(id) {
             self.notify(format!("无法进入剧情：{error}"));
             return;
         }
+        self.audio.stop_preview();
         // The entry provides local route state. Permanent rewards come from the player's profile.
         for key in self.director.persistent_flags() {
             director.state.flags.remove(key);
@@ -836,7 +864,7 @@ impl Ui {
         if cursor.is_none() {
             if self.director.choice_options().is_empty() {
                 self.timeline.journal.append(
-                    &id,
+                    id,
                     &self.director.snapshot(),
                     Vec::new(),
                     Some(&node.title),
@@ -861,13 +889,56 @@ impl Ui {
         }
     }
     pub(super) fn timeline_control(&mut self, c: Control) {
+        if matches!(c, Control::Favorites) && self.view == View::History {
+            self.perform_inner(Action::Open(View::Timeline));
+        }
+        if !matches!(c, Control::Search | Control::SearchIcon | Control::EraseQuery) {
+            self.timeline_blur();
+        }
         let s = &mut self.timeline;
+        if matches!(c, Control::Pick(_) | Control::Answer(..) | Control::Focus(_) |
+            Control::Route(_) | Control::Fit | Control::Locate | Control::Fold(_)) {
+            s.explore.line = None;
+            s.explore.highlight = None;
+        }
         if matches!(c, Control::Fold(_) | Control::Focus(_) | Control::Route(_)
             | Control::Fit | Control::Locate | Control::Answer(_, _))
         {
             s.entry.cancel();
         }
         match c {
+            Control::Search | Control::SearchIcon => {
+                let e = &mut s.explore;
+                if matches!(c, Control::SearchIcon) && e.focused && e.query.is_empty() {
+                    e.blur();
+                } else {
+                    e.focused = true;
+                    e.select_all = matches!(c, Control::SearchIcon) && !e.query.is_empty();
+                }
+            }
+            Control::EraseQuery => s.clear_query(&self.engine, true),
+            Control::Unfinished | Control::Favorites => {
+                s.show_results();
+                let filter = if matches!(c, Control::Favorites) { Filter::Favorites } else { Filter::Unfinished };
+                let e = &mut s.explore;
+                e.filter = if e.filter == filter { Filter::All } else { filter };
+                s.refresh_results(&self.engine);
+            }
+            Control::ClearSearch => s.explore.reset_filter(),
+            Control::Shield => {
+                s.explore.shield = !s.explore.shield;
+                self.settings.hide_spoilers = s.explore.shield;
+                s.pinned = None;
+                s.refresh_results(&self.engine);
+                self.audio.stop_preview();
+                self.save_settings();
+            }
+            Control::Favorite => self.toggle_favorite(),
+            Control::Result(index) => s.select_result(index,&self.director),
+            Control::Read => {
+                if s.explore.line.is_some() {self.resume_line();}
+                else if let Some(i) = s.selected {self.play_from_timeline(i);}
+            }
             Control::Answer(i, row) => {
                 s.selected = Some(i);
                 s.details = true;
@@ -970,6 +1041,7 @@ impl Ui {
                 s.dismiss_details();
             }
             Control::Exit => {
+                s.explore.reset_filter();
                 s.library = false;
                 s.dismiss_details();
                 self.perform_inner(Action::Back);
@@ -977,6 +1049,14 @@ impl Ui {
         }
     }
     pub(super) fn timeline_key(&mut self, key: &Key) -> Option<Signal> {
+        if (key == &Key::Character("/".into()) && !self.timeline_search_active())
+            || (self.settings_ctrl() && matches!(key, Key::Character(t) if t.eq_ignore_ascii_case("f")))
+        {
+            self.timeline_control(Control::Search);
+            self.timeline.explore.select_all = !self.timeline.explore.query.is_empty();
+            return Some(Signal::None);
+        }
+        if self.search_key(key) { return Some(Signal::None); }
         let s = &mut self.timeline;
         if s.mini_key(key) {
             return Some(Signal::None);
@@ -998,11 +1078,7 @@ impl Ui {
                 s.library = false;
             }
             Key::Named(NamedKey::Escape) => return Some(self.perform(Action::Back)),
-            Key::Named(NamedKey::Enter) => {
-                if let Some(i) = s.selected {
-                    self.play_from_timeline(i);
-                }
-            }
+            Key::Named(NamedKey::Enter) => return Some(self.perform(Action::Timeline(Control::Read))),
             Key::Named(NamedKey::Space) => {
                 if let Some(i) = s.selected {
                     s.details = true;
@@ -1042,6 +1118,8 @@ impl Ui {
                     }
                 };
                 if let Some(i) = target {
+                    s.explore.line = None;
+                    s.explore.highlight = None;
                     if s.browsing.is_some() {
                         s.browsing = Some(MAP.route_ids[i]);
                     }
@@ -1108,6 +1186,7 @@ mod tests {
     #[test]
     fn large_cards_use_previews_and_only_the_inspected_scene_is_preloaded() {
         let (mut ui, dir) = super::super::tests::temporary_ui("timeline-previews");
+        ui.settings.hide_spoilers = false;
         ui.perform(Action::Open(View::Timeline));
         let (node, artwork) = MAP.nodes.iter().enumerate().find_map(|(i, scene)| {
             let entry = ui.engine.node_by_id(&scene.entry_message)?;
@@ -1166,6 +1245,7 @@ mod tests {
     #[test]
     fn compact_previews_do_not_reshuffle_or_snap_during_canvas_drags() {
         let (mut ui, dir) = super::super::tests::temporary_ui("timeline-pan-stability");
+        ui.settings.hide_spoilers = false;
         ui.perform(Action::Open(View::Timeline));
         let current = MAP.scenes["chapter7.36580"];
         ui.timeline.current = current;
@@ -1423,12 +1503,8 @@ mod tests {
         ui.timeline_control(Control::Pick(menu));
         assert_eq!(ui.timeline.current, MAP.start);
         let frame = ui.frame();
-        assert!(
-            frame
-                .text
-                .iter()
-                .any(|t| t.id == "tl-route" && t.value.contains("学园篇 · 共通线"))
-        );
+        assert!(!frame.text.iter().any(|t| matches!(t.id.as_str(), "tl-route" | "tl-position")));
+        assert!(frame.text.iter().any(|t| t.id == "tl-title" && t.value == "剧情时间线"));
         assert!(!ui.resume_path().exists());
         ui.timeline_key(&Key::Named(NamedKey::Enter));
         assert_eq!(ui.view, View::Timeline);
@@ -1470,6 +1546,7 @@ mod tests {
     #[test]
     fn route_directory_and_overview_preserve_the_saved_route_and_real_branches() {
         let (mut ui, dir) = super::super::tests::temporary_ui("timeline-route-directory");
+        ui.settings.hide_spoilers = false;
         ui.perform(Action::Open(View::Timeline));
         let start = ui.timeline.current;
         assert_eq!(
@@ -1604,6 +1681,7 @@ mod tests {
     #[test]
     fn zoomed_scene_cards_fit_the_title_and_optional_route_line() {
         let (mut ui, _) = super::super::tests::temporary_ui("timeline-card-caption");
+        ui.settings.hide_spoilers = false;
         ui.perform(Action::Open(View::Timeline));
         let shared = MAP
             .points

@@ -33,6 +33,7 @@ impl Ui {
             }
             WindowOpacity(delta) => self.settings.window_opacity += delta,
             ShowDate => self.settings.show_date = !self.settings.show_date,
+            MarkChoices => self.settings.mark_choices = !self.settings.mark_choices,
             SkipUnread => self.settings.skip_unread = !self.settings.skip_unread,
             WheelAdvance => self.settings.wheel_advance = !self.settings.wheel_advance,
             ClickSkipTransitions => {
