@@ -64,6 +64,45 @@ public final class GameActivity extends NativeActivity {
     public void chooseOriginalArtDirectory() { originalAudio.chooseArt(); }
     public void rememberOriginalArtDirectory(String uri) { originalAudio.rememberArt(uri); }
     static native void originalArtPicked(String uri, String error);
+    private static native void submitTimelineSearch(String text);
+    private android.app.AlertDialog timelineSearch;
+
+    public void editTimelineSearch(String query, boolean selectAll) {
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed() || timelineSearch != null) return;
+            android.widget.EditText input = new android.widget.EditText(this);
+            input.setSingleLine(true);
+            input.setHint("搜索场景、人物或台词");
+            input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+                    | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+            input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});
+            input.setText(query);
+            if (selectAll) input.selectAll();
+            else input.setSelection(input.length());
+
+            android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+                    .setView(input)
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("搜索", (d, which) -> submitTimelineSearch(input.getText().toString()))
+                    .create();
+            input.setOnEditorActionListener((v, action, key) -> {
+                if (action != android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+                        && (key == null || key.getKeyCode() != android.view.KeyEvent.KEYCODE_ENTER)) {
+                    return false;
+                }
+                if (key == null || key.getAction() == android.view.KeyEvent.ACTION_UP) {
+                    dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+                }
+                return true;
+            });
+            dialog.setOnDismissListener(d -> timelineSearch = null);
+            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+            input.requestFocus();
+            timelineSearch = dialog;
+            dialog.show();
+        });
+    }
+
     private static final int SAVE_REQUEST = 2174;
     private static native void saveDirectoryPicked(String uri, String error);
     public String listOriginalSaves(String uri) throws Exception { return originalAudio.listSaves(uri); }
@@ -241,6 +280,7 @@ public final class GameActivity extends NativeActivity {
     protected void onDestroy() {
         // Wake winit before NativeActivity waits for the Rust thread to return.
         requestExit();
+        if (timelineSearch != null) timelineSearch.dismiss();
         subscreen.stop();
         getSystemService(InputManager.class).unregisterInputDeviceListener(controllerListener);
         originalAudio.close();

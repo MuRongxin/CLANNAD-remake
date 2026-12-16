@@ -29,6 +29,7 @@ pub(super) struct Selection {
 }
 
 struct Scan {
+    gallery: bool,
     result: mpsc::Receiver<anyhow::Result<Pack>>,
     cancel: Arc<AtomicBool>,
     #[cfg(target_os = "android")]
@@ -69,13 +70,25 @@ impl Ui {
             self.save_settings();
             return;
         }
-        self.scan_artwork(None, interactive);
+        self.scan_artwork(None, interactive, false);
     }
 
-    fn scan_artwork(&mut self, picked: Option<PathBuf>, interactive: bool) {
+    pub(super) fn gallery_artwork_available(&self) -> bool {
+        self.artwork.pack.is_some() || self.artwork.busy() || cfg!(target_os = "android")
+            || self.artwork.candidate.as_ref().is_some_and(|path| path.is_dir())
+    }
+
+    pub(super) fn prepare_gallery_artwork(&mut self) {
+        if !self.artwork.busy() && self.artwork.pack.is_none() {
+            self.scan_artwork(None, false, true);
+        }
+    }
+
+    fn scan_artwork(&mut self, picked: Option<PathBuf>, interactive: bool, gallery: bool) {
         let (tx, rx) = mpsc::channel();
         let cancel = Arc::<AtomicBool>::default();
         self.artwork.scan = Some(Scan {
+            gallery,
             result: rx,
             cancel: cancel.clone(),
             #[cfg(target_os = "android")]
@@ -103,6 +116,7 @@ impl Ui {
 
     fn artwork_error(&mut self, message: String) {
         self.settings.original_art = false;
+        self.cg_gallery.disable_original();
         self.artwork.pack = None;
         #[cfg(target_os = "android")]
         {
@@ -126,7 +140,7 @@ impl Ui {
             let was_picking = std::mem::take(&mut self.artwork.picking);
             if was_picking {
                 match result {
-                    Ok(Some(root)) => self.scan_artwork(Some(root), false),
+                    Ok(Some(root)) => self.scan_artwork(Some(root), false, false),
                     Ok(None) => {}
                     Err(e) => self.notify(e),
                 }
@@ -138,10 +152,10 @@ impl Ui {
             .as_ref()
             .and_then(|scan| scan.result.try_recv().ok())
         {
-            let _scan = self.artwork.scan.take().unwrap();
+            let scan = self.artwork.scan.take().unwrap();
             #[cfg(target_os = "android")]
             let result = result.and_then(|pack| {
-                if let Some(path) = &_scan.picked {
+                if let Some(path) = &scan.picked {
                     picker::remember(path)?;
                 }
                 Ok(pack)
@@ -153,8 +167,18 @@ impl Ui {
                         self.artwork.needs_directory = false;
                     }
                     self.artwork.pack = Some(Arc::new(pack));
-                    self.settings.original_art = true;
-                    self.save_settings();
+                    if !scan.gallery {
+                        self.settings.original_art = true;
+                        self.save_settings();
+                    }
+                }
+                Err(e) if scan.gallery => {
+                    if self.cg_gallery.original() {
+                        self.cg_gallery.disable_original();
+                        if self.view == super::View::CgGallery {
+                            self.notify(format!("无法读取原版 CG，已恢复重绘：{e}"));
+                        }
+                    }
                 }
                 Err(e) => {
                     self.artwork_error(format!("原版美术不可用：{e}"));
@@ -171,7 +195,13 @@ impl Ui {
             .as_ref()
             .and_then(|p| p.failure.lock().unwrap().take());
         if let Some(error) = failure {
-            self.artwork_error(format!("原版美术读取失败，已恢复重绘：{error}"));
+            if self.view == super::View::CgGallery {
+                // A bad gallery frame must not change the story's artwork preference.
+                self.cg_gallery.disable_original();
+                self.notify(format!("无法读取原版 CG，已恢复重绘：{error}"));
+            } else {
+                self.artwork_error(format!("原版美术读取失败，已恢复重绘：{error}"));
+            }
         }
     }
 
@@ -193,6 +223,21 @@ impl Frame {
         alpha: f32,
     ) -> Rect {
         let original = self.original_pack.as_ref().and_then(|p| p.picture(id));
+        let rect = fit(bounds, original.map_or(standard_size, |(_, size)| size));
+        self.image(rect, texture, alpha);
+        self.quads.last_mut().unwrap().original = original.map(|(k, _)| k);
+        rect
+    }
+
+    pub(super) fn gallery_picture_in(
+        &mut self,
+        id: &str,
+        texture: usize,
+        bounds: Rect,
+        standard_size: [f32; 2],
+        alpha: f32,
+    ) -> Rect {
+        let original = self.original_pack.as_ref().and_then(|p| p.lookup(id));
         let rect = fit(bounds, original.map_or(standard_size, |(_, size)| size));
         self.image(rect, texture, alpha);
         self.quads.last_mut().unwrap().original = original.map(|(k, _)| k);

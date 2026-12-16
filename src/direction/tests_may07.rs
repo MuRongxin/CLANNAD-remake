@@ -59,7 +59,10 @@ fn may07_all_1017_messages_and_the_choice_execute_and_restore() {
     // unchanged shared sprite; no historical image decoding is needed.
     for resource in ["BG029", "CGKY30A", "CGSH10"] {
         let art = crate::assets::art(resource).unwrap();
-        assert_eq!(art.bytes.unwrap(), std::fs::read(crate::assets::standard_path(art)).unwrap());
+        assert_eq!(
+            crate::asset_data::resolve(art.bytes.unwrap()),
+            std::fs::read(crate::assets::standard_path(art)).unwrap()
+        );
     }
     let mut paths = BTreeMap::new();
     for (id, r) in &base.score.review_routes {

@@ -1,7 +1,6 @@
 //! The same save import dialog is available after original resource setup and in Extras.
 
 use super::*;
-use crate::audio::setup;
 use clannad_legacy::apply::{self, Applied};
 use clannad_legacy::plan::{self, Conflict, ImportPlan, Selection};
 use clannad_remake::{legacy, legacy_cli};

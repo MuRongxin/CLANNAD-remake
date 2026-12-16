@@ -55,8 +55,9 @@ pub const CONFIRM_TEXTURE: usize = GAMEPAD_TEXTURE + 1;
 pub const HILL_ENVIRONMENT_TEXTURE: usize = CONFIRM_TEXTURE + 1;
 pub const TV_ENDING_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
 #[derive(Clone, Copy)]
-pub enum UiIcon { Reset, Selected, ChevronDown, Folder, Spinner, ImportSaves }
-const UI_ICON_COUNT: usize = 6;
+pub enum UiIcon { Reset, Selected, ChevronDown, Folder, Spinner, ImportSaves,
+    Search, Fork, Star, StarFill, Book, Ribbon, Forward, Close, Listen, Stop,
+}
 pub type Rect = [f32; 4];
 
 pub fn scene_texture(scene: Scene) -> usize {
@@ -229,11 +230,22 @@ impl Default for TextStyle {
         }
     }
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum ArtKey {
+    Bundled(usize),
+    Original(original_art::Key),
+}
+
 #[derive(Clone, Default)]
 pub struct Frame {
+    pub(crate) upcoming: Vec<ArtKey>,
+    pub(crate) fast_forward: bool,
+    pub(crate) refine_thumbnails: bool,
     pub original_canvas_bounds: Option<Rect>,
     pub original_pack: Option<std::sync::Arc<original_art::Pack>>,
     pub quads: Vec<Quad>,
+    /// Currently displayed confirmation portrait, or the title's next quit choice.
+    pub dialog_portrait: Option<usize>,
     /// Page-wide layout policy, shared with pointer mapping in the runtime.
     pub ignore_safe_area: bool,
     pub hd_art: bool,
@@ -337,8 +349,8 @@ impl Frame {
     pub fn icon(&mut self, rect: Rect, icon: UiIcon, tint: [f32; 4]) {
         self.image(rect, UI_ICONS_TEXTURE, tint[3]);
         let quad = self.quads.last_mut().unwrap();
-        let cell = 1. / UI_ICON_COUNT as f32;
-        quad.uv = [icon as u8 as f32 * cell, 0., cell, 1.];
+        let index = icon as u8;
+        quad.uv = [(index % 8) as f32 / 8., (index / 8) as f32 / 2., 1. / 8., 0.5];
         quad.tint = tint;
         quad.bottom_tint = tint;
     }
@@ -898,7 +910,7 @@ impl Renderer {
         let (scene_quad, scene_text, frost_amount) = frame.frost.unwrap_or((0, 0, 0.));
         let (underlay_quad, underlay_text) = frame.menu_underlay_end.unwrap_or((scene_quad, scene_text));
         if !self.textures.prepare(
-            &self.device, &self.queue, &frame.quads, frame.original_pack.as_ref(),
+            &self.device, &self.queue, &frame.quads, frame.dialog_portrait, &frame.upcoming, frame.fast_forward, frame.refine_thumbnails, &frame.original_pack,
             frame.hd_art, layout.background.scale.max(scale),
         )? {
             return Ok(false);
@@ -1262,6 +1274,9 @@ impl Renderer {
                     } else {
                         &self.pipeline
                     });
+                    if !self.textures.dialog_ready(quad) {
+                        continue;
+                    }
                     pass.set_bind_group(
                         0,
                         self.textures.get(quad, &mut self.presented_artwork),
@@ -1329,6 +1344,9 @@ impl Renderer {
                     } else {
                         &self.pipeline
                     });
+                    if !self.textures.dialog_ready(quad) {
+                        continue;
+                    }
                     pass.set_bind_group(
                         0,
                         self.textures.get(quad, &mut self.presented_artwork),
