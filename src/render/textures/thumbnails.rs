@@ -1,6 +1,7 @@
 //! Compact timeline previews have their own bounded, asynchronous image cache.
 use super::{Quad, upload};
 use anyhow::{Context, Result};
+use clannad_remake::asset_data::AssetSlice;
 use image::RgbaImage;
 use std::{
     collections::{HashMap, HashSet},
@@ -21,7 +22,7 @@ const PENDING_LIMIT: usize = 2;
 
 struct Request {
     index: usize,
-    bytes: &'static [u8],
+    bytes: AssetSlice,
 }
 
 struct Texture {
@@ -53,7 +54,8 @@ impl Cache {
             .name("timeline-thumbnails".into())
             .spawn(move || {
                 while let Ok(Request { index, bytes }) = work.recv() {
-                    if completed.send((index, decode(bytes))).is_err() {
+                    let result = bytes.load().and_then(|bytes| decode(&bytes));
+                    if completed.send((index, result)).is_err() {
                         break;
                     }
                 }
@@ -76,7 +78,7 @@ impl Cache {
         layout: &wgpu::BindGroupLayout,
         sampler: &wgpu::Sampler,
         quads: &[Quad],
-        bytes: &[Option<&'static [u8]>],
+        bytes: &[Option<AssetSlice>],
         frame: u64,
     ) {
         let active: HashSet<_> = quads
@@ -148,7 +150,7 @@ impl Cache {
             {
                 continue;
             }
-            let Some(Some(bytes)) = bytes.get(index) else {
+            let Some(Some(bytes)) = bytes.get(index).copied() else {
                 continue;
             };
             match self.requests.try_send(Request { index, bytes }) {
@@ -219,7 +221,9 @@ mod tests {
                 .requests
                 .try_send(Request {
                     index: 7,
-                    bytes: include_bytes!("../../../assets/art/opening-v3/sky.png")
+                    bytes: AssetSlice::whole(clannad_remake::asset_data::embedded(
+                        include_bytes!("../../../assets/art/opening-v3/sky.png")
+                    ))
                 })
                 .is_ok()
         );
@@ -231,7 +235,9 @@ mod tests {
                 .requests
                 .try_send(Request {
                     index: 9,
-                    bytes: b"invalid image"
+                    bytes: AssetSlice::whole(clannad_remake::asset_data::embedded(
+                        b"invalid image"
+                    ))
                 })
                 .is_ok()
         );

@@ -718,12 +718,17 @@ impl Renderer {
             min_filter: wgpu::FilterMode::Linear,
             ..Default::default()
         });
+        macro_rules! asset_slice {
+            ($bytes:expr) => {{
+                let bytes: &'static [u8] = $bytes;
+                Some(clannad_remake::asset_data::AssetSlice::whole(
+                    clannad_remake::asset_data::embedded(bytes),
+                ))
+            }};
+        }
         macro_rules! artwork {
             ($path:literal) => {
-                (
-                    Some(include_bytes!(concat!("../", $path)).as_slice()),
-                    Some($path),
-                )
+                (asset_slice!(include_bytes!(concat!("../", $path))), Some($path))
             };
         }
         let (mut texture_bytes, hd_sources): (Vec<_>, Vec<_>) = [
@@ -748,7 +753,7 @@ impl Renderer {
         .into_iter()
         .chain(clannad_remake::assets::CHAPTER_ART.iter().map(|art| {
             (
-                art.bytes.map(clannad_remake::asset_data::resolve),
+                art.bytes.map(clannad_remake::asset_data::AssetSlice::whole),
                 Some(art.path),
             )
         }))
@@ -759,18 +764,18 @@ impl Renderer {
             clannad_remake::credits::PHOTO_COUNT,
         ));
         texture_bytes.extend([
-            Some(include_bytes!("../assets/branding/staff/album.png").as_slice()),
-            Some(include_bytes!("../assets/branding/staff/ornaments.png").as_slice()),
-            Some(include_bytes!("../assets/branding/staff/dedication.png").as_slice()),
+            asset_slice!(include_bytes!("../assets/branding/staff/album.png")),
+            asset_slice!(include_bytes!("../assets/branding/staff/ornaments.png")),
+            asset_slice!(include_bytes!("../assets/branding/staff/dedication.png")),
             None, // Title letter masks are generated from the bundled font.
-            Some(include_bytes!("../assets/art/title-v1/lights.png").as_slice()),
-            Some(include_bytes!("../assets/cg-gallery/thumbnails.jpg").as_slice()),
-            Some(include_bytes!("../assets/ui/achievements/icons.png").as_slice()),
+            asset_slice!(include_bytes!("../assets/art/title-v1/lights.png")),
+            asset_slice!(include_bytes!("../assets/cg-gallery/thumbnails.jpg")),
+            asset_slice!(include_bytes!("../assets/ui/achievements/icons.png")),
             None, None, None, // Three navigation maps, rasterized from the story layout on demand.
-            Some(include_bytes!("../assets/ui/icons/controls.png").as_slice()),
-            Some(include_bytes!("../assets/ui/gamepad/controllers.png").as_slice()),
-            Some(include_bytes!("../assets/ui/confirm/blossom.png").as_slice()),
-            Some(include_bytes!("../assets/cinematics/hill/environment.png").as_slice()),
+            asset_slice!(include_bytes!("../assets/ui/icons/controls.png")),
+            asset_slice!(include_bytes!("../assets/ui/gamepad/controllers.png")),
+            asset_slice!(include_bytes!("../assets/ui/confirm/blossom.png")),
+            asset_slice!(include_bytes!("../assets/cinematics/hill/environment.png")),
         ]);
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));

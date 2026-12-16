@@ -23,6 +23,17 @@ unsafe extern "C" {
     fn clannad_ios_resource_check() -> bool;
     fn clannad_ios_pick_save_folder();
     fn clannad_ios_resource_status(state: i32, message: *const c_char);
+    fn clannad_ios_pack_error(message: *const c_char, damaged: bool);
+}
+
+pub fn report_pack_error(error: &anyhow::Error) {
+    // A corrupt video bank can affect thousands of adjacent frames.
+    static REPORTED: AtomicBool = AtomicBool::new(false);
+    if !REPORTED.swap(true, Ordering::Relaxed) {
+        let message = CString::new(format!("{error:#}").replace('\0', "")).expect("no NUL");
+        let damaged = error.downcast_ref::<std::io::Error>().is_none();
+        unsafe { clannad_ios_pack_error(message.as_ptr(), damaged) };
+    }
 }
 
 pub fn take_legacy_source() -> Option<PathBuf> {

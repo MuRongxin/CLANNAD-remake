@@ -1087,8 +1087,12 @@ pub(crate) fn check_audio_playback() -> anyhow::Result<()> {
 fn music_bytes(theme: &str) -> Cow<'static, [u8]> {
     if theme == TV_ENDING {
         // This independent soundtrack never goes through the player's game directory.
-        return Cow::Borrowed(clannad_remake::assets::music_bytes(TV_ENDING)
-            .expect("bundled TV ending soundtrack"));
+        let data = clannad_remake::assets::music_bytes(TV_ENDING)
+            .expect("bundled TV ending soundtrack");
+        return clannad_remake::asset_data::load(data).unwrap_or_else(|error| {
+            eprintln!("TV ending soundtrack load failed: {error}");
+            Cow::Borrowed(&[])
+        });
     }
     let spec = music::specification(theme);
     let (kind,id,local)=("music", spec.resource.as_str(), spec.asset.as_str());

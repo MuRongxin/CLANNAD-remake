@@ -13,6 +13,53 @@ DURATION = 284
 FPS_NUM, FPS_DEN = 24000, 1001
 
 
+OGG_SERIAL = 0x434C414E  # "CLAN"; libvorbis picks a random stream serial each run.
+_Ogg_CRC_TABLE = []
+
+
+def _ogg_crc_table():
+    if not _Ogg_CRC_TABLE:
+        for value in range(256):
+            entry = value << 24
+            for _ in range(8):
+                if entry & 0x80000000:
+                    entry = ((entry << 1) ^ 0x04C11DB7) & 0xFFFFFFFF
+                else:
+                    entry = (entry << 1) & 0xFFFFFFFF
+            _Ogg_CRC_TABLE.append(entry)
+    return _Ogg_CRC_TABLE
+
+
+def _ogg_crc(page):
+    table = _ogg_crc_table()
+    checksum = 0
+    for byte in page:
+        checksum = ((checksum << 8) & 0xFFFFFFFF) ^ table[((checksum >> 24) & 0xFF) ^ byte]
+    return checksum
+
+
+def pin_ogg_serial(path):
+    """Give every Ogg page a fixed serial and refreshed CRC so builds are reproducible."""
+    data = bytearray(path.read_bytes())
+    position = 0
+    pages = 0
+    while position < len(data):
+        if data[position:position + 4] != b"OggS":
+            raise ValueError(f"Invalid Ogg page at byte {position}")
+        segments = data[position + 26]
+        size = 27 + segments + sum(data[position + 27:position + 27 + segments])
+        page = data[position:position + size]
+        page[14:18] = struct.pack("<I", OGG_SERIAL)
+        page[22:26] = b"\0\0\0\0"
+        page[22:26] = struct.pack("<I", _ogg_crc(page))
+        data[position:position + size] = page
+        position += size
+        pages += 1
+    if pages == 0:
+        raise ValueError(f"No Ogg pages in {path}")
+    path.write_bytes(data)
+
+
 def run(*args, **kwargs):
     return subprocess.run([str(arg) for arg in args], check=True, **kwargs)
 
@@ -43,6 +90,7 @@ def soundtrack(stage):
                    "-frames:a", count, "-f", "adts", "-", stdout=output)
     ffmpeg("-i", aac, "-af", f"atrim=start_sample={priming}:end_sample={priming + DURATION * 48000}",
            "-ac", 2, "-ar", 48000, "-c:a", "libvorbis", "-q:a", 6, stage / "soundtrack.ogg")
+    pin_ogg_serial(stage / "soundtrack.ogg")
 
 
 def main():

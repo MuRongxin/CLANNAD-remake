@@ -1,14 +1,19 @@
 //! Desktop data lives in the executable. Android indexes read-only APK
-//! mappings and iOS maps one external pack, both through the same slot API.
+//! mappings and iOS reads one external pack on demand, both through the same
+//! slot API.
 #[macro_export]
 macro_rules! bundled_text {
     ($path:literal) => {{
         #[cfg(any(target_os = "android", target_os = "ios"))]
-        { $crate::asset_data::read_text($path) }
+        {
+            $crate::asset_data::read_text($path)
+        }
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
-        { Ok::<std::borrow::Cow<'static, str>, anyhow::Error>(
-            std::borrow::Cow::Borrowed(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/", $path)))
-        ) }
+        {
+            Ok::<std::borrow::Cow<'static, str>, anyhow::Error>(std::borrow::Cow::Borrowed(
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/", $path)),
+            ))
+        }
     }};
 }
 
@@ -18,6 +23,53 @@ pub type AssetData = &'static [u8];
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub const fn embedded(bytes: &'static [u8]) -> AssetData {
     bytes
+}
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+#[derive(Clone, Copy)]
+pub struct AssetSlice {
+    data: AssetData,
+    offset: usize,
+    len: usize,
+}
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+impl AssetSlice {
+    pub fn whole(data: AssetData) -> Self {
+        Self {
+            data,
+            offset: 0,
+            len: data.len(),
+        }
+    }
+
+    pub fn new(data: AssetData, offset: usize, len: usize) -> anyhow::Result<Self> {
+        anyhow::ensure!(
+            offset.checked_add(len).is_some_and(|end| end <= data.len()),
+            "资源切片越界"
+        );
+        Ok(Self { data, offset, len })
+    }
+
+    pub fn size(self) -> usize {
+        self.len
+    }
+
+    pub fn load(self) -> anyhow::Result<std::borrow::Cow<'static, [u8]>> {
+        Ok(std::borrow::Cow::Borrowed(
+            &self.data[self.offset..self.offset + self.len],
+        ))
+    }
+}
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+pub fn load(data: AssetData) -> anyhow::Result<std::borrow::Cow<'static, [u8]>> {
+    AssetSlice::whole(data).load()
+}
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+pub fn size(data: AssetData) -> usize {
+    data.len()
 }
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -34,13 +86,20 @@ pub use ios::*;
 #[cfg(target_os = "ios")]
 mod ios {
     use anyhow::{Context, Result, ensure};
-    use memmap2::{Mmap, MmapOptions};
+    use sha2::{Digest, Sha256};
     use std::{
         borrow::Cow,
         fs::File,
+        os::unix::fs::FileExt,
         path::PathBuf,
-        sync::OnceLock,
+        sync::{Mutex, OnceLock},
     };
+
+    /// Verification and reads go through windows of this size, so a low-memory
+    /// iPad never maps or buffers more than a few megabytes of the pack.
+    const WINDOW: usize = 1 << 20;
+    /// The setup check hashes at most this many bytes per sampled slot.
+    const SAMPLE_LIMIT: u64 = 4 << 20;
 
     #[derive(Clone, Copy)]
     pub enum AssetData {
@@ -57,9 +116,166 @@ mod ios {
     const MAGIC: &[u8; 8] = b"CLNPKR1\n";
     const HEADER: u64 = 64;
 
-    static PACK: OnceLock<Mmap> = OnceLock::new();
+    struct Pack {
+        file: File,
+        length: u64,
+        tv_sizes: Vec<u8>,
+    }
+
+    pub(crate) fn tv_frame_sizes() -> &'static [u8] {
+        &PACK.get().expect("资源包必须在界面初始化前挂载").tv_sizes
+    }
+
+    impl Pack {
+        /// Read one slice with `pread` instead of mapping the multi-gigabyte pack.
+        /// Low-memory iPads reject a single mapping of the whole file with ENOMEM.
+        fn read(&self, offset: u64, len: usize) -> Result<Cow<'static, [u8]>> {
+            let end = offset.checked_add(len as u64).context("资源切片越界")?;
+            ensure!(end <= self.length, "资源切片越界");
+            if len == 0 {
+                return Ok(Cow::Owned(Vec::new()));
+            }
+            let mut bytes = vec![0u8; len];
+            self.file
+                .read_exact_at(&mut bytes, offset)
+                .with_context(|| format!("读取资源包失败（偏移 {offset}，长度 {len}）"))?;
+            Ok(Cow::Owned(bytes))
+        }
+
+        /// Stream one slot through SHA-256 in fixed windows.
+        fn digest_slot(file: &File, index: usize) -> Result<[u8; 32]> {
+            let (offset, len) = SLOTS[index];
+            let mut hasher = Sha256::new();
+            let mut window = vec![0u8; WINDOW.min(len as usize)];
+            let mut left = len;
+            let mut at = offset;
+            while left > 0 {
+                let count = window.len().min(left as usize);
+                file.read_exact_at(&mut window[..count], at)
+                    .with_context(|| format!("读取资源包失败（第 {index} 项）"))?;
+                hasher.update(&window[..count]);
+                at += count as u64;
+                left -= count as u64;
+            }
+            Ok(hasher.finalize().into())
+        }
+
+        /// Every slot is proven against the digest frozen into this executable the
+        /// first time its bytes are used, whole pack hashing is not needed.
+        fn ensure_verified(&self, index: usize) -> Result<()> {
+            if verified(index) {
+                return Ok(());
+            }
+            let digest = Self::digest_slot(&self.file, index)?;
+            ensure!(
+                digest == SLOT_DIGESTS[index],
+                "资源包损坏，或与本安装包不是同一次构建的（第 {index} 项校验不符）"
+            );
+            mark_verified(index);
+            Ok(())
+        }
+    }
+
+    static PACK: OnceLock<Pack> = OnceLock::new();
     const SLOTS: &[(u64, u64)] = include!(concat!(env!("OUT_DIR"), "/ios-offsets.rs"));
+    const SLOT_DIGESTS: &[[u8; 32]] = include!(concat!(env!("OUT_DIR"), "/ios-digests.rs"));
     const TEXTS: &[(&str, usize)] = include!(concat!(env!("OUT_DIR"), "/ios-texts.rs"));
+
+    fn verified_flags() -> &'static Mutex<Vec<bool>> {
+        static FLAGS: OnceLock<Mutex<Vec<bool>>> = OnceLock::new();
+        FLAGS.get_or_init(|| Mutex::new(vec![false; SLOTS.len()]))
+    }
+
+    fn verified(index: usize) -> bool {
+        *verified_flags()
+            .lock()
+            .unwrap()
+            .get(index)
+            .unwrap_or(&false)
+    }
+
+    fn mark_verified(index: usize) {
+        if let Some(flag) = verified_flags().lock().unwrap().get_mut(index) {
+            *flag = true;
+        }
+    }
+
+    #[derive(Clone, Copy)]
+    pub struct AssetSlice {
+        data: AssetData,
+        offset: usize,
+        len: usize,
+    }
+
+    impl AssetSlice {
+        pub fn whole(data: AssetData) -> Self {
+            Self {
+                data,
+                offset: 0,
+                len: size(data),
+            }
+        }
+
+        pub fn new(data: AssetData, offset: usize, len: usize) -> Result<Self> {
+            ensure!(
+                offset.checked_add(len).is_some_and(|end| end <= size(data)),
+                "资源切片越界"
+            );
+            Ok(Self { data, offset, len })
+        }
+
+        pub fn size(self) -> usize {
+            self.len
+        }
+
+        pub fn load(self) -> Result<Cow<'static, [u8]>> {
+            match self.data {
+                AssetData::Embedded(bytes) => {
+                    Ok(Cow::Borrowed(&bytes[self.offset..self.offset + self.len]))
+                }
+                AssetData::Packed(index) => {
+                    let (slot_offset, slot_len) =
+                        *SLOTS.get(index).context("资源包槽位编号无效")?;
+                    ensure!(
+                        (self.offset as u64)
+                            .checked_add(self.len as u64)
+                            .is_some_and(|end| end <= slot_len),
+                        "资源切片越界"
+                    );
+                    let offset = slot_offset
+                        .checked_add(self.offset as u64)
+                        .context("资源切片越界")?;
+                    let pack = PACK.get().expect("资源包必须在界面初始化前挂载");
+                    if self.offset == 0 && self.len as u64 == slot_len {
+                        // The whole slot is read anyway, so its digest is checked in the same pass.
+                        let bytes = pack.read(offset, self.len)?;
+                        if !verified(index) {
+                            let digest: [u8; 32] = Sha256::digest(&bytes).into();
+                            ensure!(
+                                digest == SLOT_DIGESTS[index],
+                                "资源包损坏，或与本安装包不是同一次构建的（第 {index} 项校验不符）"
+                            );
+                            mark_verified(index);
+                        }
+                        return Ok(bytes);
+                    }
+                    pack.ensure_verified(index)?;
+                    pack.read(offset, self.len)
+                }
+            }
+        }
+    }
+
+    pub fn load(data: AssetData) -> Result<Cow<'static, [u8]>> {
+        AssetSlice::whole(data).load()
+    }
+
+    pub fn size(data: AssetData) -> usize {
+        match data {
+            AssetData::Embedded(bytes) => bytes.len(),
+            AssetData::Packed(index) => SLOTS[index].1 as usize,
+        }
+    }
 
     /// The container's Documents folder, visible in the Files app so the pack and
     /// the saves can be copied in or out without a Mac.
@@ -74,7 +290,9 @@ mod ios {
 
     #[unsafe(no_mangle)]
     pub extern "C" fn clannad_ios_pack_sha256() -> *const std::ffi::c_char {
-        concat!(env!("CLANNAD_IOS_PACK_SHA256"), "\0").as_ptr().cast()
+        concat!(env!("CLANNAD_IOS_PACK_SHA256"), "\0")
+            .as_ptr()
+            .cast()
     }
 
     pub fn mount() -> Result<()> {
@@ -88,18 +306,21 @@ mod ios {
                 path.display()
             )
         })?;
-        // The pack lives outside the bundle and never changes while running.
-        let map = unsafe { MmapOptions::new().map(&file).context("映射资源包失败")? };
-        verify(&map)?;
-        let _ = PACK.set(map);
+        let (length, tv_sizes) = verify_pack(&file)?;
+        spot_check(&file)?;
+        let _ = PACK.set(Pack { file, length, tv_sizes });
         Ok(())
     }
 
-    fn verify(map: &[u8]) -> Result<()> {
-        let length = map.len() as u64;
+    fn verify_pack(file: &File) -> Result<(u64, Vec<u8>)> {
+        let length = file.metadata().context("无法读取资源包信息")?.len();
         ensure!(length >= HEADER, "资源包不完整");
-        ensure!(&map[..8] == MAGIC, "这不是 CLANNAD 资源包");
-        let word = |range: std::ops::Range<usize>| u64::from_le_bytes(map[range].try_into().unwrap());
+        let mut header = [0u8; HEADER as usize];
+        file.read_exact_at(&mut header, 0)
+            .context("读取资源包头失败")?;
+        ensure!(&header[..8] == MAGIC, "这不是 CLANNAD 资源包");
+        let word =
+            |range: std::ops::Range<usize>| u64::from_le_bytes(header[range].try_into().unwrap());
         let payload = word(8..16);
         let count = word(16..24);
         ensure!(
@@ -113,44 +334,74 @@ mod ios {
             payload.saturating_add(HEADER)
         );
         for (offset, size) in SLOTS {
-            ensure!(*offset >= HEADER && offset + size <= length, "资源包槽位越界");
+            ensure!(
+                *offset >= HEADER && offset.checked_add(*size).is_some_and(|end| end <= length),
+                "资源包槽位越界"
+            );
+        }
+        // The renderer builds the TV frame table at startup. Validate its small
+        // index in the wizard and keep the checked bytes from the mounted file.
+        let AssetData::Packed(index) = crate::assets::TV_ENDING_SIZES else {
+            anyhow::bail!("片尾索引不在资源包中");
+        };
+        let (offset, len) = SLOTS[index];
+        let mut sizes = vec![0; len as usize];
+        file.read_exact_at(&mut sizes, offset).context("无法读取片尾索引")?;
+        let digest: [u8; 32] = Sha256::digest(&sizes).into();
+        ensure!(
+            digest == SLOT_DIGESTS[index],
+            "片尾索引校验失败，请更换与安装包同一次构建的 standard.pak"
+        );
+        Ok((length, sizes))
+    }
+
+    /// Hash a few small slots spread through the pack: enough to tell a pack
+    /// from another build in well under a second, instead of streaming all of
+    /// it. The rest is proven slot by slot when it is first loaded.
+    fn spot_check(file: &File) -> Result<()> {
+        let small: Vec<usize> = SLOTS
+            .iter()
+            .enumerate()
+            .filter(|(_, (_, size))| *size > 0 && *size <= SAMPLE_LIMIT)
+            .map(|(index, _)| index)
+            .collect();
+        for pick in [0, small.len() / 2, small.len().saturating_sub(1)] {
+            let Some(&index) = small.get(pick) else {
+                continue;
+            };
+            let digest = Pack::digest_slot(file, index)?;
+            ensure!(
+                digest == SLOT_DIGESTS[index],
+                "资源包损坏，或与本安装包不是同一次构建的（第 {index} 项校验不符，请使用与安装包同一次构建的 standard.pak）"
+            );
         }
         Ok(())
     }
 
     /// The setup wizard asks before the runtime exists. Nothing is kept between
     /// calls, so a pack replaced by the wizard is judged on its own bytes
-    /// rather than on the mapping of the one it replaced.
+    /// rather than on the file opened for the one it replaced.
     #[unsafe(no_mangle)]
     pub extern "C" fn clannad_ios_pack_check() -> *const std::ffi::c_char {
-        use std::{ffi::CString, sync::OnceLock};
-        static MESSAGE: OnceLock<CString> = OnceLock::new();
+        use std::ffi::CString;
+        static MESSAGE: Mutex<Option<CString>> = Mutex::new(None);
         let outcome = (|| -> Result<()> {
             let path = pack_path()?;
             let file = File::open(&path)
                 .with_context(|| format!("没有找到 {}。请选择 standard.pak", path.display()))?;
-            let map = unsafe { MmapOptions::new().map(&file).context("映射资源包失败")? };
-            verify(&map)
+            verify_pack(&file)?;
+            spot_check(&file)
         })();
-        match outcome {
-            Ok(()) => std::ptr::null(),
-            Err(error) => MESSAGE
-                .get_or_init(|| {
-                    CString::new(format!("{error:#}").replace('\0', "")).expect("no NUL")
-                })
-                .as_ptr(),
-        }
-    }
-
-    pub fn resolve(data: AssetData) -> &'static [u8] {
-        match data {
-            AssetData::Embedded(bytes) => bytes,
-            AssetData::Packed(index) => {
-                let pack = PACK.get().expect("资源包必须在界面初始化前挂载");
-                let (offset, length) = SLOTS[index];
-                &pack[offset as usize..(offset + length) as usize]
+        // Kept in a lock so a later call can report a different reason.
+        let mut slot = MESSAGE.lock().unwrap();
+        *slot = match outcome {
+            Ok(()) => None,
+            Err(error) => {
+                Some(CString::new(format!("{error:#}").replace('\0', "")).expect("no NUL"))
             }
-        }
+        };
+        slot.as_ref()
+            .map_or(std::ptr::null(), |message| message.as_ptr())
     }
 
     pub fn read_text(path: &str) -> Result<Cow<'static, str>> {
@@ -159,8 +410,14 @@ mod ios {
             .find(|(name, _)| *name == path)
             .map(|(_, index)| *index)
             .with_context(|| format!("资源包缺少文本 {path}"))?;
-        let bytes = resolve(AssetData::Packed(index));
-        Ok(Cow::Borrowed(std::str::from_utf8(bytes).context("资源包文本编码异常")?))
+        match load(AssetData::Packed(index))? {
+            Cow::Borrowed(bytes) => Ok(Cow::Borrowed(
+                std::str::from_utf8(bytes).context("资源包文本编码异常")?,
+            )),
+            Cow::Owned(bytes) => Ok(Cow::Owned(
+                String::from_utf8(bytes).context("资源包文本编码异常")?,
+            )),
+        }
     }
 }
 
@@ -189,10 +446,14 @@ mod android {
     static PACK: OnceLock<Pack> = OnceLock::new();
     static APK_APP: OnceLock<AndroidApp> = OnceLock::new();
     const COUNT: usize = include!(concat!(env!("OUT_DIR"), "/android-count.rs"));
-    const ART_HASHES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/android-art-hashes.rs"));
+    const ART_HASHES: &[(&str, &str)] =
+        include!(concat!(env!("OUT_DIR"), "/android-art-hashes.rs"));
 
     pub fn original_art_sha256(path: &str) -> Option<&'static str> {
-        ART_HASHES.iter().find(|(source, _)| *source == path).map(|(_, hash)| *hash)
+        ART_HASHES
+            .iter()
+            .find(|(source, _)| *source == path)
+            .map(|(_, hash)| *hash)
     }
 
     pub fn mount(app: &AndroidApp) -> Result<()> {
@@ -245,11 +506,21 @@ mod android {
     /// Parse large text directly from the APK rather than extracting a second
     /// copy inside the native library. The caller drops this buffer after parsing.
     pub fn read_text(path: &str) -> Result<Cow<'static, str>> {
-        let name = CString::new(path.strip_prefix("assets/").context("Invalid bundled text path")?)?;
-        let manager = APK_APP.get().context("APK mounted before reading text")?.asset_manager();
-        let mut asset = manager.open(&name).with_context(|| format!("Missing APK text {path}"))?;
+        let name = CString::new(
+            path.strip_prefix("assets/")
+                .context("Invalid bundled text path")?,
+        )?;
+        let manager = APK_APP
+            .get()
+            .context("APK mounted before reading text")?
+            .asset_manager();
+        let mut asset = manager
+            .open(&name)
+            .with_context(|| format!("Missing APK text {path}"))?;
         let mut text = String::new();
-        asset.read_to_string(&mut text).with_context(|| format!("Read APK text {path}"))?;
+        asset
+            .read_to_string(&mut text)
+            .with_context(|| format!("Read APK text {path}"))?;
         Ok(Cow::Owned(text))
     }
 
@@ -264,5 +535,50 @@ mod android {
                 &pack.banks[bank][start..end]
             }
         }
+    }
+
+    #[derive(Clone, Copy)]
+    pub struct AssetSlice {
+        data: AssetData,
+        offset: usize,
+        len: usize,
+    }
+
+    impl AssetSlice {
+        pub fn whole(data: AssetData) -> Self {
+            Self {
+                data,
+                offset: 0,
+                len: resolve(data).len(),
+            }
+        }
+
+        pub fn new(data: AssetData, offset: usize, len: usize) -> Result<Self> {
+            ensure!(
+                offset
+                    .checked_add(len)
+                    .is_some_and(|end| end <= resolve(data).len()),
+                "资源切片越界"
+            );
+            Ok(Self { data, offset, len })
+        }
+
+        pub fn size(self) -> usize {
+            self.len
+        }
+
+        pub fn load(self) -> Result<Cow<'static, [u8]>> {
+            Ok(Cow::Borrowed(
+                &resolve(self.data)[self.offset..self.offset + self.len],
+            ))
+        }
+    }
+
+    pub fn load(data: AssetData) -> Result<Cow<'static, [u8]>> {
+        Ok(Cow::Borrowed(resolve(data)))
+    }
+
+    pub fn size(data: AssetData) -> usize {
+        resolve(data).len()
     }
 }
