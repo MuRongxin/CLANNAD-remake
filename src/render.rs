@@ -70,7 +70,7 @@ pub struct Quad {
     pub texture: usize,
     /// Save and chapter previews use the bundled artwork.
     pub standard_art: bool,
-    /// Compact timeline previews decode asynchronously into a small texture cache.
+    /// Timeline and save previews decode asynchronously into a small texture cache.
     pub thumbnail: bool,
     /// Keep logical viewport coordinates during menu transitions while fading with the layer.
     pub fixed_in_menu: bool,
@@ -228,6 +228,8 @@ pub struct Frame {
     pub hd_art: bool,
     pub(crate) upcoming: Vec<ArtKey>,
     pub(crate) fast_forward: bool,
+    /// Large timeline cards can sharpen in place without delaying presentation.
+    pub(crate) refine_thumbnails: bool,
     pub text: Vec<Text>,
     pub fonts: FontPreferences,
     pub text_mode: TextMode,

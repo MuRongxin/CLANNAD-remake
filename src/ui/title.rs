@@ -388,6 +388,7 @@ mod tests {
         ui.perform(Action::Open(View::Title));
         ui.perform(Action::TitleSelect(1));
         assert_eq!(ui.view, View::Load);
+        archive::settle(&mut ui);
         ui.frame();
         assert!(
             ui.buttons
@@ -396,6 +397,7 @@ mod tests {
         );
         ui.perform(Action::PickArchive(0));
         assert_eq!(ui.view, View::Load);
+        archive::settle(&mut ui);
         ui.perform(Action::ArchiveDecide(true));
         assert_eq!(ui.view, View::Play);
         assert_eq!(ui.engine.node().id, "hill.question");

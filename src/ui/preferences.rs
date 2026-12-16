@@ -161,17 +161,21 @@ impl Ui {
             && self.director.is_message()
             && self.complete()
         {
-            self.read_dirty |= self
-                .read_progress
-                .nodes
-                .insert(self.engine.node().id.clone());
+            let id = &self.engine.node().id;
+            if !self.read_progress.nodes.contains(id) && self.read_progress.nodes.insert(id.clone()) {
+                self.read_dirty = true;
+                self.pending_read_count = self.pending_read_count.saturating_add(1);
+            }
         }
     }
 
     pub fn flush_read_progress(&mut self) {
         if self.read_dirty {
             match settings::write_json(&self.read_progress_path, &self.read_progress) {
-                Ok(()) => self.read_dirty = false,
+                Ok(()) => {
+                    self.read_dirty = false;
+                    self.pending_read_count = 0;
+                }
                 Err(error) => eprintln!("无法保存已读记录：{error}"),
             }
         }

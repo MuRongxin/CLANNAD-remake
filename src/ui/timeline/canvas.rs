@@ -156,10 +156,9 @@ fn still(f: &mut Frame, engine: &Engine, s: &Timeline, i: usize, r: Rect) {
                 .filter_map(|q| archive::thumbnail_quad(q, r, 0.5)),
         );
     }
-    if s.zoom < 0.64 && !s.library {
-        for quad in &mut f.quads[start..] {
-            quad.thumbnail = quad.texture != 0;
-        }
+    // Even at full zoom, the map must remain drawable with a cold cache.
+    for quad in &mut f.quads[start..] {
+        quad.thumbnail = quad.texture != 0;
     }
 }
 
@@ -282,6 +281,7 @@ impl Ui {
     pub(in crate::ui) fn draw_timeline(&mut self, f: &mut Frame) {
         let s = &mut self.timeline;
         let z = s.zoom;
+        f.refine_thumbnails = z >= 0.64 && !s.library && !s.dragged && s.mini_drag.is_none();
         let viewport = [s.left(), 64., 1280. - s.left(), s.bottom() - 64.];
         if s.screen_x(MAP.boundary) < s.left() {
             s.book(true);

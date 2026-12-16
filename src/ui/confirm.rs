@@ -18,16 +18,7 @@ use std::{
 };
 use winit::keyboard::{Key, NamedKey};
 
-// Logical crop rectangles for the fixed quit candidates. Validate against
-// their alpha channels in tests instead of decoding every candidate on click.
-const QUIT_Z_BOUNDS: Rect = [395.5, 12.5, 682.5, 1073.5];
-const QUIT_PORTRAITS: [(&str, Rect); 5] = [
-    ("CGNG10", [397., 62., 654.5, 1024.]),
-    ("CGNG12Z", QUIT_Z_BOUNDS),
-    ("CGNG13Z", QUIT_Z_BOUNDS),
-    ("CGNG14Z", QUIT_Z_BOUNDS),
-    ("CGNG17Z", QUIT_Z_BOUNDS),
-];
+const QUIT_PORTRAITS: [&str; 5] = ["CGNG10", "CGNG12Z", "CGNG13Z", "CGNG14Z", "CGNG17Z"];
 const LINE_HEIGHT: f32 = 27.;
 
 #[derive(Default)]
@@ -36,7 +27,6 @@ pub(super) struct State {
     last_quit: Option<usize>,
     next_quit: Option<Portrait>,
     overlay_start: Option<std::time::Instant>,
-    portrait_bounds: HashMap<usize, Option<Rect>>,
 }
 
 #[derive(Clone, Copy)]
@@ -50,12 +40,12 @@ impl State {
         self.overlay_start = Some(std::time::Instant::now());
     }
 
-    fn check(&mut self, art: &'static Art) -> Option<Portrait> {
-        let bounds = (*self
-            .portrait_bounds
-            .entry(art.texture)
-            .or_insert_with(|| visible_portrait_bounds(art)))?;
-        Some(Portrait { art, bounds })
+    fn check(art: &'static Art) -> Option<Portrait> {
+        art.bytes?;
+        Some(Portrait {
+            art,
+            bounds: super::menu::portrait_bounds(art.resource)?,
+        })
     }
 
     fn prepare_quit(&mut self, now: std::time::Instant) -> Option<Portrait> {
@@ -64,10 +54,8 @@ impl State {
         }
         let mut choices: Vec<_> = QUIT_PORTRAITS
             .into_iter()
-            .filter_map(|(name, bounds)| {
-                let art = assets::art(name)?;
-                art.bytes.map(|_| Portrait { art, bounds })
-            })
+            .filter_map(assets::art)
+            .filter_map(Self::check)
             .collect();
         if choices.len() > 1 {
             choices.retain(|p| Some(p.art.texture) != self.last_quit);
@@ -81,9 +69,9 @@ impl State {
 
     pub(super) fn hint_quit(&mut self, frame: &mut Frame, now: std::time::Instant) {
         if let Some(portrait) = self.prepare_quit(now) {
-            frame.upcoming.push(crate::render::ArtKey::Bundled(
-                portrait.art.texture,
-            ));
+            frame
+                .upcoming
+                .push(crate::render::ArtKey::Bundled(portrait.art.texture));
         }
     }
 
@@ -95,7 +83,6 @@ impl State {
     }
 
     fn scene_alternative(
-        &mut self,
         original: &'static Art,
         background: &str,
         engine: &Engine,
@@ -128,6 +115,14 @@ impl State {
         let current_index = nodes.iter().position(|node| node.id == current.id)?;
         let mut candidates = HashMap::new();
         for (index, node) in nodes.iter().enumerate() {
+            let mut sprites = node
+                .portraits
+                .iter()
+                .filter(|id| id.starts_with(prefix))
+                .peekable();
+            if sprites.peek().is_none() {
+                continue;
+            }
             let same_background = background.starts_with("BG") && node.background == background;
             let script_position = node.source.as_ref().filter(|pos| pos.scene == source.scene);
             let rank = match (script_position, &ranges) {
@@ -145,11 +140,7 @@ impl State {
                 _ => continue,
             };
             let distance = script_position.map_or(u32::MAX, |pos| pos.line.abs_diff(source.line));
-            for sprite in node
-                .portraits
-                .iter()
-                .filter(|sprite| sprite.starts_with(prefix))
-            {
+            for sprite in sprites {
                 let weight = (rank, distance, index.abs_diff(current_index));
                 candidates
                     .entry(sprite.as_str())
@@ -162,21 +153,19 @@ impl State {
         candidates
             .into_iter()
             .filter_map(|(resource, _)| assets::portrait_art(resource, background))
-            .find_map(|art| self.check(art))
+            .find_map(Self::check)
     }
 
-    fn settings_portrait(&mut self, original: &'static Art) -> Option<Portrait> {
+    fn settings_portrait(original: &'static Art) -> Option<Portrait> {
         let prefix = original.resource.get(..4)?;
-        self.check(original).or_else(|| {
-            assets::CHAPTER_ART
-                .iter()
-                .filter(|art| {
-                    art.resource.starts_with(prefix)
-                        && art.resource != original.resource
-                        && !art.resource.contains('_')
-                })
-                .find_map(|art| self.check(art))
-        })
+        assets::CHAPTER_ART
+            .iter()
+            .filter(|art| {
+                art.resource.starts_with(prefix)
+                    && art.resource != original.resource
+                    && !art.resource.contains('_')
+            })
+            .find_map(Self::check)
     }
 }
 
@@ -359,13 +348,8 @@ impl Ui {
                     .as_ref()
                     .filter(|t| t.progress(self.director.now_ms) < 0.5)
                     .map_or(state.resource.as_str(), |t| t.from.as_str());
-                self.confirmation.check(art).or_else(|| {
-                    self.confirmation.scene_alternative(
-                        art,
-                        background,
-                        &self.engine,
-                        &self.archive,
-                    )
+                State::check(art).or_else(|| {
+                    State::scene_alternative(art, background, &self.engine, &self.archive)
                 })
             }),
             _ => return,
@@ -496,12 +480,11 @@ impl Ui {
             ResetScope::Character(index) => {
                 let background = &self.director.state.resource;
                 character_portrait(index, background).and_then(|art| {
-                    self.confirmation
-                        .check(art)
+                    State::check(art)
                         .or_else(|| {
                             (self.previous != View::Title)
                                 .then(|| {
-                                    self.confirmation.scene_alternative(
+                                    State::scene_alternative(
                                         art,
                                         background,
                                         &self.engine,
@@ -510,7 +493,7 @@ impl Ui {
                                 })
                                 .flatten()
                         })
-                        .or_else(|| self.confirmation.settings_portrait(art))
+                        .or_else(|| State::settings_portrait(art))
                 })
             }
             _ => None,
@@ -618,7 +601,11 @@ impl Ui {
 
         let cursor = self.menu.local_point(false, self.cursor);
         let hover = (!self.menu.keyboard).then_some(cursor);
-        let manage = self.hd_import.prompt.as_ref().is_some_and(|p| p.status == HdStatus::Ready);
+        let manage = self
+            .hd_import
+            .prompt
+            .as_ref()
+            .is_some_and(|p| p.status == HdStatus::Ready);
         let default = if manage { layout.accept } else { layout.cancel };
         let focus = *self.panel.focus.get_or_insert(default);
         let selected = if hover.is_some_and(|pt| contains(layout.accept, pt)) {
@@ -758,69 +745,6 @@ fn draw_sections(
     }
 }
 
-// The bottom of a bust may be cropped. Exposed cuts along the head or sides
-// become visible when the dialog places the sprite away from the stage edge.
-fn visible_portrait_bounds(art: &Art) -> Option<Rect> {
-    let pixels = image::load_from_memory(art.bytes?).ok()?.into_rgba8();
-    let (width, height) = pixels.dimensions();
-    let (mut left, mut top, mut right, mut bottom) = (width, height, 0, 0);
-    let (mut solid_left, mut solid_top, mut solid_right) = (width, height, 0);
-    for (x, y, px) in pixels.enumerate_pixels() {
-        if px[3] > 12 {
-            left = left.min(x);
-            top = top.min(y);
-            right = right.max(x + 1);
-            bottom = bottom.max(y + 1);
-        }
-        if px[3] >= 128 {
-            solid_left = solid_left.min(x);
-            solid_top = solid_top.min(y);
-            solid_right = solid_right.max(x + 1);
-        }
-    }
-    if solid_right <= solid_left || bottom <= top {
-        return None;
-    }
-
-    // Near the canvas edge, a short run is meaningful. In transparent padding,
-    // require a much longer straight run to distinguish an old cut from a contour.
-    let scale = (width / art.size[0] as u32).max(1);
-    let top_limit = if solid_top < 4 * scale {
-        8 * scale
-    } else {
-        (right - left).div_ceil(8).max(24 * scale)
-    };
-    if has_straight_edge(
-        (left..right).map(|x| pixels.get_pixel(x, solid_top)[3]),
-        top_limit,
-    ) {
-        return None;
-    }
-    for x in [solid_left, solid_right - 1] {
-        let side_limit = if x < 4 * scale || x + 4 * scale >= width {
-            8 * scale
-        } else {
-            (bottom - top).div_ceil(8).max(24 * scale)
-        };
-        if has_straight_edge((top..bottom).map(|y| pixels.get_pixel(x, y)[3]), side_limit) {
-            return None;
-        }
-    }
-    // The crop and UV code uses logical PNG units for both 1x and 2x payloads.
-    Some([left, top, right - left, bottom - top].map(|n| n as f32 / scale as f32))
-}
-
-fn has_straight_edge(alpha: impl Iterator<Item = u8>, limit: u32) -> bool {
-    let mut run = 0;
-    for value in alpha {
-        run = if value >= 128 { run + 1 } else { 0 };
-        if run >= limit {
-            return true;
-        }
-    }
-    false
-}
-
 fn draw_portrait(frame: &mut Frame, art: &Art, [x, y, w, h]: Rect, dark: bool) {
     let scale = (440. / w).min(620. / h);
     let (width, height) = (w * scale, h * scale);
@@ -850,13 +774,12 @@ mod tests {
     use crate::ui::tests::temporary_ui;
 
     #[test]
-    fn quit_crops_match_art_and_prefetch_only_the_next_choice() {
-        for (name, bounds) in QUIT_PORTRAITS {
-            assert_eq!(
-                visible_portrait_bounds(assets::art(name).unwrap()),
-                Some(bounds),
-                "{name}",
-            );
+    fn quit_crops_fit_art_and_prefetch_only_the_next_choice() {
+        for name in QUIT_PORTRAITS {
+            let portrait = State::check(assets::art(name).unwrap()).unwrap();
+            let [x, y, w, h] = portrait.bounds;
+            assert!(x >= 0. && y >= 0. && w > 0. && h > 0.);
+            assert!(x + w <= portrait.art.size[0] && y + h <= portrait.art.size[1]);
         }
         let mut state = State::default();
         let now = std::time::Instant::now();

@@ -11,18 +11,60 @@ pub(super) struct Prompt {
     slot: usize,
     path: PathBuf,
     preview: Option<Card>,
+    pending: Option<Pending>,
     accept: bool,
+}
+
+impl Archive {
+    // Warm only the selected card. Scrolling the album must remain thumbnail-only.
+    pub(in crate::ui) fn hint_selected(&self, frame: &mut Frame) {
+        if frame.original_pack.is_some() { return; }
+        let card = if let Some(prompt) = &self.prompt {
+            prompt.preview.as_ref()
+        } else {
+            self.selection.and_then(|id| {
+                self.visible_slots().into_iter().zip(&self.slots)
+                    .find_map(|(slot, entry)| match entry {
+                        Slot::Saved(card) if slot == id => Some(card),
+                        _ => None,
+                    })
+            })
+        };
+        if let Some(card) = card {
+            for q in card.picture.iter().filter(|q| q.texture != 0 && q.original.is_none()).take(4) {
+                let key = crate::render::ArtKey::Bundled(q.texture);
+                if !frame.upcoming.contains(&key) {
+                    frame.upcoming.push(key);
+                }
+            }
+        }
+    }
+
+    pub(super) fn prompt_loading(&self) -> bool {
+        self.prompt.as_ref().is_some_and(|p| p.pending.is_some())
+    }
 }
 
 impl Ui {
     pub(in crate::ui) fn archive_mode(&mut self, auto: bool) {
-        if self.view != View::Load || self.archive.branches.is_some() == auto {
+        if self.view != View::Load {
+            return;
+        }
+        if self.archive.opening {
+            self.archive.requested_auto = auto;
+            if self.archive.branch_paths.is_some() {
+                self.show_archive_page(None);
+            }
+            return;
+        }
+        if self.archive.branches.is_some() == auto {
             return;
         }
         if auto {
-            let paths = match self.branch_paths() {
-                Ok(paths) => paths,
-                Err(error) => {
+            let paths = match &self.archive.branch_paths {
+                Some(Ok(paths)) => paths.clone(),
+                None => return,
+                Some(Err(error)) => {
                     self.notify(format!("读取分支存档失败：{error}"));
                     return;
                 }
@@ -70,13 +112,24 @@ impl Ui {
 
     fn confirm_archive(&mut self, slot: usize, path: PathBuf) {
         let saving = self.view == View::Save;
-        let preview = match self.read_archive_file(&path, slot) {
-            Slot::Saved(card) => Some(card),
-            _ if saving => None,
-            _ => {
-                self.notify("存档不可用");
-                return;
-            }
+        let cached = self
+            .archive
+            .visible_slots()
+            .into_iter()
+            .zip(&self.archive.slots)
+            .find(|(id, _)| *id == slot && slot != 0)
+            .map(|(_, entry)| entry);
+        let (preview, pending) = match cached {
+            Some(Slot::Saved(card)) => (Some(card.clone()), None),
+            Some(Slot::Unavailable) if saving => (None, None),
+            _ => (
+                None,
+                Some(
+                    self.archive
+                        .reader
+                        .start(Request::Page(vec![(slot, path.clone())])),
+                ),
+            ),
         };
         self.archive.cancel_double_click();
         self.archive.drag = None;
@@ -84,9 +137,31 @@ impl Ui {
             slot,
             path,
             preview,
+            pending,
             accept: false,
         });
         self.buttons.clear();
+    }
+
+    pub(super) fn poll_archive_prompt(&mut self) {
+        let Some(prompt) = &self.archive.prompt else {
+            return;
+        };
+        let Some(pending) = &prompt.pending else {
+            return;
+        };
+        let preview = match pending.events.try_recv() {
+            Ok(ReadEvent::Row(id, data)) => data.and_then(|d| d.card(self, id)),
+            Err(std::sync::mpsc::TryRecvError::Empty) => return,
+            _ => None,
+        };
+        if preview.is_none() && self.view == View::Load {
+            self.archive_decide(false);
+            self.notify("存档不可用");
+        } else if let Some(prompt) = &mut self.archive.prompt {
+            prompt.pending = None;
+            prompt.preview = preview;
+        }
     }
 
     pub(in crate::ui) fn read_selected(&mut self) {
@@ -98,6 +173,9 @@ impl Ui {
     }
 
     pub(in crate::ui) fn archive_decide(&mut self, accept: bool) {
+        if accept && self.archive.prompt_loading() {
+            return;
+        }
         if let Some(prompt) = self.archive.prompt.take() {
             self.buttons.clear();
             if accept {
@@ -509,7 +587,11 @@ impl Ui {
         } else {
             f.text(
                 "confirm_archive_broken",
-                "此存档无法读取，覆盖后将无法恢复。",
+                if prompt.pending.is_some() {
+                    "读取中…"
+                } else {
+                    "此存档无法读取，覆盖后将无法恢复。"
+                },
                 [403., 400., 475., 28.],
                 15.,
                 p.ink,
@@ -542,7 +624,7 @@ impl Ui {
                 id,
                 label,
                 [x, 446., w, 41.],
-                Some(Action::ArchiveDecide(yes)),
+                (!yes || !self.archive.prompt_loading()).then_some(Action::ArchiveDecide(yes)),
                 if yes == accept {
                     Kind::Primary
                 } else {

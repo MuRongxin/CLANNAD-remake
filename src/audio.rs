@@ -4,6 +4,7 @@ use std::{borrow::Cow, io::Cursor};
 pub(crate) mod original;
 mod decoder;
 mod music;
+mod score;
 use decoder::decode_audio;
 mod settings;
 pub(crate) mod setup;
@@ -61,6 +62,7 @@ pub struct Audio {
     // Only ordinary music can overlap. Movie clocks and scripted stops stay exact.
     outgoing: Option<(Player, f32)>,
     switch_gain: f32,
+    score_loader: score::Loader,
     decoded_music: Option<(&'static str, MusicSource)>,
     voice: Option<Player>,
     nature: Option<Player>,
@@ -104,6 +106,7 @@ impl Audio {
             music: None,
             outgoing: None,
             switch_gain: 1.,
+            score_loader: score::Loader::default(),
             decoded_music: None,
             voice: None,
             nature: None,
@@ -328,6 +331,7 @@ impl Audio {
         self.start_score(theme, elapsed_ms, looping, 1.);
     }
     pub fn start_score(&mut self, theme: &'static str, elapsed_ms: u64, looping: bool, gain: f32) {
+        self.score_loader.cancel();
         let previous_gain = self.music_gain * self.switch_gain;
         self.finish_switch();
         if let Some(old) = self.music.take() {
@@ -381,6 +385,13 @@ impl Audio {
             }
             return;
         }
+        // Movie clocks, title playback and warm seeks retain their immediate path.
+        if self.decoded_music.is_none() && !matches!(theme, "OP00" | "title") {
+            match self.score_loader.request(theme, elapsed_ms, looping) {
+                Ok(()) => return,
+                Err(error) => eprintln!("Background music worker unavailable: {error}"),
+            }
+        }
         let loaded = if let Some((_, source)) = &self.decoded_music {
             Ok(source.clone())
         } else {
@@ -390,6 +401,17 @@ impl Audio {
             }
             MusicSource::decode(bytes, music::specification(theme))
         };
+        self.install_score(loaded, elapsed_ms, looping);
+    }
+    pub fn cancel_pending_score(&mut self) {
+        if self.score_loader.busy() {
+            self.score_loader.cancel();
+            self.finish_switch();
+        }
+    }
+    fn install_score(&mut self, loaded: anyhow::Result<MusicSource>, elapsed_ms: u64, looping: bool) {
+        let Some(device) = &self.device else { return };
+        let theme = self.theme;
         match loaded {
             Ok(mut source) => {
                 source.set_looping(looping);
@@ -761,6 +783,7 @@ impl Audio {
         self.switch_gain = 1.;
     }
     pub fn stop_music(&mut self) {
+        self.score_loader.cancel();
         self.finish_switch();
         if let Some(player) = self.music.take() {
             player.stop();
@@ -848,7 +871,11 @@ impl Audio {
 
     /// Recompute as clips finish; fades are deterministic and do not alter playback time.
     pub fn update_mix(&mut self, delta_ms: u64, context: MusicContext) {
-        if self.outgoing.is_some() {
+        if let Some((decoded, offset, looping)) = self.score_loader.poll() {
+            self.install_score(decoded, offset, looping);
+        }
+        // Keep the outgoing score audible until the new PCM can crossfade.
+        if self.outgoing.is_some() && !self.score_loader.busy() {
             self.switch_gain = approach_gain(self.switch_gain, 1., delta_ms as f32 / MUSIC_SWITCH_MS);
             if self.switch_gain >= 1. {
                 self.finish_switch();
@@ -1103,16 +1130,20 @@ fn music_bytes(theme: &str) -> Cow<'static, [u8]> {
         return Cow::Borrowed(clannad_remake::assets::music_bytes(TV_ENDING)
             .expect("bundled TV ending soundtrack"));
     }
-    let spec = music::specification(theme);
-    let (kind,id,local)=("music", spec.resource.as_str(), spec.asset.as_str());
-    sources::current().load(kind, id, &[local.into()], None, |provider| {
-        if theme == "OP00" { provider.opening_soundtrack() } else { provider.music(id) }
-    }).unwrap_or_else(|error| {
+    let (kind, id) = ("music", music::specification(theme).resource.as_str());
+    load_music(&sources::current(), theme).unwrap_or_else(|error| {
         if theme != "OP00" {
             eprintln!("Music load failed: resource={theme} error={error}");
         }
         sources::failed(kind, id, &error);
         Cow::Borrowed(&[])
+    })
+}
+
+fn load_music(source: &sources::Sources, theme: &str) -> std::io::Result<Cow<'static, [u8]>> {
+    let spec = music::specification(theme);
+    source.load("music", &spec.resource, std::slice::from_ref(&spec.asset), None, |provider| {
+        if theme == "OP00" { provider.opening_soundtrack() } else { provider.music(&spec.resource) }
     })
 }
 

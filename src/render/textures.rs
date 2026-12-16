@@ -192,7 +192,7 @@ impl TextureCache {
                 .iter()
                 .filter_map(|quad| hd.key(quad))
                 .collect::<HashSet<_>>();
-            let upcoming = frame.upcoming.iter().filter_map(|key| match key {
+            let upcoming = frame.upcoming.iter().take(if frame.fast_forward { 0 } else { 2 }).filter_map(|key| match key {
                 ArtKey::Bundled(i) => hd.texture_key(*i),
                 ArtKey::Original(_) => None,
             }).collect::<Vec<_>>();
@@ -272,7 +272,19 @@ impl TextureCache {
         let mut active = Vec::new();
         let mut hints = Cow::Borrowed(frame.upcoming.as_slice());
         for q in quads {
-            if !q.thumbnail && self.hd_texture(q).is_none()
+            if q.thumbnail {
+                // Reuse the bounded scene cache for large cards. Selected
+                // artwork is already first in hints, ordinary cards never
+                // join the set of images required to present this frame.
+                if frame.refine_thumbnails && thumbnails::needs_detail(q, scale)
+                    && let Some(key) = self.scene_key(q)
+                    && !hints.contains(&key)
+                {
+                    hints.to_mut().push(key);
+                }
+                continue;
+            }
+            if self.hd_texture(q).is_none()
                 && let Some(key) = self.scene_key(q)
             {
                 // A dialog is usable before its decorative portrait arrives.
@@ -414,8 +426,9 @@ impl TextureCache {
     }
     pub fn get(&self, quad: &Quad, presented: &mut Vec<PresentedArtwork>) -> Option<&wgpu::BindGroup> {
         let hd = self.hd_texture(quad);
+        let detail = quad.thumbnail.then(|| self.scene.get(ArtKey::Bundled(quad.texture))).flatten();
         let group = if quad.thumbnail {
-            self.thumbnails.get(quad.texture)
+            detail.unwrap_or_else(|| self.thumbnails.get(quad.texture))
         } else if let Some(texture) = hd {
             &texture.group
         } else if let Some(key) = self.scene_key(quad) {
@@ -426,7 +439,7 @@ impl TextureCache {
             &self.groups[&quad.texture].0
         };
         if (quad.tint[3] > 0. || quad.bottom_tint[3] > 0.)
-            && (!quad.thumbnail || self.thumbnails.ready(quad.texture))
+            && (!quad.thumbnail || detail.is_some() || self.thumbnails.ready(quad.texture))
             && let Some(&Some(path)) = self.artwork_paths.get(quad.texture)
         {
             let variant = if quad.original.is_some() {

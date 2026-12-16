@@ -1,5 +1,5 @@
-//! Bounded scene decoding. Only one job can be outstanding, with no queue of
-//! speculative work to drain after a seek, load, pack change or fast-forward.
+//! Bounded decoding: at most one speculative image. On larger devices
+//! a second lane can serve a visible miss immediately after a jump.
 use super::{Pack, upload};
 use crate::render::ArtKey;
 use anyhow::{Result, ensure};
@@ -32,10 +32,36 @@ struct Entry {
     used: u64,
 }
 
+struct Lane {
+    request: mpsc::SyncSender<(ArtKey, Source)>,
+    result: mpsc::Receiver<(ArtKey, Source, Result<RgbaImage>)>,
+    busy: Option<ArtKey>,
+}
+
+impl Lane {
+    fn new() -> Result<Self> {
+        let (request, work) = mpsc::sync_channel::<(ArtKey, Source)>(1);
+        let (send, result) = mpsc::sync_channel(1);
+        std::thread::Builder::new()
+            .name("scene-decode".into())
+            .spawn(move || {
+                while let Ok((key, source)) = work.recv() {
+                    let image = source.decode(key);
+                    if send.send((key, source, image)).is_err() {
+                        break;
+                    }
+                }
+            })?;
+        Ok(Self {
+            request,
+            result,
+            busy: None,
+        })
+    }
+}
+
 pub(super) struct Cache {
-    requests: mpsc::SyncSender<(ArtKey, Source)>,
-    results: mpsc::Receiver<(ArtKey, Source, Result<RgbaImage>)>,
-    busy: bool,
+    lanes: Vec<Lane>,
     pack: Option<Arc<Pack>>,
     entries: HashMap<ArtKey, Entry>,
     cold: HashSet<ArtKey>,
@@ -59,22 +85,14 @@ fn next_request(
 
 impl Cache {
     pub(super) fn new(limit: usize) -> Result<Self> {
-        let (requests, work) = mpsc::sync_channel::<(ArtKey, Source)>(1);
-        let (send, results) = mpsc::sync_channel(1);
-        std::thread::Builder::new()
-            .name("scene-decode".into())
-            .spawn(move || {
-                while let Ok((key, source)) = work.recv() {
-                    let image = source.decode(key);
-                    if send.send((key, source, image)).is_err() {
-                        break;
-                    }
-                }
-            })?;
+        let mut lanes = vec![Lane::new()?];
+        if limit > 48 << 20
+            && let Ok(lane) = Lane::new()
+        {
+            lanes.push(lane);
+        }
         Ok(Self {
-            requests,
-            results,
-            busy: false,
+            lanes,
             pack: None,
             entries: HashMap::new(),
             cold: HashSet::new(),
@@ -108,10 +126,16 @@ impl Cache {
             "当前画面需要原版图片目录"
         );
         self.cold.retain(|key| hints.contains(key));
-        if self.busy {
-            match self.results.try_recv() {
+        // At most one GPU upload per frame. Prefer the displayed shot.
+        self.lanes
+            .sort_unstable_by_key(|lane| !lane.busy.is_some_and(|k| active.contains(&k)));
+        for lane in &mut self.lanes {
+            if lane.busy.is_none() {
+                continue;
+            }
+            match lane.result.try_recv() {
                 Ok((key, source, image)) => {
-                    self.busy = false;
+                    lane.busy = None;
                     let same_pack = match source {
                         Source::Original(p) => {
                             self.pack.as_ref().is_some_and(|pack| Arc::ptr_eq(pack, &p))
@@ -152,6 +176,7 @@ impl Cache {
                             }
                         }
                     }
+                    break;
                 }
                 Err(mpsc::TryRecvError::Empty) => {}
                 Err(mpsc::TryRecvError::Disconnected) => anyhow::bail!("场景解码线程已停止"),
@@ -170,7 +195,10 @@ impl Cache {
                 .entries
                 .iter()
                 .filter(|(k, _)| !active.contains(k))
-                .min_by_key(|(k, e)| (hints.contains(k), e.used))
+                .min_by_key(|(k, e)| {
+                    let distance = hints.iter().position(|h| h == *k).unwrap_or(usize::MAX);
+                    (std::cmp::Reverse(distance), e.used)
+                })
             else {
                 break;
             };
@@ -179,31 +207,40 @@ impl Cache {
                 self.cold.insert(key);
             }
         }
-        let Some((key, required)) = next_request(
-            active,
-            hints,
-            |k| {
-                !self.entries.contains_key(k)
-                    && match *k {
-                        ArtKey::Bundled(i) => bytes.get(i).is_some_and(Option::is_some),
-                        ArtKey::Original(_) => self.pack.is_some(),
-                    }
-            },
-            &self.cold,
-        ) else {
-            return Ok(true);
+        let missing = |k: &ArtKey| {
+            !self.entries.contains_key(k)
+                && match *k {
+                    ArtKey::Bundled(i) => bytes.get(i).is_some_and(Option::is_some),
+                    ArtKey::Original(_) => self.pack.is_some(),
+                }
         };
-        if !self.busy {
+        let ready = !active.iter().any(missing);
+        while let Some(index) = self.lanes.iter().position(|lane| lane.busy.is_none()) {
+            let in_flight = |k: &ArtKey| self.lanes.iter().any(|l| l.busy == Some(*k));
+            let speculating = self
+                .lanes
+                .iter()
+                .filter_map(|l| l.busy)
+                .any(|k| !active.contains(&k));
+            let Some((key, _)) = next_request(
+                active,
+                if speculating { &[] } else { hints },
+                |k| missing(k) && !in_flight(k),
+                &self.cold,
+            ) else {
+                break;
+            };
             let source = match key {
                 ArtKey::Bundled(i) => Source::Bundled(bytes[i].unwrap()),
                 ArtKey::Original(_) => Source::Original(self.pack.as_ref().unwrap().clone()),
             };
-            self.requests
+            self.lanes[index]
+                .request
                 .try_send((key, source))
                 .map_err(|_| anyhow::anyhow!("无法提交场景解码任务"))?;
-            self.busy = true;
+            self.lanes[index].busy = Some(key);
         }
-        Ok(!required)
+        Ok(ready)
     }
 }
 
