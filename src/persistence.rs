@@ -35,7 +35,29 @@ pub fn write_snapshot(path: &Path, snapshot: &Snapshot) -> Result<()> {
     Ok(())
 }
 
+/// Archive cards only need the current scene. Skip building the rollback history.
+#[derive(serde::Deserialize)]
+pub struct SavePreview {
+    pub version: u32,
+    pub story_id: String,
+    pub node_id: String,
+    #[serde(rename = "history")]
+    _history: Vec<serde::de::IgnoredAny>,
+    #[serde(default)]
+    pub review: bool,
+    #[serde(default)]
+    pub direction: Option<crate::direction::PlaybackSnapshot>,
+}
+
+pub fn read_preview(path: &Path) -> Result<SavePreview> {
+    read_json(path)
+}
+
 pub fn read_snapshot(path: &Path) -> Result<Snapshot> {
+    read_json(path)
+}
+
+fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
     let meta = fs::metadata(path).context("这里还没有存档")?;
     if meta.len() > MAX_SAVE_BYTES {
         bail!("存档文件大小异常");

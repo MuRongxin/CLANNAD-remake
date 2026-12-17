@@ -237,11 +237,21 @@ impl Default for TextStyle {
         }
     }
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum ArtKey {
+    Bundled(usize),
+    Original(original_art::Key),
+}
+
 #[derive(Clone, Default)]
 pub struct Frame {
+    pub(crate) upcoming: Vec<ArtKey>,
+    pub(crate) fast_forward: bool,
     pub original_canvas_bounds: Option<Rect>,
     pub original_pack: Option<std::sync::Arc<original_art::Pack>>,
     pub quads: Vec<Quad>,
+    /// Currently displayed confirmation portrait, or the title's next quit choice.
+    pub dialog_portrait: Option<usize>,
     /// Page-wide layout policy, shared with pointer mapping in the runtime.
     pub ignore_safe_area: bool,
     pub hd_art: bool,
@@ -919,7 +929,7 @@ impl Renderer {
         let (scene_quad, scene_text, frost_amount) = frame.frost.unwrap_or((0, 0, 0.));
         let (underlay_quad, underlay_text) = frame.menu_underlay_end.unwrap_or((scene_quad, scene_text));
         if !self.textures.prepare(
-            &self.device, &self.queue, &frame.quads, frame.original_pack.as_ref(),
+            &self.device, &self.queue, &frame.quads, frame.dialog_portrait, &frame.upcoming, frame.fast_forward, &frame.original_pack,
             frame.hd_art, layout.background.scale.max(scale),
         )? {
             return Ok(false);
@@ -1283,6 +1293,9 @@ impl Renderer {
                     } else {
                         &self.pipeline
                     });
+                    if !self.textures.dialog_ready(quad) {
+                        continue;
+                    }
                     pass.set_bind_group(
                         0,
                         self.textures.get(quad, &mut self.presented_artwork),
@@ -1350,6 +1363,9 @@ impl Renderer {
                     } else {
                         &self.pipeline
                     });
+                    if !self.textures.dialog_ready(quad) {
+                        continue;
+                    }
                     pass.set_bind_group(
                         0,
                         self.textures.get(quad, &mut self.presented_artwork),
