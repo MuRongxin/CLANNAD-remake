@@ -1496,6 +1496,38 @@ mod tests {
 
 #[cfg(test)]
 mod separation_tests {
+    #[test]
+    fn damaged_slot_recovers_previous_generation_without_losing_live_progress() {
+        let (mut ui, root) = temporary_ui("recover-slot");
+        ui.perform(Action::Jump("hill.question".into()));
+        ui.save(1);
+        ui.perform(Action::Jump("chapter1.01100".into()));
+        ui.save(1);
+        let slot = ui.slot(1);
+        fs::write(&slot, b"{").unwrap();
+        let Some(card) = reader::Preview::read(&slot).and_then(|p| p.card(&ui, 1)) else {
+            panic!("expected a recoverable save");
+        };
+        assert!(card.saved_at.starts_with("备份于"));
+        assert!(card.picture.iter().any(|q| q.thumbnail));
+        assert!(card.picture.iter().all(|q| q.thumbnail == (q.texture != 0)));
+        ui.load(1);
+        assert_eq!(ui.engine.node().id, "hill.question");
+        ui.perform(Action::Jump("chapter1.01100".into()));
+        let before = ui.director.snapshot();
+        fs::write(slot.with_extension("json.bak"), b"{").unwrap();
+        assert!(
+            reader::Preview::read(&slot)
+                .and_then(|p| p.card(&ui, 1))
+                .is_none()
+        );
+        ui.load(1);
+        assert_eq!(ui.engine.node().id, "chapter1.01100");
+        assert_eq!(ui.director.snapshot(), before);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+
     use super::super::tests::temporary_ui;
     use super::*;
     use clannad_remake::direction::Gate;

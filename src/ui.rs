@@ -141,6 +141,7 @@ pub enum Action {
     Skip,
     HistoryVoice(String),
     HistoryJump(usize),
+    FavoriteLine(usize),
     FinishHistoryJump,
     CloseHistory,
     HistoryLanguages,
@@ -474,14 +475,22 @@ impl Ui {
     }
     fn sync_music(&mut self) {
         self.deferred_music = false;
-        if let Some(resource) = self.director.state.music.resource.as_deref() {
+        let music = &self.director.state.music;
+        let now = self.director.now_ms;
+        if let Some(resource) = music.resource.as_deref() {
             let theme = music_theme(resource);
-            self.audio.restore_music(
+            // A scripted fade (including one restored mid-transition) owns
+            // the entire envelope. Only smooth otherwise abrupt switches.
+            if now.saturating_sub(music.fade_started_ms) < music.fade_duration_ms
+                || now.saturating_sub(music.volume.started_ms) < music.volume.duration_ms
+            {
+                self.audio.stop_music();
+            }
+            self.audio.start_score(
                 theme,
-                self.director
-                    .now_ms
-                    .saturating_sub(self.director.state.music.started_ms),
-                self.director.state.music.looping,
+                now.saturating_sub(music.started_ms),
+                music.looping,
+                music.gain(now),
             );
             if self.audio.available() {
                 self.heard_music(theme);
@@ -489,8 +498,6 @@ impl Ui {
         } else {
             self.audio.stop_music();
         }
-        self.audio
-            .set_music_gain(self.director.state.music.gain(self.director.now_ms));
     }
     fn sync_audio(&mut self, voice: bool) {
         self.deferred_voice = None;
@@ -558,6 +565,7 @@ impl Ui {
                     message_changed = true;
                 }
                 Cue::Music(resource) => {
+                    self.audio.cancel_pending_score();
                     let theme = music_theme(&resource);
                     if theme == clannad_remake::movies::TV_ENDING {
                         self.audio.play_voice(None);
@@ -645,7 +653,11 @@ impl Ui {
         snapshot.direction = Some(self.director.snapshot());
         snapshot.direction_history = self.direction_history.clone();
         snapshot.direction_pending = self.departure.clone();
-        persistence::write_snapshot(path, &snapshot)
+        if path.parent() == Some(self.save_dir.as_path()) {
+            persistence::write_protected(path, &snapshot)
+        } else {
+            persistence::write_snapshot(path, &snapshot)
+        }
     }
     pub fn save(&mut self, slot: usize) {
         if self.director.gate == clannad_remake::direction::Gate::Ready {
@@ -711,6 +723,9 @@ impl Ui {
     }
     fn after_action(&mut self, before: View) {
         if before != self.view {
+            if before == View::Timeline {
+                self.timeline.close_entries();
+            }
             self.blur_review_search();
             self.collection_view_changed(before);
             self.inputs.edit = None;
@@ -942,7 +957,7 @@ impl Ui {
                 if self.view == View::LegacyImport {
                     self.reset_legacy_import();
                 }
-                if self.view == View::Timeline && self.timeline.dismiss_details() {
+                if self.view == View::Timeline && self.timeline.back() {
                     return Signal::None;
                 }
                 if self.view == View::CgGallery && self.cg_gallery.back() {
@@ -1184,6 +1199,7 @@ impl Ui {
                     self.flush_read_progress();
                 }
             }
+            Action::FavoriteLine(index) => self.toggle_history_favorite(index),
             Action::HistoryJump(index) => self.begin_history_jump(index),
             Action::FinishHistoryJump => {}
             Action::HistoryVoice(id) => {
@@ -1204,8 +1220,8 @@ impl Ui {
                 if self.view == View::Play {
                     self.save_before_choice(i);
                     if let Ok(cues) = self.director.choose(i) {
-                        if let Some(cursor) = &mut self.timeline.journal.cursor {
-                            cursor.1 = Some(i);
+                        if !self.review_mode && !self.timeline.journal.choose(i) {
+                            self.notify("已选记录保存失败，本次游戏仍可查看");
                         }
 
                         if !self.director.state.effects.preserve_scene_voice {
@@ -1302,6 +1318,7 @@ impl Ui {
             return;
         }
         self.poll_timeline_import();
+        self.poll_timeline_entry();
         #[cfg(target_os = "android")]
         if let Some(notice) = crate::render::hd_art::android::take_notice() {
             if notice.enable {
@@ -1330,6 +1347,9 @@ impl Ui {
         }
         self.settings_design
             .tick(delta, !self.settings.no_window_animation);
+        if self.view == View::Timeline {
+            self.timeline.tick_toolbar(delta, !self.settings.no_window_animation);
+        }
         self.tick_settings_hover(delta);
         if matches!(self.view, View::Save | View::Load) {
             self.poll_archive();
@@ -1801,7 +1821,11 @@ impl Ui {
         }
         f.ignore_safe_area = self.ignores_safe_area();
         f.hd_art = self.settings.hd_art;
-        if self.settings.original_art {
+        if self.view == View::CgGallery {
+            if self.cg_gallery.original() {
+                f.original_pack = self.artwork.pack.clone();
+            }
+        } else if self.settings.original_art {
             f.original_pack = self.artwork.pack.clone();
             f.original_canvas_bounds = Some(self.canvas_bounds);
         }
@@ -1824,7 +1848,10 @@ impl Ui {
         }
         if self.view == View::Timeline {
             self.draw_timeline(&mut f);
-            if let Some((message, started)) = &self.toast {
+            self.timeline.hint_selected(&self.engine, &mut f);
+            if let Some(elapsed) = self.timeline.waiting_since() {
+                toast::draw(&mut f, "正在定位剧情…", elapsed.min(std::time::Duration::from_secs(1)), self.canvas_bounds);
+            } else if let Some((message, started)) = &self.toast {
                 toast::draw(&mut f, message, started.elapsed(), self.canvas_bounds);
             }
             return f;

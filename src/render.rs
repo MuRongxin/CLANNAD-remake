@@ -63,8 +63,17 @@ pub enum UiIcon {
     Folder = 3,
     Spinner = 4,
     ImportSaves = 5,
+    Search,
+    Fork,
+    Star,
+    StarFill,
+    Book,
+    Ribbon,
+    Forward,
+    Close,
+    Listen,
+    Stop,
 }
-const UI_ICON_COUNT: usize = 6;
 pub type Rect = [f32; 4];
 
 pub fn scene_texture(scene: Scene) -> usize {
@@ -91,7 +100,7 @@ pub struct Quad {
     pub texture: usize,
     /// Save and chapter previews use the bundled artwork.
     pub standard_art: bool,
-    /// Compact timeline previews decode asynchronously into a small texture cache.
+    /// Timeline and save previews decode asynchronously into a small texture cache.
     pub thumbnail: bool,
     /// Keep logical viewport coordinates during menu transitions while fading with the layer.
     pub fixed_in_menu: bool,
@@ -255,6 +264,8 @@ pub struct Frame {
     /// Page-wide layout policy, shared with pointer mapping in the runtime.
     pub ignore_safe_area: bool,
     pub hd_art: bool,
+    /// Large timeline cards can sharpen in place without delaying presentation.
+    pub(crate) refine_thumbnails: bool,
     pub text: Vec<Text>,
     pub fonts: FontPreferences,
     pub text_mode: TextMode,
@@ -355,8 +366,8 @@ impl Frame {
     pub fn icon(&mut self, rect: Rect, icon: UiIcon, tint: [f32; 4]) {
         self.image(rect, UI_ICONS_TEXTURE, tint[3]);
         let quad = self.quads.last_mut().unwrap();
-        let cell = 1. / UI_ICON_COUNT as f32;
-        quad.uv = [icon as u8 as f32 * cell, 0., cell, 1.];
+        let index = icon as u8;
+        quad.uv = [(index % 8) as f32 / 8., (index / 8) as f32 / 2., 1. / 8., 0.5];
         quad.tint = tint;
         quad.bottom_tint = tint;
     }
@@ -929,7 +940,7 @@ impl Renderer {
         let (scene_quad, scene_text, frost_amount) = frame.frost.unwrap_or((0, 0, 0.));
         let (underlay_quad, underlay_text) = frame.menu_underlay_end.unwrap_or((scene_quad, scene_text));
         if !self.textures.prepare(
-            &self.device, &self.queue, &frame.quads, frame.dialog_portrait, &frame.upcoming, frame.fast_forward, &frame.original_pack,
+            &self.device, &self.queue, &frame.quads, frame.dialog_portrait, &frame.upcoming, frame.fast_forward, frame.refine_thumbnails, &frame.original_pack,
             frame.hd_art, layout.background.scale.max(scale),
         )? {
             return Ok(false);

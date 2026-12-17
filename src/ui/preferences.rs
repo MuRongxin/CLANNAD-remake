@@ -33,6 +33,7 @@ impl Ui {
             }
             WindowOpacity(delta) => self.settings.window_opacity += delta,
             ShowDate => self.settings.show_date = !self.settings.show_date,
+            MarkChoices => self.settings.mark_choices = !self.settings.mark_choices,
             SkipUnread => self.settings.skip_unread = !self.settings.skip_unread,
             WheelAdvance => self.settings.wheel_advance = !self.settings.wheel_advance,
             ClickSkipTransitions => {
@@ -56,7 +57,7 @@ impl Ui {
                         }
                     }
                     #[cfg(target_os = "ios")]
-                    self.notify("iOS 版暂不支持高清素材包");
+                    self.notify("请将高清素材放入「文件」中的游戏目录 assets/art-upscaled 后重启");
                     #[cfg(not(any(target_os = "android", target_os = "ios")))]
                     self.notify("请到游戏发布页下载高清素材包，解压到 assets 后重启游戏");
                     return Signal::None;

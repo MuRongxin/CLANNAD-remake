@@ -23,7 +23,7 @@ struct Prepared {
 
 impl Request {
     fn prepare(mut self, cancelled: impl Fn() -> bool) -> Result<Prepared> {
-        let mut saved = persistence::read_snapshot(&self.path)?;
+        let (mut saved, source) = persistence::read_protected(&self.path)?;
         ensure!(saved.version == 1, "存档版本暂不支持");
         ensure!(saved.story_id == self.story, "这份存档属于另一部故事");
         ensure!(saved.history.len() <= 1000, "存档历史数据过长");
@@ -77,7 +77,7 @@ impl Request {
             saved,
             director: self.director,
             missing,
-            recovered: false,
+            recovered: source != self.path,
         })
     }
 }
@@ -155,7 +155,11 @@ impl Ui {
     }
 
     pub(super) fn load_progress(&mut self, path: PathBuf) {
-        let large = path.metadata().is_ok_and(|m| m.len() >= ASYNC_BYTES);
+        let large = path.metadata().is_ok_and(|m| m.len() >= ASYNC_BYTES)
+            || path
+                .with_extension("json.bak")
+                .metadata()
+                .is_ok_and(|m| m.len() >= ASYNC_BYTES);
         let request = self.restore_request(path);
         if large {
             match self.loader.submit(request) {
@@ -240,18 +244,19 @@ impl Ui {
 }
 
 #[cfg(test)]
+pub(super) fn wait_for_load(ui: &mut Ui) {
+    use std::time::Duration;
+    let start = Instant::now();
+    while ui.loader.busy() {
+        ui.poll_load();
+        assert!(start.elapsed() < Duration::from_secs(15));
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Duration;
-
-    fn wait(ui: &mut Ui) {
-        let start = Instant::now();
-        while ui.loader.busy() {
-            ui.poll_load();
-            assert!(start.elapsed() < Duration::from_secs(15));
-            std::thread::sleep(Duration::from_millis(1));
-        }
-    }
 
     #[test]
     fn skipping_warms_future_art_and_only_flushes_new_read_ids() {
@@ -316,14 +321,14 @@ mod tests {
         saved.history.push("unknown".into());
         persistence::write_snapshot(&ui.slot(2), &saved).unwrap();
         ui.perform(Action::Load(2));
-        wait(&mut ui);
+        wait_for_load(&mut ui);
         assert_eq!(ui.engine.node().id, "chapter1.01100");
         assert_eq!(ui.director.snapshot(), start);
         let started = Instant::now();
         ui.perform(Action::Load(1));
         let submit = started.elapsed();
         assert_eq!(ui.director.snapshot(), start);
-        wait(&mut ui);
+        wait_for_load(&mut ui);
         eprintln!(
             "256 entries: queued in {submit:?}, restored in {:?}",
             started.elapsed()
