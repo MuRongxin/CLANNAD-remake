@@ -36,7 +36,17 @@ pub enum Control {
     Exit,
 }
 
+struct SlotImport {
+    saves: std::sync::mpsc::Receiver<clannad_remake::story::Snapshot>,
+    resume: Option<u64>,
+    initial_camera: [f32; 3],
+}
+
+type EntryTask = std::thread::JoinHandle<Option<(Director, bool)>>;
+
 pub(super) struct Timeline {
+    entry: Option<(usize, EntryTask)>,
+    import: Option<SlotImport>,
     pub(super) journal: Journal,
     directory: bool,
     directory_offset: f32,
@@ -74,9 +84,37 @@ pub(super) struct Timeline {
     last_node_word_click: Option<Instant>,
 }
 impl Timeline {
+    // A single click opens the detail card. Use the time before a possible
+    // second click to resolve its route, without touching live flags or saves.
+    fn prepare_entry(&mut self, i: usize, source: &Director) {
+        if self.bookmarks.contains_key(&i)
+            || self.entry.as_ref().is_some_and(|(key, task)| *key == i || !task.is_finished())
+        {
+            return;
+        }
+        let source = source.clone();
+        self.entry = std::thread::Builder::new()
+            .name("timeline-entry".into())
+            .spawn(move || canonical_entry(&source, &MAP.nodes[i]))
+            .ok()
+            .map(|task| (i, task));
+    }
+
+    // MAP resolves @db labels once. The window is created before the player
+    // chooses an original directory, so only warm this after text binding.
+    pub(super) fn warm_catalog() {
+        let _ = std::thread::Builder::new()
+            .name("timeline-map".into())
+            .spawn(|| {
+                std::sync::LazyLock::force(&MAP);
+            });
+    }
+
     pub fn new(dir: &Path) -> Self {
         Self {
             journal: Journal::load(dir),
+            import: None,
+            entry: None,
             directory: true,
             directory_offset: 0.,
             browsing: None,
@@ -546,35 +584,9 @@ impl Ui {
                 .any(|b| matches!(b.action, Action::Timeline(_)) && contains(b.rect, point))
     }
     pub(super) fn open_timeline(&mut self) {
+        self.timeline.entry = None;
         let from_story = matches!(self.previous, View::Play | View::End);
-        let resume_slots = [self.slot(0), self.resume_path()];
         let s = &mut self.timeline;
-        if !s.journal.imported {
-            let cursor = s.journal.cursor;
-            let mut resume = s.journal.resume;
-            let mut slots: Vec<_> = clannad_legacy::apply::occupied_slots(&self.save_dir)
-                .into_iter()
-                .map(|n| self.save_dir.join(format!("slot-{n}.json")))
-                .filter(|p| p.is_file())
-                .collect();
-            slots.sort_by_cached_key(|p| p.metadata().and_then(|m| m.modified()).ok());
-            slots.extend(resume_slots);
-            for path in slots {
-                if let Ok(slot) = persistence::read_snapshot(&path)
-                    && !slot.review
-                    && slot.story_id == self.engine.story.id
-                {
-                    s.journal
-                        .restore_slot(&slot, &self.engine, &self.archive, &self.director);
-                    if s.journal.resume.is_none() {
-                        resume = s.journal.cursor.map(|c| c.0).or(resume);
-                    }
-                }
-            }
-            s.journal.resume = resume;
-            s.journal.cursor = cursor;
-            s.journal.imported = true;
-        }
         s.library = false;
         s.pinned = None;
         s.detail_page = 0;
@@ -589,6 +601,19 @@ impl Ui {
         s.details = false;
         s.last_click = None;
         s.folded.clear();
+        self.rebuild_timeline_position(from_story);
+        let s = &mut self.timeline;
+        s.browsing = None;
+        s.directory_offset = 0.;
+        self.focus_timeline_position();
+        if let Some(import) = &mut self.timeline.import {
+            import.initial_camera = [self.timeline.x, self.timeline.y, self.timeline.zoom];
+        }
+        self.start_timeline_import();
+        self.toast = None;
+    }
+    fn rebuild_timeline_position(&mut self, from_story: bool) {
+        let s = &mut self.timeline;
         let cursor = if from_story {
             s.journal.cursor.filter(|_| !self.review_mode).map(|c| c.0)
         } else {
@@ -601,14 +626,24 @@ impl Ui {
             s.current = MAP
                 .menus
                 .get(&node.id)
-                .and_then(|menus| menus.iter().find(|&&i| MAP.nodes[i].matches_options(options)))
+                .and_then(|menus| {
+                    menus
+                        .iter()
+                        .find(|&&i| MAP.nodes[i].matches_options(options))
+                })
                 .or_else(|| MAP.scenes.get(&node.id))
-                .or_else(|| self.archive.scene_entry(node).and_then(|id| MAP.scenes.get(id)))
+                .or_else(|| {
+                    self.archive
+                        .scene_entry(node)
+                        .and_then(|id| MAP.scenes.get(id))
+                })
                 .copied()
                 .unwrap_or(s.current);
         }
-        s.browsing = None;
-        s.directory_offset = 0.;
+    }
+
+    fn focus_timeline_position(&mut self) {
+        let s = &mut self.timeline;
         s.zoom = 0.90;
         s.focus(s.current);
         let p = &MAP.points[s.current];
@@ -616,8 +651,91 @@ impl Ui {
         s.scale_to(0.54, anchor);
         s.y = anchor.1 - s.world_y(s.current, s.zoom) * s.zoom;
         s.trace.set(Some(Origin::Node(s.current)));
-        self.toast = None;
     }
+
+    // Populate the map from the visit journal immediately. Older slots may contain
+    // a full rollback history, so read them in order with just one result queued.
+    fn start_timeline_import(&mut self) {
+        if self.timeline.journal.imported || self.timeline.import.is_some() {
+            return;
+        }
+        let dir = self.save_dir.clone();
+        let extra = [self.slot(0), self.resume_path()];
+        let story = self.engine.story.id.clone();
+        let (send, saves) = std::sync::mpsc::sync_channel(1);
+        let worker = std::thread::Builder::new()
+            .name("timeline-saves".into())
+            .spawn(move || {
+                let mut paths: Vec<_> = clannad_legacy::apply::occupied_slots(&dir)
+                    .into_iter()
+                    .map(|n| dir.join(format!("slot-{n}.json")))
+                    .collect();
+                paths.sort_by_cached_key(|p| p.metadata().and_then(|m| m.modified()).ok());
+                for path in paths.into_iter().chain(extra) {
+                    if let Ok(slot) = persistence::read_snapshot(&path)
+                        && !slot.review
+                        && slot.story_id == story
+                        && send.send(slot).is_err()
+                    {
+                        break;
+                    }
+                }
+            });
+        if let Err(error) = worker {
+            eprintln!("无法导入时间线存档：{error}");
+            return;
+        }
+        let s = &mut self.timeline;
+        s.import = Some(SlotImport {
+            saves,
+            resume: None,
+            initial_camera: [s.x, s.y, s.zoom],
+        });
+    }
+
+    pub(super) fn poll_timeline_import(&mut self) {
+        use std::sync::mpsc::TryRecvError;
+        let s = &mut self.timeline;
+        let Some(import) = &mut s.import else {
+            return;
+        };
+        let start = Instant::now();
+        loop {
+            match import.saves.try_recv() {
+                Ok(slot) => {
+                    let cursor = s.journal.cursor;
+                    s.journal
+                        .restore_slot(&slot, &self.engine, &self.archive, &self.director);
+                    import.resume = s.journal.cursor.map(|c| c.0).or(import.resume);
+                    s.journal.cursor = cursor;
+                    if start.elapsed() >= Duration::from_millis(2) {
+                        return;
+                    }
+                }
+                Err(TryRecvError::Empty) => return,
+                Err(TryRecvError::Disconnected) => break,
+            }
+        }
+        let untouched = import.initial_camera == [s.x, s.y, s.zoom]
+            && s.drag.is_none()
+            && s.mini_drag.is_none()
+            && s.browsing.is_none()
+            && !s.details
+            && !s.library
+            && s.selected == Some(s.current);
+        let follow_resume = s.journal.resume.is_none() && import.resume.is_some() && untouched;
+        s.journal.resume = s.journal.resume.or(import.resume);
+        s.import = None;
+        s.journal.imported = true;
+        if self.view == View::Timeline {
+            let from_story = matches!(self.previous, View::Play | View::End);
+            self.rebuild_timeline_position(from_story);
+            if follow_resume && !from_story {
+                self.focus_timeline_position();
+            }
+        }
+    }
+
     fn play_from_timeline(&mut self, i: usize) {
         let node = &MAP.nodes[i];
         let mut director = self.director.clone();
@@ -636,7 +754,10 @@ impl Ui {
         let (id, cursor) = if let Some(mark) = restored {
             mark
         } else {
-            match canonical_entry(&self.director, node) {
+            let prepared = self.timeline.entry.take()
+                .filter(|(key, _)| *key == i)
+                .and_then(|(_, task)| task.join().ok());
+            match prepared.unwrap_or_else(|| canonical_entry(&self.director, node)) {
                 Some((session, exact)) => {
                     director = session;
                     if !exact {
@@ -727,6 +848,7 @@ impl Ui {
                 }
                 s.focus(i);
                 s.details = true;
+                s.prepare_entry(i, &self.director);
             }
             Control::DetailPage(delta) => {
                 s.detail_page = s.detail_page.saturating_add_signed(delta as isize);
@@ -747,6 +869,7 @@ impl Ui {
                 } else {
                     s.details = true;
                     s.last_click = Some((i, Instant::now(), self.cursor));
+                    s.prepare_entry(i, &self.director);
                 }
             }
             Control::Fold(i) => {
@@ -889,6 +1012,39 @@ impl Ui {
 mod tests {
     use super::*;
     use clannad_remake::direction::Gate;
+
+    #[test]
+    fn timeline_discovers_high_slots_without_opening_the_archive() {
+        let (mut ui, path) = super::super::tests::temporary_ui("archive-timeline");
+        ui.perform(Action::Jump("chapter1.01100".into()));
+        ui.review_mode = false;
+        ui.save(120);
+        drop(ui);
+        let mut ui = Ui::new(path.clone()).unwrap();
+        assert!(ui.timeline.journal.visits.is_empty());
+        ui.perform(Action::Open(View::Timeline));
+        let start = Instant::now();
+        assert!(!ui.timeline.journal.imported);
+        let cursor = ui.timeline.journal.cursor;
+        ui.timeline.scale_to(0.35, (640., 360.));
+        ui.timeline.x -= 140.;
+        let camera = [ui.timeline.x, ui.timeline.y, ui.timeline.zoom];
+        while !ui.timeline.journal.imported {
+            ui.poll_timeline_import();
+            assert!(start.elapsed() < Duration::from_secs(10));
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        assert_eq!(ui.timeline.journal.cursor, cursor);
+        assert_eq!([ui.timeline.x, ui.timeline.y, ui.timeline.zoom], camera);
+        assert!(
+            ui.timeline
+                .journal
+                .visits
+                .iter()
+                .any(|v| v.message == "chapter1.01100")
+        );
+        std::fs::remove_dir_all(path).unwrap();
+    }
 
     #[test]
     fn compact_previews_do_not_reshuffle_or_snap_during_canvas_drags() {

@@ -215,10 +215,20 @@ impl Default for TextStyle {
         }
     }
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum ArtKey {
+    Bundled(usize),
+    Original(original_art::Key),
+}
+
 #[derive(Clone, Default)]
 pub struct Frame {
+    pub(crate) upcoming: Vec<ArtKey>,
+    pub(crate) fast_forward: bool,
     pub original_pack: Option<std::sync::Arc<original_art::Pack>>,
     pub quads: Vec<Quad>,
+    /// Currently displayed confirmation portrait, or the title's next quit choice.
+    pub dialog_portrait: Option<usize>,
     pub hd_art: bool,
     pub text: Vec<Text>,
     pub fonts: FontPreferences,
@@ -714,14 +724,16 @@ impl Renderer {
     /// Returns true only when the frame has been submitted for presentation.
     pub fn draw(&mut self, frame: &Frame) -> Result<bool> {
         let (scale, ox, oy) = self.geometry();
-        self.textures.prepare(
+        if !self.textures.prepare(
             &self.device,
             &self.queue,
-            &frame.quads,
-            frame.original_pack.as_ref(),
+            &frame.quads, frame.dialog_portrait, &frame.upcoming, frame.fast_forward,
+            &frame.original_pack,
             frame.hd_art,
             scale,
-        )?;
+        )? {
+            return Ok(false);
+        }
         let mut vertices = Vec::with_capacity(frame.quads.len() * 6);
         for quad in &frame.quads {
             let [x, y, w, h] = quad.rect;
@@ -1075,6 +1087,9 @@ impl Renderer {
                     } else {
                         &self.pipeline
                     });
+                    if !self.textures.dialog_ready(quad) {
+                        continue;
+                    }
                     pass.set_bind_group(
                         0,
                         self.textures.get(quad, &mut self.presented_artwork),
@@ -1147,6 +1162,9 @@ impl Renderer {
                     } else {
                         &self.pipeline
                     });
+                    if !self.textures.dialog_ready(quad) {
+                        continue;
+                    }
                     pass.set_bind_group(
                         0,
                         self.textures.get(quad, &mut self.presented_artwork),

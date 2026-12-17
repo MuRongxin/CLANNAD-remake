@@ -13,6 +13,7 @@ use clannad_remake::{
 };
 use std::{path::PathBuf, time::Instant};
 mod archive;
+mod restore;
 mod save_files;
 mod achievements;
 mod bindings;
@@ -229,7 +230,12 @@ pub struct Ui {
     inputs: bindings::InputState,
     skip_held: bool,
     skip_blocked: bool,
+    deferred_music: bool,
+    deferred_voice: Option<String>,
     read_dirty: bool,
+    loader: restore::Loader,
+    lookahead: stage::Lookahead,
+    pending_read_count: u8,
     /// The save folder before the story id is appended (the story may still be parsing).
     base_save_dir: PathBuf,
     /// Start-up on the Switch: the story parses in the background while the title shows.
@@ -371,6 +377,7 @@ impl Ui {
             self.director.bind_text(&db, &mut self.engine)?;
             self.engine.bind_text(&db)?;
             clannad_remake::local_content::install(db);
+            timeline::Timeline::warm_catalog();
             self.archive = archive::Archive::new(&self.engine)?;
         }
         Ok(())
@@ -482,7 +489,12 @@ impl Ui {
             inputs: Default::default(),
             skip_held: false,
             skip_blocked: false,
+            deferred_music: false,
+            deferred_voice: None,
             read_dirty: false,
+            loader: Default::default(),
+            lookahead: Default::default(),
+            pending_read_count: 0,
             base_save_dir,
             story_job,
         };
@@ -595,9 +607,8 @@ impl Ui {
         self.line_completed_ms = None;
         self.hidden = false;
     }
-    fn sync_audio(&mut self, voice: bool) {
-        self.audio.stop_effects();
-        self.sync_ambience();
+    fn sync_music(&mut self) {
+        self.deferred_music = false;
         if let Some(resource) = self.director.state.music.resource.as_deref() {
             let theme = music_theme(resource);
             self.audio.restore_music(
@@ -615,6 +626,12 @@ impl Ui {
         }
         self.audio
             .set_music_gain(self.director.state.music.gain(self.director.now_ms));
+    }
+    fn sync_audio(&mut self, voice: bool) {
+        self.deferred_voice = None;
+        self.audio.stop_effects();
+        self.sync_ambience();
+        self.sync_music();
         if voice && let Some((id,start))=&self.director.state.effects.caption_voice {
             self.audio.play_caption_voice_at(id,self.director.now_ms.saturating_sub(*start));
             return;
@@ -631,6 +648,9 @@ impl Ui {
             });
     }
     fn apply_cues(&mut self, cues: Vec<Cue>) {
+        // The director has already reached the destination gate. Check that
+        // gate, not the line we just left, before suppressing any audio.
+        let passing = self.skipping_past_gate();
         let ended = matches!(cues.last(), Some(Cue::End));
         let mut day_changed = false;
         let mut message_changed = false;
@@ -663,7 +683,7 @@ impl Ui {
                         let excess = self
                             .direction_history
                             .len()
-                            .saturating_sub(self.engine.history_nodes().count());
+                            .saturating_sub(self.engine.history_len());
                         self.direction_history.drain(..excess);
                     }
                     if !self.review_mode && let Some(stage) = &entry {
@@ -678,13 +698,18 @@ impl Ui {
                         self.audio.play_voice(None);
                         self.audio.stop_effects();
                     }
-                    self.audio.restore_music(theme, 0, self.director.state.music.looping);
-                    if self.audio.available() {
-                        self.heard_music(theme);
-                    }
+                    self.deferred_music = true;
                 }
-                Cue::Voice(id) => self.audio.play_voice(Some(&id)),
-                Cue::StopMusic => self.audio.stop_music(),
+                Cue::Voice(id) if passing => self.deferred_voice = Some(id),
+                Cue::Voice(id) => {
+                    self.deferred_voice = None;
+                    self.audio.play_voice(Some(&id));
+                }
+                Cue::StopMusic => {
+                    self.deferred_music = false;
+                    self.audio.stop_music();
+                }
+                Cue::Sound { .. } if passing => {}
                 Cue::Sound { resource, channel } => self.audio.play_effect(&resource, channel),
                 Cue::Achievement(id) if !self.review_mode => self.achievements.queue(id, true),
                 Cue::Achievement(_) => {}
@@ -700,8 +725,21 @@ impl Ui {
         if message_changed {
             self.line_changed();
         }
-        self.audio
-            .set_music_gain(self.director.state.music.gain(self.director.now_ms));
+        if !passing && let Some(id) = self.deferred_voice.take() {
+            let effects = &self.director.state.effects;
+            if effects.pending_voice.as_ref() == Some(&id)
+                || (self.director.is_message() && effects.message_voice.as_ref() == Some(&id))
+            {
+                self.audio.play_voice(Some(&id));
+            }
+        }
+        if self.deferred_music {
+            if !passing {
+                self.sync_music();
+            }
+        } else {
+            self.audio.set_music_gain(self.director.state.music.gain(self.director.now_ms));
+        }
         if ended {
             self.toast = None;
         }
@@ -712,7 +750,7 @@ impl Ui {
         }
         if ended {
             self.show_story_end();
-        } else {
+        } else if !passing {
             self.sync_ambience();
         }
     }
@@ -763,105 +801,6 @@ impl Ui {
             Err(error) => self.notify(format!("保存失败：{error}")),
         }
     }
-    pub fn load(&mut self, slot: usize) {
-        self.load_progress(self.slot(slot));
-    }
-    fn load_progress(&mut self, path: PathBuf) {
-        let restored = (|| -> anyhow::Result<_> {
-            let mut saved = persistence::read_snapshot(&path)?;
-            if let Some(node) = self.engine.node_by_id(&saved.node_id) {
-                saved.node_id = node.id.clone();
-            }
-            for id in &mut saved.history {
-                if let Some(node) = self.engine.node_by_id(id) {
-                    *id = node.id.clone();
-                }
-            }
-
-            if let Some(direction) = saved.direction.take() {
-                saved.direction = Some(self.director.upgrade_snapshot(direction)?);
-            }
-            for direction in &mut saved.direction_history {
-                *direction = self.director.upgrade_snapshot(direction.clone())?;
-            }
-            if let Some(pending) = saved.direction_pending.take() {
-                saved.direction_pending = Some(self.director.upgrade_snapshot(pending)?);
-            }
-            let review = saved.review;
-            if let Some(direction) = &saved.direction {
-                self.director.validate_snapshot(direction, &saved.node_id)?;
-            }
-            anyhow::ensure!(
-                saved.direction_history.len() <= saved.history.len(),
-                "演出历史长度无效"
-            );
-            for (node, direction) in saved.history.iter().zip(&saved.direction_history) {
-                self.director.validate_snapshot(direction, node)?;
-            }
-            let direction = saved.direction.clone();
-            let mut history = saved.direction_history.clone();
-            let mut pending = saved.direction_pending.clone();
-            if let Some(pending) = &pending {
-                self.director.validate_snapshot(pending, &saved.node_id)?;
-            } else if let Some(stage) = &direction
-                && !matches!(stage.gate, clannad_remake::direction::Gate::Message)
-                && stage.state.message.as_deref() == Some(&saved.node_id)
-            {
-                // Early saves may contain the live choice or transition but no bookmark
-                // for the spoken line. Recover its message gate independently of the live gate.
-                let mut replay = self.director.clone();
-                replay.seek(&saved.node_id)?;
-                pending = Some(replay.snapshot());
-            }
-            if history.len() < saved.history.len() {
-                let mut replay = self.director.clone();
-                for id in &saved.history[history.len()..] {
-                    replay.seek(id)?;
-                    history.push(replay.snapshot());
-                }
-            }
-            let visit = saved.timeline_visit.filter(|(id, _)| self.timeline.journal.by_id.contains_key(id));
-            let legacy_bookmark = (!review && visit.is_none()).then(|| saved.clone());
-            self.engine.restore(saved)?;
-            if let Some(direction) = direction {
-                self.director.restore(direction, &self.engine.node().id)?;
-            } else {
-                self.director.seek(&self.engine.node().id)?;
-            }
-            self.direction_history = history;
-            self.departure = pending.or_else(|| self.director.is_message().then(|| self.director.snapshot()));
-            self.timeline.journal.cursor = visit.filter(|_| !review);
-            if let Some(saved) = legacy_bookmark {
-                self.timeline.journal.restore_slot(&saved, &self.engine, &self.archive, &self.director);
-            }
-            if !review {
-                self.timeline.journal.resume = self.timeline.journal.cursor.map(|c| c.0);
-            }
-            Ok(review)
-        })();
-        match restored {
-            Ok(review) => {
-                self.toast = None;
-                self.stop_skipping();
-                self.review_mode = review;
-                self.choices = Default::default();
-                self.automatic = false;
-                if self.director.is_story_ending() {
-                    self.restore_ending_progress();
-                } else {
-                    self.install_story_globals();
-                }
-                self.navigation.clear();
-                self.line_changed();
-                self.last_tick = Instant::now();
-                self.resume_story_view();
-                if self.view != View::Title {
-                    self.notify("已回到存档位置");
-                }
-            }
-            Err(error) => self.notify(format!("读取失败：{error}")),
-        }
-    }
     fn resume_story_view(&mut self) {
         if self.director.is_story_ending() {
             self.show_story_end();
@@ -876,6 +815,17 @@ impl Ui {
         }
     }
     pub fn perform(&mut self, action: Action) -> Signal {
+        if self.loader.busy() {
+            match action {
+                Action::Back => {
+                    self.loader.cancel();
+                    self.notify("已取消读取");
+                    return Signal::None;
+                }
+                Action::Quit => self.loader.cancel(),
+                _ => return Signal::None,
+            }
+        }
         // The story still parsing at start-up: nothing that plays or browses it yet.
         if self.story_job.is_some()
             && matches!(
@@ -911,6 +861,10 @@ impl Ui {
         }
         let before = self.view;
         let signal = self.perform_inner(action);
+        self.after_action(before);
+        signal
+    }
+    fn after_action(&mut self, before: View) {
         if before != self.view {
             self.blur_review_search();
             self.collection_view_changed(before);
@@ -918,7 +872,6 @@ impl Ui {
             self.buttons.clear();
             self.menu_view_changed();
         }
-        signal
     }
     fn perform_inner(&mut self, action: Action) -> Signal {
         if matches!(self.view, View::Load | View::Save) && self.archive.confirming() {
@@ -955,6 +908,8 @@ impl Ui {
                 self.audio.resume_scene_audio();
                 self.audio.play_voice(None);
                 self.audio.stop_music();
+                self.deferred_music = false;
+                self.deferred_voice = None;
                 if preview {
                     self.director
                         .seek(&self.engine.node().id)
@@ -1048,7 +1003,9 @@ impl Ui {
                     self.reveal_all = true;
                 } else {
                     self.record_read();
-                    self.flush_read_progress();
+                    if !self.is_fast_forwarding() || self.pending_read_count >= 32 {
+                        self.flush_read_progress();
+                    }
                     self.departure = Some(self.director.snapshot());
                     if !self.director.state.effects.preserve_scene_voice {
                         self.audio.stop_voice_for_advance();
@@ -1191,7 +1148,7 @@ impl Ui {
             Action::Save(slot) if self.view == View::Save => self.request_archive(slot),
             Action::Load(0) if self.view == View::Load => self.request_archive(0),
             Action::Save(slot) => self.save(slot),
-            Action::Load(slot) => self.load(slot),
+            Action::Load(slot) => self.load_progress(self.slot(slot)),
             Action::Auto => {
                 self.automatic = !self.automatic;
                 self.notify(if self.automatic {
@@ -1376,6 +1333,8 @@ impl Ui {
                 self.skip_blocked = false;
                 if self.skipping {
                     self.automatic = false;
+                } else {
+                    self.flush_read_progress();
                 }
             }
             Action::HistoryJump(index) => self.begin_history_jump(index),
@@ -1450,6 +1409,10 @@ impl Ui {
         self.submillis_us = 0;
     }
     pub fn update(&mut self) {
+        if self.poll_load() {
+            return;
+        }
+        self.poll_timeline_import();
         self.poll_artwork();
         self.legacy_import_tick();
         let now = Instant::now();
@@ -1472,6 +1435,7 @@ impl Ui {
             .tick(delta, !self.settings.no_window_animation);
         self.tick_settings_hover(delta);
         if matches!(self.view, View::Save | View::Load) {
+            self.poll_archive();
             let pointer = self
                 .menu
                 .pointer_ready()
@@ -1529,7 +1493,6 @@ impl Ui {
         if !closing {
             self.update_skipping();
         }
-        let count = self.displayed_character_count();
         if self.view == View::Play
             && !closing
             && self.automatic
@@ -1537,7 +1500,7 @@ impl Ui {
             && self.complete()
             && !self.audio.speaking()
             && self.line_completed_ms.is_some_and(|completed| {
-                self.director.now_ms.saturating_sub(completed) >= self.settings.auto_wait_ms(count)
+                self.director.now_ms.saturating_sub(completed) >= self.settings.auto_wait_ms(self.displayed_character_count())
             })
         {
             self.perform(Action::Advance);
@@ -1934,9 +1897,18 @@ impl Ui {
             self.menu_view_changed();
         }
         let mut f = Frame::with_fonts(self.font_preferences.clone());
+        if self.view == View::Title && self.title.pending.is_none() {
+            self.confirmation.hint_quit(&mut f, self.last_tick);
+        }
         f.hd_art = self.settings.hd_art;
         if self.settings.original_art {
             f.original_pack = self.artwork.pack.clone();
+        }
+        f.fast_forward = self.is_fast_forwarding();
+        if self.view == View::Play {
+            self.lookahead.hint(&self.director, &mut f);
+        } else if self.view == View::Load {
+            self.archive.hint_selected(&mut f);
         }
         f.text_mode = self.settings.text_mode;
         self.buttons.clear();
@@ -2430,7 +2402,14 @@ fn music_theme(resource: &str) -> &'static str {
     }
 }
 fn resource_scene(resource: &str) -> Scene {
-    match resource.to_ascii_uppercase().as_str() {
+    opening_scene(resource).unwrap_or_else(|| {
+        assert!(clannad_remake::assets::art(resource).is_some(), "unmapped scene {resource}");
+        Scene::Chapter
+    })
+}
+
+fn opening_scene(resource: &str) -> Option<Scene> {
+    Some(match resource.to_ascii_uppercase().as_str() {
         "KURO" => Scene::Black,
         "AKA" => Scene::Black,
         "SIRO" => Scene::White,
@@ -2444,9 +2423,8 @@ fn resource_scene(resource: &str) -> Scene {
         "FGNG01C" => Scene::NagisaC,
         "FGNG01D" => Scene::NagisaD,
         "FGNG01E" => Scene::NagisaE,
-        _ if clannad_remake::assets::art(resource).is_some() => Scene::Chapter,
-        _ => panic!("unmapped scene {resource}"),
-    }
+        _ => return None,
+    })
 }
 
 #[cfg(test)]
