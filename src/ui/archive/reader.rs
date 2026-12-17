@@ -10,17 +10,26 @@ use std::{
 pub(super) struct Preview {
     data: persistence::SavePreview,
     modified: Option<SystemTime>,
+    backup: bool,
 }
 
 impl Preview {
     pub(super) fn read(path: &Path) -> Option<Self> {
-        let data = persistence::read_preview(path).ok()?;
-        let modified = path.metadata().and_then(|m| m.modified()).ok();
-        Some(Self { data, modified })
+        let (data, source) = persistence::read_preview(path).ok()?;
+        let modified = source.metadata().and_then(|m| m.modified()).ok();
+        Some(Self {
+            data,
+            modified,
+            backup: source != path,
+        })
     }
 
     pub(super) fn card(self, ui: &Ui, slot: usize) -> Option<Card> {
-        ui.archive_card(self.data, slot, self.modified)
+        let mut card = ui.archive_card(self.data, slot, self.modified)?;
+        if self.backup {
+            card.saved_at = card.saved_at.replacen("保存于", "备份于", 1);
+        }
+        Some(card)
     }
 }
 

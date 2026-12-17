@@ -2,6 +2,8 @@
 //! keyboard paths (arrows, Enter, Esc) so every screen keeps its own navigation; the story
 //! screen gets the reading actions directly, independent of the keyboard bindings.
 use super::{Action, HeldInput, Signal, Ui, View};
+use super::cg_gallery::{Control as Gallery, Picker};
+use super::timeline::Control as Timeline;
 use clannad_remake::gamepad::{Action as Pad, Event};
 use winit::keyboard::{Key, NamedKey};
 
@@ -45,6 +47,18 @@ impl Ui {
                     Pad::Left if !play => key(self, NamedKey::ArrowLeft),
                     Pad::Right if !play => key(self, NamedKey::ArrowRight),
                     _ if repeat => Signal::None,
+                    // The same actions remain reachable when docked, without a touch screen.
+                    Pad::HideUi if self.view == View::Timeline => self.perform(Action::Timeline(Timeline::Search)),
+                    Pad::QuickSave if self.view == View::Timeline => self.perform(Action::Timeline(Timeline::Favorite)),
+                    Pad::Backlog if self.view == View::Timeline => self.perform(Action::Timeline(Timeline::Favorites)),
+                    Pad::QuickSave if self.view == View::History => self.perform(Action::Timeline(Timeline::Favorites)),
+                    Pad::Auto if self.view == View::Timeline => self.perform(Action::Timeline(Timeline::Shield)),
+                    Pad::Rewind if self.view == View::Timeline => self.perform(Action::Timeline(Timeline::Unfinished)),
+                    Pad::HideUi if self.view == View::CgGallery => self.perform(Action::Gallery(Gallery::Open(Picker::Scope))),
+                    Pad::QuickSave if self.view == View::CgGallery => self.perform(Action::Gallery(Gallery::Favorite)),
+                    Pad::Backlog if self.view == View::CgGallery => self.perform(Action::Gallery(Gallery::Open(Picker::Person))),
+                    Pad::Auto if self.view == View::CgGallery => self.perform(Action::Gallery(Gallery::Open(Picker::Version))),
+                    Pad::Rewind if self.view == View::CgGallery => self.perform(Action::Gallery(Gallery::OnlyFavorites)),
                     Pad::Confirm if play && !self.has_choices() => self.perform(Action::Advance),
                     Pad::Confirm => key(self, NamedKey::Enter),
                     Pad::Back => key(self, NamedKey::Escape),

@@ -44,8 +44,28 @@ unsafe extern "C" {
     fn nxshim_fb_present(pixels: *const u32, width: u32, height: u32);
     fn nxshim_fb_close();
     fn nxshim_main_loop() -> bool;
+    fn nxshim_timeline_keyboard(initial: *const std::ffi::c_char, output: *mut u8, capacity: usize) -> i32;
     fn nxshim_console_message(ascii: *const std::ffi::c_char);
     fn nxshim_pad_buttons() -> u64;
+}
+
+/// None means the player dismissed the applet. Keep any previous search intact.
+pub fn timeline_keyboard(initial: &str) -> Result<Option<String>, &'static str> {
+    let initial = std::ffi::CString::new(initial).map_err(|_| "搜索内容无效")?;
+    let mut output = [0u8; 80 * 4 + 1];
+    // Both buffers outlive the synchronous libnx call, which takes a byte count.
+    let status = unsafe {
+        nxshim_timeline_keyboard(initial.as_ptr(), output.as_mut_ptr(), output.len())
+    };
+    match status {
+        0 => Ok(None),
+        1 => std::ffi::CStr::from_bytes_until_nul(&output)
+            .ok()
+            .and_then(|s| s.to_str().ok())
+            .map(|s| Some(s.to_owned()))
+            .ok_or("无法读取键盘输入"),
+        _ => Err("无法打开系统键盘"),
+    }
 }
 
 static SAVE_ROOT: OnceLock<PathBuf> = OnceLock::new();

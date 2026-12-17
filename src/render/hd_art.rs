@@ -7,12 +7,11 @@ use std::{
     collections::HashMap,
     env, fs,
     io::Cursor,
-    path::{Component, Path, PathBuf},
+    path::{Component, PathBuf},
     sync::LazyLock,
 };
 
-const PACK_DIR: &str = "assets/art-upscaled/4x";
-const PACK_SCALE: u32 = 4;
+const PACK_DIR: &str = "assets/art-upscaled";
 const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_IMAGE_EDGE: u32 = 8192;
 static INSTALLED: LazyLock<Option<Pack>> = LazyLock::new(find_pack);
@@ -40,8 +39,17 @@ struct Entry {
     scale: Option<u32>,
 }
 
+// Keep both indices: a path can be shared by different aliases in each manifest.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(super) struct Candidates {
+    primary: Option<usize>,
+    fallback: Option<usize>,
+}
+
 pub(super) struct Pack {
+    lower: Option<Box<Pack>>,
     root: PathBuf,
+    scale: u32,
     entries: Vec<Entry>,
     sources: HashMap<String, usize>,
 }
@@ -55,30 +63,36 @@ pub(super) fn installed() -> Option<&'static Pack> {
 }
 
 fn find_pack() -> Option<Pack> {
-    // The Switch: an optional HD pack copied next to the game's data on the SD card.
     #[cfg(target_os = "horizon")]
-    {
-        let sd = PathBuf::from("sdmc:/switch/clannad-remake").join(PACK_DIR);
-        if sd.join("manifest.json").exists() {
-            return Pack::read(sd).ok();
-        }
-        return None;
-    }
+    return Pack::layers(PathBuf::from(clannad_remake::switch::SD_ROOT).join(PACK_DIR));
     #[allow(unreachable_code)]
     let exe = env::current_exe().ok()?;
     let directory = exe.parent()?;
-    let local = directory.join(PACK_DIR);
-    if local.join("manifest.json").exists() {
-        return Pack::read(local).ok();
+    if let Some(pack) = Pack::layers(directory.join(PACK_DIR)) {
+        return Some(pack);
     }
-    // Cargo puts the development binary in target/debug or target/release.
     let target = directory.parent()?;
     (target.file_name()? == "target")
-        .then(|| Pack::read(target.parent()?.join(PACK_DIR)).ok())
+        .then(|| Pack::layers(target.parent()?.join(PACK_DIR)))
         .flatten()
 }
 
 impl Pack {
+    fn layers(root: PathBuf) -> Option<Self> {
+        let read = |scale| {
+            Self::read(root.join(format!("{scale}x")))
+                .ok()
+                .filter(|p| p.scale == scale)
+        };
+        let lower = read(2);
+        if let Some(mut pack) = read(4) {
+            pack.lower = lower.map(Box::new);
+            Some(pack)
+        } else {
+            lower
+        }
+    }
+
     fn read(root: PathBuf) -> Result<Self> {
         let root = root.canonicalize()?;
         let manifest_path = root.join("manifest.json");
@@ -89,8 +103,8 @@ impl Pack {
         let manifest: Manifest = serde_json::from_slice(&fs::read(manifest_path)?)?;
         ensure!(
             manifest.format_version == 1
-                && manifest.pack_id == "clannad-art-animesharp-4x"
-                && manifest.scale == PACK_SCALE,
+                && matches!(manifest.scale, 2 | 4)
+                && manifest.pack_id == format!("clannad-art-animesharp-{}x", manifest.scale),
             "Unsupported HD artwork pack"
         );
         let mut entries = Vec::new();
@@ -113,28 +127,59 @@ impl Pack {
             "HD artwork files are missing"
         );
         Ok(Self {
+            lower: None,
+            scale: manifest.scale,
             root,
             entries,
             sources,
         })
     }
 
-    pub(super) fn entry(&self, source: &str) -> Option<usize> {
-        // The manifest uses '/' on every platform.
-        if cfg!(windows) {
-            self.sources.get(&source.replace('\\', "/")).copied()
-        } else {
-            self.sources.get(source).copied()
-        }
+    pub(super) fn entry(&self, source: &str) -> Option<Candidates> {
+        #[cfg(windows)]
+        let source = &*source.replace('\\', "/");
+        let primary = self.sources.get(source).copied();
+        let fallback = self
+            .lower
+            .as_ref()
+            .and_then(|p| p.sources.get(source).copied());
+        (primary.is_some() || fallback.is_some()).then_some(Candidates { primary, fallback })
     }
 
-    pub(super) fn scale(&self, index: usize) -> u32 {
-        self.entries[index].scale.unwrap_or(PACK_SCALE)
+    fn ranked(&self, key: Candidates) -> impl Iterator<Item = (&Self, usize)> {
+        let mut options = [
+            key.primary.map(|i| (self, i)),
+            self.lower.as_deref().zip(key.fallback),
+        ];
+        // A 1x placeholder in the 4x manifest must not hide a real 2x image.
+        options.sort_by_key(|p| std::cmp::Reverse(p.map(|(pack, i)| pack.scale(i))));
+        options.into_iter().flatten()
+    }
+
+    fn scale(&self, index: usize) -> u32 {
+        self.entries[index].scale.unwrap_or(self.scale)
     }
 
     #[cfg(debug_assertions)]
-    pub(super) fn path(&self, index: usize) -> &Path {
-        &self.entries[index].path
+    pub(super) fn path(&self, key: Candidates) -> &std::path::Path {
+        let (pack, i) = self.ranked(key).next().expect("indexed HD artwork");
+        &pack.entries[i].path
+    }
+
+    pub(super) fn decode_best(
+        &self,
+        key: Candidates,
+        standard: &[u8],
+        edge: u32,
+    ) -> Result<(RgbaImage, u32)> {
+        let mut result = Err(anyhow::anyhow!("没有可用的高清图"));
+        for (pack, index) in self.ranked(key) {
+            match pack.decode(index, standard, edge) {
+                Ok(image) => return Ok((image, pack.scale(index))),
+                Err(error) => result = Err(error),
+            }
+        }
+        result
     }
 
     pub(super) fn decode(&self, index: usize, standard: &[u8], edge: u32) -> Result<RgbaImage> {
@@ -177,9 +222,9 @@ impl Pack {
 }
 
 impl Entry {
-    fn usable(&self, scale: u32) -> bool {
-        let scale = self.scale.unwrap_or(scale);
-        matches!(scale, 1 | 4)
+    fn usable(&self, pack_scale: u32) -> bool {
+        let scale = self.scale.unwrap_or(pack_scale);
+        (scale == 1 || scale == pack_scale)
             && self.status == "ready"
             && self.lossless_verified
             && (1..=MAX_FILE_BYTES).contains(&self.bytes)
@@ -191,6 +236,13 @@ impl Entry {
                 .path
                 .components()
                 .all(|part| matches!(part, Component::Normal(_)))
+            && self
+                .path
+                .to_str()
+                .is_some_and(|path| !path.contains(['\\', '\0']))
+            && [&self.input_sha256, &self.sha256]
+                .iter()
+                .all(|hash| hash.len() == 64 && hash.bytes().all(|byte| byte.is_ascii_hexdigit()))
             && self
                 .input_size
                 .iter()
@@ -214,4 +266,64 @@ fn standard_matches(bytes: &[u8], expected: &str) -> bool {
 
 fn hash_matches(bytes: &[u8], expected: &str) -> bool {
     format!("{:x}", Sha256::digest(bytes)) == expected
+}
+
+#[cfg(all(test, not(target_os = "android")))]
+mod layered_tests {
+    use super::*;
+    use image::{ExtendedColorType, ImageEncoder, codecs::webp::WebPEncoder};
+    use serde_json::json;
+
+    #[test]
+    fn prefers_largest_valid_image_and_recovers_per_source() {
+        let root = std::env::temp_dir().join(format!(
+            "hd-layers-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let write = |scale: u32, stored: u32| {
+            let path = root.join(format!("{scale}x"));
+            fs::create_dir_all(&path).unwrap();
+            let mut bytes = Vec::new();
+            WebPEncoder::new_lossless(&mut bytes)
+                .write_image(
+                    &vec![255; (stored * stored * 4) as usize],
+                    stored,
+                    stored,
+                    ExtendedColorType::Rgba8,
+                )
+                .unwrap();
+            fs::write(path.join("portrait.webp"), &bytes).unwrap();
+            let mut map = json!({"portrait":"id"});
+            if scale == 2 {
+                map["other"] = json!("id");
+            }
+            let manifest = json!({"format_version":1,"pack_id":format!("clannad-art-animesharp-{scale}x"),"scale":scale,
+                "source_map":map, "results":{"id":{"path":"portrait.webp","scale":stored,
+                "status":"ready","lossless_verified":true,"bytes":bytes.len(),"input_size":[1,1],
+                "size":[stored,stored],"input_sha256":format!("{:x}",Sha256::digest(b"original")),
+                "sha256":format!("{:x}",Sha256::digest(&bytes))}}});
+            fs::write(path.join("manifest.json"), manifest.to_string()).unwrap();
+        };
+        let read = |name: &str, standard: &[u8]| {
+            let pack = Pack::layers(root.clone()).unwrap();
+            pack.decode_best(pack.entry(name).unwrap(), standard, 16)
+                .map(|(img, scale)| (img.width(), scale))
+                .ok()
+        };
+        write(2, 2);
+        assert_eq!(read("portrait", b"original"), Some((2, 2)));
+        write(4, 4);
+        assert_eq!(read("portrait", b"original"), Some((4, 4)));
+        assert_eq!(read("other", b"original"), Some((2, 2)));
+        assert_eq!(read("portrait", b"changed"), None);
+        fs::write(root.join("4x/portrait.webp"), b"broken").unwrap();
+        assert_eq!(read("portrait", b"original"), Some((2, 2)));
+        write(4, 1);
+        assert_eq!(read("portrait", b"original"), Some((2, 2)));
+        fs::remove_dir_all(root).unwrap();
+    }
 }

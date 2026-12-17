@@ -88,57 +88,61 @@ pub struct TvEnding {
 impl TvEnding {
     pub fn picture_at(&self, elapsed_ms: u64) -> usize {
         let frame = elapsed_ms.saturating_mul(24) / 1001;
-        self.timeline[(frame as usize).min(self.timeline.len() - 1)]
+        self.timeline.get(frame as usize).or_else(|| self.timeline.last()).copied().unwrap_or(0)
     }
 }
 
-#[cfg(not(target_os = "horizon"))]
+/// Validate dimensions before allocating a full pixel buffer or GPU texture.
+pub fn decode_tv_frame(bytes: &[u8]) -> anyhow::Result<image::RgbaImage> {
+    use image::ImageDecoder;
+    let decoder = image::codecs::jpeg::JpegDecoder::new(std::io::Cursor::new(bytes))?;
+    anyhow::ensure!(decoder.dimensions() == (1280, 720), "TV 动画画面尺寸不匹配");
+    Ok(image::DynamicImage::from_decoder(decoder)?.into_rgba8())
+}
+
 pub static TV_FILM: std::sync::LazyLock<TvEnding> = std::sync::LazyLock::new(|| {
-    let mut pictures = Vec::new();
-    let mut timeline = Vec::new();
-    let mut banks = crate::assets::TV_ENDING_BANKS.iter().copied().map(crate::asset_data::resolve);
-    let mut bytes: &[u8] = &[];
-    for size in crate::asset_data::resolve(crate::assets::TV_ENDING_SIZES).chunks_exact(4) {
-        let size = u32::from_le_bytes(size.try_into().unwrap()) as usize;
-        if size > 0 {
-            if bytes.is_empty() {
-                bytes = banks.next().expect("missing TV ending bank");
-            }
-            let (picture, remaining) = bytes.split_at(size);
-            pictures.push(picture);
-            bytes = remaining;
+    load_tv_film().unwrap_or_else(|| {
+        eprintln!("TV ending frame index is invalid; preserving soundtrack and captions");
+        TvEnding {
+            pictures: Vec::new(),
+            timeline: Vec::new(),
         }
-        timeline.push(pictures.len() - 1);
-    }
-    assert!(bytes.is_empty() && banks.next().is_none());
-    TvEnding { pictures, timeline }
+    })
 });
 
-#[cfg(target_os = "horizon")]
-pub static TV_FILM: std::sync::LazyLock<TvEnding> = std::sync::LazyLock::new(|| {
+fn load_tv_film() -> Option<TvEnding> {
+    let sizes = crate::asset_data::resolve(crate::assets::TV_ENDING_SIZES);
+    if sizes.is_empty() || sizes.len() % 4 != 0 { return None; }
     let mut pictures = Vec::new();
-    let mut timeline = Vec::new();
+    let mut timeline = Vec::with_capacity(sizes.len()/4);
     let mut banks = crate::assets::TV_ENDING_BANKS.iter().copied();
     let mut bank = None;
-    let mut offset = 0u32;
+    let mut offset = 0usize;
     let mut left = 0usize;
-    for size in crate::asset_data::resolve(crate::assets::TV_ENDING_SIZES).chunks_exact(4) {
-        let size = u32::from_le_bytes(size.try_into().unwrap()) as usize;
+    for size in sizes.chunks_exact(4) {
+        let size = u32::from_le_bytes(size.try_into().ok()?) as usize;
         if size > 0 {
             if left == 0 {
-                let next = banks.next().expect("missing TV ending bank");
-                left = crate::asset_data::slot_len(next);
+                let next = banks.next()?;
+                #[cfg(target_os = "horizon")]
+                { left = crate::asset_data::slot_len(next); }
+                #[cfg(not(target_os = "horizon"))]
+                { left = next.len(); }
                 bank = Some(next);
                 offset = 0;
             }
-            pictures.push((bank.expect("TV ending bank"), offset, size as u32));
-            offset += size as u32;
-            left = left.saturating_sub(size);
+            left = left.checked_sub(size)?;
+            let end = offset.checked_add(size)?;
+            #[cfg(target_os = "horizon")]
+            pictures.push((bank?, u32::try_from(offset).ok()?, size as u32));
+            #[cfg(not(target_os = "horizon"))]
+            pictures.push(bank?.get(offset..end)?);
+            offset = end;
         }
-        timeline.push(pictures.len().saturating_sub(1));
+        timeline.push(pictures.len().checked_sub(1)?);
     }
-    TvEnding { pictures, timeline }
-});
+    (left == 0 && banks.next().is_none()).then_some(TvEnding { pictures, timeline })
+}
 
 #[cfg(target_os = "horizon")]
 pub use tv_stream::{forget as tv_forget, shown as tv_shown, take as tv_take};
@@ -202,8 +206,7 @@ mod tv_stream {
             };
             let (bank, offset, len) = super::TV_FILM.pictures[next];
             let bytes = crate::asset_data::read_range(bank, offset as usize, len as usize);
-            let image = image::load_from_memory_with_format(&bytes, image::ImageFormat::Jpeg)
-                .map(|image| image.to_rgba8())
+            let image = super::decode_tv_frame(&bytes)
                 .unwrap_or_else(|_| image::RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255])));
             stream.state.lock().unwrap().ready.insert(next, image);
         }

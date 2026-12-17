@@ -49,6 +49,10 @@ impl Film {
         })
     }
 }
+#[path = "movie_stream/playback.rs"]
+mod playback;
+pub(crate) use playback::Playback;
+
 #[derive(Default)]
 pub struct Player(Option<Film>);
 impl Player {

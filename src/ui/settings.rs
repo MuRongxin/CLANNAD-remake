@@ -19,6 +19,7 @@ pub enum SettingChange {
     WindowOpacity(f32),
     ShowDate,
     SkipUnread,
+    MarkChoices,
     WheelAdvance,
     ClickSkipTransitions,
     ReduceCpu,
@@ -358,24 +359,25 @@ impl Ui {
         }
     }
     fn draw_reading_settings(&mut self, f: &mut Frame) {
-        Self::settings_label(f, "text_speed_label", "文字速度", 236.);
+        let row_y = |row: u8| 236. + 46. * f32::from(row);
+        Self::settings_label(f, "text_speed_label", "文字速度", row_y(0));
         self.settings_slider(
             f,
             "text_speed",
-            [375., 236., 420., 40.],
+            [375., row_y(0), 420., 40.],
             SliderTarget::TextSpeed,
             !self.settings.instant_text,
         );
-        Self::settings_label(f, "instant_text_label", "立即显示整句", 286.);
+        Self::settings_label(f, "instant_text_label", "立即显示整句", row_y(1));
         self.settings_toggle(
             f,
             "instant_text",
             375.,
-            286.,
+            row_y(1),
             self.settings.instant_text,
             SettingChange::InstantText,
         );
-        Self::settings_label(f, "auto_speed_label", "自动阅读等待", 336.);
+        Self::settings_label(f, "auto_speed_label", "自动阅读等待", row_y(2));
         // Display short first while retaining the saved timing values (0 = long, 1 = short).
         let waits = [("较短", 1), ("较长", 0), ("不等待", 2)];
         let selected = waits
@@ -389,7 +391,7 @@ impl Ui {
         self.draw_segmented_choices(
             f,
             "auto_speed",
-            [375., 336., 240., 40.],
+            [375., row_y(2), 240., 40.],
             waits.map(|(label, speed)| (label, Action::Setting(SettingChange::AutoSpeed(speed)))),
             selected,
             motion,
@@ -420,12 +422,18 @@ impl Ui {
                 self.settings.show_date,
                 SettingChange::ShowDate,
             ),
+            (
+                "mark_choices",
+                "标记已选过的选项",
+                self.settings.mark_choices,
+                SettingChange::MarkChoices,
+            ),
         ] {
             // Switch ignores wheel scroll while reading, so this toggle does nothing.
             if id == "wheel_advance" && cfg!(target_os = "horizon") {
                 continue;
             }
-            let y = 386. + f32::from(row) * 50.;
+            let y = row_y(row + 3);
             Self::settings_label(f, &format!("{id}_label"), label, y);
             self.settings_toggle(f, id, 375., y, value, change);
             row += 1;
@@ -448,7 +456,7 @@ impl Ui {
         f.text(
             "skip_help",
             skip_help,
-            [510., 394., 280., 30.],
+            [510., row_y(3) + 8., 280., 30.],
             18.,
             MUTED,
         );
@@ -462,7 +470,7 @@ impl Ui {
                     Some((group, _)) => format!("向下滚动可{}", group.title()),
                     None => "滚轮向下未绑定".into(),
                 },
-                [510., 444., 290., 30.],
+                [510., row_y(4) + 8., 290., 30.],
                 18.,
                 MUTED,
             );

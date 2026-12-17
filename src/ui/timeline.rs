@@ -1,10 +1,18 @@
 mod canvas;
 mod compact;
+mod entry;
+mod explore;
+use explore::{Explore, Filter};
 pub(super) mod navigator;
 mod trace;
 use trace::{Origin, Trace};
 mod catalog;
 use catalog::MAP;
+
+pub(super) fn chapter_and_route(entry: &str) -> Option<(&'static str, &'static str)> {
+    let &index = MAP.scenes.get(entry)?;
+    Some((&MAP.nodes[index].date, &MAP.routes[MAP.route_ids[index]].name))
+}
 mod routes;
 mod visits;
 use super::*;
@@ -18,6 +26,16 @@ use winit::keyboard::{Key, NamedKey};
 
 #[derive(Clone, Debug)]
 pub enum Control {
+    Search,
+    SearchIcon,
+    EraseQuery,
+    ClearSearch,
+    Unfinished,
+    Favorites,
+    Shield,
+    Favorite,
+    Result(usize),
+    Read,
     Pick(usize),
     Fold(usize),
     Answer(usize, usize),
@@ -42,10 +60,9 @@ struct SlotImport {
     initial_camera: [f32; 3],
 }
 
-type EntryTask = std::thread::JoinHandle<Option<(Director, bool)>>;
-
 pub(super) struct Timeline {
-    entry: Option<(usize, EntryTask)>,
+    explore: Explore,
+    entry: entry::Loader,
     import: Option<SlotImport>,
     pub(super) journal: Journal,
     directory: bool,
@@ -64,7 +81,6 @@ pub(super) struct Timeline {
     opened: Instant,
     bookmarks: HashMap<usize, usize>,
     current: usize,
-    current_choice: Option<String>,
     active_edges: HashSet<(usize, usize)>,
     folded: HashSet<usize>,
     visible: Vec<bool>,
@@ -84,22 +100,40 @@ pub(super) struct Timeline {
     last_node_word_click: Option<Instant>,
 }
 impl Timeline {
-    // A single click opens the detail card. Use the time before a possible
-    // second click to resolve its route, without touching live flags or saves.
-    fn prepare_entry(&mut self, i: usize, source: &Director) {
-        if self.bookmarks.contains_key(&i)
-            || self.entry.as_ref().is_some_and(|(key, task)| *key == i || !task.is_finished())
-        {
-            return;
-        }
-        let source = source.clone();
-        self.entry = std::thread::Builder::new()
-            .name("timeline-entry".into())
-            .spawn(move || canonical_entry(&source, &MAP.nodes[i]))
-            .ok()
-            .map(|task| (i, task));
+    pub(super) fn close_entries(&mut self) {
+        self.entry = entry::Loader::default();
     }
 
+    fn request_entry(&mut self, i: usize, source: &Director, enter: bool) -> std::io::Result<()> {
+        let visit = self.bookmarks.get(&i).map(|&j| &self.journal.visits[j]);
+        self.entry.request(i, source, visit, enter)
+    }
+
+    fn prepare_entry(&mut self, i: usize, source: &Director) {
+        // A speculative failure is retried when the player actually enters.
+        let _ = self.request_entry(i, source, false);
+    }
+
+    pub(super) fn waiting_since(&self) -> Option<Duration> {
+        let (_, start) = self.entry.confirmed()?;
+        start.elapsed().checked_sub(Duration::from_millis(180))
+    }
+
+    pub(super) fn hint_selected(&self, engine: &Engine, frame: &mut Frame) {
+        let Some(i) = self.selected else { return };
+        if self.hidden(i) || (!self.details && self.entry.confirmed().is_none()) { return; }
+        if let Some(&j) = self.bookmarks.get(&i) {
+            let state = &self.journal.visits[j].stage.state;
+            stage::hint_artwork(frame, &state.resource, &state.portraits);
+        } else if let Some(node) = engine.node_by_id(&MAP.nodes[i].entry_message) {
+            stage::hint_artwork(frame, &node.background, &node.portraits);
+        }
+    }
+
+    pub(super) fn controller_pan(&mut self, x: f32, y: f32) {
+        if self.library { self.library_scroll = (self.library_scroll - y * 75.).clamp(0., self.library_height); }
+        else { self.x -= x * 65.; self.y += y * 65.; self.clamp_pan(); }
+    }
     // MAP resolves @db labels once. The window is created before the player
     // chooses an original directory, so only warm this after text binding.
     pub(super) fn warm_catalog() {
@@ -113,8 +147,9 @@ impl Timeline {
     pub fn new(dir: &Path) -> Self {
         Self {
             journal: Journal::load(dir),
+            explore: Explore::load(dir),
             import: None,
-            entry: None,
+            entry: entry::Loader::default(),
             directory: true,
             directory_offset: 0.,
             browsing: None,
@@ -131,7 +166,6 @@ impl Timeline {
             opened: Instant::now(),
             bookmarks: HashMap::new(),
             current: 0,
-            current_choice: None,
             active_edges: HashSet::new(),
             visible: vec![],
             folded: HashSet::new(),
@@ -151,7 +185,17 @@ impl Timeline {
             last_node_word_click: None,
         }
     }
+    pub(super) fn back(&mut self) -> bool {
+        if self.explore.focused || self.explore.listing() {
+            self.entry.cancel();
+            self.explore.reset_filter();
+            return true;
+        }
+        self.dismiss_details()
+    }
     pub(super) fn dismiss_details(&mut self) -> bool {
+        self.entry.cancel();
+        self.explore.line = None;
         self.last_click = None;
         self.pinned = None;
         self.detail_page = 0;
@@ -185,7 +229,6 @@ impl Timeline {
         }
         self.current = MAP.start;
         self.active_edges.clear();
-        self.current_choice = None;
         let mut next = None;
         while let Some(&j) = cursor.and_then(|id| self.journal.by_id.get(&id)) {
             let v = &self.journal.visits[j];
@@ -199,16 +242,10 @@ impl Timeline {
                 }
                 next = Some(i);
             }
-            if self.current_choice.is_none() {
-                self.current_choice = v
-                    .parent
-                    .and_then(|p| self.journal.by_id.get(&p))
-                    .and_then(|&p| self.journal.visits[p].options.get(v.option?))
-                    .cloned();
-            }
             cursor = v.parent;
         }
         self.visible = MAP.visible(&self.folded);
+        self.rebuild_progress(engine);
     }
     fn bottom(&self) -> f32 {
         if self.details { 572. } else { 680. }
@@ -241,7 +278,7 @@ impl Timeline {
         if z < 0.64 { MAP.stops[p.stop].y } else { p.y }
     }
     fn row_at(&self, p: (f32, f32)) -> Option<usize> {
-        if !(175. ..self.bottom()).contains(&p.1) {
+        if self.explore.listing() || !(175. ..self.bottom()-30.).contains(&p.1) {
             return None;
         }
         let row = (p.1 - 175. + self.directory_offset) / self.directory_row();
@@ -253,7 +290,7 @@ impl Timeline {
             .copied()
     }
     fn scroll_directory(&mut self, by: f32) {
-        let max = (self.directory_height() - (self.bottom() - 175.)).max(0.);
+        let max = (self.directory_height() - (self.bottom() - 205.)).max(0.);
         self.directory_offset = (self.directory_offset + by).clamp(0., max);
     }
     fn browse_route(&mut self, route: Option<usize>) {
@@ -438,12 +475,16 @@ impl Timeline {
         if self.library && p.0 >= self.left() {
             self.library_scroll = (self.library_scroll - y * 75.).clamp(0., self.library_height);
         } else if self.directory && p.0 < self.left() && p.1 >= 64. && p.1 < self.bottom() {
-            self.scroll_directory(-y * 55.);
+            if self.explore.listing() { self.scroll_results(-y * 65.); }
+            else { self.scroll_directory(-y * 55.); }
         } else if p.0 >= self.left() && p.1 >= 104. && p.1 < self.bottom() {
             self.scale_to(self.zoom * 1.22f32.powf(y.clamp(-4., 4.)), p);
         }
     }
     pub(super) fn press(&mut self, p: (f32, f32)) {
+        if !contains(self.explore.search_rect(), p) {
+            self.explore.blur();
+        }
         self.node_word_pressed = contains(canvas::node_word_rect(), p);
         if !self.node_word_pressed {
             self.last_node_word_click = None;
@@ -531,7 +572,11 @@ impl Timeline {
 }
 
 // Reconstruct an unvisited scene using the same canonical routes as chapter review.
-fn canonical_entry(source: &Director, node: &catalog::Node) -> Option<(Director, bool)> {
+fn canonical_entry(
+    source: &Director,
+    node: &catalog::Node,
+    cancelled: impl Fn() -> bool,
+) -> Option<(Director, bool)> {
     use clannad_remake::direction::Gate;
     let mut fallback = None;
     for message in std::iter::once(&node.entry_message).chain(
@@ -539,8 +584,11 @@ fn canonical_entry(source: &Director, node: &catalog::Node) -> Option<(Director,
             .iter()
             .filter(|m| *m != &node.entry_message),
     ) {
+        if cancelled() {
+            return None;
+        }
         let mut d = source.clone();
-        if d.seek(message).is_err() {
+        if d.seek_cancellable(message, &cancelled).is_err() {
             continue;
         }
         if node.options.is_empty() {
@@ -552,10 +600,16 @@ fn canonical_entry(source: &Director, node: &catalog::Node) -> Option<(Director,
         let mut queue = std::collections::VecDeque::from([d]);
         let mut seen = HashSet::new();
         while let Some(mut d) = queue.pop_front() {
+            if cancelled() {
+                return None;
+            }
             if d.is_message() {
                 d.advance();
             }
             while let Gate::Time { until_ms, .. } = d.gate {
+                if cancelled() {
+                    return None;
+                }
                 d.tick(until_ms.saturating_sub(d.now_ms));
             }
             if d.gate != Gate::Choice || !seen.insert(d.cursor()) {
@@ -584,9 +638,14 @@ impl Ui {
                 .any(|b| matches!(b.action, Action::Timeline(_)) && contains(b.rect, point))
     }
     pub(super) fn open_timeline(&mut self) {
-        self.timeline.entry = None;
+        self.timeline.close_entries();
         let from_story = matches!(self.previous, View::Play | View::End);
         let s = &mut self.timeline;
+        s.explore.reset_filter();
+        s.explore.shield = self.settings.hide_spoilers;
+        s.explore.tick(0, false);
+        s.explore.marks = self.settings.mark_choices;
+        s.explore.line = None;
         s.library = false;
         s.pinned = None;
         s.detail_page = 0;
@@ -672,7 +731,7 @@ impl Ui {
                     .collect();
                 paths.sort_by_cached_key(|p| p.metadata().and_then(|m| m.modified()).ok());
                 for path in paths.into_iter().chain(extra) {
-                    if let Ok(slot) = persistence::read_snapshot(&path)
+                    if let Ok((slot, _)) = persistence::read_protected(&path)
                         && !slot.review
                         && slot.story_id == story
                         && send.send(slot).is_err()
@@ -722,7 +781,8 @@ impl Ui {
             && s.browsing.is_none()
             && !s.details
             && !s.library
-            && s.selected == Some(s.current);
+            && s.selected == Some(s.current)
+            && s.entry.confirmed().is_none();
         let follow_resume = s.journal.resume.is_none() && import.resume.is_some() && untouched;
         s.journal.resume = s.journal.resume.or(import.resume);
         s.import = None;
@@ -737,51 +797,59 @@ impl Ui {
     }
 
     fn play_from_timeline(&mut self, i: usize) {
-        let node = &MAP.nodes[i];
-        let mut director = self.director.clone();
-        let bookmark = self
-            .timeline
-            .bookmarks
-            .get(&i)
-            .map(|&j| &self.timeline.journal.visits[j]);
-        let restored = bookmark.and_then(|v| {
-            director
-                .upgrade_snapshot(v.stage.clone())
-                .and_then(|stage| director.restore(stage, &v.message))
-                .ok()?;
-            Some((v.message.clone(), Some((v.id, None))))
-        });
-        let (id, cursor) = if let Some(mark) = restored {
-            mark
-        } else {
-            let prepared = self.timeline.entry.take()
-                .filter(|(key, _)| *key == i)
-                .and_then(|(_, task)| task.join().ok());
-            match prepared.unwrap_or_else(|| canonical_entry(&self.director, node)) {
-                Some((session, exact)) => {
-                    director = session;
-                    if !exact {
-                        self.notify("已定位到选择前的剧情");
-                    }
-                }
-                None => {
-                    self.notify("无法定位这个剧情入口");
-                    return;
-                }
+        if self.view != View::Timeline {
+            return;
+        }
+        self.timeline.selected = Some(i);
+        self.timeline.last_click = None;
+        if let Err(error) = self.timeline.request_entry(i, &self.director, true) {
+            self.notify(format!("无法准备剧情入口：{error}"));
+        }
+    }
+
+    pub(super) fn poll_timeline_entry(&mut self) {
+        let Some((i, _)) = self.timeline.entry.confirmed() else { return };
+        if self.view != View::Timeline || self.timeline.selected != Some(i) {
+            self.timeline.entry.cancel();
+            return;
+        }
+        // A legacy save may have supplied a real bookmark during the replay.
+        // A changed visit invalidates even a result that is already queued.
+        if let Err(error) = self.timeline.request_entry(i, &self.director, true) {
+            self.notify(format!("无法准备剧情入口：{error}"));
+            return;
+        }
+        let Some(result) = self.timeline.entry.poll() else { return };
+        match result {
+            Ok(prepared) => {
+                self.enter_prepared(i, prepared);
+                self.after_action(View::Timeline);
             }
-            (
-                director
-                    .state
-                    .message
-                    .clone()
-                    .unwrap_or_else(|| node.entry_message.clone()),
-                None,
-            )
+            Err(message) => self.notify(message),
+        }
+    }
+
+    fn enter_prepared(&mut self, i: usize, prepared: entry::Prepared) {
+        let entry::Prepared { director, visit, exact } = prepared;
+        let cursor = visit.map(|id| (id, None));
+        let id = if let Some(id) = visit {
+            self.timeline.journal.visits[self.timeline.journal.by_id[&id]].message.clone()
+        } else {
+            director.state.message.clone().unwrap_or_else(|| MAP.nodes[i].entry_message.clone())
         };
-        if let Err(error) = self.engine.seek(&id) {
+        if !exact {
+            self.notify("已定位到选择前的剧情");
+        }
+        self.finish_timeline_jump(i, director, &id, cursor);
+    }
+
+    fn finish_timeline_jump(&mut self, i: usize, mut director: Director, id: &str, cursor: Option<visits::Cursor>) {
+        let node = &MAP.nodes[i];
+        if let Err(error) = self.engine.seek(id) {
             self.notify(format!("无法进入剧情：{error}"));
             return;
         }
+        self.audio.stop_preview();
         // The entry provides local route state. Permanent rewards come from the player's profile.
         for key in self.director.persistent_flags() {
             director.state.flags.remove(key);
@@ -796,7 +864,7 @@ impl Ui {
         if cursor.is_none() {
             if self.director.choice_options().is_empty() {
                 self.timeline.journal.append(
-                    &id,
+                    id,
                     &self.director.snapshot(),
                     Vec::new(),
                     Some(&node.title),
@@ -821,8 +889,72 @@ impl Ui {
         }
     }
     pub(super) fn timeline_control(&mut self, c: Control) {
+        if matches!(c, Control::Favorites) && self.view == View::History {
+            self.perform_inner(Action::Open(View::Timeline));
+        }
+        if !matches!(c, Control::Search | Control::SearchIcon | Control::EraseQuery) {
+            self.timeline_blur();
+        }
         let s = &mut self.timeline;
+        if matches!(c, Control::Pick(_) | Control::Answer(..) | Control::Focus(_) |
+            Control::Route(_) | Control::Fit | Control::Locate | Control::Fold(_)) {
+            s.explore.line = None;
+            s.explore.highlight = None;
+        }
+        if matches!(c, Control::Fold(_) | Control::Focus(_) | Control::Route(_)
+            | Control::Fit | Control::Locate | Control::Answer(_, _))
+        {
+            s.entry.cancel();
+        }
         match c {
+            #[cfg(target_os = "horizon")]
+            Control::Search | Control::SearchIcon => {
+                match clannad_remake::switch::timeline_keyboard(&s.explore.query) {
+                    Ok(Some(text)) => {
+                        s.dismiss_details();
+                        s.explore.select_all = true;
+                        self.timeline_insert(&text);
+                        self.timeline_blur();
+                    }
+                    Ok(None) => {}
+                    Err(error) => self.notify(error),
+                }
+            }
+            #[cfg(not(target_os = "horizon"))]
+            Control::Search | Control::SearchIcon => {
+                let e = &mut s.explore;
+                if matches!(c, Control::SearchIcon) && e.focused && e.query.is_empty() {
+                    e.blur();
+                } else {
+                    e.focused = true;
+                    e.select_all = matches!(c, Control::SearchIcon) && !e.query.is_empty();
+                }
+            }
+            Control::EraseQuery => s.clear_query(&self.engine, !cfg!(target_os = "horizon")),
+            Control::Unfinished | Control::Favorites => {
+                #[cfg(target_os = "horizon")]
+                s.dismiss_details();
+                s.show_results();
+                let filter = if matches!(c, Control::Favorites) { Filter::Favorites } else { Filter::Unfinished };
+                let e = &mut s.explore;
+                e.filter = if e.filter == filter { Filter::All } else { filter };
+                s.refresh_results(&self.engine);
+            }
+            Control::ClearSearch => s.explore.reset_filter(),
+            Control::Shield => {
+                s.explore.shield = !s.explore.shield;
+                self.settings.hide_spoilers = s.explore.shield;
+                s.pinned = None;
+                s.refresh_results(&self.engine);
+                self.audio.stop_preview();
+                self.save_settings();
+            }
+            Control::Favorite => self.toggle_favorite(),
+            Control::Result(index) => s.select_result(index,&self.director),
+            Control::Read => {
+                if s.explore.line.is_some() {self.resume_line();}
+                else if let Some(i) = s.selected {self.play_from_timeline(i);}
+            }
             Control::Answer(i, row) => {
                 s.selected = Some(i);
                 s.details = true;
@@ -925,6 +1057,7 @@ impl Ui {
                 s.dismiss_details();
             }
             Control::Exit => {
+                s.explore.reset_filter();
                 s.library = false;
                 s.dismiss_details();
                 self.perform_inner(Action::Back);
@@ -932,6 +1065,24 @@ impl Ui {
         }
     }
     pub(super) fn timeline_key(&mut self, key: &Key) -> Option<Signal> {
+        if (key == &Key::Character("/".into()) && !self.timeline_search_active())
+            || (self.settings_ctrl() && matches!(key, Key::Character(t) if t.eq_ignore_ascii_case("f")))
+        {
+            self.timeline_control(Control::Search);
+            self.timeline.explore.select_all = !self.timeline.explore.query.is_empty();
+            return Some(Signal::None);
+        }
+        // After the keyboard applet closes, the D-pad still navigates the results.
+        #[cfg(target_os = "horizon")]
+        if self.timeline.explore.listing() && !self.timeline.details
+            && matches!(key, Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown | NamedKey::Enter))
+        {
+            self.timeline.explore.focused = true;
+            self.search_key(key);
+            self.timeline_blur();
+            return Some(Signal::None);
+        }
+        if self.search_key(key) { return Some(Signal::None); }
         let s = &mut self.timeline;
         if s.mini_key(key) {
             return Some(Signal::None);
@@ -953,14 +1104,11 @@ impl Ui {
                 s.library = false;
             }
             Key::Named(NamedKey::Escape) => return Some(self.perform(Action::Back)),
-            Key::Named(NamedKey::Enter) => {
-                if let Some(i) = s.selected {
-                    self.play_from_timeline(i);
-                }
-            }
+            Key::Named(NamedKey::Enter) => return Some(self.perform(Action::Timeline(Control::Read))),
             Key::Named(NamedKey::Space) => {
-                if s.selected.is_some() {
+                if let Some(i) = s.selected {
                     s.details = true;
+                    s.prepare_entry(i, &self.director);
                 }
             }
             Key::Named(
@@ -996,10 +1144,14 @@ impl Ui {
                     }
                 };
                 if let Some(i) = target {
+                    s.explore.line = None;
+                    s.explore.highlight = None;
                     if s.browsing.is_some() {
                         s.browsing = Some(MAP.route_ids[i]);
                     }
+                    s.last_click = None;
                     s.focus(i);
+                    s.prepare_entry(i, &self.director);
                 }
             }
             _ => return None,
@@ -1012,6 +1164,76 @@ impl Ui {
 mod tests {
     use super::*;
     use clannad_remake::direction::Gate;
+
+    fn finish_jump(ui: &mut Ui) {
+        let start = Instant::now();
+        while ui.timeline.entry.confirmed().is_some() {
+            ui.poll_timeline_entry();
+            assert!(start.elapsed() < Duration::from_secs(15));
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        assert_eq!(ui.view, View::Play);
+    }
+
+    #[test]
+    fn cancelling_or_reselecting_never_enters_a_stale_timeline_node() {
+        let (mut ui, dir) = super::super::tests::temporary_ui("timeline-cancel");
+        ui.perform(Action::Open(View::Timeline));
+        let first = MAP.menus["chapter1.02390"][0];
+        let last = MAP.scenes["after-story.19000030"];
+        let before = ui.director.snapshot();
+        ui.timeline_control(Control::Target(first));
+        ui.timeline_key(&Key::Named(NamedKey::Enter));
+        assert!(ui.timeline.entry.confirmed().is_some());
+        ui.perform(Action::Back);
+        ui.poll_timeline_entry();
+        assert_eq!(ui.view, View::Timeline);
+        assert!(ui.timeline.entry.confirmed().is_none());
+        ui.play_from_timeline(first);
+        ui.timeline_control(Control::Exit);
+        ui.poll_timeline_entry();
+        assert_eq!(ui.view, View::Title);
+        ui.perform(Action::Open(View::Timeline));
+        ui.play_from_timeline(first);
+        ui.timeline_control(Control::Pick(last));
+        ui.poll_timeline_entry();
+        assert_eq!(ui.view, View::Timeline);
+        assert!(ui.timeline.entry.confirmed().is_none());
+        assert_eq!(ui.director.snapshot(), before);
+        assert!(!ui.resume_path().exists());
+        ui.timeline_key(&Key::Named(NamedKey::Enter));
+        finish_jump(&mut ui);
+        assert_eq!(ui.engine.node().id, "after-story.19000030");
+        let saved = persistence::read_snapshot(&ui.resume_path()).unwrap();
+        assert_eq!(saved.node_id, ui.engine.node().id);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn large_cards_use_previews_and_only_the_inspected_scene_is_preloaded() {
+        let (mut ui, dir) = super::super::tests::temporary_ui("timeline-previews");
+        ui.settings.hide_spoilers = false;
+        ui.perform(Action::Open(View::Timeline));
+        let (node, artwork) = MAP.nodes.iter().enumerate().find_map(|(i, scene)| {
+            let entry = ui.engine.node_by_id(&scene.entry_message)?;
+            let mut hint = Frame::default();
+            stage::hint_artwork(&mut hint, &entry.background, &entry.portraits);
+            (!hint.upcoming.is_empty()).then_some((i, hint.upcoming))
+        }).unwrap();
+        ui.timeline_control(Control::Target(node));
+        let frame = ui.frame();
+        assert!(frame.refine_thumbnails);
+        assert_eq!(frame.upcoming, artwork);
+        assert!(frame.quads.iter().any(|q| q.thumbnail));
+        assert!(frame.quads.iter().filter(|q| q.standard_art && q.texture != 0)
+            .all(|q| q.thumbnail));
+        ui.timeline_control(Control::Blank);
+        ui.timeline.dragged = true;
+        let frame = ui.frame();
+        assert!(frame.upcoming.is_empty());
+        assert!(!frame.refine_thumbnails);
+        assert!(!dir.exists(), "preloading must not create a save");
+    }
 
     #[test]
     fn timeline_discovers_high_slots_without_opening_the_archive() {
@@ -1049,6 +1271,7 @@ mod tests {
     #[test]
     fn compact_previews_do_not_reshuffle_or_snap_during_canvas_drags() {
         let (mut ui, dir) = super::super::tests::temporary_ui("timeline-pan-stability");
+        ui.settings.hide_spoilers = false;
         ui.perform(Action::Open(View::Timeline));
         let current = MAP.scenes["chapter7.36580"];
         ui.timeline.current = current;
@@ -1178,7 +1401,9 @@ mod tests {
         ui.frame();
         assert_eq!(ui.timeline.trace.origin, None);
         ui.timeline_control(Control::Exit);
+        ui.perform(Action::Open(View::Timeline));
         ui.play_from_timeline(MAP.start);
+        finish_jump(&mut ui);
         let resume = ui.timeline.journal.resume;
         let visits = ui.timeline.journal.visits.len();
         let saved = std::fs::read(ui.resume_path()).unwrap();
@@ -1304,15 +1529,13 @@ mod tests {
         ui.timeline_control(Control::Pick(menu));
         assert_eq!(ui.timeline.current, MAP.start);
         let frame = ui.frame();
-        assert!(
-            frame
-                .text
-                .iter()
-                .any(|t| t.id == "tl-route" && t.value.contains("学园篇 · 共通线"))
-        );
+        assert!(!frame.text.iter().any(|t| matches!(t.id.as_str(), "tl-route" | "tl-position")));
+        assert!(frame.text.iter().any(|t| t.id == "tl-title" && t.value == "剧情时间线"));
         assert!(!ui.resume_path().exists());
         ui.timeline_key(&Key::Named(NamedKey::Enter));
-        assert_eq!(ui.view, View::Play);
+        assert_eq!(ui.view, View::Timeline);
+        assert!(!ui.resume_path().exists());
+        finish_jump(&mut ui);
         assert!(!ui.review_mode && ui.navigation.is_empty());
         assert!(MAP.nodes[menu].matches_options(ui.director.choice_options()));
         let saved = persistence::read_snapshot(&ui.resume_path()).unwrap();
@@ -1329,6 +1552,7 @@ mod tests {
         let after = MAP.scenes["after-story.19000030"];
         ui.story_progress.flags.insert("@光".into(), 4);
         ui.play_from_timeline(after);
+        finish_jump(&mut ui);
         assert_eq!(std::fs::read(ui.slot(0)).unwrap(), quick);
         assert_eq!(ui.engine.node().id, "after-story.19000030");
         assert_eq!(ui.engine.history_nodes().count(), 0);
@@ -1348,6 +1572,7 @@ mod tests {
     #[test]
     fn route_directory_and_overview_preserve_the_saved_route_and_real_branches() {
         let (mut ui, dir) = super::super::tests::temporary_ui("timeline-route-directory");
+        ui.settings.hide_spoilers = false;
         ui.perform(Action::Open(View::Timeline));
         let start = ui.timeline.current;
         assert_eq!(
@@ -1358,7 +1583,7 @@ mod tests {
         let activity = MAP.nodes[fork]
             .options
             .iter()
-            .position(|o| o.text == "去活动室")
+            .position(|o| o.id == "option.seen0419.00033960")
             .unwrap();
         assert!(
             MAP.outgoing[fork]
@@ -1373,7 +1598,7 @@ mod tests {
         let activities = frame
             .text
             .iter()
-            .filter(|t| t.id.starts_with(&prefix) && t.value == "去活动室");
+            .filter(|t| t.id.starts_with(&prefix) && t.value == MAP.nodes[fork].options[activity].text);
         assert_eq!(activities.count(), 1);
         let kotomi = MAP.route_ids[MAP.scenes["chapter2.kotomi.03000010"]];
         ui.timeline_control(Control::Route(Some(kotomi)));
@@ -1482,6 +1707,7 @@ mod tests {
     #[test]
     fn zoomed_scene_cards_fit_the_title_and_optional_route_line() {
         let (mut ui, _) = super::super::tests::temporary_ui("timeline-card-caption");
+        ui.settings.hide_spoilers = false;
         ui.perform(Action::Open(View::Timeline));
         let shared = MAP
             .points
@@ -1539,6 +1765,8 @@ mod tests {
         ui.timeline_control(Control::Pick(fork_index));
         assert!(ui.timeline.details);
         ui.timeline_control(Control::Pick(fork_index));
+        finish_jump(&mut ui);
+        assert_eq!(ui.timeline.journal.cursor, Some((fork, None)));
         assert_eq!(ui.director.gate, Gate::Choice);
         assert_eq!(ui.view, View::Play);
         ui.perform(Action::Choice(1));

@@ -388,6 +388,19 @@ void nxshim_fb_close(void) {
 // False once the system asks the program to close (HOME menu "close", power off).
 bool nxshim_main_loop(void) { return appletMainLoop(); }
 
+// The patched winit has no IME on Horizon. Run the keyboard from the UI thread.
+int nxshim_timeline_keyboard(const char *initial, char *output, size_t capacity) {
+    SwkbdConfig keyboard;
+    if (R_FAILED(swkbdCreate(&keyboard, 0))) return -1;
+    swkbdConfigMakePresetDefault(&keyboard);
+    swkbdConfigSetStringLenMax(&keyboard, 80);
+    swkbdConfigSetStringLenMin(&keyboard, 0);
+    swkbdConfigSetInitialText(&keyboard, initial);
+    Result result = swkbdShow(&keyboard, output, capacity);
+    swkbdClose(&keyboard);
+    return R_SUCCEEDED(result) ? 1 : 0;
+}
+
 // Fallback when no shared font is available: libnx's text console (ASCII only).
 void nxshim_console_message(const char *ascii) {
     consoleInit(NULL);

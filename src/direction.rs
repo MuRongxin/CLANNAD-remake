@@ -2210,7 +2210,22 @@ impl Director {
         self.seek_entry(&node, Some(id), None)
     }
 
+    /// Used on a private director while browsing. A cancelled director is discarded.
+    pub fn seek_cancellable(&mut self, id: &str, cancelled: &dyn Fn() -> bool) -> Result<()> {
+        self.replay_entry(id, None, None, cancelled)
+    }
+
     fn seek_entry(&mut self, id: &str, calendar: Option<&str>, day: Option<i32>) -> Result<()> {
+        self.replay_entry(id, calendar, day, &|| false)
+    }
+
+    fn replay_entry(
+        &mut self,
+        id: &str,
+        calendar: Option<&str>,
+        day: Option<i32>,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<()> {
         ensure!(
             self.score.message_steps.binary_search_by(|&i| match &self.score.steps[i] {
                 Step::Message { node_id, .. } => node_id.as_str().cmp(id),
@@ -2233,7 +2248,10 @@ impl Director {
         }
         self.pump();
         let mut choices = route.map(|r| r.choices).unwrap_or_default().into_iter();
-        for _ in 0..=self.score.steps.len() * 2 {
+        for step in 0..=self.score.steps.len() * 2 {
+            if step % 32 == 0 {
+                ensure!(!cancelled(), "已取消剧情定位");
+            }
             if calendar.is_some_and(|id| self.state.calendar.as_ref().is_some_and(|c| c.id == id)) {
                 self.seek_target = None;
                 return Ok(());
@@ -2788,6 +2806,42 @@ mod tests {
               {"kind":"message","node_id":"c"}]}"#,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn cancelled_timeline_replay_leaves_live_director_untouched() {
+        let mut live = sample();
+        live.seek("a").unwrap();
+        let before = live.snapshot();
+        let mut replay = live.clone();
+        assert!(replay.seek_cancellable("b", &|| true).is_err());
+        assert_eq!(live.snapshot(), before);
+        replay.seek_cancellable("b", &|| false).unwrap();
+        live.seek("b").unwrap();
+        assert_eq!(replay.snapshot(), live.snapshot());
+    }
+
+    #[test]
+    fn upcoming_art_resolves_pending_scene_without_advancing_or_crossing_a_jump() {
+        let mut d = Director::parse(r#"{"steps":[
+            {"kind":"message","node_id":"a"},
+            {"kind":"scene","resource":"BG018","update_background":true,"duration_ms":0},
+            {"kind":"message","node_id":"b"},
+            {"kind":"scene","resource":"CURRENT","portraits":["CGNG13Z"],"duration_ms":0},
+            {"kind":"goto","target":6},
+            {"kind":"scene","resource":"BG011","duration_ms":0},
+            {"kind":"message","node_id":"c"}]}"#).unwrap();
+        d.tick(0);
+        let before = d.snapshot();
+        let shots: Vec<_> = d.upcoming_shots().collect();
+        assert_eq!(shots.len(), 2);
+        assert_eq!((shots[0].0, shots[1].0), ("BG018", "BG018"));
+        assert_eq!(shots[1].1, ["CGNG13Z"]);
+        assert_eq!(d.snapshot(), before);
+        assert!(d.seek("unknown").is_err());
+        assert_eq!(d.snapshot(), before);
+        d.seek("c").unwrap();
+        assert_eq!(d.state.message.as_deref(), Some("c"));
     }
 
     #[test]
