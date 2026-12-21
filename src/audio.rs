@@ -1159,11 +1159,20 @@ pub(crate) fn check_audio_playback() -> anyhow::Result<()> {
     audio.restore_music("title", 0, true);
     audio.play_effect("S00", 0);
     audio.play_voice(Some("041400260"));
-    std::thread::sleep(std::time::Duration::from_millis(500));
-    anyhow::ensure!(audio.music.as_ref().is_some_and(|p| p.get_pos().as_millis() > 0), "BGM player did not advance");
-    anyhow::ensure!(audio.voice.as_ref().is_some_and(|p| p.get_pos().as_millis() > 0), "Voice player did not advance");
-    anyhow::ensure!(audio.effects.iter().find(|track| track.channel == 0).and_then(|track| track.player.as_ref()).is_some_and(|p| p.get_pos().as_millis() > 0), "Effect player did not advance");
     anyhow::ensure!(audio.nature.is_some(), "Ambience source did not load");
+    let effect = audio.effects.iter().find(|track| track.channel == 0)
+        .and_then(|track| track.player.as_ref());
+    let players = [
+        ("BGM", audio.music.as_ref().context("BGM player missing")?),
+        ("Voice", audio.voice.as_ref().context("Voice player missing")?),
+        ("Effect", effect.context("Effect player missing")?),
+    ];
+    // The first mixer callback may be delayed by the output buffer, especially on cold start.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+    while let Some((name, _)) = players.iter().find(|(_, p)| p.get_pos().as_millis() == 0) {
+        anyhow::ensure!(std::time::Instant::now() < deadline, "{name} player did not advance within 3 s");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
     for track in audio.diagnostics().iter().filter(|t| matches!(t.channel, "bgm" | "voice" | "pcm0" | "ambience")) {
         println!("audio_check channel={} id={} source={} state={} position_ms={}", track.channel, track.id, track.source_path(), track.state, track.position_ms);
     }
@@ -1252,6 +1261,14 @@ fn effect_data(id: &str) -> Option<Cow<'static, [u8]>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "requires CLANNAD_TEST_ORIGINAL, an audio device and an isolated process"]
+    fn verify_installed_audio_and_playback() -> anyhow::Result<()> {
+        let root = std::env::var_os("CLANNAD_TEST_ORIGINAL").context("missing CLANNAD_TEST_ORIGINAL")?;
+        configure_sources(Some(root.into()), true)?;
+        check_original_audio()
+    }
 
     #[test]
     #[ignore = "requires local original-audio fixtures"]
