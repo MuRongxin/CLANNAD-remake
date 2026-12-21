@@ -427,14 +427,14 @@ impl Ui {
         self.deferred_music = false;
         let music = &self.director.state.music;
         let now = self.director.now_ms;
-        if let Some(resource) = music.resource.as_deref() {
+        if let Some(resource) = music.resource.as_deref().filter(|_| !music.stopped(now)) {
             let theme = music_theme(resource);
             // A scripted fade (including one restored mid-transition) owns
             // the entire envelope. Only smooth otherwise abrupt switches.
             if now.saturating_sub(music.fade_started_ms) < music.fade_duration_ms
                 || now.saturating_sub(music.volume.started_ms) < music.volume.duration_ms
             {
-                self.audio.stop_music();
+                self.audio.stop_score();
             }
             self.audio.start_score(
                 theme,
@@ -515,7 +515,9 @@ impl Ui {
                     message_changed = true;
                 }
                 Cue::Music(resource) => {
-                    self.audio.cancel_pending_score();
+                    if passing {
+                        self.audio.cancel_pending_score();
+                    }
                     let theme = music_theme(&resource);
                     if theme == clannad_remake::movies::TV_ENDING {
                         self.audio.play_voice(None);
@@ -530,7 +532,7 @@ impl Ui {
                 }
                 Cue::StopMusic => {
                     self.deferred_music = false;
-                    self.audio.stop_music();
+                    self.audio.stop_score();
                 }
                 Cue::Sound { .. } if passing => {}
                 Cue::Sound { resource, channel } => self.audio.play_effect(&resource, channel),
@@ -556,7 +558,10 @@ impl Ui {
                 self.audio.play_voice(Some(&id));
             }
         }
-        if self.deferred_music {
+        if self.director.state.music.stopped(self.director.now_ms) {
+            self.deferred_music = false;
+            self.audio.stop_score();
+        } else if self.deferred_music {
             if !passing {
                 self.sync_music();
             }
@@ -575,6 +580,9 @@ impl Ui {
             self.show_story_end();
         } else if !passing {
             self.sync_ambience();
+            if self.audio.available() {
+                self.audio.prefetch_score(self.director.upcoming_music().map(music_theme));
+            }
         }
     }
     fn sync_ambience(&mut self) {
@@ -1461,8 +1469,10 @@ impl Ui {
         let mut layers = Vec::new();
         for active in &state.psc {
             if let Some(definition) = self.director.psc_definition(active.index) {
-                // Group the remake credits under the existing personal signature.
-                if definition.credit.as_ref().is_some_and(|credit| matches!(credit.heading.as_str(), "effect" | "program")) {
+                // Skip the entire card, including its line and glow, without changing cue timing.
+                if definition.credit.as_ref().is_some_and(|credit| {
+                    matches!(credit.heading.as_str(), "graphics" | "effect" | "program")
+                }) {
                     continue;
                 }
                 for layer in &definition.layers {
@@ -1539,11 +1549,10 @@ impl Ui {
                 let key = format!("psc{}.{}", active.index, layer.object_offset);
                 if let Some(credit) = &definition.credit {
                     let heading = resource.starts_with("SPSCJOB");
-                    let text = match (heading, credit.heading.as_str()) {
-                        (true, "graphics") => "art remake & staging",
-                        (false, "graphics") => "Murongxin\n\ncode & UI\nMurongxin",
-                        (true, heading) => heading,
-                        (false, _) => credit.names.as_str(),
+                    let text = if heading {
+                        credit.heading.as_str()
+                    } else {
+                        credit.names.as_str()
                     };
                     if !light_background {
                         f.game_text(
@@ -2239,6 +2248,61 @@ mod tests {
         (Ui::new(path.clone()).unwrap(), path)
     }
     #[test]
+    fn story_music_skip_and_restore_respect_scripted_silence() {
+        fn bgm(ui: &Ui) -> Option<String> {
+            ui.audio.diagnostics().iter().find(|t| t.channel == "bgm").map(|t| t.id.to_owned())
+        }
+        let (mut ui, path) = temporary_ui("score-silence");
+        ui.view = View::Play;
+        ui.director = Director::parse(
+            r#"{"steps":[
+            {"kind":"music","resource":"BGM01"},
+            {"kind":"message","node_id":"chapter1.00700"},
+            {"kind":"music_fade","duration_ms":2500},
+            {"kind":"wait","duration_ms":2500},
+            {"kind":"message","node_id":"chapter1.00810"},
+            {"kind":"music","resource":"BGM02A"},
+            {"kind":"message","node_id":"chapter1.00860"},
+            {"kind":"music","resource":"BGM14"},
+            {"kind":"message","node_id":"chapter1.00920"}
+        ]}"#,
+        ).unwrap();
+        let cues = ui.director.tick(0);
+        ui.apply_cues(cues);
+        assert_eq!(bgm(&ui).as_deref(), Some("BGM01"));
+        let cues = ui.director.advance();
+        ui.apply_cues(cues);
+        let cues = ui.director.tick(1250);
+        ui.apply_cues(cues);
+        let mid = ui.director.snapshot();
+        let cues = ui.director.tick(1250);
+        ui.apply_cues(cues);
+        let silent = ui.director.snapshot();
+        assert_eq!(bgm(&ui), None);
+
+        ui.settings.skip_unread = true;
+        ui.set_skip_held(true);
+        for _ in 0..2 {
+            let cues = ui.director.advance();
+            ui.apply_cues(cues);
+            assert_eq!(bgm(&ui), None);
+        }
+        ui.set_skip_held(false);
+        ui.apply_cues(vec![]);
+        assert_eq!(bgm(&ui).as_deref(), Some("BGM14"));
+
+        ui.director.restore(mid, "chapter1.00700").unwrap();
+        ui.resume_story_view();
+        assert_eq!(bgm(&ui).as_deref(), Some("BGM01"));
+        assert_eq!(ui.director.state.music.gain(ui.director.now_ms), 0.5);
+        ui.director.restore(silent, "chapter1.00810").unwrap();
+        ui.resume_story_view();
+        assert_eq!(bgm(&ui), None);
+        if path.exists() {
+            std::fs::remove_dir_all(path).unwrap();
+        }
+    }
+    #[test]
     fn scripted_voice_continuation_overrides_advance_and_restores_the_user_setting() {
         let (mut ui, path) = temporary_ui("scripted-voice");
         ui.view = View::Play;
@@ -2322,6 +2386,27 @@ mod tests {
             );
         }
         std::fs::remove_dir_all(path).unwrap();
+    }
+    #[test]
+    fn opening_credits_omit_the_remake_card_and_its_decoration() {
+        use clannad_remake::direction::ActivePsc;
+
+        let (mut ui, path) = temporary_ui("opening-credits");
+        for index in [2, 3, 4, 5] {
+            ui.director.state.psc = vec![ActivePsc { index, started_ms: 0 }];
+            let mut frame = Frame::default();
+            // Both the heading and the names are normally visible at this point.
+            ui.draw_direction_layers(&mut frame, &ui.director.state, 4500, 1.);
+            if index == 2 {
+                assert!(frame.text.iter().any(|text| text.value == "music"));
+                assert!(frame.text.iter().any(|text| text.value.contains("Sinji Orito")));
+            } else {
+                assert!(frame.text.is_empty() && frame.quads.is_empty(), "card {index}");
+            }
+        }
+        if path.exists() {
+            std::fs::remove_dir_all(path).unwrap();
+        }
     }
     #[test]
     fn key_credit_uses_logo_with_source_timing_and_undistorted_proportions() {

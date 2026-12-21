@@ -640,7 +640,8 @@ impl Ui {
             } else {
                 "unavailable"
             },
-            director.state.music.resource.as_deref().unwrap_or("none"),
+            director.state.music.resource.as_deref()
+                .filter(|_| !director.state.music.stopped(now)).unwrap_or("none"),
             director.state.music.gain(now)
         );
         let tracks = self.audio.diagnostics();
@@ -669,7 +670,7 @@ impl Ui {
                     out,
                     "  audio {channel} id={} asset={} original={} state={} position_ms={} volume={:.3}",
                     track.id,
-                    track.asset,
+                    track.source_path(),
                     logger
                         .audio_sources
                         .get(&track.asset)

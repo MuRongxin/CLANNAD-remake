@@ -472,7 +472,6 @@ impl Ui {
     pub(super) fn start_title_audio(&mut self) {
         self.title.orb_elapsed_ms = 0;
         self.audio.stop_ambient();
-        self.audio.set_music_gain(1.);
         self.audio.set_theme("title");
         if self.audio.available() {
             self.heard_music("title");
