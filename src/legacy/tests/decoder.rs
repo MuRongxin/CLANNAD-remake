@@ -540,3 +540,31 @@ fn export_lookup_matches_verified_zh_positions() {
     }
     assert!(tables::bookmark("missing").is_none());
 }
+
+#[test]
+fn call_sites_distinguish_two_visits_to_the_same_scene() {
+    for (cursor, line, ip) in [(1117, 453, 62088), (1431, 932, 121959)] {
+        let call = tables::return_sites(&[cursor], "seen4415").unwrap()[0];
+        assert_eq!(
+            (call.caller.as_str(), call.line, call.ip),
+            ("seen0415", line, ip)
+        );
+    }
+    assert!(tables::return_sites(&[1431], "seen0415").is_err());
+    assert!(tables::return_sites(&[1117, 1431], "seen4415").is_err());
+    assert!(tables::return_sites(&[usize::MAX], "seen4415").is_err());
+}
+
+#[test]
+fn portraits_must_have_distinct_original_layers() {
+    use clannad_legacy::export::Portrait;
+    let mut group = vec![
+        Portrait::new("CGKY12", 243, 255).unwrap(),
+        Portrait::new("cgry12", -243, 255).unwrap(),
+    ];
+    assert!(Portrait::validate_group(&group).is_ok());
+    group.push(Portrait::new("CGKY22", 0, 185).unwrap());
+    assert!(Portrait::validate_group(&group).is_err());
+    assert!(Portrait::new("CGXX10", 0, 255).is_err());
+    assert!(Portrait::new("CGKY12", i32::MIN, 255).is_err());
+}

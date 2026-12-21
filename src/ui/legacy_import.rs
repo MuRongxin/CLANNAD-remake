@@ -17,6 +17,7 @@ use winit::keyboard::{Key, NamedKey};
 pub enum Control {
     Import,
     Export,
+    Template,
     Prepare,
     Write,
     Read,
@@ -39,7 +40,7 @@ enum Stage {
     Preparing(std::thread::JoinHandle<anyhow::Result<transfer::Export>>),
     Export(Box<transfer::Export>),
     Writing(std::thread::JoinHandle<(Box<transfer::Export>, anyhow::Result<PathBuf>)>),
-    Exported(PathBuf),
+    Exported(PathBuf, usize),
     Editing,
     Preview(Box<Preview>),
     Running(Box<Run>),
@@ -212,10 +213,16 @@ impl Ui {
                     self.prepare_export();
                 }
             }
+            Control::Template => {
+                state.stage = Stage::Installation;
+                state.root.clear();
+                state.note = "可选其他设备的原版存档目录，或先在原版普通对白处保存一次。".into();
+                state.input_focused = false;
+            }
             Control::Prepare => self.prepare_export(),
             Control::Write => self.write_export(),
             Control::Read => match &mut state.stage {
-                Stage::Export(data) => data.read = !data.read,
+                Stage::Export(data) if data.read_available => data.read = !data.read,
                 Stage::Preview(_) => state.include_read = !state.include_read,
                 _ => {}
             },
@@ -380,7 +387,7 @@ impl Ui {
                 }
                 _ => {}
             },
-            Stage::Exported(_) if matches!(key, Key::Named(Enter)) => {
+            Stage::Exported(..) if matches!(key, Key::Named(Enter)) => {
                 return Some(self.perform(Action::Back));
             }
             Stage::Editing | Stage::Installation | Stage::Export(_) => match key {
@@ -759,7 +766,7 @@ impl Ui {
             f,
             "import.heading",
             if matches!(state.stage, Stage::Installation) {
-                "选择原版游戏"
+                "选择原版存档来源"
             } else {
                 "游戏存档导入"
             },
@@ -772,7 +779,7 @@ impl Ui {
             f,
             "import.intro",
             if matches!(state.stage, Stage::Installation) {
-                "导出需要读取原版的存档格式。请选择包含一次普通手动存档的 Steam 中文版目录。"
+                "选择 Steam 中文版目录，或使用其他设备的 savedata_zh 提供存档格式。"
             } else if state.first_run && !state.root.is_empty() {
                 "已沿用刚才选择的原版游戏目录，可以继续导入存档。"
             } else {
@@ -790,7 +797,7 @@ impl Ui {
                     f,
                     "import.source",
                     if matches!(state.stage, Stage::Installation) {
-                        "原版游戏目录"
+                        "游戏或存档目录"
                     } else {
                         "原存档位置"
                     },
@@ -1433,6 +1440,7 @@ mod tests {
                         line_adjusted: false,
                         day: Some(419),
                         local_flags: Default::default(),
+                        return_stack: vec![],
                         target_slot: if source_index == 0 {
                             0
                         } else {

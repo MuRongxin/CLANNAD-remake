@@ -32,7 +32,7 @@ pub(super) fn skip_duplicates(plan: &mut ImportPlan, dir: &Path, occupied: &BTre
     // reached with different choices and route flags.
     let mut seen = BTreeSet::new();
     for n in occupied {
-        let Ok((saved, _)) = persistence::read_preview(&dir.join(format!("slot-{n}.json"))) else {
+        let Ok((saved, _)) = persistence::read_preview(&save_files::slot_path(dir, *n)) else {
             continue;
         };
         let Some(d) = saved.direction else { continue };
@@ -45,14 +45,14 @@ pub(super) fn skip_duplicates(plan: &mut ImportPlan, dir: &Path, occupied: &BTre
         if let Some(book) = legacy::tables::bookmark(&saved.node_id) {
             transfer::normalize_date(book.scene, &mut local);
         }
-        seen.insert((saved.node_id, local));
+        seen.insert((saved.node_id, local, d.state.return_stack));
     }
     for slot in &mut plan.slots {
         let Some(id) = &slot.node_id else { continue };
         let mut local = slot.local_flags.clone();
         local.retain(|_, v| *v != 0);
         transfer::normalize_date(&slot.scene, &mut local);
-        if !seen.insert((id.clone(), local)) {
+        if !seen.insert((id.clone(), local, slot.return_stack.clone())) {
             slot.blocked = Some("已有相同存档".into());
             slot.node_id = None;
             slot.target_slot = 0;
@@ -79,13 +79,14 @@ impl Ui {
             state.note = "请选择原版安装目录。".into();
             return;
         };
+        let installation = state.original_root.clone();
         let profile = self.save_dir.clone();
         let director = self.director.clone();
         let story = self.engine.story.id.clone();
         state.input_focused = false;
         state.note.clear();
         state.stage = Stage::Preparing(std::thread::spawn(move || {
-            transfer::Export::prepare(&root, profile, &story, &director)
+            transfer::Export::prepare(&root, installation.as_deref(), profile, &story, &director)
         }));
     }
 
@@ -133,7 +134,7 @@ impl Ui {
                 job.join()
                     .map_err(|_| anyhow::anyhow!("导出中断"))
                     .map(|(data, result)| match result {
-                        Ok(path) => Stage::Exported(path),
+                        Ok(path) => Stage::Exported(path, data.selected.len()),
                         Err(error) => {
                             state.note = error.to_string();
                             eprintln!("无法完成导出：{error:#}");
@@ -297,11 +298,15 @@ impl Ui {
                 });
             }
             f.rect([left, 542., width, 1.], [0.78, 0.82, 0.73, 1.]);
-        } else if let Stage::Exported(path) = &state.stage {
+        } else if let Stage::Exported(path, count) = &state.stage {
             label(
                 f,
                 "transfer.ready",
-                "存档已导出",
+                &if *count == 0 {
+                    "已导出进度，未包含存档位".into()
+                } else {
+                    format!("已导出 {count} 个存档和游戏进度")
+                },
                 [left, 330., width, 43.],
                 24.,
                 INK,
@@ -483,13 +488,19 @@ fn draw_export(
         buttons,
         cursor,
         "transfer.all",
-        if data.selected.is_empty() {
+        if data.needs_template() {
+            "选择模板"
+        } else if data.selected.is_empty() {
             "全选档位"
         } else {
             "取消全选"
         },
         [1100., 240., 128., 38.],
-        Action::LegacyImport(Control::All),
+        Action::LegacyImport(if data.needs_template() {
+            Control::Template
+        } else {
+            Control::All
+        }),
         false,
     );
     for (i, row) in data
@@ -583,7 +594,17 @@ fn draw_export(
         INK,
         false,
     );
-    if !p.read.is_empty() {
+    if !p.read.is_empty() && !data.read_available {
+        label(
+            f,
+            "transfer.no_read",
+            "缺少 read.sav，已读记录将跳过",
+            [977., 493., 251., 35.],
+            15.,
+            MUTED,
+            false,
+        );
+    } else if !p.read.is_empty() {
         import_button(
             f,
             buttons,
@@ -617,12 +638,28 @@ fn draw_export(
         INK,
         false,
     );
+    if !data.can_write() {
+        label(
+            f,
+            "transfer.unavailable",
+            "暂无可导出内容",
+            [1062., 616., 166., 49.],
+            16.,
+            MUTED,
+            false,
+        );
+        return;
+    }
     import_button(
         f,
         buttons,
         cursor,
         "transfer.write",
-        "确认导出",
+        if data.selected.is_empty() {
+            "仅导出进度"
+        } else {
+            "确认导出"
+        },
         [1062., 616., 166., 49.],
         Action::LegacyImport(Control::Write),
         true,

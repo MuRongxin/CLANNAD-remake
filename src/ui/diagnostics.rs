@@ -106,6 +106,9 @@ impl Ui {
     }
 
     pub fn mouse_pressed(&mut self, button: MouseButton) {
+        if button == MouseButton::Left {
+            self.reading.consumed_press = false;
+        }
         if self.is_fast_forwarding() {
             self.stop_skipping();
             self.inputs.skip_clicks.insert(button);
@@ -113,6 +116,10 @@ impl Ui {
         }
         // A release can be lost when the window loses focus.
         self.inputs.skip_clicks.remove(&button);
+        if button == MouseButton::Left && self.reading_press() {
+            self.reading.consumed_press = true;
+            return;
+        }
         if button == MouseButton::Left && self.view == View::Timeline {
             self.timeline.press(self.cursor);
             return;
@@ -200,6 +207,7 @@ impl Ui {
         let input = crate::bindings::mouse(button);
         let action = match button {
             _ if skip_click => None,
+            MouseButton::Left if std::mem::take(&mut self.reading.consumed_press) => Some(Action::Ignore),
             MouseButton::Left if archive_dragged || music_dragged || gallery_compared => None,
             MouseButton::Left if slider_released => slider_target.map(Action::Slider),
             MouseButton::Left if self.view == View::Title && !self.title.ready() => {
@@ -223,6 +231,12 @@ impl Ui {
             _ if hit.is_some() => hit,
             _ if self.view == View::Play => match input.and_then(|i| self.mapped_action(i)) {
                 Some(Action::ToggleDialogue) => None, // Already handled on press.
+                Some(Action::Advance)
+                    if button == MouseButton::Left && self.settings.clean_reading
+                        && self.automatic && !self.hidden && self.director.choice_options().is_empty() =>
+                {
+                    Some(Action::Auto)
+                }
                 Some(Action::Advance)
                     if button != MouseButton::Left
                         && !self.director.choice_options().is_empty() =>
@@ -442,7 +456,8 @@ impl Ui {
                 out,
                 "  chapter={} date_badge_visible={} flags={:?} choice_count={} review_mode={} shake={:?}",
                 director.state.date,
-                self.settings.show_date && director.state.date_visible(),
+                self.settings.show_date && director.state.date_visible() && !self.hidden
+                    && self.reading.toolbar_amount(self.settings.clean_reading) > 0.,
                 director.state.flags,
                 director.choice_options().len(),
                 self.review_mode,
