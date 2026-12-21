@@ -1,0 +1,44 @@
+{
+  "artwork": {
+    "2x": {
+      "bytes": 5682413368,
+      "parts": 3,
+      "published_at": "2026-12-14T02:52:48Z",
+      "tag": "art-2x-20261214",
+      "url": "https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-2x-20261214",
+      "version": "20261214"
+    },
+    "4x": {
+      "bytes": 19246321482,
+      "parts": 10,
+      "published_at": "2026-12-14T02:52:53Z",
+      "tag": "art-4x-20261214",
+      "url": "https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-4x-20261214",
+      "version": "20261214"
+    }
+  },
+  "platforms": {
+    "android-arm64": "v2.2.0",
+    "ios-arm64": "v2.2.0",
+    "linux-x86_64": "v2.2.0",
+    "macos-arm64": "v2.2.0",
+    "windows-x64": "v2.2.0"
+  },
+  "releases": {
+    "v2.2.0": {
+      "notes": [
+        "简化 Windows、Linux 和 macOS 的高清素材设置，可根据安装状态导入或管理高清包。",
+        "修复解锁「长长的坡道」或「樱花再开时」后，打开「本地成就」可能导致游戏崩溃的问题。",
+        "更新角色立绘和事件 CG，减少切换表情时发型、脸型的跳变。",
+        "支持在设置中导入 2× 和 4× 高清美术包。",
+        "支持导入原版存档、成就和鉴赏进度，桌面版新增手柄操作。",
+        "改善 Windows 和 Android 影片播放稳定性，降低 Android 加载高清图时的内存占用。"
+      ],
+      "published_at": "2026-12-14T10:13:14Z",
+      "tag": "v2.2.0",
+      "url": "https://github.com/MuRongxin/CLANNAD-remake/releases/tag/v2.2.0"
+    }
+  },
+  "repository": "MuRongxin/CLANNAD-remake",
+  "schema": 1
+}
