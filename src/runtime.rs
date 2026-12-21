@@ -752,11 +752,7 @@ impl App {
             return;
         }
         self.cancel_android_touch();
-        let signal = if self.ui.view == View::Title {
-            self.ui.perform(Action::Open(View::QuitConfirm))
-        } else {
-            self.ui.key_pressed(&Key::Named(NamedKey::Escape))
-        };
+        let signal = self.ui.android_back();
         self.signal(signal, events);
     }
 
@@ -1138,6 +1134,7 @@ fn android_main(app: android_activity::AndroidApp) {
         crate::asset_data::mount(&app)?;
         eprintln!("CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1 CLANNAD_EXTERNAL_CONTENT_V1");
         crate::android_bridge::init(&app)?;
+        render::hd_art::patch::set_app_dir(app.internal_data_path().context("Missing application files directory")?);
         if let Err(error) = render::hd_art::android::restore() {
             eprintln!("Android HD initialization: {error:#}; using bundled artwork");
         }

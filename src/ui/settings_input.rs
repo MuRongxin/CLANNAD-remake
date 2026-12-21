@@ -37,7 +37,7 @@ pub(super) struct PanelState {
     pub dragging: Option<SliderHit>,
     pub reset: Option<ResetScope>,
     pub hd_prompt: Option<super::hd_row::Prompt>,
-    shift: bool,
+    pub(super) shift: bool,
     ctrl: bool,
 }
 impl PanelState {
@@ -319,6 +319,9 @@ impl Ui {
         };
         self.panel.focus = None;
         let d = Settings::default();
+        if matches!(scope, ResetScope::Page(4)) {
+            self.settings.updates = d.updates.clone();
+        }
         match scope {
             ResetScope::All => return self.perform(Action::ResetSettings),
             ResetScope::Bindings => self.settings.bindings = d.bindings,
@@ -367,6 +370,7 @@ impl Ui {
                 self.settings.audio.character_enabled = d.audio.character_enabled;
             }
             ResetScope::Page(4) if self.controller.system_pad => self.settings.gamepad = d.gamepad,
+            ResetScope::Page(4) if cfg!(target_os = "android") => {}
             ResetScope::Page(_) => self.settings.bindings = d.bindings,
         }
         self.apply_settings();

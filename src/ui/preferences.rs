@@ -235,6 +235,12 @@ impl Ui {
     }
 
     pub fn wheel(&mut self, y: f32) -> Signal {
+        if self.updates.open() {
+            if y != 0. {
+                self.updates.scroll(-y.signum() * 52.);
+            }
+            return Signal::None;
+        }
         if y == 0. {
             return Signal::None;
         }

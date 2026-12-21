@@ -108,6 +108,7 @@ impl Ui {
     }
 
     pub fn mouse_pressed(&mut self, button: MouseButton) {
+        if button == MouseButton::Left && self.press_update_scroll() { return; }
         if button == MouseButton::Left {
             self.reading.consumed_press = false;
         }
@@ -172,6 +173,9 @@ impl Ui {
         artwork: &[PresentedArtwork],
         output: &mut impl Write,
     ) -> Signal {
+        if button == MouseButton::Left && self.updates.end_drag() {
+            return Signal::None;
+        }
         let skip_click = self.inputs.skip_clicks.remove(&button);
         if !skip_click && button == MouseButton::Left && self.view == View::Timeline && self.timeline.release() {
             return Signal::None;
@@ -231,6 +235,7 @@ impl Ui {
                 }
             }
             _ if hit.is_some() => hit,
+            MouseButton::Right if self.updates.open() => Some(Action::Back),
             _ if self.view == View::Play => match input.and_then(|i| self.mapped_action(i)) {
                 Some(Action::ToggleDialogue) => None, // Already handled on press.
                 Some(Action::Advance)

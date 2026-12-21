@@ -76,6 +76,29 @@ final class HdArtwork {
 
     HdArtwork(GameActivity activity) { this.activity = activity; }
 
+    // Older ZIP manifests have no date. A provider's display name is only
+    // useful as a version hint after the content and pack format match.
+    static String releaseHint(String name, int scale) {
+        if (name == null) return null;
+        java.util.regex.Matcher parts = java.util.regex.Pattern.compile(
+            "clannad-remake-art-" + scale + "x-([0-9]{8})-([0-9]{2,4})-of-([0-9]{2,4})\\.zip").matcher(name);
+        if (!parts.matches()) return null;
+        int index = Integer.parseInt(parts.group(2)), total = Integer.parseInt(parts.group(3));
+        if (index < 1 || index > total) return null;
+        // The Rust reader also validates the calendar date.
+        return parts.group(1);
+    }
+
+    private String releaseHint(Uri uri, int scale) {
+        try (android.database.Cursor cursor = activity.getContentResolver().query(uri,
+                new String[] {android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) return releaseHint(cursor.getString(0), scale);
+        } catch (RuntimeException unavailable) {
+            // A display name is optional. Keep supporting providers without one.
+        }
+        return null;
+    }
+
     private SharedPreferences preferences() {
         return activity.getSharedPreferences("hd-artwork", Activity.MODE_PRIVATE);
     }
@@ -178,6 +201,8 @@ final class HdArtwork {
             byte[] manifestHash = null;
             JSONObject manifest = null;
             JSONObject available = new JSONObject();
+            String versionHint = null;
+            boolean conflictingHints = false;
             // Newly selected ZIPs define the version. Keep existing matching
             // parts, but allow a newer release to replace an outdated set.
             for (String value : mergeUris(required, uris, true)) {
@@ -215,6 +240,13 @@ final class HdArtwork {
                     next.format = format;
                 }
                 next.uris.add(value);
+                if (!manifest.has("release_version")) {
+                    String hint = releaseHint(Uri.parse(value), format.scale);
+                    if (hint != null) {
+                        if (versionHint != null && !versionHint.equals(hint)) conflictingHints = true;
+                        versionHint = hint;
+                    }
+                }
                 JSONObject entries = manifest.getJSONObject("results");
                 Iterator<String> ids = entries.keys();
                 while (ids.hasNext()) {
@@ -234,6 +266,7 @@ final class HdArtwork {
             }
             if (manifest == null || next.files.isEmpty()) throw new IOException("包内没有可用高清图片");
             manifest.put("results", available);
+            if (!conflictingHints && versionHint != null) manifest.put("release_version", versionHint);
             byte[] filtered = manifest.toString().getBytes(StandardCharsets.UTF_8);
             if (filtered.length > MANIFEST_LIMIT) throw new IOException("高清清单过大");
             synchronized (lock) {

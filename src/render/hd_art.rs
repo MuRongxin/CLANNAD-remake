@@ -1,4 +1,5 @@
 //! Optional artwork overrides. The bundled artwork still defines layout and UVs.
+pub(crate) mod patch;
 use anyhow::{Result, ensure};
 use image::{ImageDecoder, RgbaImage, codecs::webp::WebPDecoder};
 use serde::Deserialize;
@@ -30,6 +31,8 @@ static INSTALLED: LazyLock<RwLock<Option<Arc<Pack>>>> =
 
 #[derive(Deserialize)]
 struct Manifest {
+    #[serde(default)]
+    release_version: Option<String>,
     format_version: u32,
     pack_id: String,
     scale: u32,
@@ -52,6 +55,7 @@ struct Entry {
 }
 
 pub(super) struct Pack {
+    release_version: Option<String>,
     #[cfg(not(target_os = "android"))]
     root: PathBuf,
     scale: u32,
@@ -61,6 +65,13 @@ pub(super) struct Pack {
     generation: i64,
     #[cfg(target_os = "android")]
     incomplete: AtomicBool,
+}
+
+// None means absent. An empty version belongs to an older, undated pack.
+pub(crate) fn installed_version(scale: u32) -> Option<String> {
+    let pack = installed()?;
+    if pack.scale != scale { return None; }
+    Some(pack.release_version.clone().unwrap_or_default())
 }
 
 pub(crate) fn available() -> bool {
@@ -156,6 +167,7 @@ impl Pack {
             #[cfg(not(target_os = "android"))]
             root,
             scale: manifest.scale,
+            release_version: manifest.release_version,
             entries,
             sources,
             #[cfg(target_os = "android")]
@@ -166,12 +178,12 @@ impl Pack {
     }
 
     pub(super) fn entry(&self, source: &str) -> Option<usize> {
-        // The manifest uses '/' on every platform.
-        if cfg!(windows) {
-            self.sources.get(&source.replace('\\', "/")).copied()
-        } else {
-            self.sources.get(source).copied()
-        }
+        #[cfg(windows)]
+        let source = &*source.replace('\\', "/");
+        let index = *self.sources.get(source)?;
+        patch::active()
+            .is_none_or(|layer| layer.compatible(source, &self.entries[index].input_sha256))
+            .then_some(index)
     }
 
     pub(super) fn scale(&self, index: usize) -> u32 {
@@ -222,7 +234,13 @@ impl Pack {
             None
         };
         ensure!(
-            source_matches(standard, &entry.input_sha256, original_hash),
+            patch::active()
+                .as_ref()
+                .and_then(|layer| source.and_then(|path| layer.hash(path)))
+                .map_or_else(
+                    || source_matches(standard, &entry.input_sha256, original_hash),
+                    |hash| hash == entry.input_sha256,
+                ),
             "HD source is out of date"
         );
         #[cfg(not(target_os = "android"))]

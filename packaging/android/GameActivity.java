@@ -103,6 +103,87 @@ public final class GameActivity extends NativeActivity {
         });
     }
 
+    private static final int ART_PATCH_REQUEST = 2175;
+    private static final Intent PATCH_CANCEL = new Intent();
+    private static final Intent PATCH_ERROR = new Intent();
+    // Only the UI thread owns this callback. Rust waits and copies on its worker.
+    private java.util.concurrent.ArrayBlockingQueue<Intent> patchResult;
+
+    private void completePatchPicker(Intent data) {
+        if (patchResult != null) {
+            patchResult.offer(data);
+            patchResult = null;
+        }
+    }
+
+    public int pickArtPatch(String folder) {
+        java.util.concurrent.ArrayBlockingQueue<Intent> result =
+                new java.util.concurrent.ArrayBlockingQueue<>(1);
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed() || patchResult != null) {
+                result.offer(PATCH_ERROR);
+                return;
+            }
+            patchResult = result;
+            try {
+                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                pick.addCategory(Intent.CATEGORY_OPENABLE);
+                pick.setType("*/*");
+                pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivityForResult(pick, ART_PATCH_REQUEST);
+            } catch (RuntimeException e) {
+                completePatchPicker(PATCH_ERROR);
+            }
+        });
+        try {
+            Intent data = result.take();
+            if (data == PATCH_CANCEL) return 0;
+            if (data == PATCH_ERROR) return -1;
+            android.content.ClipData list = data.getClipData();
+            int count = list == null ? 1 : list.getItemCount();
+            if (count < 1 || count > 1024) return -2;
+            byte[] buf = new byte[65536];
+            long total = 0;
+            for (int i = 0; i < count; i++) {
+                android.net.Uri uri = list == null ? data.getData() : list.getItemAt(i).getUri();
+                if (uri == null || !"content".equals(uri.getScheme())) return -1;
+                String name;
+                String column = android.provider.OpenableColumns.DISPLAY_NAME;
+                try (android.database.Cursor cursor = getContentResolver().query(
+                        uri, new String[]{column}, null, null, null)) {
+                    if (cursor == null || !cursor.moveToFirst()) return -1;
+                    name = cursor.getString(cursor.getColumnIndexOrThrow(column));
+                }
+                if (name == null || name.contains("/") || name.contains("\\")
+                        || name.indexOf(0) >= 0 || name.length() > 255) return -2;
+                String lower = name.toLowerCase(java.util.Locale.ROOT);
+                boolean zip = lower.endsWith(".zip");
+                if (zip ? count != 1 : !(lower.endsWith(".png") || lower.endsWith(".webp"))) return -2;
+                java.io.File file = new java.io.File(folder, name);
+                if (!file.createNewFile()) return -2;
+                long length = 0;
+                try (java.io.InputStream in = getContentResolver().openInputStream(uri);
+                     java.io.OutputStream out = new java.io.FileOutputStream(file)) {
+                    if (in == null) return -1;
+                    int n;
+                    while ((n = in.read(buf)) != -1) {
+                        length += n;
+                        total += n;
+                        if (total > 512L << 20 || (!zip && length > 64L << 20)) return -3;
+                        out.write(buf, 0, n);
+                    }
+                }
+            }
+            return count;
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            return 0;
+        } catch (java.io.IOException | RuntimeException error) {
+            return -1;
+        }
+    }
+
     private static final int SAVE_REQUEST = 2174;
     private static native void saveDirectoryPicked(String uri, String error);
     public String listOriginalSaves(String uri) throws Exception { return originalAudio.listSaves(uri); }
@@ -128,6 +209,24 @@ public final class GameActivity extends NativeActivity {
     }
     private final HdArtwork hdArtwork = new HdArtwork(this);
 
+    // Called from the version-check worker. Keep intent handling on the UI thread.
+    public boolean openRelease(String url) {
+        if (!url.equals("https://github.com/MuRongxin/CLANNAD-remake/releases")
+                && !url.startsWith("https://github.com/MuRongxin/CLANNAD-remake/releases/tag/")) return false;
+        java.util.concurrent.FutureTask<Boolean> open = new java.util.concurrent.FutureTask<>(() -> {
+            if (isFinishing() || isDestroyed()) return false;
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+            return true;
+        });
+        runOnUiThread(open);
+        try {
+            return open.get(5, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception unavailable) {
+            open.cancel(false);
+            return false;
+        }
+    }
+
     public void chooseHdPacks(boolean supplement) { hdArtwork.choose(supplement); }
     public void restoreHdPacks() { hdArtwork.restore(); }
     public byte[] readHdAsset(long generation, String path, int length) throws java.io.IOException {
@@ -137,6 +236,10 @@ public final class GameActivity extends NativeActivity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == ART_PATCH_REQUEST) {
+            completePatchPicker(result == RESULT_OK && data != null ? data : PATCH_CANCEL);
+            return;
+        }
         if (request == SAVE_REQUEST) {
             android.net.Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
             saveDirectoryPicked(uri == null ? "" : uri.toString(), "");
@@ -288,6 +391,7 @@ public final class GameActivity extends NativeActivity {
         subscreen.stop();
         getSystemService(InputManager.class).unregisterInputDeviceListener(controllerListener);
         originalAudio.close();
+        completePatchPicker(PATCH_CANCEL);
         hdArtwork.close();
         super.onDestroy();
         // winit allows one event loop per process. The next launch gets a fresh

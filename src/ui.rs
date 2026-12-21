@@ -16,6 +16,7 @@ mod restore;
 mod save_files;
 mod achievements;
 mod bindings;
+mod updates;
 mod gamepad;
 use bindings::BindingAction;
 pub use bindings::HeldInput;
@@ -78,6 +79,7 @@ pub enum View {
 }
 #[derive(Clone, Debug)]
 pub enum Action {
+    Update(updates::Control),
     Controller(gamepad::Control),
     LegacyImport(legacy_import::Control),
     Start(bool),
@@ -232,6 +234,7 @@ pub struct Ui {
     pub settings: Settings,
     settings_path: PathBuf,
     artwork: original_art::Selection,
+    updates: updates::State,
     settings_tab: usize,
     settings_design: settings_design::State,
     settings_preview_started: Instant,
@@ -387,6 +390,7 @@ impl Ui {
             settings,
             settings_path,
             artwork: Default::default(),
+            updates: Default::default(),
             settings_tab: 0,
             settings_design: settings_design::State::default(),
             settings_preview_started: Instant::now(),
@@ -705,6 +709,7 @@ impl Ui {
     }
     fn after_action(&mut self, before: View) {
         if before != self.view {
+            self.updates.leave_view();
             if before == View::History && self.view == View::Play {
                 self.reading = Default::default();
             }
@@ -719,6 +724,14 @@ impl Ui {
         }
     }
     fn perform_inner(&mut self, action: Action) -> Signal {
+        if self.updates.open() {
+            match action {
+                Action::Update(control) => self.update_control(control),
+                Action::Back | Action::ReturnFromSettings => self.update_control(updates::Control::Close),
+                _ => {}
+            }
+            return Signal::None;
+        }
         if self.panel.hd_prompt.is_some() {
             match action {
                 Action::Back | Action::ReturnFromSettings => self.close_hd_prompt(false),
@@ -745,6 +758,7 @@ impl Ui {
             return Signal::None;
         }
         match action {
+            Action::Update(control) => self.update_control(control),
             Action::Timeline(control) => self.timeline_control(control),
             Action::StartAfterStory => return self.start_after_story(),
             Action::Start(preview) => {
@@ -1314,8 +1328,19 @@ impl Ui {
         true
     }
 
+    #[cfg(any(target_os = "android", test))]
+    pub fn android_back(&mut self) -> Signal {
+        if self.view == View::Title && !self.updates.open() {
+            self.perform(Action::Open(View::QuitConfirm))
+        } else {
+            self.key_pressed(&winit::keyboard::Key::Named(winit::keyboard::NamedKey::Escape))
+        }
+    }
+
     pub fn escape(&mut self) {
-        if self.view == View::Play {
+        if self.updates.open() {
+            self.perform(Action::Back);
+        } else if self.view == View::Play {
             self.perform(Action::Open(View::Pause));
         } else if self.view != View::Title {
             self.perform(Action::Back);
@@ -1323,6 +1348,7 @@ impl Ui {
     }
     #[cfg(target_os = "android")]
     pub fn cancel_touch(&mut self) {
+        self.updates.end_drag();
         self.clear_held_inputs();
         self.finish_slider();
         self.end_music_drag();
@@ -1333,6 +1359,9 @@ impl Ui {
 
     #[cfg(target_os = "android")]
     pub fn touch_scrollable(&self) -> bool {
+        if self.updates.open() {
+            return self.updates.scrollable();
+        }
         if matches!(self.view, View::Save | View::Load) {
             return self.archive.can_swipe();
         }
@@ -1349,6 +1378,7 @@ impl Ui {
         if self.poll_load() {
             return;
         }
+        self.poll_updates();
         self.poll_timeline_import();
         self.poll_timeline_entry();
         #[cfg(target_os = "android")]
@@ -2210,6 +2240,7 @@ impl Ui {
             }
         }
         self.draw_settings_overlay(&mut f);
+        self.draw_update_overlay(&mut f);
         self.menu_finish_frame(&mut f, menu_start);
         if let Some((message, started)) = &self.toast {
             // System feedback stays above all UI text and outside scene shake.
