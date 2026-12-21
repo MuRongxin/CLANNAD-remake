@@ -313,6 +313,21 @@ pub struct Bookmark {
     pub ip: u32,
 }
 
+impl Bookmark {
+    /// Both variants replay the first two speakers from the same instruction.
+    /// The original scene reads F[136] before printing the third speaker.
+    pub fn validate_route(&self, flags: &BTreeMap<String, i32>) -> Result<()> {
+        if self.scene == "seen1518" && matches!(self.line, 1001 | 1007) {
+            let dating = flags.get("@渚と付き合っている").copied().unwrap_or(0);
+            anyhow::ensure!(
+                dating == i32::from(self.line == 1001),
+                "多人对白与存档中的剧情分支不一致"
+            );
+        }
+        Ok(())
+    }
+}
+
 static BOOKMARKS: LazyLock<std::collections::HashMap<&'static str, Bookmark>> =
     LazyLock::new(|| {
         let mut records = include_bytes!("../../assets/legacy/bookmarks.bin").chunks_exact(8);
