@@ -893,7 +893,7 @@ fn main() -> Result<()> {
     if let Some(root) = original_directory.as_deref().or(remembered_art_root.as_deref()) {
         ui.legacy_import_source(root);
         #[cfg(target_os = "horizon")]
-        if root.join(clannad_legacy::ENGINE_EXE).is_file()
+        if ui.has_sd_import()
             && std::fs::OpenOptions::new().write(true).create_new(true)
                 .open(save_dir.join(".legacy-import-offered")).is_ok()
         {
