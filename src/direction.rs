@@ -737,6 +737,13 @@ impl Default for MusicState {
 }
 impl MusicState {
     pub fn gain(&self, now: u64) -> f32 { self.fade_gain(now) * self.volume.gain(now) }
+    /// A completed bgm.stop is final. A zero channel volume or the first
+    /// frame of a fade-in is still a live, advancing track.
+    pub fn stopped(&self, now: u64) -> bool {
+        self.resource.is_some()
+            && self.fade_to == 0.
+            && (self.fade_from == 0. || now.saturating_sub(self.fade_started_ms) >= self.fade_duration_ms)
+    }
     fn fade_gain(&self, now: u64) -> f32 {
         self.fade_from
             + (self.fade_to - self.fade_from)
@@ -1463,6 +1470,11 @@ impl Director {
                     {
                         continue;
                     }
+                    // A single tick can cross the end of a fade and the next
+                    // play command without drawing a silent frame in between.
+                    if self.state.music.stopped(self.now_ms) {
+                        cues.push(Cue::StopMusic);
+                    }
                     self.state.music = MusicState {
                         volume: self.state.music.volume.clone(),
                         resource: Some(resource.clone()),
@@ -2116,18 +2128,29 @@ impl Director {
     }
 
     /// Inspect a bounded linear stretch without advancing clocks, guessing a
-    /// choice, or running any command. The renderer caps the number of hints.
-    pub fn upcoming_shots(&self) -> impl Iterator<Item = (&str, &[String])> {
+    /// choice, or running any command.
+    fn upcoming_steps(&self) -> impl Iterator<Item = &Step> {
         let linear = !matches!(self.gate, Gate::Choice | Gate::Finished)
             && self.state.effects.movie.is_none() && self.state.effects.true_credits.is_none();
-        let mut scene = self.state.resource.as_str();
-        let mut prepared = self.state.effects.background_name.as_deref();
         self.score.steps.get(self.cursor..).unwrap_or_default().iter()
             .take(if linear { 64 } else { 0 })
             .take_while(|step| !matches!(step,
                 Step::Choice { .. } | Step::Branch { .. } | Step::ClockBranch { .. }
                 | Step::Goto { .. } | Step::Call { .. } | Step::Return {}
                 | Step::Movie { .. } | Step::TrueCredits { .. }))
+    }
+
+    pub fn upcoming_music(&self) -> Option<&str> {
+        self.upcoming_steps().take(16).find_map(|step| match step {
+            Step::Music { resource, .. } => Some(resource.as_str()),
+            _ => None,
+        })
+    }
+
+    pub fn upcoming_shots(&self) -> impl Iterator<Item = (&str, &[String])> {
+        let mut scene = self.state.resource.as_str();
+        let mut prepared = self.state.effects.background_name.as_deref();
+        self.upcoming_steps()
             .filter_map(move |step| match step {
                 Step::PrepareScene { resource, .. } => {
                     prepared = Some(resource.as_str());
@@ -3047,6 +3070,51 @@ mod tests {
         d.advance();
         assert_eq!(d.now_ms, 2500);
         assert_eq!(d.state.message.as_deref(), Some("b"));
+    }
+
+    #[test]
+    fn next_music_hint_respects_control_flow_and_never_starts_a_track() {
+        let mut d = sample();
+        d.reset();
+        let before = d.snapshot();
+        assert_eq!(d.upcoming_music(), Some("BGM02A"));
+        assert_eq!(before, d.snapshot());
+        let mut d = Director::parse(
+            r#"{"steps":[
+              {"kind":"message","node_id":"a"},
+              {"kind":"goto","target":3},
+              {"kind":"music","resource":"BGM01"},
+              {"kind":"message","node_id":"b"}]}"#,
+        ).unwrap();
+        d.reset();
+        assert_eq!(d.upcoming_music(), None);
+    }
+
+    #[test]
+    fn music_stop_at_a_frame_boundary_precedes_the_next_cue() {
+        let mut d = Director::parse(
+            r#"{"steps":[
+              {"kind":"music","resource":"BGM01","fade_ms":200},
+              {"kind":"wait","duration_ms":200},
+              {"kind":"music_volume","volume":0,"duration_ms":0},
+              {"kind":"wait","duration_ms":100},
+              {"kind":"music_fade","duration_ms":2500},
+              {"kind":"wait","duration_ms":2500},
+              {"kind":"music","resource":"BGM02A"},
+              {"kind":"message","node_id":"a"}]}"#,
+        ).unwrap();
+        d.reset();
+        assert_eq!(d.state.music.gain(0), 0.);
+        assert!(!d.state.music.stopped(0));
+        d.tick(200);
+        assert_eq!(d.state.music.gain(200), 0.);
+        assert!(!d.state.music.stopped(200));
+        d.tick(2599);
+        assert!(!d.state.music.stopped(d.now_ms));
+        assert_eq!(
+            d.tick(2),
+            vec![Cue::StopMusic, Cue::Music("BGM02A".into()), Cue::Message("a".into())]
+        );
     }
 
     #[test]
