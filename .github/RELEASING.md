@@ -54,6 +54,22 @@ Android 签名 APK 小于 **2 GiB** 时直接提供下载，达到上限时才�
 
 下载服务器通过 `python3 mirror_updates.py /path/to/share/updates.json --interval 600` 每十分钟同步一次，使用仓库中的 [同步脚本](ci/mirror_updates.py)，无需 GitHub 令牌。公开目录与上级临时目录应在同一文件系统上，以便校验成功后原子替换。省略 `--interval` 可单次同步。
 
+## 独立美术更新（Linux、Windows、macOS、Android、iPad）
+
+支持此功能的游戏版本可以在「环境设置 → 系统 → 检查更新 → 美术更新」中在线更新，也可通过「本地导入」选择一个 ZIP 或多张图片。初次使用需要安装带此入口的游戏。仅替换重绘版立绘、剧情 CG 和背景，原版模式沿用玩家自己的资源。已安装的高清图按每张图的源文件哈希匹配，失配时优先显示新标准图。
+
+点击「立即更新」后，游戏优先通过 [GH-Proxy](https://gh-proxy.com/docs/github-accelerator) 下载美术 ZIP，代理会收到玩家的 IP 和公开附件地址。下载或校验失败时自动改为直连 GitHub 重新下载。两条线路都失败时，可点「前往 GitHub」打开对应发布页，下载 ZIP 后通过「本地导入」安装。版本、文件大小和 SHA-256 只从 GitHub Raw 或 [GitHub Contents API](https://docs.github.com/en/rest/repos/contents#get-repository-content) 获取。
+
+同一游戏版本的五个平台共用一份美术补丁。发布前确认各平台的受影响源图与基准版本一致，校验以打包前的 PNG 为准。游戏只读取适合自身版本的补丁，源图不匹配时整批拒绝安装。Switch 保留 SD 卡离线清单，不接入美术更新。
+
+**少量修图可以直接分发图片。** 使用原资源编号作为文件名，如 `CGNG10.png` 或 `CGNG10.webp`，保留原尺寸和透明区域。请按文件原样发送，避免聊天软件改名或压缩。玩家可以一次选一张或多张静态图片，同批不能重复编号或混选 ZIP。整批校验通过后才生效。再次导入同编号图片会替换上次的版本。单图导入不改变美术包修订号。后续 ZIP 只在对应底图内容有变化时取代手动修正。
+
+**需要游戏内在线更新时，发布累计 ZIP。**
+
+1. 在对应游戏版本的工作区准备好要发布的图片。用 Python 3.11 或以上运行 `python3 tools/build_art_patch.py --base vX.Y.Z --revision 1`。基准选用玩家安装的完整发行版标签或对应提交。脚本比较工作区（含未提交修改）与基准的同路径 PNG。新增、删除、改名的资源不在更新范围内，尺寸或立绘定位发生变化时应随程序发布。
+2. 检查 `dist/patch-vX.Y.Z-1/` 中的 ZIP 和 `SHA256SUMS.txt`。在隔离的原发行版上试导入。每次使用相同的基础版本并递增修订号，完整替换上一份补丁，玩家可直接跳至最新版。单包上限 512 MiB、1024 张，每张上限 64 MiB。
+3. 用标签 `patch-vX.Y.Z-1` 创建正式 Release，上传目录中的两个文件，取消设为最新发行版。可在「更新内容」二级标题下列出变更。发布后由 **Publish update index** 写入对应游戏版本的美术更新，在线下载会额外校验 ZIP 的 SHA-256。手动分发只需提供原样的 ZIP，提醒玩家从可信来源获取。
+
 ## 手动验证与构建
 
 在 Actions → **Build game release** → **Run workflow**，选择 `main`，填写已有版本标签：

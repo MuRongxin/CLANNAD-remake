@@ -234,6 +234,12 @@ impl Ui {
     }
 
     pub fn wheel(&mut self, y: f32) -> Signal {
+        if self.updates.open() {
+            if y != 0. {
+                self.updates.scroll(-y.signum() * 52.);
+            }
+            return Signal::None;
+        }
         if self.hd_import.prompt.is_some() && y != 0. {
             self.hd_control(super::hd_import::Control::Page(if y > 0. { -1 } else { 1 }));
             return Signal::None;

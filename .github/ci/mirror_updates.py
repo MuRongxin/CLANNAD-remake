@@ -32,13 +32,24 @@ def validate(data):
             raise ValueError("unexpected release URL")
         datetime.strptime(item["published_at"], "%Y-%m-%dT%H:%M:%SZ")
 
+    patches = feed.get("patches", {})
+    if not isinstance(patches, dict):
+        raise ValueError("invalid patch list")
+    for base, patch in patches.items():
+        if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", base):
+            raise ValueError("invalid patch base")
+        match = re.fullmatch(r"patch-" + re.escape(base) + r"-([1-9][0-9]{0,9})", patch["tag"])
+        if not match or int(match[1]) > 0xffffffff or not re.fullmatch("[0-9a-f]{64}", patch["sha256"]):
+            raise ValueError("invalid patch identifier or checksum")
+        if type(patch["bytes"]) is not int or not 0 < patch["bytes"] <= 512 * 1024**2:
+            raise ValueError("invalid patch size")
+        check(patch["tag"], patch)
+        check_notes(patch["notes"])
     for tag, game in games.items():
         if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
             raise ValueError("not a stable game tag")
         check(tag, game)
-        notes = game["notes"]
-        if not isinstance(notes, list) or len(notes) > 8 or any(not isinstance(n, str) or len(n) > 180 for n in notes):
-            raise ValueError("invalid release notes")
+        check_notes(game["notes"])
     for scale, pack in art.items():
         if scale not in ("2x", "4x") or not re.fullmatch("[0-9]{8}", pack["version"]):
             raise ValueError("invalid artwork version")
@@ -46,6 +57,11 @@ def validate(data):
         if any(type(pack[k]) is not int or pack[k] <= 0 for k in ("parts", "bytes")):
             raise ValueError("invalid artwork size")
         check(f"art-{scale}-{pack['version']}", pack)
+
+
+def check_notes(notes):
+    if not isinstance(notes, list) or len(notes) > 8 or any(not isinstance(n, str) or len(n) > 180 for n in notes):
+        raise ValueError("invalid release notes")
 
 
 def refresh(output):

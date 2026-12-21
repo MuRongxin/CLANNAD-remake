@@ -26,6 +26,7 @@ sha2 = "0.10"
 zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2"] }
 clannad-legacy = { path = "src/legacy" }
 unicode-segmentation = "1"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
 wgpu = "30"
 winit = "0.30.13"
 

@@ -13,6 +13,7 @@ from mirror_updates import validate
 REPO = "MuRongxin/CLANNAD-remake"
 GAME = re.compile(r"v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", re.ASCII)
 ART = re.compile(r"art-([24]x)-(\d{8})", re.ASCII)
+PATCH = re.compile(r"patch-(v[0-9]+\.[0-9]+\.[0-9]+)-([1-9][0-9]{0,9})")
 
 
 def api(path, *args):
@@ -85,13 +86,17 @@ def entry(row):
 
 
 def generate(rows):
-    games, art = [], {}
+    games, art, candidates = [], {}, {}
     for row in rows:
         if row["draft"] or row["prerelease"] or not row["published_at"]:
             continue
         tag = row["tag_name"]
         if match := GAME.fullmatch(tag):
             games.append((tuple(map(int, match.groups())), row))
+        elif match := PATCH.fullmatch(tag):
+            game, number = match.groups()
+            if GAME.fullmatch(game) and int(number) > candidates.get(game, (0,))[0]:
+                candidates[game] = (int(number), row)
         elif match := ART.fullmatch(tag):
             scale, stamp = match.groups()
             datetime.strptime(stamp, "%Y%m%d")
@@ -127,7 +132,20 @@ def generate(rows):
         if files.keys() != expected:
             raise ValueError(f"{tag}: incomplete artwork package")
         artwork[scale] = dict(**entry(row), version=stamp, parts=count, bytes=sum(files.values()))
-    return dict(schema=1, repository=REPO, platforms=platforms, releases=releases, artwork=artwork)
+    patches = {}
+    # A patch for one game version must never shadow the releases for other builds.
+    for game in sorted(candidates, key=lambda v: tuple(map(int, v[1:].split("."))), reverse=True)[:8]:
+        _, row = candidates[game]
+        tag = row["tag_name"]
+        name = f"clannad-remake-{tag}.zip"
+        files = packages(row, "SHA256SUMS.txt")
+        if files.keys() != {name} or len(row["assets"]) != 2:
+            raise ValueError(f"{tag}: expected exactly one art patch and its checksum list")
+        asset = next(a for a in row["assets"] if a["name"] == name)
+        patches[game] = dict(**entry(row), bytes=files[name], sha256=asset["digest"][7:],
+                             notes=summaries(row.get("body") or "")[:4])
+    return dict(schema=1, repository=REPO, platforms=platforms, releases=releases,
+                artwork=artwork, patches=patches)
 
 
 def main():
@@ -139,7 +157,7 @@ def main():
     data = json.dumps(index, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
     validate(data.encode("utf-8"))
     args.output.write_text(data, encoding="utf-8")
-    print("Game:", index["platforms"], "Artwork:", list(index["artwork"]))
+    print("Game:", index["platforms"], "Artwork:", list(index["artwork"]), "Patches:", list(index["patches"]))
 
 
 if __name__ == "__main__":

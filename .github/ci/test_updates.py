@@ -23,7 +23,7 @@ class FeedTests(unittest.TestCase):
             return dict(id=len(self.files) + 1, state="uploaded", size=len(content),
                         name=name, digest="sha256:" + sha256(content).hexdigest())
 
-        files = [asset("clannad-remake-" + tag + "-" + name, name.encode()) for name in names]
+        files = [asset("clannad-remake-" + tag + ("" if name == ".zip" else "-") + name, name.encode()) for name in names]
         text = "".join(a["digest"][7:] + "  " + a["name"] + "\n" for a in files).encode()
         checksum = "SHA256SUMS" + ("-" + tag.split("-")[1] if tag.startswith("art-") else "") + ".txt"
         sums = asset(checksum, text)
@@ -53,6 +53,21 @@ class FeedTests(unittest.TestCase):
         self.assertEqual(index["artwork"]["4x"]["version"], "20261210")
         self.assertEqual(index["artwork"]["2x"]["parts"], 2)
         mirror.validate(json.dumps(index).encode())
+
+    def test_art_patch_is_cumulative_and_specific_to_its_game_version(self):
+        game = self.row("v2.2.0", "linux-x86_64.7z.001")
+        rows = [game, self.row("patch-v2.2.0-10", ".zip"), self.row("patch-v2.2.0-9", ".zip"),
+                self.row("patch-v2.2.0-11", ".zip", draft=True), self.row("patch-v2.1.1-8", ".zip")]
+        result = feed.generate(rows)
+        mirror.validate(json.dumps(result).encode())
+        self.assertEqual(result["patches"]["v2.2.0"]["tag"], "patch-v2.2.0-10")
+        self.assertEqual(result["patches"]["v2.1.1"]["sha256"], sha256(b".zip").hexdigest())
+        self.assertEqual(result["platforms"], {"linux-x86_64": "v2.2.0"})
+        result["patches"]["v2.2.0"]["sha256"] = "invalid"
+        with self.assertRaises(ValueError):
+            mirror.validate(json.dumps(result).encode())
+        with self.assertRaises(ValueError):
+            feed.generate([game, self.row("patch-v2.2.0-7", "other.zip")])
 
     def test_reject_partial_and_mixed_downloads(self):
         valid = self.row("v2.1.0", "android-arm64.7z.001", "android-arm64.7z.002")
