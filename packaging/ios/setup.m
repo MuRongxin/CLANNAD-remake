@@ -958,15 +958,30 @@ extern void clannad_ios_save_folder_picked(const char *path, const char *error);
 }
 @end
 
-void clannad_ios_pick_save_folder(void) {
+// The exporter reads templates and source artwork again when writing.
+// Selecting the output folder must leave the source URL accessible.
+static ClannadSaveFolderPicker *savePickers[2];
+
+void clannad_ios_release_save_folders(void) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        for (int i = 0; i < 2; ++i) {
+            ClannadSaveFolderPicker *handler = savePickers[i];
+            if (handler.scoped) [handler.folder stopAccessingSecurityScopedResource];
+            savePickers[i] = nil;
+        }
+    });
+}
+
+void clannad_ios_pick_save_folder(bool destination) {
     dispatch_async(dispatch_get_main_queue(), ^{
         UIViewController *host = Host();
         if (host == nil) {
             clannad_ios_save_folder_picked(NULL, "无法打开「文件」选择器");
             return;
         }
-        static ClannadSaveFolderPicker *handler;
-        if (handler == nil) handler = [ClannadSaveFolderPicker new];
+        int index = destination ? 1 : 0;
+        if (!savePickers[index]) savePickers[index] = [ClannadSaveFolderPicker new];
+        ClannadSaveFolderPicker *handler = savePickers[index];
         UIDocumentPickerViewController *picker =
             [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[UTTypeFolder]];
         picker.delegate = handler;
