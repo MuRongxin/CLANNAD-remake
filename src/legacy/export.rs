@@ -390,6 +390,7 @@ impl Layout {
             book.ip != 0 && book.scene.len() == 8 && book.scene.is_ascii(),
             "未找到唯一的原版剧情位置"
         );
+        book.validate_route(&save.flags)?;
         Portrait::validate_group(&save.portraits)?;
         let bookmark = bookmark_bytes(book.scene, book.line, book.ip);
         b[..28].copy_from_slice(&bookmark);
@@ -576,10 +577,13 @@ impl SlotTemplate {
         raw.extend(&self.control);
         raw.extend(0u32.to_le_bytes());
         let encoded = lzss::encode(header, &raw, mask)?;
-        let check = Slot::parse(&lzss::container(&encoded, SLOT_HEADER, mask, "导出存档")?)?;
+        let decoded = lzss::container(&encoded, SLOT_HEADER, mask, "导出存档")?;
+        let check = Slot::parse(&decoded)?;
+        let (body, _) = slot_body(&decoded)?;
         ensure!(
             check.scene == save.book.scene
                 && check.line == save.book.line
+                && word(body, 24)? == save.book.ip as usize
                 && check.return_stack == save.return_stack,
             "导出存档回读失败"
         );
