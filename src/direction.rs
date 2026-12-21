@@ -978,6 +978,7 @@ pub enum Cue {
     Voice(String),
     Sound { resource: String, channel: usize },
     Achievement(u8),
+    TrueCreditsEnded { watched_ms: u64 },
     End,
 }
 
@@ -1912,6 +1913,10 @@ impl Director {
                 }
                 Step::Cursor { visible } => self.state.effects.cursor_hidden = !visible,
                 Step::TrueCredits { show } => {
+                    // A single tick can cross the last picture and close the film.
+                    if !show && let Some(watched_ms) = self.true_credits_elapsed() {
+                        cues.push(Cue::TrueCreditsEnded { watched_ms });
+                    }
                     self.state.effects.true_credits = show.then_some(self.now_ms);
                     self.state.effects.true_credits_skip_fade = None;
                     if !show && self.state.music.resource.as_deref() == Some(crate::movies::TV_ENDING) {
@@ -2115,6 +2120,15 @@ impl Director {
         self.state.flags.insert(variable.clone(), index as i32);
         self.gate = Gate::Ready;
         Ok(self.pump())
+    }
+
+    /// Stop counting at the skip request, even when loading a save during the fade.
+    pub fn true_credits_elapsed(&self) -> Option<u64> {
+        let effects = &self.state.effects;
+        let start = effects.true_credits?;
+        let end = effects.true_credits_skip_fade
+            .map_or(self.now_ms, |(skip, _)| self.now_ms.min(skip));
+        Some(end.saturating_sub(start))
     }
 
     /// Completed story endings are distinguished from a bounded chapter or subroutine.
