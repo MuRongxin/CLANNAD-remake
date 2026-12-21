@@ -256,3 +256,11 @@ jobs:
           RELEASE_ID: ${{ needs.draft.outputs.id }}
           PUBLISH_RELEASE: ${{ !inputs.test_build && (github.event_name == 'push' || inputs.publish) }}
         run: python3 .github/ci/release.py finish
+
+  # Releases published with GITHUB_TOKEN do not trigger a second release workflow.
+  updates:
+    needs: finish
+    if: ${{ !inputs.test_build && (github.event_name == 'push' || inputs.publish) }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/updates.yml

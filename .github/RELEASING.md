@@ -48,6 +48,12 @@ python3 .github/ci/configure_signing.py
 
 Android 签名 APK 小于 **2 GiB** 时直接提供下载，达到上限时才按 **2000 MiB** 分卷。桌面游戏包按 **2000 MiB** 分卷。iPad 单独提供未签名 IPA，配套的 `standard.pak` 按 **1800 MiB** 分卷。下载同平台全部分卷后用 7-Zip 打开 `.7z.001`。最终附带 `SHA256SUMS.txt` 和 `ORIGINAL-SHA256SUMS.txt`，不发布签名旁文件、证书或开发记录。包直接上传 Release 草稿，不另外长期保留整套 Actions artifacts。
 
+## 版本清单
+
+正式打包发布或手动更新 Release 后，**Publish update index** 校验附件与 SHA256 清单，按平台选取最新正式版，分别记录 `art-2x-YYYYMMDD` 和 `art-4x-YYYYMMDD`。独立分支 `updates` 只保存 [updates.json](https://raw.githubusercontent.com/MuRongxin/CLANNAD-remake/updates/updates.json)。草稿和预发布不会进入清单。校验失败时保留原文件，修正附件后可在 Actions 中从 `main` 手动重跑该工作流。
+
+下载服务器通过 `python3 mirror_updates.py /path/to/share/updates.json --interval 600` 每十分钟同步一次，使用仓库中的 [同步脚本](ci/mirror_updates.py)，无需 GitHub 令牌。公开目录与上级临时目录应在同一文件系统上，以便校验成功后原子替换。省略 `--interval` 可单次同步。
+
 ## 手动验证与构建
 
 在 Actions → **Build game release** → **Run workflow**，选择 `main`，填写已有版本标签：
