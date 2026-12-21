@@ -1899,6 +1899,9 @@ impl Ui {
         f.fast_forward = self.is_fast_forwarding();
         if self.view == View::Play {
             self.lookahead.hint(&self.director, &mut f);
+            if !f.fast_forward && f.hd_art && f.original_pack.is_none() {
+                f.story_hints = f.upcoming.len();
+            }
         } else if self.view == View::Load {
             self.archive.hint_selected(&mut f);
         }

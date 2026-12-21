@@ -69,6 +69,7 @@ pub(super) struct Cache {
     entries: HashMap<ArtKey, Entry>,
     cold: HashSet<ArtKey>,
     limit: usize,
+    pub(super) uploaded: bool,
 }
 
 fn next_request(
@@ -100,6 +101,7 @@ impl Cache {
             entries: HashMap::new(),
             cold: HashSet::new(),
             limit,
+            uploaded: false,
         })
     }
 
@@ -120,6 +122,7 @@ impl Cache {
         now: u64,
         paths: &[Option<&str>],
     ) -> Result<bool> {
+        self.uploaded = false;
         if self.pack.as_ref().map(Arc::as_ptr) != pack.as_ref().map(Arc::as_ptr) {
             self.entries.retain(|k, _| matches!(k, ArtKey::Bundled(_)));
             self.pack.clone_from(pack);
@@ -177,6 +180,7 @@ impl Cache {
                                         }
                                     }
                                 }
+                                self.uploaded = true;
                                 self.entries.insert(
                                     key,
                                     Entry {

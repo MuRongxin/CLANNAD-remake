@@ -372,6 +372,8 @@ public final class GameActivity extends NativeActivity {
     @Override
     protected void onPause() {
         getWindow().getDecorView().removeCallbacks(refreshBudget);
+        // A decoder may still be working after the last frame, before onStop.
+        setArtworkBudget(0);
         subscreen.suspend();
         super.onPause();
     }

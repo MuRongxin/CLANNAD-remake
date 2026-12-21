@@ -239,6 +239,8 @@ pub(crate) enum ArtKey {
 #[derive(Clone, Default)]
 pub struct Frame {
     pub(crate) upcoming: Vec<ArtKey>,
+    // Only story lookahead is eligible for HD. Archive and timeline previews also use upcoming.
+    pub(crate) story_hints: usize,
     pub(crate) fast_forward: bool,
     pub(crate) refine_thumbnails: bool,
     pub original_canvas_bounds: Option<Rect>,
@@ -910,7 +912,7 @@ impl Renderer {
         let (scene_quad, scene_text, frost_amount) = frame.frost.unwrap_or((0, 0, 0.));
         let (underlay_quad, underlay_text) = frame.menu_underlay_end.unwrap_or((scene_quad, scene_text));
         if !self.textures.prepare(
-            &self.device, &self.queue, &frame.quads, frame.dialog_portrait, &frame.upcoming, frame.fast_forward, frame.refine_thumbnails, &frame.original_pack,
+            &self.device, &self.queue, &frame.quads, frame.dialog_portrait, &frame.upcoming, frame.story_hints, frame.fast_forward, frame.refine_thumbnails, &frame.original_pack,
             frame.hd_art, layout.background.scale.max(scale),
         )? {
             return Ok(false);

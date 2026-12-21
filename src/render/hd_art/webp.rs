@@ -12,6 +12,12 @@ use std::io::{self, BufReader, Cursor, Read, Seek, SeekFrom};
 
 const STEP: usize = 64 * 1024;
 
+pub(super) fn dimensions([w, h]: [u32; 2], edge: u32) -> (u32, u32) {
+    let largest = w.max(h);
+    let scale = |v: u32| (v * edge.min(largest) / largest).max(1);
+    (scale(w), scale(h))
+}
+
 pub(super) fn decode(
     bytes: Vec<u8>,
     expected: [u32; 2],
@@ -39,8 +45,7 @@ pub(super) fn decode(
         "Wrong HD artwork dimensions"
     );
     let largest = w.max(h);
-    let scale = |v: u32| (v * edge.min(largest) / largest).max(1);
-    let (width, height) = (scale(w), scale(h));
+    let (width, height) = dimensions(expected, edge);
     // VP8L in libwebp needs a full 4-byte/pixel history in addition to its
     // output. image-webp can use the RGBA frame itself as history for sprites.
     // For RGB, its temporary 3-byte/pixel buffer is cheaper only near 1:1.

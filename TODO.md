@@ -169,7 +169,8 @@ Android 使用单个 ARM64 APK，最低支持 Android 7.0（API 24）。标准�
 - [x] **单 APK 打包与安装。** 标准重绘美术去重后随 APK 交付。已有 Android 7.1.1 安装与原生库加载、Android 11 模拟器运行记录。[APK 构建](https://github.com/MuRongxin/CLANNAD-remake/blob/android_platform/packaging/android/build.py)
 - [x] **高清 ZIP 导入与恢复。** 通过系统文件选择器选择多个同版本 ZIP，保留访问权限并按需读取，不复制或整包解压；支持重启恢复、补充缺包、更换资源包和标准图回退，存读档缩略图使用标准版。[安卓导入](https://github.com/MuRongxin/CLANNAD-remake/blob/android_platform/packaging/android/HdArtwork.java) · [高清读取](https://github.com/MuRongxin/CLANNAD-remake/blob/android_platform/src/render/hd_art/android.rs)
 - [x] **降低 Android 高清加载内存峰值并取消过期任务。** 从 ZIP 直接读取，较大的不透明图按显示档位解码，透明立绘复用像素缓冲区缩放。快进、切走、关闭高清或内存不足时取消不再需要的任务，保留标准图回退。[高清解码](src/render/hd_art/webp.rs) · [纹理缓存](src/render/textures.rs)
-- [ ] **高清加载真机验收与预取。** 在 Android 真机测量连续快进和多图转场的帧耗时、内存峰值，核对取消与重试、每帧纹理上传量和缓存上限，再评估高清预取。
+- [x] **高清剧情预取与分帧上传。** 优先处理当前画面，按剧情顺序最多预取 3 张，不跨选项或跳转。高清预算低于 128 MiB 时停止预取，释放闲置高清纹理。高清上传每帧最多 4 MiB，避开标准场景图上传帧，整张就绪后再显示。Android 13 模拟器已用 2×、4× 素材验证预取、快进、跳转、取消、失败重试和低内存回退。[调度与测试](src/render/textures/hd_request.rs) · [高清缓存](src/render/textures/hd.rs)
+- [ ] **高清加载真机验收。** 在 Android 真机测量连续快进和多图转场的帧耗时、内存峰值，核对切后台恢复、分帧上传和缓存上限。
 - [x] **原版美术切换。** 小米 MIX 2（Android 9）已覆盖安装并读取手机上的原版资源。在序章与渚相遇的同一句台词处，实测「重绘 → 原版 → 重绘」双向切换，原版 CG 按 4:3 居中显示。[使用说明](README.md#游戏美术)
 - [ ] **Android 真机验收。** 检查离线启动、剧情推进、分支、转场、音画同步、触控、安全区、切后台恢复、跨重启存读档，以及高清导入、切换、补包与回退。
 

@@ -197,9 +197,14 @@ impl Pack {
 
     // Check before reading the ZIP or allocating the lossless decoder. Running
     // out of memory is temporary and must not mark an installed pack incomplete.
-    pub(super) fn fits(&self, index: usize, limit: u64) -> bool {
+    pub(super) fn decode_bytes(&self, index: usize) -> u64 {
         let entry = &self.entries[index];
-        fits_budget(entry.size, entry.bytes, limit)
+        decode_bytes(entry.size, entry.bytes)
+    }
+
+    pub(super) fn texture_bytes(&self, index: usize, edge: u32) -> u64 {
+        let (w, h) = webp::dimensions(self.entries[index].size, edge);
+        u64::from(w) * u64::from(h) * 4
     }
 
     #[cfg(target_os = "android")]
@@ -300,8 +305,8 @@ fn incomplete_sources<'a>(
 
 // Keep the conservative source-size ceiling for VP8L transforms and working
 // memory even when the final output is smaller. No extra 4x images are admitted.
-fn fits_budget([w, h]: [u32; 2], compressed: u64, limit: u64) -> bool {
-    u64::from(w) * u64::from(h) * 12 + compressed * 3 <= limit
+fn decode_bytes([w, h]: [u32; 2], compressed: u64) -> u64 {
+    u64::from(w) * u64::from(h) * 12 + compressed * 3
 }
 
 impl Entry {
@@ -355,10 +360,10 @@ fn source_matches(bytes: &[u8], expected: &str, original_hash: Option<&str>) -> 
 mod tests {
     #[test]
     fn pressure_can_skip_4x_without_disabling_small_images() {
-        assert!(!fits_budget([6688, 3764], 6 << 20, 128 << 20));
-        assert!(fits_budget([3344, 1882], 3 << 20, 128 << 20));
-        assert!(fits_budget([6688, 3764], 6 << 20, 448 << 20));
-        assert!(!fits_budget([32, 32], 256, 0));
+        assert!(decode_bytes([6688, 3764], 6 << 20) > 128 << 20);
+        assert!(decode_bytes([3344, 1882], 3 << 20) <= 128 << 20);
+        assert!(decode_bytes([6688, 3764], 6 << 20) <= 448 << 20);
+        assert!(decode_bytes([32, 32], 256) > 0);
     }
 
     use super::*;
