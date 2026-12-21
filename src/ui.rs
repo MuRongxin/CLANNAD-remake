@@ -37,6 +37,7 @@ mod menu;
 mod original_art;
 mod legacy_import;
 mod preferences;
+mod reading;
 mod settings;
 mod settings_design;
 mod settings_input;
@@ -174,6 +175,7 @@ pub struct Ui {
     pub speed: f32,
     pub automatic: bool,
     pub hidden: bool,
+    reading: reading::State,
     line_started: Instant,
     reveal_all: bool,
     line_completed_ms: Option<u64>,
@@ -438,6 +440,7 @@ impl Ui {
             speed: settings.text_speed,
             automatic: false,
             hidden: false,
+            reading: Default::default(),
             line_started: Instant::now(),
             reveal_all: false,
             line_completed_ms: None,
@@ -878,6 +881,9 @@ impl Ui {
     }
     fn after_action(&mut self, before: View) {
         if before != self.view {
+            if before == View::History && self.view == View::Play {
+                self.reading = Default::default();
+            }
             if before == View::Timeline {
                 self.timeline.close_entries();
             }
@@ -1166,6 +1172,10 @@ impl Ui {
             Action::Load(slot) => self.load_progress(self.slot(slot)),
             Action::Auto => {
                 self.automatic = !self.automatic;
+                if self.automatic && self.settings.clean_reading {
+                    self.stop_skipping();
+                    return Signal::None;
+                }
                 self.notify(if self.automatic {
                     "自动阅读已开启"
                 } else {
@@ -1407,6 +1417,11 @@ impl Ui {
     pub(super) fn toggle_dialogue(&mut self) {
         if self.view == View::Play {
             self.hidden = !self.hidden;
+            if self.hidden && self.settings.clean_reading {
+                self.automatic = false;
+                self.stop_skipping();
+                self.buttons.clear();
+            }
         }
     }
     pub fn escape(&mut self) {
@@ -1494,6 +1509,8 @@ impl Ui {
             self.tick_title_orbs(delta);
         }
         if self.view == View::Play && !closing {
+            self.reading.tick(delta, self.settings.clean_reading, self.hidden,
+                !self.settings.no_window_animation);
             let cues = self.director.tick(delta);
             self.apply_cues(cues);
         } else if self.view == View::Title {
@@ -1998,18 +2015,21 @@ impl Ui {
         }
         let menu_start = (f.quads.len(), f.text.len());
         if self.view == View::Title {
+            self.reading = Default::default();
             self.draw_title(&mut f);
         } else {
+            let visibility = self.reading.visibility(self.hidden, self.settings.clean_reading,
+                !self.settings.no_window_animation);
             if self.view == View::Play
                 && !self.menu.closing()
-                && !self.hidden
+                && visibility > 0.
                 && self.director.state.window.opacity(self.director.now_ms) > 0.
             {
                 let quad_start = f.quads.len();
                 let text_start = f.text.len();
-                let blocks = self.dialogue_blocks();
-                let body_top = blocks[0].rect[1];
-                let band_top = body_top - 16.;
+                let mut blocks = self.dialogue_blocks();
+                let (band_top, marker) = self.reading.layout(&mut blocks, self.settings.clean_reading,
+                    !self.settings.no_window_animation && !f.fast_forward);
                 f.vertical_gradient(
                     [0., band_top - 36., 1280., 36.],
                     [0.025, 0.065, 0.14, 0.],
@@ -2058,70 +2078,32 @@ impl Ui {
                 } else {
                     Some((self.message_seconds() * self.speed) as usize)
                 };
+                let line_start = f.text.len();
                 text::draw_blocks(&mut f, "dialogue", &blocks, visible, [242, 246, 254, 255]);
+                // While the band expands, keep the newly wrapped lines above the toolbar.
+                for (i, line) in f.text[line_start..].iter_mut().enumerate() {
+                    let bottom = blocks.get(i + 1).map_or(684., |next| next.rect[1]);
+                    if line.rect[1] + line.rect[3] > bottom {
+                        line.clip = Some([0., 0., 1280., bottom]);
+                    }
+                }
                 f.text(
                     "continue_marker",
                     "◇",
-                    [1183., 632., 30., 30.],
+                    [1183., marker, 30., 30.],
                     16.,
                     [191, 212, 244, 255],
                 );
-                let labels = [
-                    ("history", "历史", Action::Open(View::History)),
-                    ("timeline", "时间线", Action::Open(View::Timeline)),
-                    ("replay", "重听", Action::Replay),
-                    (
-                        "auto",
-                        if self.automatic {
-                            "停止自动"
-                        } else {
-                            "自动"
-                        },
-                        Action::Auto,
-                    ),
-                    (
-                        "skip",
-                        if self.is_fast_forwarding() {
-                            "停止快进"
-                        } else {
-                            "快进"
-                        },
-                        Action::Skip,
-                    ),
-                    ("save", "存档", Action::Open(View::Save)),
-                    ("load", "读取", Action::Open(View::Load)),
-                    ("preferences", "设置", Action::Open(View::Settings)),
-                    ("menu", "菜单", Action::Open(View::Pause)),
-                ];
-                f.rect([80., 688., 1120., 1.], [0.68, 0.79, 0.96, 0.15]);
-                let button_width = 83.;
-                let gap = 1.;
-                let step = button_width + gap;
-                let left = 1200. - (step * labels.len() as f32 - gap);
-                for (i, (id, label, action)) in labels.into_iter().enumerate() {
-                    self.reading_button(
-                        &mut f,
-                        id,
-                        label,
-                        [left + i as f32 * step, 689., button_width, 31.],
-                        action,
-                    );
-                }
-                if self.settings.show_date && self.director.state.date_visible() {
-                    f.game_text(
-                        "chapter",
-                        &self.director.state.date,
-                        [100., 691., 330., 28.],
-                        15.,
-                        [158, 184, 220, 255],
-                    );
-                }
-                let opacity = self.director.state.window.opacity(self.director.now_ms);
+                self.draw_reading_controls(&mut f, band_top);
+                let opacity = self.director.state.window.opacity(self.director.now_ms) * visibility;
+                let offset = (1. - visibility) * 14.;
                 for quad in &mut f.quads[quad_start..] {
+                    quad.rect[1] += offset;
                     quad.tint[3] *= opacity;
                     quad.bottom_tint[3] *= opacity;
                 }
                 for text in &mut f.text[text_start..] {
+                    text.rect[1] += offset;
                     text.color[3] = (text.color[3] as f32 * opacity) as u8;
                 }
             } else if self.view == View::Pause {
@@ -2242,7 +2224,7 @@ impl Ui {
                 }
             }
         }
-        if !self.menu.closing() {
+        if !self.menu.closing() && !(self.hidden && self.settings.clean_reading) {
             self.draw_choices(&mut f);
         }
         if self.view == View::Play
