@@ -10,6 +10,7 @@ mod fonts;
 mod macos_resources;
 mod render;
 mod settings;
+mod updates;
 mod ui;
 mod title_lettering;
 mod window_size;

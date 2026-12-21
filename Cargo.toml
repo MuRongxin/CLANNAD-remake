@@ -13,6 +13,8 @@ description = "A new cross-platform visual novel runtime and reimagined CLANNAD 
 
 [dependencies]
 anyhow = "1"
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 bytemuck = { version = "1", features = ["derive"] }
 chrono = { version = "0.4.42", default-features = false, features = ["clock"] }
 directories = "6"

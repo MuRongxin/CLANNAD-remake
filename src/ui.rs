@@ -17,6 +17,7 @@ mod restore;
 mod save_files;
 mod achievements;
 mod bindings;
+mod updates;
 mod gamepad;
 use bindings::BindingAction;
 pub use bindings::HeldInput;
@@ -80,6 +81,7 @@ pub enum View {
 }
 #[derive(Clone, Debug)]
 pub enum Action {
+    Update(updates::Control),
     Controller(gamepad::Control),
     LegacyImport(legacy_import::Control),
     Start(bool),
@@ -229,6 +231,7 @@ pub struct Ui {
     settings_path: PathBuf,
     artwork: original_art::Selection,
     hd_import: hd_import::State,
+    updates: updates::State,
     settings_tab: usize,
     settings_design: settings_design::State,
     settings_preview_started: Instant,
@@ -364,6 +367,7 @@ impl Ui {
             settings_path,
             artwork: Default::default(),
             hd_import: Default::default(),
+            updates: Default::default(),
             settings_tab: 0,
             settings_design: settings_design::State::default(),
             settings_preview_started: Instant::now(),
@@ -686,6 +690,7 @@ impl Ui {
     }
     fn after_action(&mut self, before: View) {
         if before != self.view {
+            self.updates.leave_view();
             if before == View::History && self.view == View::Play {
                 self.reading = Default::default();
             }
@@ -700,6 +705,14 @@ impl Ui {
         }
     }
     fn perform_inner(&mut self, action: Action) -> Signal {
+        if self.updates.open() {
+            match action {
+                Action::Update(control) => self.update_control(control),
+                Action::Back | Action::ReturnFromSettings => self.update_control(updates::Control::Close),
+                _ => {}
+            }
+            return Signal::None;
+        }
         if matches!(self.view, View::Load | View::Save) && self.archive.confirming() {
             match action {
                 Action::Back => self.archive_decide(false),
@@ -726,6 +739,7 @@ impl Ui {
             return Signal::None;
         }
         match action {
+            Action::Update(control) => self.update_control(control),
             Action::Timeline(control) => self.timeline_control(control),
             Action::StartAfterStory => return self.start_after_story(),
             Action::Start(preview) => {
@@ -1246,7 +1260,9 @@ impl Ui {
     }
     pub fn escape(&mut self) {
         if self.hd_import.help { self.close_hd_help(); return; }
-        if self.view == View::Play {
+        if self.updates.open() {
+            self.perform(Action::Back);
+        } else if self.view == View::Play {
             self.perform(Action::Open(View::Pause));
         } else if self.view != View::Title {
             self.perform(Action::Back);
@@ -1259,6 +1275,7 @@ impl Ui {
         self.poll_artwork();
         self.poll_hd_import();
         self.poll_direct_zips();
+        self.poll_updates();
         self.poll_timeline_import();
         self.poll_timeline_entry();
         self.legacy_import_tick();
@@ -2081,6 +2098,7 @@ impl Ui {
             }
         }
         self.draw_settings_overlay(&mut f);
+        self.draw_update_overlay(&mut f);
         self.menu_finish_frame(&mut f, menu_start);
         self.draw_hd_help(&mut f);
         if let Some((message, started)) = &self.toast {

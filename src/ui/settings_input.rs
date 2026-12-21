@@ -36,7 +36,7 @@ pub(super) struct PanelState {
     pub sliders: Vec<SliderHit>,
     pub dragging: Option<SliderHit>,
     pub reset: Option<ResetScope>,
-    shift: bool,
+    pub(super) shift: bool,
     ctrl: bool,
 }
 fn same_rect(a: Rect, b: Rect) -> bool {
@@ -318,6 +318,9 @@ impl Ui {
         };
         self.panel.focus = None;
         let d = Settings::default();
+        if matches!(scope, ResetScope::Page(4)) {
+            self.settings.updates = d.updates.clone();
+        }
         match scope {
             ResetScope::All => return self.perform(Action::ResetSettings),
             ResetScope::Bindings => self.settings.bindings = d.bindings,
