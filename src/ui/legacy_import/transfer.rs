@@ -124,6 +124,7 @@ fn position(path: &Path, story: &str, director: &Director, art: &Pack) -> Result
         flags.values().all(|n| n.unsigned_abs() <= 1_000_000),
         "剧情变量异常"
     );
+    book.validate_route(&flags)?;
     normalize_date(book.scene, &mut flags);
     let chapter = if flags.get("@編目") == Some(&1) {
         'b'
