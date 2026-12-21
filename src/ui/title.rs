@@ -513,8 +513,10 @@ impl Ui {
             self.archive_drag(pointer);
         }
         if pointer != self.cursor {
+            self.updates.hint_focus = false;
+            self.move_update_scroll(pointer);
             self.collection_pointer(pointer);
-            if self.view == View::Title && self.title.ready() && self.extras.progress == 0. {
+            if self.view == View::Title && self.title.ready() && self.extras.progress == 0. && !self.updates.open() {
                 let hovered = (0..MENU_ITEMS.len()).find(|i| contains(menu_rect(*i), pointer));
                 self.title.has_focus = hovered.is_some();
                 if let Some(index) = hovered {
@@ -592,6 +594,7 @@ impl Ui {
         }
     }
     pub fn menu_key(&mut self, key: &Key) -> Option<Signal> {
+        if self.update_key(key) { return Some(Signal::None); }
         if self.view == View::Timeline { return self.timeline_key(key); }
         if self.view == View::LegacyImport { return self.legacy_import_key(key); }
         if let Some(signal) = self.collection_key(key) {
@@ -695,6 +698,9 @@ impl Ui {
     }
     pub(super) fn draw_title(&mut self, frame: &mut Frame) {
         self.title_layers(frame, 1., 1., true);
+        if self.title.ready() && !self.menu.closing() {
+            self.draw_update_hint(frame);
+        }
     }
     pub(super) fn title_layers(
         &mut self,

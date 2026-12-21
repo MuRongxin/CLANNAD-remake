@@ -141,6 +141,7 @@ pub(super) struct TextureCache {
     last_used: Vec<u64>,
     frame: u64,
     hd: Option<HdCache>,
+    patch: Option<Arc<hd_art::patch::Layer>>,
     thumbnails: thumbnails::Cache,
     scene: scene::Cache,
 }
@@ -162,6 +163,7 @@ impl TextureCache {
             sampler,
             bytes,
             hd: hd_art::installed().and_then(|pack| HdCache::new(pack, &sources)),
+            patch: hd_art::patch::active(),
             artwork_paths: sources,
             groups: (0..count).map(|_| None).collect(),
             last_used: vec![0; count],
@@ -195,6 +197,14 @@ impl TextureCache {
             if !same {
                 self.hd = installed.and_then(|pack| HdCache::new(pack, &self.artwork_paths));
             }
+        }
+        let patch = hd_art::patch::active();
+        if self.patch.as_ref().map(Arc::as_ptr) != patch.as_ref().map(Arc::as_ptr) {
+            self.thumbnails = thumbnails::Cache::new()?;
+            self.patch = patch;
+            self.scene = scene::Cache::new(48 << 20)?;
+            self.groups.fill(None);
+            self.hd = hd_art::installed().and_then(|pack| HdCache::new(pack, &self.artwork_paths));
         }
         self.thumbnails.prepare(device, queue, &self.layout, &self.sampler, quads, &self.bytes, self.frame);
         if let Some(hd) = &mut self.hd {
@@ -391,8 +401,9 @@ impl TextureCache {
                 ..clannad_remake::credits::texture_start() + clannad_remake::credits::PHOTO_COUNT)
                 .contains(&index)
             {
-                Cow::Owned(artwork_or_placeholder(clannad_remake::credits::photo_image(
+                Cow::Owned(artwork_or_placeholder(clannad_remake::credits::photo_image_with(
                     index - clannad_remake::credits::texture_start(),
+                    hd_art::patch::image,
                 ))?)
             } else if let Some(picture) = super::original_art::required::picture(index) {
                 if picture_source.original_path.is_none() {
@@ -476,6 +487,7 @@ impl TextureCache {
                     Some(texture) if texture.scale == 4 => "4x",
                     Some(texture) if texture.scale == 2 => "2x",
                     Some(_) => "1x-pack",
+                    None if self.patch.is_some() && hd_art::patch::contains(quad.texture) => "art-patch",
                     None => "standard",
                 }
             };

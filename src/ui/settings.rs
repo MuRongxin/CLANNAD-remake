@@ -57,6 +57,9 @@ impl Ui {
     pub(super) fn draw_settings(&mut self, f: &mut Frame) {
         self.draw_settings_tabs(f);
         self.settings_footer(f);
+        if self.settings_tab == 4 {
+            self.draw_update_entry(f);
+        }
         let start = self.settings_content_start(f);
         if self.paint_settings_outgoing(f) {
             return;
