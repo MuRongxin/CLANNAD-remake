@@ -17,6 +17,7 @@
       "version": "20261214"
     }
   },
+  "patches": {},
   "platforms": {
     "android-arm64": "v2.2.0",
     "ios-arm64": "v2.2.0",
