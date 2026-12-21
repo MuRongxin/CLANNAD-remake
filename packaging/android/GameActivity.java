@@ -106,11 +106,15 @@ public final class GameActivity extends NativeActivity {
     private static final int SAVE_REQUEST = 2174;
     private static native void saveDirectoryPicked(String uri, String error);
     public String listOriginalSaves(String uri) throws Exception { return originalAudio.listSaves(uri); }
-    public void chooseOriginalSaves() {
+    public String exportSaves(String destination, String local) throws Exception {
+        return SaveExport.publish(getContentResolver(), android.net.Uri.parse(destination), new java.io.File(local));
+    }
+    public void chooseOriginalSaves(boolean writable) {
         runOnUiThread(() -> {
             try {
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                if (writable) intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
                 startActivityForResult(intent, SAVE_REQUEST);
             } catch (RuntimeException error) {
                 saveDirectoryPicked("", "无法打开系统文件选择器");
