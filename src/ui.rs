@@ -666,6 +666,7 @@ impl Ui {
         // gate, not the line we just left, before suppressing any audio.
         let passing = self.skipping_past_gate();
         let ended = matches!(cues.last(), Some(Cue::End));
+        let mut credits_ms = self.director.true_credits_elapsed();
         let mut day_changed = false;
         let mut message_changed = false;
         for cue in cues {
@@ -730,10 +731,14 @@ impl Ui {
                 Cue::Sound { resource, channel } => self.audio.play_effect(&resource, channel),
                 Cue::Achievement(id) if !self.review_mode => self.achievements.queue(id, true),
                 Cue::Achievement(_) => {}
+                Cue::TrueCreditsEnded { watched_ms } => credits_ms = Some(watched_ms),
                 Cue::End => {} // Finish after recording the final message and permanent flags.
             }
         }
         if !self.review_mode {
+            if let Some(elapsed) = credits_ms {
+                self.cg_gallery.observe_true_credits(elapsed);
+            }
             self.timeline.journal.choice(&self.director);
             if self.timeline.journal.cursor.is_some() {
                 self.timeline.journal.resume = self.timeline.journal.cursor.map(|c| c.0);
@@ -825,6 +830,9 @@ impl Ui {
         }
     }
     fn resume_story_view(&mut self) {
+        if !self.review_mode && let Some(elapsed) = self.director.true_credits_elapsed() {
+            self.cg_gallery.observe_true_credits(elapsed);
+        }
         if self.director.is_story_ending() {
             self.show_story_end();
         } else {
