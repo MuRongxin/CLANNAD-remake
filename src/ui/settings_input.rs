@@ -342,6 +342,7 @@ impl Ui {
                 self.settings.mark_choices = d.mark_choices;
                 self.settings.wheel_advance = d.wheel_advance;
                 self.settings.show_date = d.show_date;
+                self.settings.clean_reading = d.clean_reading;
                 self.settings.audio.continue_voice = d.audio.continue_voice;
             }
             ResetScope::Page(2) => {
