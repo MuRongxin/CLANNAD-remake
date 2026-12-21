@@ -92,10 +92,17 @@ pub struct Audio {
 pub(crate) struct TrackDiagnostics<'a> {
     pub channel: &'static str,
     pub id: &'a str,
+    // The provenance index uses the logical asset even for an absolute path or OVK entry.
     pub asset: String,
+    location: Option<String>,
     pub state: &'static str,
     pub position_ms: u128,
     pub volume: f32,
+}
+impl TrackDiagnostics<'_> {
+    pub fn source_path(&self) -> &str {
+        self.location.as_deref().unwrap_or(&self.asset)
+    }
 }
 impl Audio {
     pub fn inactive() -> Self {
@@ -323,15 +330,31 @@ impl Audio {
         }
     }
     pub fn set_theme(&mut self, theme: &'static str) {
+        self.score_loader.cancel();
         if self.theme != theme {
             self.restore_music(theme, 0, true);
+        } else {
+            self.set_music_gain(1.);
         }
     }
     pub fn restore_music(&mut self, theme: &'static str, elapsed_ms: u64, looping: bool) {
         self.start_score(theme, elapsed_ms, looping, 1.);
     }
-    pub fn start_score(&mut self, theme: &'static str, elapsed_ms: u64, looping: bool, gain: f32) {
-        self.score_loader.cancel();
+    fn needs_score_decode(&self, theme: &'static str) -> bool {
+        self.device.is_some()
+            && !matches!(theme, "OP00" | TV_ENDING | "title")
+            && self.decoded_music.as_ref().is_none_or(|(id, _)| *id != theme)
+    }
+
+    pub fn prefetch_score(&mut self, theme: Option<&'static str>) {
+        if self.outgoing.is_some() {
+            return;
+        }
+        let next = theme.filter(|&name| self.needs_score_decode(name));
+        self.score_loader.prefetch(next);
+    }
+
+    fn begin_switch(&mut self, theme: &'static str, gain: f32) {
         let previous_gain = self.music_gain * self.switch_gain;
         self.finish_switch();
         if let Some(old) = self.music.take() {
@@ -355,6 +378,25 @@ impl Audio {
                 nature.play();
             }
         }
+    }
+
+    pub fn start_score(&mut self, theme: &'static str, elapsed_ms: u64, looping: bool, gain: f32) {
+        // Leave the audible player alone until a replacement is ready. Skipping
+        // over an in-flight request must not cut off the last audible score.
+        if self.needs_score_decode(theme) {
+            if matches!(self.theme, "OP00" | TV_ENDING) {
+                self.stop_score();
+            }
+            match self.score_loader.request(theme, elapsed_ms, looping, gain) {
+                Ok(()) => {
+                    self.poll_score();
+                    return;
+                }
+                Err(error) => eprintln!("Background music worker unavailable: {error}"),
+            }
+        }
+        self.score_loader.cancel();
+        self.begin_switch(theme, gain);
         let Some(device) = &self.device else { return };
         if self
             .decoded_music
@@ -386,12 +428,6 @@ impl Audio {
             return;
         }
         // Movie clocks, title playback and warm seeks retain their immediate path.
-        if self.decoded_music.is_none() && !matches!(theme, "OP00" | "title") {
-            match self.score_loader.request(theme, elapsed_ms, looping) {
-                Ok(()) => return,
-                Err(error) => eprintln!("Background music worker unavailable: {error}"),
-            }
-        }
         let loaded = if let Some((_, source)) = &self.decoded_music {
             Ok(source.clone())
         } else {
@@ -402,7 +438,17 @@ impl Audio {
     pub fn cancel_pending_score(&mut self) {
         if self.score_loader.busy() {
             self.score_loader.cancel();
-            self.finish_switch();
+        }
+    }
+    fn poll_score(&mut self) {
+        // Don't discard the louder half of a still-running handoff. Explicit
+        // script stops and movies bypass this path and take effect immediately.
+        if self.outgoing.is_some() {
+            return;
+        }
+        if let Some((decoded, play)) = self.score_loader.poll() {
+            self.begin_switch(play.theme, play.gain);
+            self.install_score(decoded, play.offset_ms, play.looping);
         }
     }
     fn install_score(&mut self, loaded: anyhow::Result<MusicSource>, elapsed_ms: u64, looping: bool) {
@@ -619,6 +665,7 @@ impl Audio {
                 channel,
                 id,
                 asset,
+                location: None,
                 state: if !self.available() {
                     "unavailable"
                 } else if let Some(player) = player {
@@ -751,9 +798,7 @@ impl Audio {
                 channel if channel.starts_with("pcm") || channel.starts_with("ambient") => Some("effect"),
                 _ => None,
             };
-            if let Some(location) = kind.and_then(|kind| sources::current().selected(kind, entry.id)) {
-                entry.asset = location;
-            }
+            entry.location = kind.and_then(|kind| sources::current().selected(kind, entry.id));
         }
         result
     }
@@ -778,6 +823,14 @@ impl Audio {
     }
     pub fn stop_music(&mut self) {
         self.score_loader.cancel();
+        self.stop_score();
+    }
+    // Scripted silence ends playback but can precede an already prepared cue.
+    pub fn stop_score(&mut self) {
+        self.cancel_pending_score();
+        if self.theme.is_empty() {
+            return;
+        }
         self.finish_switch();
         if let Some(player) = self.music.take() {
             player.stop();
@@ -788,7 +841,11 @@ impl Audio {
         }
     }
     pub fn set_music_gain(&mut self, gain: f32) {
-        self.music_gain = gain.clamp(0., 1.);
+        let gain = gain.clamp(0., 1.);
+        if self.score_loader.set_gain(gain) {
+            return;
+        }
+        self.music_gain = gain;
         if let Some(player) = &self.music {
             player.set_volume(self.music_output_gain());
         }
@@ -865,16 +922,14 @@ impl Audio {
 
     /// Recompute as clips finish; fades are deterministic and do not alter playback time.
     pub fn update_mix(&mut self, delta_ms: u64, context: MusicContext) {
-        if let Some((decoded, offset, looping)) = self.score_loader.poll() {
-            self.install_score(decoded, offset, looping);
-        }
-        // Keep the outgoing score audible until the new PCM can crossfade.
-        if self.outgoing.is_some() && !self.score_loader.busy() {
+        if self.outgoing.is_some() {
             self.switch_gain = approach_gain(self.switch_gain, 1., delta_ms as f32 / MUSIC_SWITCH_MS);
             if self.switch_gain >= 1. {
                 self.finish_switch();
             }
         }
+        // Time spent waiting for the decoder is not part of a new crossfade.
+        self.poll_score();
         let duck_target = if self.settings.bgm_ducking {
             self.settings.bgm_duck_volume
         } else {
@@ -1110,7 +1165,7 @@ pub(crate) fn check_audio_playback() -> anyhow::Result<()> {
     anyhow::ensure!(audio.effects.iter().find(|track| track.channel == 0).and_then(|track| track.player.as_ref()).is_some_and(|p| p.get_pos().as_millis() > 0), "Effect player did not advance");
     anyhow::ensure!(audio.nature.is_some(), "Ambience source did not load");
     for track in audio.diagnostics().iter().filter(|t| matches!(t.channel, "bgm" | "voice" | "pcm0" | "ambience")) {
-        println!("audio_check channel={} id={} source={} state={} position_ms={}", track.channel, track.id, track.asset, track.state, track.position_ms);
+        println!("audio_check channel={} id={} source={} state={} position_ms={}", track.channel, track.id, track.source_path(), track.state, track.position_ms);
     }
     println!("audio_check result=passed");
     Ok(())
@@ -1302,6 +1357,68 @@ mod tests {
         audio.start_score("OP00", 500, false, 0.75);
         assert!(audio.outgoing.is_none());
         assert_eq!(audio.switch_gain, 1.);
+    }
+
+    #[test]
+    fn title_switch_does_not_raise_a_fading_story_track() {
+        let mut audio = Audio::inactive();
+        audio.start_score("town", 0, true, 0.2);
+        let (player, _out) = Player::new();
+        player.append(rodio::source::SineWave::new(440.));
+        audio.music = Some(player);
+        audio.set_theme("title");
+        audio.update_mix(50, MusicContext::Scene);
+        assert_eq!(audio.outgoing.as_ref().unwrap().0.volume(), audio.score_bus_gain() * 0.1);
+        assert_eq!(audio.music_output_gain(), audio.score_bus_gain() * 0.5);
+    }
+
+    #[test]
+    #[ignore = "requires local music fixtures and an audio output device"]
+    fn live_score_handoff_keeps_playing_until_the_requested_track_is_ready() {
+        use std::time::{Duration, Instant};
+        fn wait_for_progress(player: &Player) -> Duration {
+            let before = player.get_pos();
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while player.get_pos() <= before {
+                assert!(Instant::now() < deadline, "music playback did not advance");
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            player.get_pos()
+        }
+        let mut audio = Audio::new();
+        assert!(audio.available());
+        audio.restore_music("title", 0, true);
+        let first = wait_for_progress(audio.music.as_ref().unwrap());
+        audio.start_score("town", 0, true, 0.8);
+        audio.cancel_pending_score();
+        audio.start_score("nagisa", 3000, true, 0.7);
+        audio.set_music_gain(0.6);
+        let deadline = Instant::now() + Duration::from_secs(15);
+        while audio.score_loader.busy() {
+            assert_eq!(audio.theme, "title");
+            assert_eq!(audio.music_gain, 1.);
+            assert!(Instant::now() < deadline);
+            std::thread::sleep(Duration::from_millis(10));
+            audio.update_mix(10, MusicContext::Scene);
+        }
+        assert_eq!(audio.theme, "nagisa");
+        assert_eq!(audio.music_gain, 0.6);
+        assert!(audio.outgoing.as_ref().unwrap().0.get_pos() >= first);
+        assert_eq!(audio.switch_gain, 0.);
+        for _ in 0..10 {
+            std::thread::sleep(Duration::from_millis(10));
+            audio.update_mix(10, MusicContext::Scene);
+        }
+        assert!(audio.outgoing.is_none());
+        let player = audio.music.as_ref().unwrap();
+        assert!(!player.empty() && player.volume() > 0.);
+        audio.pause_scene_audio();
+        audio.update_mix(250, MusicContext::Pause);
+        wait_for_progress(audio.music.as_ref().unwrap());
+        audio.resume_scene_audio();
+        audio.update_mix(250, MusicContext::Scene);
+        audio.stop_music();
+        assert!(audio.music.is_none() && audio.outgoing.is_none());
     }
 
     #[test]
