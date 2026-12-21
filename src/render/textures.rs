@@ -8,14 +8,19 @@ use image::RgbaImage;
 use std::{
     borrow::Cow,
     collections::{HashMap, HashSet},
-    sync::{Arc, mpsc},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
 };
 use wgpu::util::DeviceExt;
+mod hd_request;
+use hd_request::{HdKey, Pending};
 mod thumbnails;
 mod scene;
 
 const HD_CACHE_BYTES: u64 = 192 * 1024 * 1024;
-const HD_PENDING_LIMIT: usize = 1;
 
 /// 场景色相指纹：资源名（`BG031`）→ 主色相 + 平均亮度。
 ///
@@ -173,16 +178,11 @@ fn tint_of(image: &RgbaImage) -> SceneTint {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-struct HdKey {
-    entry: usize,
-    edge: u32,
-}
-
 struct HdRequest {
     key: HdKey,
     standard: &'static [u8],
     source: Option<&'static str>,
+    cancelled: Arc<AtomicBool>,
 }
 
 struct HdTexture {
@@ -196,8 +196,8 @@ struct HdCache {
     pack: Arc<hd_art::Pack>,
     entries: Vec<Option<usize>>,
     requests: mpsc::Sender<HdRequest>,
-    results: mpsc::Receiver<(HdKey, Result<RgbaImage>)>,
-    pending: HashSet<HdKey>,
+    results: mpsc::Receiver<(HdKey, Result<Option<RgbaImage>>)>,
+    pending: Option<Pending>,
     unavailable: HashSet<usize>,
     textures: HashMap<HdKey, HdTexture>,
     edge: u32,
@@ -215,17 +215,21 @@ impl HdCache {
                     key,
                     standard,
                     source,
+                    cancelled,
                 }) = work.recv()
                 {
-                    if completed
-                        .send((
-                            key,
-                            worker_pack.decode(key.entry, standard, source, key.edge),
-                        ))
-                        .is_err()
-                    {
+                    let result = worker_pack.decode(key.entry, standard, source, key.edge, || {
+                        #[cfg(target_os = "android")]
+                        if !worker_pack.fits(key.entry, hd_art::android::budget_bytes()) {
+                            return true;
+                        }
+                        cancelled.load(Ordering::Relaxed)
+                    });
+                    if completed.send((key, result)).is_err() {
                         break;
                     }
+                    #[cfg(target_os = "android")]
+                    crate::runtime::wake_android();
                 }
             })
             .ok()?;
@@ -237,7 +241,7 @@ impl HdCache {
                 .collect(),
             requests,
             results,
-            pending: HashSet::new(),
+            pending: None,
             unavailable: HashSet::new(),
             textures: HashMap::new(),
             edge: 0,
@@ -389,10 +393,15 @@ impl TextureCache {
                     }
                 }
             }
+            if let Some(job) = &hd.pending {
+                job.update(&active, fast_forward);
+            }
             while let Ok((key, result)) = hd.results.try_recv() {
-                hd.pending.remove(&key);
+                if !hd.pending.take().is_some_and(|job| job.accepts(key)) {
+                    continue;
+                }
                 match result {
-                    Ok(image) if active.contains(&key) => {
+                    Ok(Some(image)) => {
                         #[cfg(debug_assertions)]
                         eprintln!(
                             "HD artwork: {} ({}x{})",
@@ -422,8 +431,10 @@ impl TextureCache {
                             },
                         );
                     }
-                    Ok(_) => {}
+                    Ok(None) => {}
                     Err(error) => {
+                        #[cfg(target_os = "android")]
+                        hd.pack.mark_incomplete();
                         #[cfg(debug_assertions)]
                         eprintln!(
                             "HD fallback: {}: {error}",
@@ -442,21 +453,23 @@ impl TextureCache {
                 }
                 if let Some(texture) = hd.textures.get_mut(&key) {
                     texture.last_used = self.frame;
-                } else if !fast_forward && hd.pending.len() < HD_PENDING_LIMIT
+                } else if !fast_forward && hd.pending.is_none()
                     && !hd.unavailable.contains(&key.entry)
                     && let Some(standard) = self.bytes[quad.texture]
-                    && hd.pending.insert(key)
                 {
+                    let job = Pending::new(key);
                     if hd
                         .requests
                         .send(HdRequest {
                             key,
                             standard,
                             source: self.artwork_paths[quad.texture],
+                            cancelled: job.token(),
                         })
-                        .is_err()
+                        .is_ok()
                     {
-                        hd.pending.remove(&key);
+                        hd.pending = Some(job);
+                    } else {
                         hd.unavailable.insert(key.entry);
                     }
                 }

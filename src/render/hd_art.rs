@@ -1,14 +1,13 @@
 //! Optional artwork overrides. The bundled artwork still defines layout and UVs.
 pub(crate) mod patch;
 use anyhow::{Result, ensure};
-use image::{ImageDecoder, RgbaImage, codecs::webp::WebPDecoder};
+use image::RgbaImage;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 #[cfg(target_os = "android")]
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::{
     collections::HashMap,
-    io::Cursor,
     path::{Component, PathBuf},
     sync::{Arc, LazyLock, RwLock},
 };
@@ -19,8 +18,8 @@ use std::{env, fs};
 pub(crate) mod android;
 #[cfg(target_os = "android")]
 mod zip_reader;
-#[path = "hd_art/downscale.rs"]
 mod downscale;
+mod webp;
 
 #[cfg(not(target_os = "android"))]
 const PACK_DIR: &str = "assets/art-upscaled/4x";
@@ -203,28 +202,24 @@ impl Pack {
         fits_budget(entry.size, entry.bytes, limit)
     }
 
+    #[cfg(target_os = "android")]
+    pub(super) fn mark_incomplete(&self) {
+        self.incomplete.store(true, Ordering::Relaxed);
+    }
+
+    // Cancellation is not a broken resource. Only the renderer knows if an
+    // error still belongs to a visible image in the current pack.
     pub(super) fn decode(
         &self,
         index: usize,
         standard: &[u8],
         source: Option<&str>,
         edge: u32,
-    ) -> Result<RgbaImage> {
-        let result = self.decode_image(index, standard, source, edge);
-        #[cfg(target_os = "android")]
-        if result.is_err() {
-            self.incomplete.store(true, Ordering::Relaxed);
+        cancelled: impl Fn() -> bool,
+    ) -> Result<Option<RgbaImage>> {
+        if cancelled() {
+            return Ok(None);
         }
-        result
-    }
-
-    fn decode_image(
-        &self,
-        index: usize,
-        standard: &[u8],
-        source: Option<&str>,
-        edge: u32,
-    ) -> Result<RgbaImage> {
         let entry = &self.entries[index];
         #[cfg(target_os = "android")]
         let original_hash = source.and_then(crate::asset_data::original_art_sha256);
@@ -257,26 +252,32 @@ impl Pack {
             fs::read(path)?
         };
         #[cfg(target_os = "android")]
-        let bytes = android::read(self.generation, entry.path.to_str().unwrap(), entry.bytes)?;
+        let Some(bytes) = android::read(
+            self.generation,
+            self.scale,
+            entry.path.to_str().unwrap(),
+            entry.bytes,
+            &cancelled,
+        )?
+        else {
+            return Ok(None);
+        };
         ensure!(
             bytes.len() as u64 == entry.bytes,
             "Wrong HD artwork file length"
         );
+        let mut digest = Sha256::new();
+        for chunk in bytes.chunks(256 * 1024) {
+            if cancelled() {
+                return Ok(None);
+            }
+            digest.update(chunk);
+        }
         ensure!(
-            hash_matches(&bytes, &entry.sha256),
+            format!("{:x}", digest.finalize()) == entry.sha256,
             "HD artwork hash mismatch"
         );
-        let decoder = WebPDecoder::new(Cursor::new(bytes))?;
-        let (width, height) = decoder.dimensions();
-        ensure!([width, height] == entry.size, "Wrong HD artwork dimensions");
-        let rgba = image::DynamicImage::from_decoder(decoder)?.into_rgba8();
-        let largest = width.max(height);
-        if largest <= edge {
-            return Ok(rgba);
-        }
-        let scaled =
-            |length| ((u64::from(length) * u64::from(edge) / u64::from(largest)) as u32).max(1);
-        Ok(downscale::triangle(&rgba, scaled(width), scaled(height)))
+        webp::decode(bytes, entry.size, edge, &cancelled)
     }
 }
 
@@ -297,7 +298,8 @@ fn incomplete_sources<'a>(
     })
 }
 
-// Include VP8L scratch, conversion, output and transient copies across SAF/JNI.
+// Keep the conservative source-size ceiling for VP8L transforms and working
+// memory even when the final output is smaller. No extra 4x images are admitted.
 fn fits_budget([w, h]: [u32; 2], compressed: u64, limit: u64) -> bool {
     u64::from(w) * u64::from(h) * 12 + compressed * 3 <= limit
 }
@@ -343,10 +345,6 @@ fn standard_matches(bytes: &[u8], expected: &str) -> bool {
         Ok(i) => SOURCES[i].1 == expected,
         Err(_) => digest == expected,
     }
-}
-
-fn hash_matches(bytes: &[u8], expected: &str) -> bool {
-    format!("{:x}", Sha256::digest(bytes)) == expected
 }
 
 fn source_matches(bytes: &[u8], expected: &str, original_hash: Option<&str>) -> bool {
@@ -514,27 +512,33 @@ mod tests {
         )
         .unwrap();
         assert_eq!(pack.entry("assets/art/test/portrait.png"), Some(0));
+        assert!(
+            pack.decode(0, b"redrawn PNG", None, 2, || true)
+                .unwrap()
+                .is_none()
+        );
         assert_eq!(
-            pack.decode(0, b"original PNG", None, 2)
+            pack.decode(0, b"original PNG", None, 2, || false)
+                .unwrap()
                 .unwrap()
                 .dimensions(),
             (2, 2)
         );
         assert!(
-            pack.decode(0, b"redrawn PNG", None, 2)
+            pack.decode(0, b"redrawn PNG", None, 2, || false)
                 .unwrap_err()
                 .to_string()
                 .contains("out of date")
         );
         fs::write(&path, vec![0; encoded.len()]).unwrap();
         assert!(
-            pack.decode(0, b"original PNG", None, 2)
+            pack.decode(0, b"original PNG", None, 2, || false)
                 .unwrap_err()
                 .to_string()
                 .contains("hash mismatch")
         );
         fs::remove_file(&path).unwrap();
-        assert!(pack.decode(0, b"original PNG", None, 2).is_err());
+        assert!(pack.decode(0, b"original PNG", None, 2, || false).is_err());
         fs::remove_dir_all(root).unwrap();
     }
 }

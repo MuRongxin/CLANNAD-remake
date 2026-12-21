@@ -211,6 +211,7 @@ def main():
             apk.write(ROOT / "packaging/android/build-audio-helper.sh", "assets/licenses/ffmpeg/build-audio-helper.sh")
             apk.write(ROOT / "assets/fonts/OFL.txt", "assets/licenses/OFL.txt", zipfile.ZIP_DEFLATED)
             apk.write(ROOT / "vendor/glyphon/LICENSE-MIT", "assets/licenses/glyphon-MIT.txt", zipfile.ZIP_DEFLATED)
+            apk.write(ROOT / "packaging/android/libwebp-COPYING.txt", "assets/licenses/libwebp-COPYING.txt", zipfile.ZIP_DEFLATED)
             for path in RUNTIME_TEXT:
                 apk.write(ROOT / path, path, zipfile.ZIP_DEFLATED, compresslevel=6)
             for path in payloads:

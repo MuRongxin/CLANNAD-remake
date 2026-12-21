@@ -292,16 +292,15 @@ final class HdArtwork {
         }
     }
 
-    byte[] read(long expectedGeneration, String path, int length) throws IOException {
+    // Only the handle crosses JNI. Do not hold the mount lock during ZIP I/O.
+    long assetZip(long expectedGeneration, String path) throws IOException {
         synchronized (lock) {
-            if (mounted == null || mounted.generation != expectedGeneration || length <= 0 || length > IMAGE_LIMIT) {
+            if (mounted == null || mounted.generation != expectedGeneration) {
                 throw new IOException("高清包已更换或不可用");
             }
             OpenZip source = mounted.files.get(path);
             if (source == null) throw new IOException("高清图片缺失");
-            byte[] bytes = readEntry(source.zip, mounted.format.prefix + path, length);
-            if (bytes.length != length) throw new IOException("高清图片长度不符");
-            return bytes;
+            return source.zip.handle;
         }
     }
 

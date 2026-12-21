@@ -229,8 +229,8 @@ public final class GameActivity extends NativeActivity {
 
     public void chooseHdPacks(boolean supplement) { hdArtwork.choose(supplement); }
     public void restoreHdPacks() { hdArtwork.restore(); }
-    public byte[] readHdAsset(long generation, String path, int length) throws java.io.IOException {
-        return hdArtwork.read(generation, path, length);
+    public long hdAssetZip(long generation, String path) throws java.io.IOException {
+        return hdArtwork.assetZip(generation, path);
     }
 
     @Override
