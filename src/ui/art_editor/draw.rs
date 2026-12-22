@@ -6,12 +6,16 @@ use super::super::{
 use super::*;
 use crate::render::{CONFIRM_TEXTURE, EDIT_PREVIEW_TEXTURE, UiIcon};
 
+mod widgets;
+use widgets::Icon;
+
 pub(super) const LINES: usize = 5;
 type Rgb = [u8; 3];
-const INK: Rgb = [29, 63, 56];
-const PINE: Rgb = [45, 103, 85];
-const MUTED: Rgb = [68, 100, 90];
+const INK: Rgb = [39, 62, 68];
+const PINE: Rgb = [48, 109, 99];
+const MUTED: Rgb = [88, 111, 112];
 const AMBER: Rgb = [135, 76, 21];
+const PAPER: Rgb = [255, 252, 246];
 const WHITE: Rgb = [255; 3];
 const FULL: Rect = [0., 0., 1., 1.];
 
@@ -20,6 +24,9 @@ struct Canvas<'a> {
     buttons: &'a mut Vec<Button>,
     cursor: (f32, f32),
     focus: Option<Control>,
+    hover: Option<(Control, Instant)>,
+    hovered: Option<Control>,
+    animate: bool,
 }
 fn shorten(text: &str, n: usize) -> String {
     if text.chars().count() <= n {
@@ -60,13 +67,26 @@ impl Canvas<'_> {
         );
         self.f.text.last_mut().unwrap().style.centered = !left;
     }
-    fn target(&mut self, r: Rect, c: Control) -> bool {
+    fn target(&mut self, r: Rect, c: Control) -> f32 {
         self.buttons.push(Button {
             rect: r,
             action: Action::Customize(c),
         });
-        self.focus
+        if !self
+            .focus
             .map_or_else(|| contains(r, self.cursor), |f| f == c)
+        {
+            return 0.;
+        }
+        self.hovered = Some(c);
+        if !self.animate {
+            return 1.;
+        }
+        let elapsed = self
+            .hover
+            .filter(|(prev, _)| *prev == c)
+            .map_or(0., |(_, since)| since.elapsed().as_secs_f32());
+        1. - 0.85 * (1. - elapsed / 0.16).max(0.).powi(3)
     }
     fn card(&mut self, r: Rect) {
         self.buttons.clear();
@@ -84,78 +104,13 @@ impl Canvas<'_> {
                 self.f,
                 [x - d, y + 5. - d, w + 2. * d, h + 2. * d],
                 color([13, 44, 35], a),
-                5. + d,
+                9. + d,
                 0.,
             );
         }
-        rounded(self.f, r, color([253, 250, 244], 0.99), 5., 0.);
-        self.f.quads.last_mut().unwrap().bottom_tint = color([237, 244, 236], 0.98);
-        rounded(self.f, r, color(WHITE, 0.88), 5., 1.);
-    }
-    fn btn(&mut self, r: Rect, c: Control, s: &str, primary: bool) {
-        let hot = self.target(r, c);
-        let fill = if primary {
-            if hot { [33, 83, 66] } else { PINE }
-        } else if hot {
-            [215, 235, 223]
-        } else {
-            [252, 250, 242]
-        };
-        rounded(self.f, r, color(fill, 1.), 3., 0.);
-        if !primary {
-            rounded(self.f, r, color(PINE, 0.48), 3., 1.);
-        }
-        let ink = if primary { WHITE } else { PINE };
-        let mut label = r;
-        if matches!(c, Control::Export(false) | Control::Import(false)) {
-            let x = r[0] + 17.;
-            let y = r[1] + (r[3] - 16.) * 0.5;
-            let strokes: &[&[[f32; 2]]] = if primary {
-                &[
-                    &[[1., 5.], [14., 5.], [10., 1.]],
-                    &[[14., 11.], [1., 11.], [5., 15.]],
-                ]
-            } else {
-                &[
-                    &[[8., 0.], [8., 10.]],
-                    &[[4., 6.], [8., 10.], [12., 6.]],
-                    &[[1., 9.], [1., 14.], [15., 14.], [15., 9.]],
-                ]
-            };
-            for stroke in strokes {
-                for pair in stroke.windows(2) {
-                    let at = |i: usize| [x + pair[i][0], y + pair[i][1]];
-                    line(self.f, at(0), at(1), color(ink, 1.));
-                }
-            }
-            label[0] += 36.;
-            label[2] -= 48.;
-        }
-        self.text(label, s, 17., ink, false);
-    }
-    fn link(&mut self, r: Rect, c: Control, s: &str, active: bool) {
-        if self.target(r, c) || active {
-            rounded(self.f, r, color(PINE, 0.11), 3., 0.)
-        }
-        self.text(r, s, 16., PINE, false);
-    }
-    fn arrow(&mut self, x: f32, y: f32, c: Control, right: bool) {
-        let r = [x, y, 35., 40.];
-        if self.target(r, c) {
-            rounded(self.f, r, color(PINE, 0.11), 3., 0.)
-        }
-        self.f.icon(
-            [x + 8., y + 10., 19., 19.],
-            UiIcon::ChevronDown,
-            color(INK, 1.),
-        );
-        let q = self.f.quads.last_mut().unwrap();
-        q.pivot = [x + 17.5, y + 19.5];
-        q.rotation = std::f32::consts::FRAC_PI_2 * if right { -1. } else { 1. };
-    }
-    fn heading(&mut self, x: f32, y: f32, s: &str) {
-        self.arrow(x + 12., y + 16., Control::Back, false);
-        self.text([x + 55., y + 12., 220., 48.], s, 22., INK, true);
+        rounded(self.f, r, color(PAPER, 0.99), 9., 0.);
+        self.f.quads.last_mut().unwrap().bottom_tint = color([246, 250, 245], 0.99);
+        rounded(self.f, r, color(WHITE, 0.88), 9., 1.);
     }
     fn image(&mut self, r: Rect, texture: usize, uv: Rect) {
         self.f.image(r, texture, 1.);
@@ -176,13 +131,7 @@ impl Canvas<'_> {
             }
         }
     }
-    fn thumb(&mut self, a: Asset, r: Rect, index: usize, selected: bool) {
-        let [x, y, w, h] = r;
-        let hot = self.target(r, Control::Select(index));
-        self.f
-            .rect([x - 2., y + 2., w + 4., h + 2.], color(INK, 0.10));
-        self.f.rect(r, color(WHITE, 1.));
-        let mut dest = [x + 4., y + 4., w - 8., h - 8.];
+    fn crop(&mut self, a: Asset, mut dest: Rect, index: usize) {
         let [sw, sh] = a.size;
         let ratio = dest[2] / dest[3];
         let uv = if let Some([sx, sy, bw, bh]) = portrait_bounds(a.resource) {
@@ -191,7 +140,7 @@ impl Canvas<'_> {
             } else {
                 [239, 232, 245]
             };
-            self.f.rect(dest, color(pastel, 1.));
+            rounded(self.f, dest, color(pastel, 1.), 4., 0.);
             // Frame the face by height. A wider tile must not crop the chin
             // (or even the eyes) on a tall, transparent portrait canvas.
             let h = (bh * 0.62).max(bw * 0.70).min(sh);
@@ -209,44 +158,26 @@ impl Canvas<'_> {
             [(1. - w) * 0.5, (1. - h) * 0.5, w, h]
         };
         self.image(dest, a.texture, uv);
-        if custom::changed(a.texture) {
-            rounded(
-                self.f,
-                [x + w - 26., y + 7., 18., 18.],
-                color(PINE, 0.95),
-                9.,
-                0.,
-            );
-            line(
-                self.f,
-                [x + w - 22., y + 16.],
-                [x + w - 18., y + 19.],
-                color(WHITE, 1.),
-            );
-            line(
-                self.f,
-                [x + w - 18., y + 19.],
-                [x + w - 12., y + 12.],
-                color(WHITE, 1.),
-            );
+        let q = self.f.quads.last_mut().unwrap();
+        q.shape = 4.;
+        q.rounding = [4., 0.];
+    }
+    fn thumb(&mut self, a: Asset, r: Rect, index: usize, selected: bool, changed: bool) {
+        let [x, y, w, h] = r;
+        let hot = self.target(r, Control::Select(index));
+        self.crop(a, r, index);
+        if !selected {
+            rounded(self.f, r, color(PAPER, 0.20 * (1. - hot)), 4., 0.);
         }
-        if hot || selected {
-            rounded(
-                self.f,
-                [x - 1., y - 1., w + 2., h + 2.],
-                color(PINE, if selected { 1. } else { 0.6 }),
-                1.,
-                2.,
-            );
+        rounded(self.f, r, color(INK, 0.08 + 0.25 * hot), 4., 1.);
+        if changed {
+            self.circle(x + 20., y + 20., 13., PAPER, 0.97);
+            self.icon(Icon::Brush, x + 20., y + 20., 16., PINE);
         }
-        if selected {
-            self.f
-                .rect([x + 4., y + h - 30., 28., 26.], color(INK, 0.72));
-            self.f.icon(
-                [x + 10., y + h - 25., 16., 16.],
-                UiIcon::Search,
-                color(WHITE, 1.),
-            );
+        if selected && hot > 0. {
+            let (cx, cy) = (x + w - 25., y + h - 25.);
+            self.circle(cx, cy, 16., INK, 0.63 * hot);
+            self.icon(Icon::Expand, cx, cy, 18., WHITE);
         }
     }
 }
@@ -265,41 +196,63 @@ impl Editor {
             buttons,
             cursor,
             focus: self.focus,
+            hover: self.hover,
+            hovered: None,
+            animate,
         };
         self.slider = None;
-        if let Some((status, _)) = &self.job {
-            p.card([472., 313., 336., 94.]);
-            p.text([484., 321., 312., 78.], *status, 19., INK, false);
-            p.buttons.clear();
-        } else if self.items.is_empty() {
-            p.card([401., 270., 478., 180.]);
-            p.text([414., 289., 452., 47.], "美术自定义", 22., INK, false);
+        if self.items.is_empty() {
+            p.card([404., 250., 472., 220.]);
+            p.icon(Icon::Lock, 640., 288., 26., PINE);
+            p.text([420., 310., 440., 40.], "美术自定义", 21., INK, false);
             let msg = if self.original {
                 "原版画面不提供导出或替换，请先切换到重制画面。"
             } else {
                 "当前画面没有可编辑的重制素材。"
             };
-            p.text([416., 338., 448., 32.], msg, 16., MUTED, false);
-            p.btn([581., 389., 118., 41.], Control::Close, "返回菜单", false);
+            p.text([415., 356., 450., 32.], msg, 16., MUTED, false);
+            p.link(
+                [580., 404., 120., 43.],
+                Control::Close,
+                "返回菜单",
+                Some(Icon::Back),
+                false,
+            );
         } else {
             match self.page {
-                Page::Select => self.select(&mut p),
+                Page::Select => self.select(&mut p, custom::changed),
                 Page::Inspect(mode) => self.inspect(&mut p, mode),
                 Page::Import(batch) => self.import(&mut p, batch),
                 Page::Compare => self.compare(&mut p),
                 Page::Reset(all) => self.reset(&mut p, all),
             }
         }
-        if !self.error.is_empty() {
-            let message = shorten(&self.error, 46);
+        if let Some((status, _)) = &self.job {
+            p.buttons.clear();
+            self.slider = None;
+            p.f.begin_overlay();
+            p.f.rect([0., 0., 1280., 720.], color(INK, 0.22));
+            rounded(p.f, [515., 330., 250., 60.], color(PAPER, 1.), 8., 0.);
+            p.text([525., 330., 230., 60.], *status, 18., PINE, false);
+        } else if !self.error.is_empty() && !matches!(self.page, Page::Import(_)) {
+            p.f.begin_overlay();
             rounded(
                 p.f,
-                [245., 641., 790., 48.],
-                color([255, 244, 221], 0.99),
-                4.,
+                [245., 660., 790., 46.],
+                color([255, 244, 221], 1.),
+                5.,
                 0.,
             );
-            p.text([254., 641., 772., 48.], message, 16., AMBER, false);
+            p.text(
+                [255., 660., 770., 46.],
+                shorten(&self.error, 45),
+                16.,
+                AMBER,
+                false,
+            );
+        }
+        if self.hover.map(|(c, _)| c) != p.hovered {
+            self.hover = p.hovered.map(|c| (c, Instant::now()));
         }
         if animate {
             let ease = |since: Instant, length: f32| {
@@ -327,110 +280,152 @@ impl Editor {
             }
         }
     }
-    fn select(&self, p: &mut Canvas) {
+    fn select(&self, p: &mut Canvas, changed: impl Fn(usize) -> bool) {
         let a = self.items[self.selected];
-        let custom = custom::changed(a.texture);
-        let extra = if self.items.len() == 1 { 96. } else { 0. };
-        let height = 298. + extra + if custom { 48. } else { 0. };
+        let single = self.items.len() == 1;
+        // Reserve the status line for the whole scene. Changing selection must
+        // never move the sheet or its hit targets under the pointer.
+        let footer = self.items.iter().any(|a| changed(a.texture));
+        let base = if single { 423. } else { 302. };
+        let height = base + if footer { 54. } else { 0. };
         let y = (720. - height) * 0.5;
         p.card([384., y, 512., height]);
-        p.text([412., y + 15., 126., 49.], "美术自定义", 23., INK, true);
+        let cursor = p.cursor;
+        if self.more {
+            p.cursor = (-1., -1.);
+        }
         p.image(
-            [543., y + 21., 68., 46.],
+            [401., y + 15., 45., 37.],
             CONFIRM_TEXTURE,
-            [200. / 384., 0., 134. / 384., 92. / 144.],
+            [0., 0., 160. / 384., 130. / 144.],
         );
-        let more = [791., y + 19., 41., 41.];
-        if p.target(more, Control::More) || self.more {
-            rounded(p.f, more, color(PINE, 0.1), 3., 0.)
+        p.text([454., y + 12., 130., 42.], "美术自定义", 20., INK, true);
+        p.rule(587., y + 33., 794.);
+        let t = p.target([796., y + 12., 42., 42.], Control::More);
+        p.circle(
+            817.,
+            y + 33.,
+            20.,
+            PINE,
+            if self.more { 0.12 } else { 0.09 * t },
+        );
+        for x in [810., 817., 824.] {
+            p.circle(x, y + 33., 1.6, INK, 0.88);
         }
-        for x in [804., 811., 818.] {
-            rounded(p.f, [x, y + 38., 3., 3.], color(MUTED, 1.), 1.5, 0.);
-        }
-        let close = [835., y + 19., 41., 41.];
-        if p.target(close, Control::Close) {
-            rounded(p.f, close, color(PINE, 0.1), 3., 0.)
-        }
-        p.f.icon([844., y + 28., 23., 23.], UiIcon::Close, color(MUTED, 1.));
-        let start = self.selected / 3 * 3;
-        let n = (self.items.len() - start).min(3);
-        let w = (456. - 13. * (n - 1) as f32) / n as f32;
+        let t = p.target([841., y + 12., 42., 42.], Control::Close);
+        p.circle(862., y + 33., 20., PINE, 0.09 * t);
+        p.f.icon([852., y + 23., 20., 20.], UiIcon::Close, color(INK, 0.94));
+        let n = self.items.len().min(3);
+        let w = (464. - 13. * (n - 1) as f32) / n as f32;
+        let h = if single { 261. } else { 133. };
         for i in 0..n {
+            let index = self.first + i;
+            let thumb = self.items[index];
+            let x = 408. + (w + 13.) * i as f32;
+            let active = index == self.selected;
             p.thumb(
-                self.items[start + i],
-                [412. + (w + 13.) * i as f32, y + 79., w, 117. + extra],
-                start + i,
-                self.selected == start + i,
+                thumb,
+                [x, y + 68., w, h],
+                index,
+                active,
+                changed(thumb.texture),
             );
+            if active && !single {
+                p.f.rect([x, y + 74. + h, w, 2.], color(PINE, 1.));
+            }
         }
         if self.items.len() > 3 {
-            p.arrow(379., y + 117., Control::Step(-1), false);
-            p.arrow(866., y + 117., Control::Step(1), true);
+            p.arrow(385., y + 134., -1, true);
+            p.arrow(895., y + 134., 1, true);
         }
-        let footer = y + extra;
+        let baseline = y + base;
         p.text(
-            [412., footer + 214., 184., 35.],
+            [410., baseline - 76., 211., 36.],
             shorten(name(a), 8),
-            21.,
+            22.,
             INK,
             true,
         );
+        p.text([410., baseline - 40., 35., 24.], kind(a), 14., MUTED, true);
+        p.f.rect(
+            [449., baseline - 28., 19., 1.],
+            color([190, 145, 107], 0.95),
+        );
         p.text(
-            [412., footer + 248., 190., 26.],
-            format!("{}  ─  {}", kind(a), a.resource),
+            [479., baseline - 40., 143., 24.],
+            a.resource,
             14.,
             MUTED,
             true,
         );
-        p.btn(
-            [607., footer + 224., 125., 43.],
-            Control::Export(false),
-            "导出图片",
-            false,
-        );
-        p.btn(
-            [742., footer + 224., 126., 43.],
-            Control::Import(false),
-            "替换图片",
-            true,
-        );
-        if custom {
-            p.f.rect([412., footer + 284., 456., 1.], color(PINE, 0.2));
+        p.commands(882., baseline - 68., false);
+        if footer {
+            let active = changed(a.texture);
+            p.f.rect([408., baseline, 464., 1.], color(PINE, 0.20));
+            p.diamond(
+                416.,
+                baseline + 27.,
+                7.,
+                if active { [111, 165, 132] } else { MUTED },
+                !active,
+            );
             p.text(
-                [412., footer + 290., 180., 38.],
-                "已自定义",
-                16.,
-                MUTED,
+                [430., baseline + 6., 180., 42.],
+                if active {
+                    "已自定义"
+                } else {
+                    "默认图片"
+                },
+                15.,
+                if active { PINE } else { MUTED },
                 true,
             );
-            p.link(
-                [759., footer + 290., 109., 38.],
-                Control::Reset(false),
-                "恢复默认",
-                false,
-            );
+            if active {
+                p.link(
+                    [773., baseline + 6., 109., 42.],
+                    Control::Reset(false),
+                    "恢复默认",
+                    Some(Icon::Restore),
+                    false,
+                );
+            } else {
+                let disabled = [149, 165, 160];
+                p.icon(Icon::Restore, 792., baseline + 27., 19., disabled);
+                p.text(
+                    [809., baseline + 6., 70., 42.],
+                    "恢复默认",
+                    16.,
+                    disabled,
+                    true,
+                );
+            }
         }
         if self.more {
             p.f.begin_overlay();
+            p.cursor = cursor;
+            p.hovered = None;
             let reset = !custom::changes().is_empty();
-            p.card([622., y + 63., 210., if reset { 144. } else { 100. }]);
+            p.card([606., y + 56., 230., if reset { 144. } else { 100. }]);
             p.link(
-                [630., y + 69., 194., 44.],
+                [615., y + 62., 212., 44.],
                 Control::Export(true),
                 "导出本场景全部图片",
+                Some(Icon::Export),
                 false,
             );
             p.link(
-                [630., y + 113., 194., 44.],
+                [615., y + 106., 212., 44.],
                 Control::Import(true),
                 "批量导入",
+                Some(Icon::Layers),
                 false,
             );
             if reset {
                 p.link(
-                    [630., y + 157., 194., 44.],
+                    [615., y + 150., 212., 44.],
                     Control::Reset(true),
                     "全部恢复默认",
+                    Some(Icon::Restore),
                     false,
                 );
             }
@@ -438,16 +433,10 @@ impl Editor {
     }
     fn inspect(&self, p: &mut Canvas, mode: usize) {
         let a = self.items[self.selected];
-        p.card([237., 94., 806., 532.]);
-        p.heading(237., 94., &shorten(name(a), 9));
-        p.text(
-            [703., 110., 312., 40.],
-            format!("{}    {}", a.resource, dimensions(a)),
-            16.,
-            MUTED,
-            false,
-        );
-        let area = [262., 167., 756., 384.];
+        let card = [256., 88., 768., 544.];
+        p.card(card);
+        p.heading(card, &shorten(name(a), 9), true);
+        let area = [280., 156., 720., 405.];
         let portrait = kind(a) == "立绘";
         if mode == 2 {
             p.checker(area);
@@ -493,100 +482,182 @@ impl Editor {
             }
             p.image(contain(area, a.size), a.texture, FULL);
         }
+        p.text(
+            [280., 575., 229., 43.],
+            format!("{}    {}", a.resource, dimensions(a)),
+            14.,
+            MUTED,
+            true,
+        );
         if portrait {
             for (i, s) in ["单独查看", "场景预览", "透明底"].iter().enumerate() {
                 p.link(
-                    [262. + 104. * i as f32, 566., 100., 42.],
+                    [513. + 96. * i as f32, 575., 92., 43.],
                     Control::Inspect(i),
                     s,
+                    None,
                     i == mode,
                 );
             }
         }
-        p.btn(
-            [752., 566., 127., 42.],
-            Control::Export(false),
-            "导出图片",
-            false,
-        );
-        p.btn(
-            [891., 566., 127., 42.],
-            Control::Import(false),
-            "替换图片",
-            true,
-        );
+        p.commands(1010., 575., portrait);
     }
     fn import(&self, p: &mut Canvas, batch: bool) {
         let a = self.items[self.selected];
-        p.card([376., 212., 528., 296.]);
+        let card = [404., 166., 472., 388.];
+        p.card(card);
         p.heading(
-            376.,
-            212.,
+            card,
             if batch {
                 "批量导入"
             } else {
                 "替换图片"
             },
+            true,
         );
-        let info = if batch {
-            "按文件名匹配素材编号，可一次选择多张图片".into()
+        if batch {
+            for (i, item) in self.items.iter().take(3).rev().enumerate() {
+                let x = 424. + 4. * i as f32;
+                let y = 240. + 4. * i as f32;
+                rounded(p.f, [x, y, 102., 64.], color(WHITE, 1.), 3., 0.);
+                rounded(p.f, [x, y, 102., 64.], color(MUTED, 0.28), 3., 1.);
+                p.crop(*item, [x + 4., y + 4., 94., 56.], i);
+            }
+            p.text([548., 246., 296., 32.], "按图片编号匹配", 18., INK, true);
+            p.text(
+                [548., 278., 296., 28.],
+                "可同时选择不同场景的图片",
+                15.,
+                MUTED,
+                true,
+            );
         } else {
-            format!(
-                "{}    {}    {}",
-                shorten(name(a), 8),
-                a.resource,
-                dimensions(a)
-            )
+            let portrait = kind(a) == "立绘";
+            let w = if portrait { 70. } else { 100. };
+            p.crop(a, [432., 240., w, 68.], self.selected);
+            p.text(
+                [448. + w, 242., 398. - w, 32.],
+                format!("{}   {}", shorten(name(a), 8), a.resource),
+                17.,
+                INK,
+                true,
+            );
+            let alpha = if portrait {
+                "　保留透明背景"
+            } else {
+                ""
+            };
+            p.text(
+                [448. + w, 275., 398. - w, 28.],
+                format!("{}{alpha}", dimensions(a)),
+                15.,
+                MUTED,
+                true,
+            );
+        }
+        let r = [432., 329., 416., 109.];
+        let t = p.target(r, Control::Pick);
+        rounded(p.f, r, color([119, 185, 156], 0.065 + 0.10 * t), 5., 0.);
+        let ink = color(PINE, 0.44 + 0.35 * t);
+        for i in 0..51 {
+            for y in [329., 437.] {
+                p.f.rect([437. + i as f32 * 8., y, 5., 1.], ink);
+            }
+        }
+        for i in 0..13 {
+            for x in [432., 847.] {
+                p.f.rect([x, 333. + i as f32 * 8., 1., 5.], ink);
+            }
+        }
+        p.icon(Icon::Folder, 548., 384. - 2. * t, 34., PINE);
+        p.text(
+            [582., 353., 243., 32.],
+            if batch {
+                "选择多张图片"
+            } else {
+                "选择图片"
+            },
+            19.,
+            PINE,
+            true,
+        );
+        p.text(
+            [582., 386., 243., 28.],
+            "或将 PNG、WebP 拖到这里",
+            14.,
+            MUTED,
+            true,
+        );
+        let hint = if batch {
+            "请保留导出时的文件名和尺寸，无法识别的编号会跳过。".into()
+        } else {
+            format!("请保留文件名 {} 和图片尺寸。", a.resource)
         };
-        p.text([394., 280., 492., 38.], info, 18., INK, false);
+        if self.error.is_empty() {
+            p.text([432., 446., 416., 42.], hint, 15., MUTED, true);
+        } else {
+            let msg = shorten(&self.error, 54);
+            let mut chars = msg.chars();
+            for i in 0..2 {
+                let s: String = chars.by_ref().take(27).collect();
+                if !s.is_empty() {
+                    p.text(
+                        [432., 444. + 22. * i as f32, 416., 22.],
+                        s,
+                        15.,
+                        AMBER,
+                        true,
+                    );
+                }
+            }
+        }
+        p.f.rect([432., 494., 416., 1.], color(PINE, 0.16));
+        p.icon(Icon::Info, 441., 522., 16., MUTED);
         p.text(
-            [394., 325., 492., 32.],
-            "保留导出时的编号和尺寸，立绘须保留透明背景。",
-            16.,
+            [459., 501., 384., 42.],
+            "确认预览后才会替换",
+            14.,
             MUTED,
-            false,
+            true,
         );
-        p.text(
-            [394., 358., 492., 32.],
-            "可拖入 PNG 或 WebP 图片，确认预览后才会替换。",
-            16.,
-            MUTED,
-            false,
-        );
-        p.btn([551., 423., 178., 46.], Control::Pick, "选择图片", true);
     }
     fn reset(&self, p: &mut Canvas, all: bool) {
-        p.card([378., 244., 524., 232.]);
+        let card = [404., 218., 472., 284.];
+        p.card(card);
         p.heading(
-            378.,
-            244.,
+            card,
             if all {
                 "全部恢复默认"
             } else {
-                "恢复默认"
+                "恢复默认图片"
             },
+            true,
         );
-        let msg = if all {
-            format!(
-                "将移除所有场景的 {} 张本地替换图片。",
-                custom::changes().len()
+        let a = self.items[self.selected];
+        let (title, detail) = if all {
+            p.icon(Icon::Layers, 469., 333., 41., PINE);
+            (
+                format!("恢复所有场景的 {} 张图片？", custom::changes().len()),
+                "所有已自定义的图片都会恢复默认。".into(),
             )
         } else {
-            format!(
-                "将移除 {} 在所有场景中的替换图片。",
-                self.items[self.selected].resource
+            p.crop(a, [432., 298., 74., 70.], self.selected);
+            (
+                format!("恢复「{}」的默认图片？", shorten(name(a), 8)),
+                format!("{} 在所有场景中都会恢复。", a.resource),
             )
         };
-        p.text([393., 319., 494., 33.], msg, 17., INK, false);
+        p.text([522., 298., 329., 36.], title, 17., INK, true);
+        p.text([522., 336., 329., 28.], detail, 14., MUTED, true);
         p.text(
-            [393., 352., 494., 33.],
-            "已安装的美术更新包和游戏自带图片会保留。",
-            16.,
+            [432., 378., 421., 40.],
+            "这会移除本地替换，保留已安装的美术更新包和已导出的文件。",
+            14.,
             MUTED,
-            false,
+            true,
         );
-        p.btn([615., 409., 105., 42.], Control::Back, "取消", false);
-        p.btn([733., 409., 140., 42.], Control::Apply, "确认恢复", true);
+        p.f.rect([432., 430., 416., 1.], color(PINE, 0.18));
+        p.decision(852., 442., "确认恢复", true);
     }
     fn compare(&mut self, p: &mut Canvas) {
         let review = self.review.as_ref().unwrap();
@@ -617,89 +688,146 @@ impl Editor {
             notice.push_str(&format!("已跳过 {unknown} 个未知编号。"));
         }
         let warn = !notice.is_empty();
-        if !warn {
-            notice = "按编号替换，所有使用这些素材的场景都会同步更新。".into();
+        let batch = count + unknown > 1;
+        if !warn && batch {
+            notice = format!("将替换 {count} 张图片，所有使用这些图片的场景都会同步更新。");
         }
-        p.card([264., 90., 752., 540.]);
-        p.heading(264., 90., "替换预览");
-        let pages = if self.details {
-            (count + unknown).div_ceil(LINES)
+        let pair = self.use_pair();
+        let portrait = kind(a) == "立绘";
+        let banner = if notice.is_empty() { 0. } else { 57. };
+        let h = if pair && !portrait && !batch {
+            202.5
         } else {
-            count
+            405.
         };
-        let header = if self.details {
-            format!("导入明细    {} / {pages}", self.detail_page + 1)
+        let top = (720. - h - 139. - banner) * 0.5;
+        let card = [256., top, 768., 139. + h + banner];
+        p.card(card);
+        p.heading(
+            card,
+            if self.details {
+                "导入明细"
+            } else {
+                "替换预览"
+            },
+            false,
+        );
+        let (page, pages) = if self.details {
+            (self.detail_page, (count + unknown).div_ceil(LINES))
         } else {
-            format!(
-                "{} / {count}    {}    {}    {}",
-                self.index + 1,
+            (self.index, count)
+        };
+        if !self.details {
+            let end = if pages > 1 { 836. } else { 1000. };
+            let label = format!(
+                "{}    {}    {}",
                 shorten(name(a), 8),
                 a.resource,
                 dimensions(a)
-            )
-        };
-        p.text([539., 106., 414., 40.], header, 16., MUTED, false);
-        if pages > 1 {
-            p.arrow(501., 106., Control::Step(-1), false);
-            p.arrow(955., 106., Control::Step(1), true);
+            );
+            p.text([end - 344., top + 12., 344., 42.], label, 15., MUTED, false);
         }
-        let accent = if warn { AMBER } else { PINE };
-        p.f.rect(
-            [289., 162., 702., 42.],
-            color(
-                if warn {
-                    [255, 230, 180]
-                } else {
-                    [209, 232, 219]
-                },
-                0.47,
-            ),
-        );
-        p.f.rect([289., 162., 2., 42.], color(accent, 0.82));
-        p.text([304., 162., 609., 42.], notice, 15., accent, true);
-        p.link(
-            [915., 164., 72., 38.],
-            Control::Details,
-            if self.details { "收起" } else { "明细" },
-            self.details,
-        );
-        let area = [289., 218., 702., 331.];
+        if pages > 1 {
+            p.arrow(856., top + 33., -1, false);
+            p.text(
+                [877., top + 12., 81., 42.],
+                format!("{} / {pages}", page + 1),
+                15.,
+                MUTED,
+                false,
+            );
+            p.arrow(979., top + 33., 1, false);
+        }
+        if !notice.is_empty() {
+            let y = top + 68.;
+            let (accent, paper) = if warn {
+                (AMBER, [252, 237, 212])
+            } else {
+                (PINE, [222, 239, 229])
+            };
+            rounded(p.f, [280., y, 720., 45.], color(paper, 0.78), 4., 0.);
+            p.icon(Icon::Info, 302., y + 22., 17., accent);
+            p.text(
+                [321., y, if batch { 562. } else { 668. }, 45.],
+                notice,
+                14.,
+                accent,
+                true,
+            );
+            if batch {
+                p.f.rect([886., y + 11., 1., 23.], color(accent, 0.26));
+                p.link(
+                    [890., y + 1., 109., 43.],
+                    Control::Details,
+                    if self.details {
+                        "返回对比"
+                    } else {
+                        "明细"
+                    },
+                    None,
+                    false,
+                );
+            }
+        }
+        let y = top + 68. + banner;
+        let area = [280., y, 720., h];
+        let bottom = y + h + 14.;
         if self.details {
             for j in 0..LINES {
                 let i = self.detail_page * LINES + j;
                 if i >= count + unknown {
                     break;
                 }
-                let y = 218. + j as f32 * 65.;
-                let (file, label, rgb) = if let Some(c) = review.items.get(i) {
+                let y = y + 81. * j as f32;
+                if let Some(c) = review.items.get(i) {
                     let here = self.here(c.art);
-                    (
+                    let hot = p.target([280., y, 720., 80.], Control::ReviewItem(i));
+                    rounded(p.f, [280., y, 720., 80.], color(PINE, hot * 0.075), 4., 0.);
+                    p.crop(c.art, [292., y + 13., 64., 54.], i);
+                    p.text(
+                        [372., y, 384., 80.],
                         format!(
                             "{}    {}    {}",
+                            shorten(name(c.art), 8),
                             c.art.resource,
-                            name(c.art),
                             dimensions(c.art)
                         ),
+                        15.,
+                        INK,
+                        true,
+                    );
+                    p.text(
+                        [831., y, 125., 80.],
                         if here { "当前场景" } else { "其他场景" },
+                        15.,
                         if here { PINE } else { AMBER },
-                    )
+                        false,
+                    );
+                    p.chevron(974. + 2. * hot, y + 40., 1, MUTED);
                 } else {
-                    (
+                    let rose = [155, 80, 80];
+                    p.icon(Icon::Info, 324., y + 40., 18., rose);
+                    p.text(
+                        [372., y, 434., 80.],
                         shorten(&review.skipped[i - count], 27),
-                        "未知编号 · 跳过",
-                        MUTED,
-                    )
-                };
-                p.text([305., y, 487., 64.], file, 16., INK, true);
-                p.text([803., y, 181., 64.], label, 16., rgb, false);
-                p.f.rect([289., y + 64., 702., 1.], color(PINE, 0.18));
+                        15.,
+                        rose,
+                        true,
+                    );
+                    p.text([816., y, 176., 80.], "未知编号，已跳过", 15., rose, false);
+                }
+                p.f.rect([280., y + 80., 720., 1.], color(PINE, 0.15));
             }
         } else {
             p.f.edit_preview = Some(item.preview.clone());
-            p.checker(area);
-            if self.pair {
+            if portrait {
+                p.checker(area);
+            } else {
+                rounded(p.f, area, color(INK, 0.05), 4., 0.);
+            }
+            if pair {
                 for (i, tex) in [a.texture, EDIT_PREVIEW_TEXTURE].into_iter().enumerate() {
-                    let mut r = [289. + 351. * i as f32, 218., 351., 331.];
+                    let mut r = [280. + 360. * i as f32, y, 360., h];
                     let mut uv = FULL;
                     if kind(a) == "立绘"
                         && let Some([x, _, w, _]) = portrait_bounds(a.resource)
@@ -714,7 +842,7 @@ impl Editor {
                     }
                     p.image(r, tex, uv);
                 }
-                p.f.rect([639., 218., 1., 331.], color(PINE, 0.3));
+                p.f.rect([639., y, 1., h], color(PINE, 0.3));
             } else {
                 let r = contain(area, a.size);
                 self.slider = Some(r);
@@ -732,43 +860,96 @@ impl Editor {
                 }
                 let mid = x + w * s;
                 p.f.rect([mid - 1., y, 2., h], color(WHITE, 1.));
-                let knob = [mid - 19., y + h / 2. - 19., 38., 38.];
-                rounded(p.f, knob, color(PINE, 0.95), 19., 0.);
-                p.text(knob, "↔", 21., WHITE, false);
+                let cy = y + h * 0.76;
+                p.circle(mid, cy + 1., 20., INK, 0.18);
+                p.circle(mid, cy, 19., PAPER, 1.);
+                p.icon(Icon::Grip, mid, cy, 21., PINE);
             }
-            for (i, s) in ["替换前", "替换后"].iter().enumerate() {
-                let r = [
-                    if i == 0 {
-                        304.
-                    } else if self.pair {
-                        655.
-                    } else {
-                        906.
-                    },
-                    233.,
-                    70.,
-                    33.,
-                ];
-                rounded(p.f, r, color([33, 59, 52], 0.83), 2., 0.);
-                p.text(r, *s, 15., WHITE, false);
+            for (x, label) in [(292., "替换前"), (if pair { 652. } else { 920. }, "替换后")] {
+                let r = [x, y + 12., 68., 30.];
+                rounded(p.f, r, color(PAPER, 0.94), 4., 0.);
+                p.text(r, label, 14., INK, false);
             }
+            let (label, icon) = if pair {
+                ("滑动对比", Icon::Split)
+            } else {
+                ("并排对比", Icon::Pair)
+            };
             p.link(
-                [285., 566., 106., 43.],
+                [270., bottom, 118., 42.],
                 Control::Compare,
-                if self.pair {
-                    "滑动对比"
-                } else {
-                    "并排对比"
-                },
+                label,
+                Some(icon),
                 false,
             );
         }
-        p.btn([753., 566., 79., 43.], Control::Back, "取消", false);
-        p.btn(
-            [845., 566., 146., 43.],
-            Control::Apply,
-            &format!("确认替换 {count} 张"),
-            true,
-        );
+        let label = if count == 1 {
+            "确认替换".into()
+        } else {
+            format!("确认替换 {count} 张")
+        };
+        p.decision(1000., bottom, &label, false);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clannad_remake::assets::art;
+
+    #[test]
+    fn art_editor_selection_keeps_sheet_and_commands_stationary() {
+        let mut stage = Frame::default();
+        for id in ["CGNG10", "CGKY10", "CGRY10", "BG044"] {
+            let a = art(id).unwrap();
+            stage.image(a.sprite_rect, a.texture, 1.);
+        }
+        let mut e = Editor::new(&stage, false);
+        assert_eq!(e.items.len(), 4);
+        let changed = e.items[0].texture;
+        let layout = |e: &Editor| {
+            let mut f = Frame::default();
+            let mut buttons = vec![];
+            e.select(
+                &mut Canvas {
+                    f: &mut f,
+                    buttons: &mut buttons,
+                    cursor: (-1., -1.),
+                    focus: None,
+                    hover: None,
+                    hovered: None,
+                    animate: false,
+                },
+                |id| id == changed,
+            );
+            let active = e.selected == 0;
+            let status = if active {
+                "已自定义"
+            } else {
+                "默认图片"
+            };
+            assert!(f.text.iter().any(|t| t.value == status));
+            assert_eq!(
+                buttons
+                    .iter()
+                    .any(|b| matches!(b.action, Action::Customize(Control::Reset(false)))),
+                active
+            );
+            buttons
+                .iter()
+                .filter(|b| !matches!(b.action, Action::Customize(Control::Reset(_))))
+                .map(|b| b.rect)
+                .collect::<Vec<_>>()
+        };
+        let initial = layout(&e);
+        e.control(Control::Select(1));
+        assert_eq!(layout(&e), initial);
+        e.step(1);
+        e.step(1);
+        assert_eq!((e.first, e.selected), (1, 3));
+        assert_eq!(layout(&e), initial);
+        e.step(1);
+        assert_eq!((e.first, e.selected), (0, 0));
+        assert_eq!(layout(&e), initial);
     }
 }

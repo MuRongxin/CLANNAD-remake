@@ -17,6 +17,7 @@ use winit::keyboard::{Key, NamedKey};
 pub enum Control {
     Open,
     Back,
+    Cancel,
     Close,
     More,
     Select(usize),
@@ -29,6 +30,7 @@ pub enum Control {
     Apply,
     Compare,
     Details,
+    ReviewItem(usize),
 }
 #[derive(PartialEq, Clone, Copy)]
 enum Page {
@@ -48,19 +50,21 @@ enum Done {
 pub(super) struct Editor {
     items: Vec<Asset>,
     selected: usize,
+    first: usize,
     page: Page,
     original: bool,
     more: bool,
     opened: Instant,
     changed: Instant,
     focus: Option<Control>,
+    hover: Option<(Control, Instant)>,
     job: Option<(&'static str, mpsc::Receiver<anyhow::Result<Done>>)>,
     drops: Vec<PathBuf>,
     last_drop: Instant,
     error: String,
     review: Option<Arc<Review>>,
     index: usize,
-    pair: bool,
+    pair: Option<bool>,
     details: bool,
     detail_page: usize,
     split: f32,
@@ -127,18 +131,20 @@ impl Editor {
             items,
             original,
             selected: 0,
+            first: 0,
             opened: now,
             changed: now,
             page: Page::Select,
             more: false,
             focus: None,
+            hover: None,
             job: None,
             drops: vec![],
             last_drop: now,
             error: String::new(),
             review: None,
             index: 0,
-            pair: false,
+            pair: None,
             details: false,
             detail_page: 0,
             split: 0.5,
@@ -149,10 +155,24 @@ impl Editor {
     fn here(&self, a: Asset) -> bool {
         self.items.iter().any(|b| b.texture == a.texture)
     }
+    fn select_item(&mut self, index: usize) {
+        self.selected = index;
+        // Keep the visible strip still until the selection goes past either edge.
+        self.first = self.first.clamp(index.saturating_sub(2), index);
+        self.error.clear();
+    }
+    fn use_pair(&self) -> bool {
+        self.pair.unwrap_or_else(|| {
+            self.review
+                .as_ref()
+                .is_some_and(|review| review.items[self.index].art.resource.starts_with("CG"))
+        })
+    }
     fn goto(&mut self, page: Page) {
         self.page = page;
         self.changed = Instant::now();
         self.focus = None;
+        self.hover = None;
         self.more = false;
         self.error.clear();
         self.drops.clear();
@@ -291,7 +311,7 @@ impl Editor {
             Ok(Done::Checked(review)) => {
                 self.index = 0;
                 self.split = 0.5;
-                self.pair = review.items[0].art.resource.starts_with("CG");
+                self.pair = None;
                 self.review = Some(Arc::new(review));
                 self.goto(Page::Compare);
             }
@@ -303,12 +323,15 @@ impl Editor {
             Ok(Done::Applied(n)) => {
                 let items = &self.review.as_ref().unwrap().items;
                 let other = items.iter().filter(|c| !self.here(c.art)).count();
-                if let Some(i) = self
-                    .items
+                if !items
                     .iter()
-                    .position(|a| items.iter().any(|c| c.art.texture == a.texture))
+                    .any(|c| c.art.texture == self.items[self.selected].texture)
+                    && let Some(i) = self
+                        .items
+                        .iter()
+                        .position(|a| items.iter().any(|c| c.art.texture == a.texture))
                 {
-                    self.selected = i;
+                    self.select_item(i);
                 }
                 self.goto(Page::Select);
                 return Some(if other > 0 {
@@ -322,7 +345,9 @@ impl Editor {
     }
     fn step(&mut self, delta: i32) {
         match self.page {
-            Page::Select => self.selected = shift(self.selected, delta, self.items.len()),
+            Page::Select if !self.more && !self.items.is_empty() => {
+                self.select_item(shift(self.selected, delta, self.items.len()));
+            }
             Page::Compare => {
                 let review = self.review.as_ref().unwrap();
                 if self.details {
@@ -344,19 +369,20 @@ impl Editor {
         match control {
             Close => return true,
             Back if self.more => self.more = false,
+            Back if self.details => {
+                self.details = false;
+                self.focus = Some(Details);
+            }
             Back if self.page == Page::Select => return true,
-            Back => self.goto(Page::Select),
+            Back | Cancel => self.goto(Page::Select),
             _ if self.items.is_empty() => {}
             More => {
                 self.more = !self.more;
                 self.focus = None;
             }
             Select(i) if i == self.selected => self.goto(Page::Inspect(0)),
-            Select(i) if i < self.items.len() => {
-                self.selected = i;
-                self.error.clear();
-            }
-            Inspect(i) => self.goto(Page::Inspect(i)),
+            Select(i) if i < self.items.len() => self.select_item(i),
+            Inspect(i) => self.page = Page::Inspect(i),
             Step(d) => self.step(d),
             Export(all) => self.export(all),
             Import(many) => self.goto(Page::Import(many)),
@@ -366,14 +392,27 @@ impl Editor {
                 }
             }
             Apply => self.apply(),
-            Compare => {
-                self.pair = !self.pair;
+            Compare if self.page == Page::Compare => {
+                self.pair = Some(!self.use_pair());
+                self.dragging = false;
+                self.slider = None;
+            }
+            Reset(all) if all || custom::changed(self.items[self.selected].texture) => {
+                self.goto(Page::Reset(all))
+            }
+            Details if self.page == Page::Compare => {
+                self.details = !self.details;
+                self.detail_page = self.index / draw::LINES;
+                self.slider = None;
                 self.dragging = false;
             }
-            Reset(all) => self.goto(Page::Reset(all)),
-            Details => {
-                self.details = !self.details;
-                self.detail_page = 0;
+            ReviewItem(index)
+                if self.details && self.review.as_ref().is_some_and(|r| index < r.items.len()) =>
+            {
+                self.index = index;
+                self.split = 0.5;
+                self.details = false;
+                self.focus = None;
             }
             _ => {}
         }
