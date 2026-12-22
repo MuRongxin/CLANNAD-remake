@@ -156,11 +156,11 @@ pub(crate) fn install(edit: custom::Edit) -> Result<usize> {
     Ok(count)
 }
 
-pub(crate) fn pick_custom(many: bool) -> Result<custom::Review> {
-    read_selection(&location()?.join("import"), many)
+pub(crate) fn pick_custom(many: bool, global: bool) -> Result<custom::Review> {
+    read_selection(&location()?.join("import"), many, global)
 }
 
-fn read_selection(folder: &Path, many: bool) -> Result<custom::Review> {
+fn read_selection(folder: &Path, many: bool, global: bool) -> Result<custom::Review> {
     fs::create_dir_all(folder)?;
     let mut paths = Vec::new();
     for file in fs::read_dir(folder)? {
@@ -168,7 +168,9 @@ fn read_selection(folder: &Path, many: bool) -> Result<custom::Review> {
         let path = file.path();
         if file.file_type()?.is_file()
             && path.extension().is_some_and(|ext| {
-                ext.eq_ignore_ascii_case("png") || ext.eq_ignore_ascii_case("webp")
+                ext.eq_ignore_ascii_case("png")
+                    || ext.eq_ignore_ascii_case("webp")
+                    || (global && ext.eq_ignore_ascii_case("zip"))
             })
         {
             paths.push(path);
@@ -181,7 +183,11 @@ fn read_selection(folder: &Path, many: bool) -> Result<custom::Review> {
     );
     ensure!(many || paths.len() == 1, "目录中有多张图片，请使用批量导入");
     paths.sort();
-    custom::review(&paths)
+    if global {
+        custom::review_import(&paths)
+    } else {
+        custom::review(&paths)
+    }
 }
 
 pub(crate) fn export_custom(keys: &[usize], all: bool, name: &str) -> Result<()> {
@@ -204,11 +210,11 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let unknown = dir.join("unknown.png");
         fs::write(&unknown, b"unknown").unwrap();
-        assert!(read_selection(&dir, false).is_err());
+        assert!(read_selection(&dir, false, false).is_err());
         let texture = clannad_remake::assets::art("BG044").unwrap().texture;
         custom::export(&[texture], false, &dir.join("BG044.png")).unwrap();
-        assert!(read_selection(&dir, false).is_err());
-        let batch = read_selection(&dir, true).unwrap();
+        assert!(read_selection(&dir, false, false).is_err());
+        let batch = read_selection(&dir, true, false).unwrap();
         assert_eq!(batch.items.len(), 1);
         assert_eq!(batch.items[0].art.texture, texture);
         assert_eq!(batch.skipped, ["unknown.png"]);

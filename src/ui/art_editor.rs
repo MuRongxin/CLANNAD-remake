@@ -1,4 +1,4 @@
-//! A pause-menu modal. Only rendered, editable chapter layers enter its picker.
+//! Scene editor and settings importer. Only the scene picker can export.
 //! Previewing never writes a patch or changes the current story position.
 mod draw;
 use super::{Action, Button, Frame, Rect, Ui, View, contains};
@@ -53,6 +53,7 @@ pub(super) struct Editor {
     first: usize,
     page: Page,
     original: bool,
+    from_settings: bool,
     more: bool,
     opened: Instant,
     changed: Instant,
@@ -130,6 +131,7 @@ impl Editor {
         Self {
             items,
             original,
+            from_settings: false,
             selected: 0,
             first: 0,
             opened: now,
@@ -208,23 +210,32 @@ impl Editor {
         }
     }
     fn prepare(&mut self, paths: Vec<PathBuf>) {
-        if paths.is_empty() || self.items.is_empty() {
+        if paths.is_empty() || (!self.from_settings && self.items.is_empty()) {
             return;
         }
         if self.page == Page::Import(false) && paths.len() > 1 {
             self.error = "多张图片请使用批量导入".into();
             return;
         }
-        self.goto(Page::Import(
-            paths.len() > 1 || self.page == Page::Import(true),
-        ));
+        let global = self.from_settings;
+        if !global {
+            self.goto(Page::Import(
+                paths.len() > 1 || self.page == Page::Import(true),
+            ));
+        }
         self.run("正在校验图片…", move || {
-            custom::review(&paths).map(Done::Checked)
+            let review = if global {
+                custom::review_import(&paths)
+            } else {
+                custom::review(&paths)
+            };
+            review.map(Done::Checked)
         });
     }
     fn pick(&mut self, many: bool) {
+        let global = self.from_settings;
         self.run("正在读取 SD 卡…", move || {
-            patch::pick_custom(many).map(Done::Checked)
+            patch::pick_custom(many, global).map(Done::Checked)
         });
     }
     fn export(&mut self, all: bool) {
@@ -290,6 +301,15 @@ impl Editor {
                 self.goto(Page::Select);
                 return Some(format!("已恢复 {n} 张默认图片"));
             }
+            Ok(Done::Applied(n)) if self.from_settings => {
+                self.goto(Page::Select);
+                let original = std::mem::take(&mut self.original);
+                return Some(if original {
+                    format!("已切至重绘，应用 {n} 张")
+                } else {
+                    format!("已替换 {n} 张图片")
+                });
+            }
             Ok(Done::Applied(n)) => {
                 let items = &self.review.as_ref().unwrap().items;
                 let other = items.iter().filter(|c| !self.here(c.art)).count();
@@ -345,7 +365,13 @@ impl Editor {
             }
             Back if self.page == Page::Select => return true,
             Back | Cancel => self.goto(Page::Select),
-            _ if self.items.is_empty() => {}
+            // No scene and no export targets exist when opened from settings.
+            _ if self.from_settings
+                && !matches!(
+                    control,
+                    More | Pick | Reset(true) | Apply | Compare | Details | Step(_) | ReviewItem(_)
+                ) => {}
+            _ if !self.from_settings && self.items.is_empty() => {}
             More => {
                 self.more = !self.more;
                 self.focus = None;
@@ -356,6 +382,10 @@ impl Editor {
             Step(d) => self.step(d),
             Export(all) => self.export(all),
             Import(many) => self.goto(Page::Import(many)),
+            Pick if self.from_settings && self.page == Page::Select => {
+                self.more = false;
+                self.pick(true);
+            }
             Pick => {
                 if let Page::Import(many) = self.page {
                     self.pick(many)
@@ -410,7 +440,7 @@ impl Editor {
 
 impl Ui {
     pub(super) fn art_control(&mut self, control: Control) {
-        if self.view != View::Pause {
+        if !matches!(self.view, View::Pause | View::Settings) {
             return;
         }
         if let Some(editor) = &mut self.art_editor {
@@ -418,8 +448,12 @@ impl Ui {
                 self.art_editor = None;
             }
         } else if control == Control::Open {
+            let from_settings = self.view == View::Settings;
+            if from_settings && (self.settings_tab != 0 || self.artwork.busy()) {
+                return;
+            }
             let mut frame = Frame::default();
-            if !self.settings.original_art {
+            if !from_settings && !self.settings.original_art {
                 self.draw_story_stage(
                     &mut frame,
                     &self.director.state,
@@ -429,7 +463,9 @@ impl Ui {
                 );
                 self.draw_story_overlays(&mut frame, &self.director.state, self.director.now_ms);
             }
-            self.art_editor = Some(Editor::new(&frame, self.settings.original_art));
+            let mut editor = Editor::new(&frame, self.settings.original_art);
+            editor.from_settings = from_settings;
+            self.art_editor = Some(editor);
         }
         self.buttons.clear();
     }
@@ -437,13 +473,17 @@ impl Ui {
         if let Some(editor) = &mut self.art_editor
             && let Some(message) = editor.tick()
         {
+            // Only a committed settings import can transition out of original mode.
+            if editor.from_settings && !editor.original && self.settings.original_art {
+                self.change_setting(super::settings::SettingChange::OriginalArt(false));
+            }
             self.notify(message);
         }
     }
     pub(crate) fn art_drop(&mut self, path: PathBuf) {
         if let Some(e) = &mut self.art_editor
             && e.job.is_none()
-            && !e.items.is_empty()
+            && (e.from_settings || !e.items.is_empty())
             && matches!(e.page, Page::Select | Page::Import(_))
         {
             e.last_drop = Instant::now();
@@ -469,7 +509,9 @@ impl Ui {
         let action = match key {
             Key::Named(Escape) => Control::Back,
             Key::Named(ArrowLeft | ArrowRight)
-                if !editor.more && matches!(editor.page, Page::Select | Page::Compare) =>
+                if !editor.more
+                    && (editor.page == Page::Compare
+                        || (!editor.from_settings && editor.page == Page::Select)) =>
             {
                 let d = if matches!(key, Key::Named(ArrowLeft)) {
                     -1
@@ -501,7 +543,11 @@ impl Ui {
                 if let Some(c) = editor.focus.filter(|c| controls.contains(c)) {
                     c
                 } else if editor.page == Page::Select && !editor.more {
-                    Control::Select(editor.selected)
+                    if editor.from_settings {
+                        Control::Pick
+                    } else {
+                        Control::Select(editor.selected)
+                    }
                 } else {
                     return;
                 }
@@ -516,6 +562,74 @@ impl Ui {
 mod tests {
     use super::*;
     use clannad_remake::assets::art;
+    #[test]
+    fn art_editor_settings_only_switches_after_a_successful_import() {
+        let (mut ui, root) = super::super::tests::temporary_ui("art-editor-settings");
+        ui.perform(Action::Open(View::Settings));
+        ui.settings_tab = 0;
+        ui.settings.original_art = true;
+        ui.menu.tick(440, true);
+        ui.frame();
+        assert!(
+            ui.buttons
+                .iter()
+                .any(|b| matches!(b.action, Action::Customize(Control::Open)))
+        );
+        ui.perform(Action::Customize(Control::Open));
+        ui.frame();
+        assert!(
+            ui.buttons
+                .iter()
+                .any(|b| matches!(b.action, Action::Customize(Control::Pick)))
+        );
+        assert!(
+            !ui.buttons
+                .iter()
+                .any(|b| matches!(b.action, Action::Customize(Control::Export(_))))
+        );
+        ui.perform(Action::Customize(Control::More));
+        assert!(
+            ui.frame()
+                .text
+                .iter()
+                .any(|t| t.value.contains("CGNG10.png"))
+        );
+        ui.perform(Action::Back);
+        assert!(!ui.art_editor.as_ref().unwrap().more);
+
+        let complete = |ui: &mut Ui, outcome| {
+            let (tx, rx) = mpsc::channel();
+            ui.art_editor.as_mut().unwrap().job = Some(("导入", rx));
+            tx.send(outcome).unwrap();
+            ui.poll_art_editor();
+        };
+        std::fs::create_dir_all(&root).unwrap();
+        let file = root.join("images.zip");
+        custom::export(&[art("CGNG10").unwrap().texture], true, &file).unwrap();
+        let preview = || {
+            Ok(Done::Checked(
+                custom::review_import(std::slice::from_ref(&file)).unwrap(),
+            ))
+        };
+        complete(&mut ui, preview());
+        let frame = ui.frame();
+        assert!(frame.edit_preview.is_some());
+        assert!(frame.text.iter().any(|t| t.value.contains("切换并应用")));
+        assert!(!frame.text.iter().any(|t| t.value.contains("其他场景")));
+        ui.perform(Action::Customize(Control::Cancel));
+        assert!(ui.settings.original_art);
+        assert!(ui.art_editor.as_ref().unwrap().review.is_none());
+        complete(&mut ui, preview());
+        complete(&mut ui, Err(anyhow::anyhow!("写入失败")));
+        assert!(ui.settings.original_art);
+        complete(&mut ui, Ok(Done::Applied(1)));
+        assert!(!ui.settings.original_art);
+        assert!(ui.art_editor.as_ref().unwrap().review.is_none());
+        ui.perform(Action::ReturnFromSettings);
+        assert!(ui.art_editor.is_none());
+        assert_eq!(ui.view, View::Settings);
+        std::fs::remove_dir_all(root).ok();
+    }
     #[test]
     fn art_editor_pause_scene_filters_original_and_keeps_position() {
         let (mut ui, root) = super::super::tests::temporary_ui("art-editor-pause");
