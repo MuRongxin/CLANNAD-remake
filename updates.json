@@ -1,20 +1,20 @@
 {
   "artwork": {
     "2x": {
-      "bytes": 5682413368,
+      "bytes": 5694817793,
       "parts": 3,
-      "published_at": "2026-12-14T02:52:48Z",
-      "tag": "art-2x-20261214",
-      "url": "https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-2x-20261214",
-      "version": "20261214"
+      "published_at": "2026-12-22T04:43:42Z",
+      "tag": "art-2x-20261222",
+      "url": "https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-2x-20261222",
+      "version": "20261222"
     },
     "4x": {
-      "bytes": 19246321482,
+      "bytes": 19282067302,
       "parts": 10,
-      "published_at": "2026-12-14T02:52:53Z",
-      "tag": "art-4x-20261214",
-      "url": "https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-4x-20261214",
-      "version": "20261214"
+      "published_at": "2026-12-22T04:43:45Z",
+      "tag": "art-4x-20261222",
+      "url": "https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-4x-20261222",
+      "version": "20261222"
     }
   },
   "patches": {},
