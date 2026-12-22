@@ -2235,8 +2235,8 @@
         "assets/art/after17/CGAK18.png"
       ],
       "path": "after17/CGAK18.webp",
-      "input_sha256": "f317e2cc6a52eefaf34f69135a77366786a75bf3bdc1702e9c9c770953de976b",
-      "sha256": "97e8d2d9a3d0408df5ba35e85dcc915e0e7c64cd3ceddf21400d3147423f0719",
+      "input_sha256": "21d2826a40e1d90d9732bae6c639f73bb4ea0d7d573695abd7fcebd35e86ea48",
+      "sha256": "f227dca8bd8fe53a8516657f876f0d4b955f9879f615c09e0f5f1d39ffd76f93",
       "input_size": [
         1448,
         1086
@@ -2245,7 +2245,7 @@
         2896,
         2172
       ],
-      "bytes": 569720,
+      "bytes": 569168,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -2910,8 +2910,8 @@
         "assets/art/after36/CGNG10C.png"
       ],
       "path": "after36/CGNG10C.webp",
-      "input_sha256": "e729a92390fccbd0e0c4c32f3e6ea3899bc186111197d494792248c0d287475f",
-      "sha256": "16b30ba67a2508c004ab7a79d01fa8f7b99785c15a282ad17c3cbdfc74005c0d",
+      "input_sha256": "e1b7196091f8eaff436b5f0791fc27c84e9bb36549664346a17eaf90a3971834",
+      "sha256": "264f8caf0b5a4b21aea04416148351fa6ecbb0539b2329728d7c5c8fb1cc355f",
       "input_size": [
         1448,
         1086
@@ -2920,7 +2920,7 @@
         2896,
         2172
       ],
-      "bytes": 522972,
+      "bytes": 646560,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -2985,8 +2985,8 @@
         "assets/art/after36/CGNG13C.png"
       ],
       "path": "after36/CGNG13C.webp",
-      "input_sha256": "080a5b669783056f686feda5963ebc3aea3019bdc0d7ff6ee21545cb636899b7",
-      "sha256": "b67ac91fc2484c7e187cd89ff2096cbab93e627a178e304d293f44dd2838215b",
+      "input_sha256": "6fafb4d0b93d8cf350f9e166b1e38a41332b839929f2b5faf0db2fccc0fef5c9",
+      "sha256": "0aa387622d56e70aae51516fa0970cc3a7f2d85e47b94b08b3e48edffb9f63ec",
       "input_size": [
         1448,
         1086
@@ -2995,7 +2995,7 @@
         2896,
         2172
       ],
-      "bytes": 522782,
+      "bytes": 645914,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -3035,8 +3035,8 @@
         "assets/art/after36/CGNG14C.png"
       ],
       "path": "after36/CGNG14C.webp",
-      "input_sha256": "bca021bdda76485b08a0906c3795c2d4a52df5b56921d4b38a4b71a7f52bc3cc",
-      "sha256": "185810d2c31ad4c22d4af203b091273cd6c1f206fe67d258cd850541047c282e",
+      "input_sha256": "afc522e0b2e659b7086dc7f22c1b7d7c3c692b5dfe571870bdc8368a7cf98483",
+      "sha256": "df2834b530e0348677e2678f847617fefb5be436e1056a61dc231d9fc13ede2b",
       "input_size": [
         1448,
         1086
@@ -3045,7 +3045,7 @@
         2896,
         2172
       ],
-      "bytes": 524186,
+      "bytes": 645628,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -3085,8 +3085,8 @@
         "assets/art/after36/CGNG17C.png"
       ],
       "path": "after36/CGNG17C.webp",
-      "input_sha256": "6f8201759284eee39d4af0ac7d8193a57dd7983e1d6eb40eb14c40e6ccff5f13",
-      "sha256": "c0e694a95deec66fdd928eb1b08b1d3a4f93543f5a3bfe9743488fba2d6737d0",
+      "input_sha256": "4474d6423d25ea46d38a8d728cf60869e7841578b78a8f3c755c901da608a3ad",
+      "sha256": "d42712dbb6793b90e47e366aebedfdb5dcad417285c27cc2c78e11161910d168",
       "input_size": [
         1448,
         1086
@@ -3095,7 +3095,7 @@
         2896,
         2172
       ],
-      "bytes": 523348,
+      "bytes": 644874,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -3135,8 +3135,8 @@
         "assets/art/after36/CGNG23C.png"
       ],
       "path": "after36/CGNG23C.webp",
-      "input_sha256": "9ca0246e1b7920a011960ec5cfa6776f48ee7e802c491580a109ed6739633082",
-      "sha256": "13207a11e3462b88b3a52e6c5dd53b988293807cd3f56e61b02e46655c79d6d8",
+      "input_sha256": "a65ebe33a4d05dedad92d7efe04740b69a4c734cada9acfed8d11b2a22abd985",
+      "sha256": "db90eb354709ab7f829240d7d43805c40b02b1226b038ba3a2a96990f5056947",
       "input_size": [
         1448,
         1086
@@ -3145,7 +3145,7 @@
         2896,
         2172
       ],
-      "bytes": 511502,
+      "bytes": 634380,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -3160,8 +3160,8 @@
         "assets/art/after36/CGNG25C.png"
       ],
       "path": "after36/CGNG25C.webp",
-      "input_sha256": "1c4c12623deabe33a8a42825b9fb6f1c0907e33f958874c4fee1826a1739f08c",
-      "sha256": "c5151380451ed99979980d7ac6c4733a88e2b380060fb486424c13d19f909142",
+      "input_sha256": "5ed5afc1345c4c922de6c8d1137c48d6fbba7fea9606ae432b27749660bd6473",
+      "sha256": "140571c731def28d7fedba041945332d8035affed223b7a7fee5629306ac2e42",
       "input_size": [
         1448,
         1086
@@ -3170,7 +3170,7 @@
         2896,
         2172
       ],
-      "bytes": 511842,
+      "bytes": 634970,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -3260,8 +3260,8 @@
         "assets/art/after37/CGAK24A.png"
       ],
       "path": "after37/CGAK24A.webp",
-      "input_sha256": "1a0f419c51d89f73ab8c12d07a2cf823ff0b2a7919d9210b45917a77dc4d2728",
-      "sha256": "3c5a715acd1744169b4be06c9f3fcbff40fc305f6a0d5f8a0e1907ad176138e8",
+      "input_sha256": "082bcc7d468e31de7cd2ad4851fccb7c32582805ce6bc9c6bcd166941a1e01ce",
+      "sha256": "56e3dcf701d08861aaf90b4c7f21c848f54780c17e7d7304636db5fc2d28ec77",
       "input_size": [
         1448,
         1086
@@ -3270,7 +3270,7 @@
         2896,
         2172
       ],
-      "bytes": 567776,
+      "bytes": 551802,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -3710,8 +3710,8 @@
         "assets/art/after42/CGAK11B.png"
       ],
       "path": "after42/CGAK11B.webp",
-      "input_sha256": "47e885d3e86a40605d10b5759be7aba66d25183b6fbdc763736965c3f45490fb",
-      "sha256": "aab7aa03b70a77f99958f3cc31f2c2f9e696cf6c228205267570f953f4b97cbe",
+      "input_sha256": "24d77e5fe54c8bc28b5fc84c8177d61b58c76f91de2383710352fe8593a68766",
+      "sha256": "035e7114fe1f801c3ed90398d24811113e7c757d4bc53c624b82a4ebc9c1cbbc",
       "input_size": [
         1448,
         1086
@@ -3720,7 +3720,7 @@
         2896,
         2172
       ],
-      "bytes": 484250,
+      "bytes": 482008,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -3735,8 +3735,8 @@
         "assets/art/after42/CGAK12B.png"
       ],
       "path": "after42/CGAK12B.webp",
-      "input_sha256": "363c3d91d90ae973725db3591c2f12016c1d675b6c39b2b81403ea6f688267c8",
-      "sha256": "207e5fd94db1995b2f7081caa3d9bdf9df43c4790fef72c7dd62cfa7d71618f6",
+      "input_sha256": "3fda195590b457d447b60058ae25909ef5554b8e551997e76fa85bcecc4c049e",
+      "sha256": "e86d5e7db43ef18bdf6bc8a35afbfe5314289e0c93bec2d82d51c5520532aef2",
       "input_size": [
         1448,
         1086
@@ -3745,7 +3745,7 @@
         2896,
         2172
       ],
-      "bytes": 486850,
+      "bytes": 485478,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -3760,8 +3760,8 @@
         "assets/art/after42/CGAK13B.png"
       ],
       "path": "after42/CGAK13B.webp",
-      "input_sha256": "f832747ec6d81574b1f430a4c09b5530c0f87799d1040049cfb119aef0e2b6f1",
-      "sha256": "61ef1d9af4cc71d1ed7314d359bf9c4194eb6a95e4164e2e716625cc3792263c",
+      "input_sha256": "0575ca4a9836a13d19a677968af130a7dffeae3ad55f7b869fd6c657d1b932b6",
+      "sha256": "a35ab98e57c8df49cfd204895f749db3803299a00ff04ea95e6cbc4e06af1587",
       "input_size": [
         1448,
         1086
@@ -3770,7 +3770,7 @@
         2896,
         2172
       ],
-      "bytes": 480104,
+      "bytes": 479186,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -3785,8 +3785,8 @@
         "assets/art/after42/CGAK14B.png"
       ],
       "path": "after42/CGAK14B.webp",
-      "input_sha256": "276659c56b3930a850d7c7871d37d3dcea1577bb3660e858dd79e0e830e3e981",
-      "sha256": "34fa5e19765c6d16b6e8711b02ffd14bf7f760500f63effaebc982756eb4eca4",
+      "input_sha256": "1c3220fe9439dce6a25f24f6cf25b5f627f5b72db1051cab3f48074f13d88315",
+      "sha256": "b0c7e9aa11acbeb864e7cf80ae8c984dd8f3f4686821cf0d15af3bbf2d55e01f",
       "input_size": [
         1448,
         1086
@@ -3795,7 +3795,7 @@
         2896,
         2172
       ],
-      "bytes": 483116,
+      "bytes": 483224,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -3810,8 +3810,8 @@
         "assets/art/after42/CGAK15B.png"
       ],
       "path": "after42/CGAK15B.webp",
-      "input_sha256": "bc0c1a7307e3871efb294423ef4f824bf3a2a5ae9b4507f002a8971f4fb9b92c",
-      "sha256": "2b04ff4c5635a7e064c6f745385ae7208371ad9061099a294e3f2bb48dd20eee",
+      "input_sha256": "95865d7129d754973a2430f5266266a6da809e42a4044b78838d2ec6d80fbba2",
+      "sha256": "26878850d98d010a6946a33bb61e6ee4eae54d7b37f4ea5e7f7a2da52805bd3f",
       "input_size": [
         1448,
         1086
@@ -3820,7 +3820,7 @@
         2896,
         2172
       ],
-      "bytes": 489866,
+      "bytes": 490196,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -3835,8 +3835,8 @@
         "assets/art/after42/CGAK18B.png"
       ],
       "path": "after42/CGAK18B.webp",
-      "input_sha256": "88f4313c306090f57856bba5bbc8c4ca268b1c20d647bfca6215660b116f57c2",
-      "sha256": "cdee90a3c3e6fef65b6948a3d29605a7197e8eb891e5eaedc98c9c93bead4e5d",
+      "input_sha256": "3d69b9edbb4ca2874c04bbdae523c67a89cbacb48735599474cadc54bfb98d48",
+      "sha256": "92764ea45dc169f0c57ee2d95bffe640cb8d75ad29603e41fbd5a030e3a03b85",
       "input_size": [
         1448,
         1086
@@ -3845,7 +3845,7 @@
         2896,
         2172
       ],
-      "bytes": 485098,
+      "bytes": 484924,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -3860,8 +3860,8 @@
         "assets/art/after42/CGAK19B.png"
       ],
       "path": "after42/CGAK19B.webp",
-      "input_sha256": "42889e4c65c9cb8e6a0c5932f99ba3de54139a950cf2cfec41d890d23f0cb3c0",
-      "sha256": "924104eb72e9e8aab390569ea3bc556dd30974fe876db5a925abf96dad27a61f",
+      "input_sha256": "27f2d4c171d79a02a21dbd66b7de1504c2fd187f4c7ae6d5a790c14bd37c5b76",
+      "sha256": "969312fd500f75761f84773bc5cf53d2e9775243283fa8e4b221fadde837aa3b",
       "input_size": [
         1448,
         1086
@@ -3870,7 +3870,7 @@
         2896,
         2172
       ],
-      "bytes": 483028,
+      "bytes": 482124,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -3885,8 +3885,8 @@
         "assets/art/after42/CGAK22B.png"
       ],
       "path": "after42/CGAK22B.webp",
-      "input_sha256": "e8cdc217697df809c3e21d7baa5e68b0a45e1c4d1639fe0eb2427b2763fede1e",
-      "sha256": "89ffcbc623b2de76bd84dda2b24c6545fdfa002cb2bdb02a911c4c4c4e9b4b9d",
+      "input_sha256": "82d2753deee41a6d7a40e23065b961d695473bc9f3b76559efd10ce362f219eb",
+      "sha256": "357d7117aadae233b3edc81c18fbf57b0fb6d547959927d1b1821d6274a1c736",
       "input_size": [
         1448,
         1086
@@ -3895,7 +3895,7 @@
         2896,
         2172
       ],
-      "bytes": 485680,
+      "bytes": 485698,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -3910,8 +3910,8 @@
         "assets/art/after42/CGAK23B.png"
       ],
       "path": "after42/CGAK23B.webp",
-      "input_sha256": "2911273357e56bb1c3aedcaa6686019de7e1eaa5202f39048dd44dbf8834b71c",
-      "sha256": "d637a312ec55965e35d3ce52780e39879afbdb30adfd9b9494b8d4f6356c9847",
+      "input_sha256": "1baebcfe37b02f73d5a26d342922646e6e49632557616eafd81b8e23d52f036b",
+      "sha256": "98073b62de5d0a1756c42a58938791f42ea9f0046ce56d7f5a6530f9a5b2167f",
       "input_size": [
         1448,
         1086
@@ -3920,7 +3920,7 @@
         2896,
         2172
       ],
-      "bytes": 485272,
+      "bytes": 485076,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -3935,8 +3935,8 @@
         "assets/art/after42/CGAK26B.png"
       ],
       "path": "after42/CGAK26B.webp",
-      "input_sha256": "45e5c8f10d1fec35f32b2cbae93ebf11e4a4a2fb98ceeb977734a043b7fe52bc",
-      "sha256": "4fefb2d2a07b2b8ee8ea1244f58a46279f7f2035de846eba82adf9b641686ee6",
+      "input_sha256": "e85a1ecddda50f69a67a6627d58728f6bf4809389d466c6197e592bae72ddc66",
+      "sha256": "92d6b4a455e3adfe432d1ef5156b6beb2eb71010a9d5688393d0bc9021f9a336",
       "input_size": [
         1448,
         1086
@@ -3945,7 +3945,7 @@
         2896,
         2172
       ],
-      "bytes": 483350,
+      "bytes": 483580,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -4760,8 +4760,8 @@
         "assets/art/after51/CGAK26A.png"
       ],
       "path": "after51/CGAK26A.webp",
-      "input_sha256": "073af3377c7932d55692676d7e30b89f304f093945c558119e0075d97978365e",
-      "sha256": "248da03e1481fc9904bdf894c7ead0c2cf521b8769d826645757ba9fde58b1e8",
+      "input_sha256": "3898c0dbfc84da2c413247337dd5777eee87052c0dd4b0df2098e3f5e3e57b8d",
+      "sha256": "212b678e601350ac9eb9d668d3b8f5bf254538d00d84608c16266d1434c435f0",
       "input_size": [
         1448,
         1086
@@ -4770,7 +4770,7 @@
         2896,
         2172
       ],
-      "bytes": 569972,
+      "bytes": 569234,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -4960,8 +4960,8 @@
         "assets/art/after61/CGAK13C.png"
       ],
       "path": "after61/CGAK13C.webp",
-      "input_sha256": "43ec53a3eac568694491217af717e0b77ad40033f6a926e989f732a303528686",
-      "sha256": "af2a4cb56f6e6d7d16372e9d7074a078dc7ab286e2c76add74982858cbb19f76",
+      "input_sha256": "014aa1a3c46415522b334e95839d11147f31a790ddbc8967c4106b2fa5c5b4d3",
+      "sha256": "bc07e374588221432c40c8fa0a673d6d3aca2153755ba313b80c5e6808501a0f",
       "input_size": [
         1448,
         1086
@@ -4970,7 +4970,7 @@
         2896,
         2172
       ],
-      "bytes": 724842,
+      "bytes": 722990,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -4985,8 +4985,8 @@
         "assets/art/after61/CGAK14C.png"
       ],
       "path": "after61/CGAK14C.webp",
-      "input_sha256": "e5524ddcd9f6bc964ac836e463dd2343e9d2680daab9c7c2cdd7408f1838942e",
-      "sha256": "127ba9ff55b11b545b6d11e79b5b98d0c446c4832941aa4130c5323402ab01a9",
+      "input_sha256": "4c1151b882f26f8a7384c58ef25c986a22dcfe7302415b66169d0c9a0814fa07",
+      "sha256": "8ae39a1dcd2cfe80e9807b978eb1eaf58ff6639fbc1f5aade2eacf7db42ae6d9",
       "input_size": [
         1448,
         1086
@@ -4995,7 +4995,7 @@
         2896,
         2172
       ],
-      "bytes": 709204,
+      "bytes": 707668,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -5010,8 +5010,8 @@
         "assets/art/after61/CGAK26C.png"
       ],
       "path": "after61/CGAK26C.webp",
-      "input_sha256": "4182439a9214ad8a2509d81b977d6131f82c86ca541cb62fd5572bd5997dd7a4",
-      "sha256": "dad3f05b2936359b5e24c262bf212857b9fb3eacd3a13f46ee4baa185f4614f7",
+      "input_sha256": "2382fe2b50f1ce6e165d870bd28f7ddff2dfee4021e9ba53a49187fdc1869d88",
+      "sha256": "5d7559b2df8c780df52bc928e1ba8bb051f1acfe69e73ab30bdb6b76dbc4616d",
       "input_size": [
         1448,
         1086
@@ -5020,7 +5020,7 @@
         2896,
         2172
       ],
-      "bytes": 722254,
+      "bytes": 721364,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -5160,8 +5160,8 @@
         "assets/art/after63/CGAK12C.png"
       ],
       "path": "after63/CGAK12C.webp",
-      "input_sha256": "559171d11fcd265905a35e7ef54feab31f45d3082583d776bd9409338496c152",
-      "sha256": "d7f23e1ed0b801c414ee102b2384f0428e8e157c34cf690a66f17530f6e52db4",
+      "input_sha256": "18cb3a505028c53c879a9e75bb8721c1cca2242c08e4495fb9b212e6397630e0",
+      "sha256": "5c239c954dc3ce6e6fd11678dabb496367028976f7b7905eaa33cbcf3ad6e398",
       "input_size": [
         1448,
         1086
@@ -5170,7 +5170,7 @@
         2896,
         2172
       ],
-      "bytes": 724392,
+      "bytes": 722698,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -5185,8 +5185,8 @@
         "assets/art/after63/CGAK19C.png"
       ],
       "path": "after63/CGAK19C.webp",
-      "input_sha256": "3771bc7560e7434e9ae10fd74327cd43c0c138e4c7c583ba603f936152acb570",
-      "sha256": "9a80c32b564b0bd91715beb46a0d5413b5f70d29e664d8c29523508aa0ac3d01",
+      "input_sha256": "887e29a400c834fce825c08fd3d5ad9aa30adfc1bc56571697408b6ed8482df6",
+      "sha256": "db7d5c786cc991283e9ea37aaefca8662b128927b1a54dacce68bebeddf62c8b",
       "input_size": [
         1448,
         1086
@@ -5195,7 +5195,7 @@
         2896,
         2172
       ],
-      "bytes": 699038,
+      "bytes": 697266,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -5210,8 +5210,8 @@
         "assets/art/after63/CGAK20C.png"
       ],
       "path": "after63/CGAK20C.webp",
-      "input_sha256": "d956784ba9622ea8f495f2c934353f171a36a6d9f3042bf5d16f751e3c5ab6e9",
-      "sha256": "cdd9dee2541260b2e5e42113872d9c748570f90d1ad967a21d1e23828e2800cb",
+      "input_sha256": "86f7286f23f1dff6f846d6cff5c511aa98e8ee148ea612c65fbe7e9484b8a465",
+      "sha256": "ad1d38f4d7e6d9f03ecc0841757ebb22f43dda750a70a79aa2240dddf02f9bab",
       "input_size": [
         1448,
         1086
@@ -5220,7 +5220,7 @@
         2896,
         2172
       ],
-      "bytes": 721624,
+      "bytes": 720110,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -7560,8 +7560,8 @@
         "assets/art/after86/CGAK10P.png"
       ],
       "path": "after86/CGAK10P.webp",
-      "input_sha256": "453d7096d2784b4801baa6991e2b9507d5e07b809a53bdb635f23c99826b8a8c",
-      "sha256": "c6d1b83acb1dd9c78d7d0dcdf65fa473d8cede8405e117fa803a96ef097cc68e",
+      "input_sha256": "e02277c976697b5879db76d26f25ba6e55d5a642b2cc77537d8b37ae9dcc5984",
+      "sha256": "8d2fcdba0231c6bd4d5c1f94d5c6d0d79444b0deff1e0bb139c372bfdfc47420",
       "input_size": [
         1448,
         1086
@@ -7570,7 +7570,7 @@
         2896,
         2172
       ],
-      "bytes": 803126,
+      "bytes": 802232,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -7685,8 +7685,8 @@
         "assets/art/april16-18/CGAK10.png"
       ],
       "path": "april16-18/CGAK10.webp",
-      "input_sha256": "31e5065cdd2cda082bb2463bca0dbaaa049440ae078e7cae6803a245ca53e2f1",
-      "sha256": "58d54ad9b1f73a673551758a26814e292569f6a8ae9bf52dec8446bc464ff28c",
+      "input_sha256": "d1af5056bcf3f05d9d4bef534e7260a9b2bdffee564795693dac27f90b5d7fa2",
+      "sha256": "430e1d0bdffce8a5c37a8383f5a0acaba6bb9d06773b6bf7a1ea42486125fe1a",
       "input_size": [
         1448,
         1086
@@ -7695,7 +7695,7 @@
         2896,
         2172
       ],
-      "bytes": 567816,
+      "bytes": 566098,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -7710,8 +7710,8 @@
         "assets/art/april16-18/CGAK10E.png"
       ],
       "path": "april16-18/CGAK10E.webp",
-      "input_sha256": "cac88a95631368f5b1b2ed448c1ec4eaf24cb94f502740de4d4b4ebb313f20be",
-      "sha256": "1aec0627df0bbeec6016f10cdb4076a25ee2b19c7c010d2b7b7e09ba58f89c94",
+      "input_sha256": "f8faab0b67e4156aa8c0aa1c54703c12fb50244187145ec1fbc3669720fb59c0",
+      "sha256": "847366b7fb7c02649b2119f1d6202c446a85922b37d89073dff5cd332c085ba9",
       "input_size": [
         1448,
         1086
@@ -7720,7 +7720,7 @@
         2896,
         2172
       ],
-      "bytes": 707448,
+      "bytes": 707248,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -7735,8 +7735,8 @@
         "assets/art/april16-18/CGAK11E.png"
       ],
       "path": "april16-18/CGAK11E.webp",
-      "input_sha256": "35ea0e7bfb75d5e787004de4d8a7655c701677beb9968956100c62735f43823b",
-      "sha256": "1340eb9c8604468240ad6910f7421a25dcfbbedfcadb9b4dca978aabc4a16bd4",
+      "input_sha256": "c179b9fa63491135e51456120673ea6e3ca5b82627e05c38020075f2942d23a2",
+      "sha256": "584d521a7ed794b2ce2a78ec7b7c898e243af1f2f0df3392d11f3153a4b29f35",
       "input_size": [
         1448,
         1086
@@ -7745,7 +7745,7 @@
         2896,
         2172
       ],
-      "bytes": 729354,
+      "bytes": 728350,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -7760,8 +7760,8 @@
         "assets/art/april16-18/CGAK12.png"
       ],
       "path": "april16-18/CGAK12.webp",
-      "input_sha256": "bf96f35b5cd5e378741f5060aadc24bff789ca7a973efd3d38b79efa3e2443e4",
-      "sha256": "cf5dc59e823eb0400759cdf76ca92e5e66d05fa89c400e554c271b955fb17903",
+      "input_sha256": "c28961266bcbff572ac18b7189cfe054c10df296ced61b760605bc9b5b8fa809",
+      "sha256": "4f2bb7b4377eb8ef9d7da3f6c2b33e289030374b9cd4448eca09d83e2912891b",
       "input_size": [
         1448,
         1086
@@ -7770,7 +7770,7 @@
         2896,
         2172
       ],
-      "bytes": 570990,
+      "bytes": 570614,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -7785,8 +7785,8 @@
         "assets/art/april16-18/CGAK12E.png"
       ],
       "path": "april16-18/CGAK12E.webp",
-      "input_sha256": "f968a4520128329d502718682b193d80679cd9deed2af18f823d35cb4b411181",
-      "sha256": "12d51f9bd839da262f55d9fef2edd5c3264d56622c93b2c03ec26d953dd9c778",
+      "input_sha256": "a3db5ef9aa50bf9e6e3c5301cfa0b00ad9fd67566b76b3536b0c8172bf0c9315",
+      "sha256": "bfa4ddd8c05c35a2004a5cd5b72d334c0ffb60cec3e4594636db31323b422a47",
       "input_size": [
         1448,
         1086
@@ -7795,7 +7795,7 @@
         2896,
         2172
       ],
-      "bytes": 730716,
+      "bytes": 729450,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -7810,8 +7810,8 @@
         "assets/art/april16-18/CGAK13.png"
       ],
       "path": "april16-18/CGAK13.webp",
-      "input_sha256": "35c610d639c59c03045f4043bfa772920ceb4c5522835f23f7d0fc4469e7ea76",
-      "sha256": "6801f1ba62ff6b190848ddd95905821daa3e3c641b840571083440ef6bf79834",
+      "input_sha256": "246d40a7923c8a24a0a38856a8af9122a53ac271ccfd89e0d69a7a27e13f6c1d",
+      "sha256": "9dd8239cf48450bced135d393f86981ac21645455988d02f0f3bc5b994b48058",
       "input_size": [
         1448,
         1086
@@ -7820,7 +7820,7 @@
         2896,
         2172
       ],
-      "bytes": 563660,
+      "bytes": 562880,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -7835,8 +7835,8 @@
         "assets/art/april16-18/CGAK13E.png"
       ],
       "path": "april16-18/CGAK13E.webp",
-      "input_sha256": "217583fd030fc6d2f6ff1c9dfc9e4eccf383c09ed45a9492c396f3f7098dacd5",
-      "sha256": "ce18dec14850c225ea08f2d746e99e324ccab7ee97556ccec5542858d74c8ccc",
+      "input_sha256": "eb246cfba54fc829de032b3b08be0fe1942dc6d36ec61aa31b17b7191e1ce0bd",
+      "sha256": "04ade4e16d7d123778e75f428456d0a1b8145978dfde48a5082d14988b260b13",
       "input_size": [
         1448,
         1086
@@ -7845,7 +7845,7 @@
         2896,
         2172
       ],
-      "bytes": 717154,
+      "bytes": 716492,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -7885,8 +7885,8 @@
         "assets/art/april16-18/CGAK14E.png"
       ],
       "path": "april16-18/CGAK14E.webp",
-      "input_sha256": "60aa8ef233f478c8384e12a228aff32b4ce0431d13e34aa8a3871e428318538d",
-      "sha256": "2ff456451bb11b4b775f651e41e6f8435c66b4e12223b7c3d3386a51398751db",
+      "input_sha256": "dc9f36466611eb04b46733c0780d1a8568e8d042d18250299cf706febcaaa824",
+      "sha256": "159150d460820bd94253483b0af26f661b4508d1136230d7cbfc0b8e6aba44e9",
       "input_size": [
         1448,
         1086
@@ -7895,7 +7895,7 @@
         2896,
         2172
       ],
-      "bytes": 754768,
+      "bytes": 752960,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -7935,8 +7935,8 @@
         "assets/art/april16-18/CGAK15.png"
       ],
       "path": "april16-18/CGAK15.webp",
-      "input_sha256": "ea9cf2d8a8eff6587bfd53df78b546dae12a36b35eefa1d7a31608311df6cb10",
-      "sha256": "d117d04f4352cbe8c78400c108db29f76d040b76ef20e22e1905ae02246308e5",
+      "input_sha256": "53a2162f3fe696121fe84c8b51695baedb39c66c5a60acf3810c4f7d3c4ad0e2",
+      "sha256": "b5144741972f6f8c172205770f2875f1a2916fbebe2e3cb9f9683abfc938197f",
       "input_size": [
         1448,
         1086
@@ -7945,7 +7945,7 @@
         2896,
         2172
       ],
-      "bytes": 573908,
+      "bytes": 573518,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -7960,8 +7960,8 @@
         "assets/art/april16-18/CGAK15E.png"
       ],
       "path": "april16-18/CGAK15E.webp",
-      "input_sha256": "d8b5de6d487ee89a19e1f2830aa79ef3d94b84a62bbc9af9f75683eb1d3e356e",
-      "sha256": "b37111790765994e1bec818c48de46bb8481739d3521805dbb63d70f33fd08af",
+      "input_sha256": "cd8ac0777dba3f80fea59a5ddcccbd69da801e3bdee1070480586381f34e3fd6",
+      "sha256": "3f702643c78bc85d7f767d60552ef8037526612e244506483bafb064ea577b90",
       "input_size": [
         1448,
         1086
@@ -7970,7 +7970,7 @@
         2896,
         2172
       ],
-      "bytes": 725846,
+      "bytes": 725942,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -7985,8 +7985,8 @@
         "assets/art/april16-18/CGAK17.png"
       ],
       "path": "april16-18/CGAK17.webp",
-      "input_sha256": "273bf56f20ddb60486d02f039eb489ac724767c71329dd6f20413ccd2cd51e26",
-      "sha256": "3460174aa0f4daabdb4d2d3ac462c4399e9e250307f1491ae6791e24c9bdf02d",
+      "input_sha256": "84cf36cfc5b666c75ad0ee40399fd17f6164b33d4c6991c31f53dd0f92377f59",
+      "sha256": "35186aa4d223886bc086e6f5605ffeedcfc5596a339b44c24b665ba87cf2c2ce",
       "input_size": [
         1448,
         1086
@@ -7995,7 +7995,7 @@
         2896,
         2172
       ],
-      "bytes": 569926,
+      "bytes": 569116,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -8035,8 +8035,8 @@
         "assets/art/april16-18/CGAK18E.png"
       ],
       "path": "april16-18/CGAK18E.webp",
-      "input_sha256": "7bc52bde87a85f208736e451d9b4b27450a428da6542345a662ff8557fec8f05",
-      "sha256": "78ffddbf11733e9a38f24af59372850704428cc0ff0b7a3b022ecd353203f405",
+      "input_sha256": "ba057af0a4cace5d1689b478b50cdeb8257d262f66becb216eb9fd14b47cac5a",
+      "sha256": "f1830fe6fa51bb430d9dbb31c2417c640b31258d45bed050cfc8d916925556e0",
       "input_size": [
         1448,
         1086
@@ -8045,7 +8045,7 @@
         2896,
         2172
       ],
-      "bytes": 740306,
+      "bytes": 740292,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -8060,8 +8060,8 @@
         "assets/art/april16-18/CGAK19.png"
       ],
       "path": "april16-18/CGAK19.webp",
-      "input_sha256": "527f0a11679270036fa5e6f706f9e3dca7de72ce9e36a3c2fc657a59cd2a3e9e",
-      "sha256": "7959a6c71ed6fa689106d088527946aec9609f8e6a994fa5b5c20feda6e9df26",
+      "input_sha256": "078393d264963bb3e8dd81b5e9dbe1ac20c1dca259951f93dd2e269a82405648",
+      "sha256": "59e8e904d9e5f27f5956ac3da35eaad564c94516b110253d822511f3e88a39b5",
       "input_size": [
         1448,
         1086
@@ -8070,7 +8070,7 @@
         2896,
         2172
       ],
-      "bytes": 567012,
+      "bytes": 565900,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -8085,8 +8085,8 @@
         "assets/art/april16-18/CGAK19E.png"
       ],
       "path": "april16-18/CGAK19E.webp",
-      "input_sha256": "2032c5e234a197ff9b92fa41213a76a5b1346d6d278836d8073185bcf6f4b768",
-      "sha256": "fc0188386d29ec3e4756b01e220d8fda2aff3ca311106db561f1573ce8fcf05f",
+      "input_sha256": "6a6ecc6b68f9ef4f1ce53a1239ab182792d1c100216c4d9a2f2fda5160a13e02",
+      "sha256": "7edeee86681427ec8090ca2bc20dfb9a19a6b53f4349469e5689966ed343dc05",
       "input_size": [
         1448,
         1086
@@ -8095,7 +8095,7 @@
         2896,
         2172
       ],
-      "bytes": 725838,
+      "bytes": 724856,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -8135,8 +8135,8 @@
         "assets/art/april16-18/CGAK20E.png"
       ],
       "path": "april16-18/CGAK20E.webp",
-      "input_sha256": "e2d9563d2ebc8f3815514579e78524c8736a1f7e45969b6c04bfffea196ad435",
-      "sha256": "024c0729504755a705c0b15882d5bcf167fb4f272781bfae20d0faf7715e8ffb",
+      "input_sha256": "53b51bca55c327b15d0af0fd1f188b386b8258de35ebb766729c1b52c630e78a",
+      "sha256": "ed0a9b4b50f261a7dfcaf0e64393d6dddfff00ea02d18ae61d268384dc353ac5",
       "input_size": [
         1448,
         1086
@@ -8145,7 +8145,7 @@
         2896,
         2172
       ],
-      "bytes": 734022,
+      "bytes": 732828,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -8160,8 +8160,8 @@
         "assets/art/april16-18/CGAK22.png"
       ],
       "path": "april16-18/CGAK22.webp",
-      "input_sha256": "d5d84f5c0b4adb33f1e885181e5c736e4abe3c9675784aefb3dc0f3b96ca2042",
-      "sha256": "2dded1697b2d54c5967adad3e5a2d6fbc7cfe613094824bfe7a8acfa07a4b050",
+      "input_sha256": "8f2a22b8cd9edf592264c6e3e3d76bb94e8c383b4461a0ccd0a8c6ef17116da2",
+      "sha256": "210aa0b241dac83f7f1d0e04521588f1fbf01f14ca27346567eec17568875712",
       "input_size": [
         1448,
         1086
@@ -8170,7 +8170,7 @@
         2896,
         2172
       ],
-      "bytes": 570210,
+      "bytes": 570270,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -8210,8 +8210,8 @@
         "assets/art/april16-18/CGAK23.png"
       ],
       "path": "april16-18/CGAK23.webp",
-      "input_sha256": "c55688d4f1fc10166c26b9b7cdf491a3cc501d7b40c1e5ecfa09b3203782ffdc",
-      "sha256": "0fcfe512f50e46103b249f22a8978a353bca80d423e226d66e43f02a07173f50",
+      "input_sha256": "6291bd5c887643833febd8507f81311d04c9d5b29892cd08e0e6ed17f57a5506",
+      "sha256": "3c31f2559d3bff82924b9f9cd53fff5f111426b95b6fd07cb048d9d2404aa1f0",
       "input_size": [
         1448,
         1086
@@ -8220,7 +8220,7 @@
         2896,
         2172
       ],
-      "bytes": 569770,
+      "bytes": 569982,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -9910,8 +9910,8 @@
         "assets/art/april16-18/CGNG12.png"
       ],
       "path": "april16-18/CGNG12.webp",
-      "input_sha256": "cb1b6ca05f2b5ca9d7599351300621f937115856ae5d55233e0d3e9883004b0e",
-      "sha256": "44d535692f9a88710543f67ab2549edface9a2ebe3948288dcf5257d9e9fb4c0",
+      "input_sha256": "e20c5f7447f85fe60de32f8f97a45cdad012b5cb589cd6d75edd743f7479d2af",
+      "sha256": "3276edfd281f7fa0fab85e5bfb5ddeb4b24d34ed3799f369aaaa8d3ae5c8c5da",
       "input_size": [
         1448,
         1086
@@ -9920,7 +9920,7 @@
         2896,
         2172
       ],
-      "bytes": 697176,
+      "bytes": 638456,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -9960,8 +9960,8 @@
         "assets/art/april16-18/CGNG13.png"
       ],
       "path": "april16-18/CGNG13.webp",
-      "input_sha256": "678a757a8a52b6baf4f17ae1685b4800197a05fad162c702c0024c696f9939a3",
-      "sha256": "29d7eacdd9cbf7648d9d4b2bd161ca8a1567053210c6a46241141837886245ee",
+      "input_sha256": "d980bda60578ac28560a08f3308b9ae4b7e2ebcc820e93cb5ba6ef071d372d52",
+      "sha256": "dcc8357e1ffd6ed2e9e6ad4bb824032aff1f634f74e40dcb4e1e9b694980703a",
       "input_size": [
         1448,
         1086
@@ -9970,7 +9970,7 @@
         2896,
         2172
       ],
-      "bytes": 697760,
+      "bytes": 639788,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -10035,8 +10035,8 @@
         "assets/art/april16-18/CGNG14.png"
       ],
       "path": "april16-18/CGNG14.webp",
-      "input_sha256": "4d8c6c1b32a3113b5c34cb32e084437a1dbb54fe1c2171b60ea0daeeed476e2d",
-      "sha256": "d162cb786c243a9e6e36d6c5c079effb516306f3e06f5bfb025ab6aa04fa93c4",
+      "input_sha256": "ccc165870651e09205f60bdd0523069c29192f3c4dfb012edbd70d79db730313",
+      "sha256": "5fc1f07a470a03d3d7a0fa82ca8236a09d8eacea06c9ba6d35aabf4149855d9c",
       "input_size": [
         1448,
         1086
@@ -10045,7 +10045,7 @@
         2896,
         2172
       ],
-      "bytes": 698604,
+      "bytes": 639106,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -10085,8 +10085,8 @@
         "assets/art/april16-18/CGNG15.png"
       ],
       "path": "april16-18/CGNG15.webp",
-      "input_sha256": "018b88051587ade712ea5f54418f6cb3d1f05a8a0883ed758430ccd6d5445290",
-      "sha256": "6d641396dd3ec869b6343d16f0c988327767bff284010c7b42763dbf7b8e3f8d",
+      "input_sha256": "20269c5a13803b1bdb84e5c10c6b8cb4cc04f4929b1337feace665adfad07a8e",
+      "sha256": "bc2b493f823ebcacf14eef1929626ef5b061b5f71a9aa3835374a61690d24ee7",
       "input_size": [
         1448,
         1086
@@ -10095,7 +10095,7 @@
         2896,
         2172
       ],
-      "bytes": 699128,
+      "bytes": 640352,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -10110,8 +10110,8 @@
         "assets/art/april16-18/CGNG15Z.png"
       ],
       "path": "april16-18/CGNG15Z.webp",
-      "input_sha256": "624dbaa0f48fef562e80a477681fe5adf1a2c69e0ff0b6ee48a022ade3eabee9",
-      "sha256": "c116c26f7adbd2d62386bd87fe7fb3a31350fbc387f583f3650c0f800a858a69",
+      "input_sha256": "272b505bc1081046ea173ac1b630ea13895d0e48ec714cab9c65ca044534a895",
+      "sha256": "6ebf8d05c1471fdf29767d6557919f49497172c6fe2861a2907a8145d837317e",
       "input_size": [
         1448,
         1086
@@ -10120,7 +10120,7 @@
         2896,
         2172
       ],
-      "bytes": 632708,
+      "bytes": 692824,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -10137,8 +10137,8 @@
         "assets/art/scene-lighting/CGNG16_WINDOW_RIGHT.png"
       ],
       "path": "april16-18/CGNG16.webp",
-      "input_sha256": "22a38018aadda56df8b9f160ec882c348f54ae13daee872a3579c9f507ecee4a",
-      "sha256": "65ea9603afbbb246da608d9f8b8c2491657b135e15a52ea24e55cd5955f2f36e",
+      "input_sha256": "4f6ac38d757742c1352e2398fe1fbdb7e9801f4f61ef31395ce306dc5a4c1f9e",
+      "sha256": "fb2d45bf4f3b25021f8919594d19e9777581feb7a6f24d4709a9bd7fe903adb2",
       "input_size": [
         1448,
         1086
@@ -10147,7 +10147,7 @@
         2896,
         2172
       ],
-      "bytes": 698118,
+      "bytes": 639716,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -10212,8 +10212,8 @@
         "assets/art/april16-18/CGNG17.png"
       ],
       "path": "april16-18/CGNG17.webp",
-      "input_sha256": "bbe0a0eade9db74023b3e681ab04a925f2ebd937793254fe59449601664314f9",
-      "sha256": "bbac64317752b5a961120e3bdb22d1d6c5f4d2e94cec6bf8341097692d7c6618",
+      "input_sha256": "eedab97ca8495c0468b0d1783c37cca53b60c6222d832851a30e4e77cd60df32",
+      "sha256": "84f6703d78b597a3f1c616e6acc1e7973f3c68c106166bd7bdfb85436076686a",
       "input_size": [
         1448,
         1086
@@ -10222,7 +10222,7 @@
         2896,
         2172
       ],
-      "bytes": 697672,
+      "bytes": 639086,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -10262,8 +10262,8 @@
         "assets/art/april16-18/CGNG17Y.png"
       ],
       "path": "april16-18/CGNG17Y.webp",
-      "input_sha256": "e5f94ed3cfd2284ef36023cd010949db7ea0c8552a4f0adc59640ced442af9be",
-      "sha256": "52cfac77e81514c1bbee7d1b23b4e60a1fc94ab9379656d60e17302a93165a5f",
+      "input_sha256": "f3460fe08f2c682ed42017a0a3d795b5187be8dbf4d019bed300479dcfbbd46a",
+      "sha256": "a4151dcd5b55ed880d35bfc2a3b35dea889af2b625057d0a3842220b06fe308c",
       "input_size": [
         1448,
         1086
@@ -10272,7 +10272,7 @@
         2896,
         2172
       ],
-      "bytes": 579522,
+      "bytes": 696988,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -10337,8 +10337,8 @@
         "assets/art/april16-18/CGNG18Z.png"
       ],
       "path": "april16-18/CGNG18Z.webp",
-      "input_sha256": "671f563aae0e57ede4401f33f01b383aa35c60eb525fdd0e64b895e48d2c11aa",
-      "sha256": "b033d9bd50bbf7e5174c5d76bc71b604194304666ab712d7a5287f3b0fa76745",
+      "input_sha256": "a529d0f851f5aefa03daa44ea3c88163c3f340a662c34c45ebfb23bbc8e17de4",
+      "sha256": "54798c86c376ecadc99ad6a342f40623c90e27e1693c5b002048e717abbc7944",
       "input_size": [
         1448,
         1086
@@ -10347,7 +10347,7 @@
         2896,
         2172
       ],
-      "bytes": 630038,
+      "bytes": 690494,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -10362,8 +10362,8 @@
         "assets/art/april16-18/CGNG19Z.png"
       ],
       "path": "april16-18/CGNG19Z.webp",
-      "input_sha256": "a16a70e123a1c1fe7b3c1810d0cb1727173d427cfc6dfff5a07ac1ebb724520f",
-      "sha256": "02ccb8c08ff3d8cb5aff2552fd369423a64d3089ae87ba6cae974295b714d82a",
+      "input_sha256": "f1de6e47ae80284c13edad035f7bbd9131ffad43d1c1c38d7e6524924a878f93",
+      "sha256": "fe7c0fef88abcf32124edd8dce2365fb604a630b1b23990d1794f4835e724300",
       "input_size": [
         1448,
         1086
@@ -10372,7 +10372,7 @@
         2896,
         2172
       ],
-      "bytes": 632912,
+      "bytes": 693520,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -10387,8 +10387,8 @@
         "assets/art/april16-18/CGNG22.png"
       ],
       "path": "april16-18/CGNG22.webp",
-      "input_sha256": "21b44d604880de753e4dc992fcfabca5e7131e67a81686ac9b5e4698c940fe11",
-      "sha256": "33985e0a1d686ca5a391f481bc33fdb0584b2477f96682bde6bf4ad8cd83d9d8",
+      "input_sha256": "df7ab4d32229bdf6885ec9a02da22d2c01b91982eb24ced17e342857f9bfc47b",
+      "sha256": "e23f4c457ee6d6bc829fe89ddc56418c6e78735dbff4b12747bdab384ea2bf08",
       "input_size": [
         1448,
         1086
@@ -10397,7 +10397,7 @@
         2896,
         2172
       ],
-      "bytes": 691468,
+      "bytes": 630240,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -10437,8 +10437,8 @@
         "assets/art/april16-18/CGNG22Z.png"
       ],
       "path": "april16-18/CGNG22Z.webp",
-      "input_sha256": "b52b35a30b229d68b78ed128e3b9423b1f634a0cd623dd21bf6662bd84289bac",
-      "sha256": "38a9428ca73b18a1dea2d608cedaa78912e7f39e2f45c7f43d12daf8af8b6094",
+      "input_sha256": "6c7546edf51a1cfb2fbde8c991ccbe351b576a8592d0e3962fe34302d0e24369",
+      "sha256": "ce1cacc788fd5e1cb59c10b9df0bcc1756f5e5953ac2cd10d40356d71e921695",
       "input_size": [
         1448,
         1086
@@ -10447,7 +10447,7 @@
         2896,
         2172
       ],
-      "bytes": 625798,
+      "bytes": 684310,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -10462,8 +10462,8 @@
         "assets/art/april16-18/CGNG23.png"
       ],
       "path": "april16-18/CGNG23.webp",
-      "input_sha256": "6953ed09e195d52d9917c89c778a4b192f5f69d63e74b43b0c71d9eda7e53944",
-      "sha256": "62fde07f4f7e0b592f3190c3fbde60f54930d2b7c44a555cdd3157a5fd5b91a0",
+      "input_sha256": "e5eee5fde83099fa5040813b9e5580c1f48140f64bb65dea50b38ec2b0762301",
+      "sha256": "1c0c95672ba3bb7200330395f9ce421fe9c785713d6845d07479b88387a704ec",
       "input_size": [
         1448,
         1086
@@ -10472,7 +10472,7 @@
         2896,
         2172
       ],
-      "bytes": 687702,
+      "bytes": 626428,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -10537,8 +10537,8 @@
         "assets/art/april16-18/CGNG23Z.png"
       ],
       "path": "april16-18/CGNG23Z.webp",
-      "input_sha256": "5cc2606271d0924cc02f1f451269d778cd72ffd99d4876c7243604897ed10f79",
-      "sha256": "897a858618240be1c7edf4008c24da93ef187f4e3632a7791814a7888d7d5e56",
+      "input_sha256": "64650296f9bb787c4e3eb3335e4fa92b5350f2b243d8ad3296a7b8322b330c7a",
+      "sha256": "aaafc27e0f1d754e5b254d84553ddf4495eecd3e29590e1a25054ce013ba8a82",
       "input_size": [
         1448,
         1086
@@ -10547,7 +10547,7 @@
         2896,
         2172
       ],
-      "bytes": 622988,
+      "bytes": 681300,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -10562,8 +10562,8 @@
         "assets/art/april16-18/CGNG25.png"
       ],
       "path": "april16-18/CGNG25.webp",
-      "input_sha256": "6bf71a873f3cbbca8d3248c70f3fb0678665c3b85406e041d387c50fc59ffd2e",
-      "sha256": "00f6ba4acac5ebe07b8a33f08025bb7145eb76bf4ad4f701ac462c17078c9e46",
+      "input_sha256": "d7b9c1eb98f7ccbf2c0ca8a7c1736b9286bf61ce8515d2ec269ee63aa13922e5",
+      "sha256": "f9c142cf602313395893e53947e6b836c7ec8767f38323943e38069a43ecf92e",
       "input_size": [
         1448,
         1086
@@ -10572,7 +10572,7 @@
         2896,
         2172
       ],
-      "bytes": 688416,
+      "bytes": 627062,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -10612,8 +10612,8 @@
         "assets/art/april16-18/CGNG25Z.png"
       ],
       "path": "april16-18/CGNG25Z.webp",
-      "input_sha256": "2aa630c2403468950e3845e3945f46d3780164000c2f16cf5e0bb8de8c27f974",
-      "sha256": "eee208718c622a48bfe046bca7eade389d4939a749257c20c1bb7ef59d02db79",
+      "input_sha256": "b662c6c01c0731ffc3d14fc98ac0e8e31da548cf0709d29e7071fff780655658",
+      "sha256": "3d3b64fcdf2837b53cd216f955033da1e2ba13d2d6017970f1dec2b7a15fb1b7",
       "input_size": [
         1448,
         1086
@@ -10622,7 +10622,7 @@
         2896,
         2172
       ],
-      "bytes": 623080,
+      "bytes": 682148,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -10762,8 +10762,8 @@
         "assets/art/april16-18/CGNG36.png"
       ],
       "path": "april16-18/CGNG36.webp",
-      "input_sha256": "feb8324240ad2f92661aac98571e61bbb1ad89bf5246a455fa3fa79c232397c8",
-      "sha256": "7832641288f85519b90415317ff9b566a89ebfea04b1416b037d25238695c139",
+      "input_sha256": "409dadd065358e77dee7015460cf52b74f202ea42ccc728a20f6b4030dca1ac3",
+      "sha256": "11ef4f0516a7a4cd38fbc47a227a047f19d64e98c713ab6469813519d57732b8",
       "input_size": [
         1055,
         1491
@@ -10772,7 +10772,7 @@
         2110,
         2982
       ],
-      "bytes": 856222,
+      "bytes": 984818,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -11762,8 +11762,8 @@
         "assets/art/april16-18/CGTM13H.png"
       ],
       "path": "april16-18/CGTM13H.webp",
-      "input_sha256": "8d46d748a3a342c42f39cfc89d7384c8672b080434f523688a6fec7af1d06802",
-      "sha256": "df821c8f71337fb48587874127a8fecb82622b6fb7eacd504afe78b1a93e4f56",
+      "input_sha256": "c2e5f927f4b9fde1f9287586d934d7dea80696b4d2ac915c001dad28c1d31793",
+      "sha256": "50487bf0ba738c39da36c8754fc399a94e50c48ca99cf1d871eb79a881925061",
       "input_size": [
         1448,
         1086
@@ -11772,7 +11772,7 @@
         2896,
         2172
       ],
-      "bytes": 741692,
+      "bytes": 736492,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -11862,8 +11862,8 @@
         "assets/art/april16-18/CGTM16H.png"
       ],
       "path": "april16-18/CGTM16H.webp",
-      "input_sha256": "ed5c403deba97e02b4995cb43d6dc16c36581d54003ec6388985f64e377c8259",
-      "sha256": "3b7d9f2dcc06bb009b9de9343c6b8fe090c41292c68ec27479539bc81378b8df",
+      "input_sha256": "4d283df4ba2bfb659ce6f4d26665dbe856ddb5edceafac83a0c931f821d105c3",
+      "sha256": "00a6b3c11afc89b0724dff1de211edf97c32a87aa4b469c32ce84366ea08ab5b",
       "input_size": [
         1448,
         1086
@@ -11872,7 +11872,7 @@
         2896,
         2172
       ],
-      "bytes": 743912,
+      "bytes": 738156,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -11887,8 +11887,8 @@
         "assets/art/april16-18/CGTM18H.png"
       ],
       "path": "april16-18/CGTM18H.webp",
-      "input_sha256": "c0357f94d35114fe1aa6e1f228a390bed78600fbd27083e748f47c300eb69f4c",
-      "sha256": "8eab408b6e02e775710b100c385d79eb8bb03eb8ef671d0ea08e7f455e13fed5",
+      "input_sha256": "43891b1dfc23eb4a59e973534ca3d30aaf122a4a0e32da3983ea2036ac4e50ff",
+      "sha256": "31b98d0087bf16572fdf6aef60d1723fdf96664626d9295f94ccd9256dcf3045",
       "input_size": [
         1448,
         1086
@@ -11897,7 +11897,7 @@
         2896,
         2172
       ],
-      "bytes": 743446,
+      "bytes": 737588,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -12362,8 +12362,8 @@
         "assets/art/april19-21/CGAK16E.png"
       ],
       "path": "april19-21/CGAK16E.webp",
-      "input_sha256": "18edda5e6a4a81d50892c8fb237a81234ef2cff4a1f7a4a51b54d4724a9741e4",
-      "sha256": "49dd4641caa76fe086c8aaca990fc1e450cd759472dc940caafede0d3f7ff9c0",
+      "input_sha256": "b42d25d1785a3308912be74f985413472afc1d56c31f856bd76f24f1167af6da",
+      "sha256": "a48526713e6adb157b69de60a05fbca0889ab1ee772e01c0c1e4502b95f41376",
       "input_size": [
         1448,
         1086
@@ -12372,7 +12372,7 @@
         2896,
         2172
       ],
-      "bytes": 758144,
+      "bytes": 755694,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -12387,8 +12387,8 @@
         "assets/art/april19-21/CGAK25E.png"
       ],
       "path": "april19-21/CGAK25E.webp",
-      "input_sha256": "4b0f5936096d97dcfe891d80c44e0f8bd3a155c0d48f4969e006fe77e3bb2b68",
-      "sha256": "d0269d4fc0b39526550eee4443a6320bcc88cf536fff395ab04831d03d84949d",
+      "input_sha256": "ce2f792ddc7a32413a49528fac7c71a2610b5c141a5624c0424e8f5c3a07ea52",
+      "sha256": "75ba3078f62bb83d0c1966e6db2c0a7e8d205d342d68b5271cc4ca5e364fe3a5",
       "input_size": [
         1448,
         1086
@@ -12397,7 +12397,7 @@
         2896,
         2172
       ],
-      "bytes": 719818,
+      "bytes": 718746,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -13712,8 +13712,8 @@
         "assets/art/april19-21/CGNG35.png"
       ],
       "path": "april19-21/CGNG35.webp",
-      "input_sha256": "a205a361aa18eff706b7d67ef162bcb5030d6706cc819782d22119d5e9ac7029",
-      "sha256": "1ab8d061d6126ea07cd9b92c3e3eadc91f7c286bb205a1fc03792dc3e4870ea5",
+      "input_sha256": "e39a6cf9b126d707ed292c5f5b0651acd1dffc84b815f25093c4822682d9da37",
+      "sha256": "6d8d82665a3c549ce696a3b91e7b8cbbded7aa06def84cdc593b949a3251c627",
       "input_size": [
         1055,
         1491
@@ -13722,7 +13722,7 @@
         2110,
         2982
       ],
-      "bytes": 868908,
+      "bytes": 998382,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -16337,8 +16337,8 @@
         "assets/art/april23-25/CGNG19.png"
       ],
       "path": "april23-25/CGNG19.webp",
-      "input_sha256": "7a3727d4beaecb5c90dac6b354f6c2bc06208533af7bf8ee418351d69846f7c9",
-      "sha256": "1e5cbbe5186680ce821c1916e336973b5c215b5fb7039a7b3f21e11528b55a63",
+      "input_sha256": "a270a5ebd7dc6b57470f1a69a91db60f7d491d691967176f5fffb96c8ec46d2d",
+      "sha256": "be4682d4b61c05b18bd5a6c3a3572a6cf94e4f6176c7f4a247c9459b39a630b6",
       "input_size": [
         1448,
         1086
@@ -16347,7 +16347,7 @@
         2896,
         2172
       ],
-      "bytes": 700082,
+      "bytes": 641400,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -16687,8 +16687,8 @@
         "assets/art/april26/CGAK14.png"
       ],
       "path": "april26/CGAK14.webp",
-      "input_sha256": "586b7f3977a7d9d15f55cb0dff0f8acbc4db06dbc91abac113c962cd596f8c8f",
-      "sha256": "2d32351ad309ada5fcb8bfd0021445a3d1985c0333af8cb2352f466601e96b08",
+      "input_sha256": "6de5ac09c788aa7bab8d4fac53bfaa86491f85d212c62bd59f028d5b9b42d4ad",
+      "sha256": "b686667931a11e7993f3add02b2c5033cfd3cd46a0ce521336731d7d53183153",
       "input_size": [
         1448,
         1086
@@ -16697,7 +16697,7 @@
         2896,
         2172
       ],
-      "bytes": 567442,
+      "bytes": 566866,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -16712,8 +16712,8 @@
         "assets/art/april26/CGAK17E.png"
       ],
       "path": "april26/CGAK17E.webp",
-      "input_sha256": "1852884ce605bb79c4bcb4495596c19358e1226c063fe0f9fe9a67baf45310df",
-      "sha256": "2ec71fb42f0c56f6be4a9233a2d716465358e681fe3d4131c91502221d991b0e",
+      "input_sha256": "c93d708c216295a9c3ba049bf30d714f3b8eb868aeb5b4ea61b5e0432ccab13c",
+      "sha256": "8bc9f7f904a076582cf3d4b1321bd3a144615e58e7c36d13b5403d5bc4b0ca7f",
       "input_size": [
         1448,
         1086
@@ -16722,7 +16722,7 @@
         2896,
         2172
       ],
-      "bytes": 731128,
+      "bytes": 729450,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -16737,8 +16737,8 @@
         "assets/art/april26/CGAK20.png"
       ],
       "path": "april26/CGAK20.webp",
-      "input_sha256": "d7deb242841116fd652b2be0316120e37071ef3a89dc79d5d76d1f4162316872",
-      "sha256": "e427adfcd5ae2db8b3a92d11b7e5881a5900c2c251861313cb44aca5d93ca3c2",
+      "input_sha256": "49a29ca98324b50ff84f7906bcd35c0412ac261a79fbfc67c9a411c7cf310e4e",
+      "sha256": "db2ef170ae7d9ce435f0e54f546575aec067396a97628cccbb8165ac87c6411d",
       "input_size": [
         1448,
         1086
@@ -16747,7 +16747,7 @@
         2896,
         2172
       ],
-      "bytes": 566948,
+      "bytes": 565608,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -16762,8 +16762,8 @@
         "assets/art/april26/CGAK22E.png"
       ],
       "path": "april26/CGAK22E.webp",
-      "input_sha256": "d6301eea0f5648fee40363032ed855175af341a710a38867720d656eef2d1a50",
-      "sha256": "db881d647f549d113d50a09c2da7d1f6a8fe6186975a77ba40632dea733e563d",
+      "input_sha256": "b78de9ed466af0facec846c363abd97a6d8c6d27190634fb62961b2f9cd51871",
+      "sha256": "dc3da6dfc8aff5f0f9dde679335c6fb654929a8a4ff853e7ddda3e3005db7521",
       "input_size": [
         1448,
         1086
@@ -16772,7 +16772,7 @@
         2896,
         2172
       ],
-      "bytes": 740298,
+      "bytes": 739170,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -16787,8 +16787,8 @@
         "assets/art/april26/CGAK23E.png"
       ],
       "path": "april26/CGAK23E.webp",
-      "input_sha256": "21f64b6209f90ce30083de2f5e704d8660eb6b7029f16db2aad4e7cb5e3eb348",
-      "sha256": "1b1e6c2fa1f5a44e8d763b42e30ea024d12a6c96993c8cecef36387b53fb6276",
+      "input_sha256": "a1f7e65bdb36a52be147488c4bff0980eabb14bba6919fdaa405beca53a70e8f",
+      "sha256": "ec6be970dac19b2c309f1302f812a7b486ca3704e8cf150ec235f115dc082a9c",
       "input_size": [
         1448,
         1086
@@ -16797,7 +16797,7 @@
         2896,
         2172
       ],
-      "bytes": 754684,
+      "bytes": 754018,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -16812,8 +16812,8 @@
         "assets/art/april26/CGAK24.png"
       ],
       "path": "april26/CGAK24.webp",
-      "input_sha256": "477c9d1729e9d5b649c95afe83499d59dfcc59fcd7a61c721167332615336026",
-      "sha256": "856e2cf9f0dcbab14637132331b60fb49fa3745db3c4c0c2838c92d90e9763fa",
+      "input_sha256": "1bdaf3e383f9b7afbb1276bd329a366ea0820ef08b0b0bf63a45ec738afa92fa",
+      "sha256": "fefe58637b3e9ab02b5bcce7533c67434c4d0d6dcbc397eb8d2ee5d8af4dea7e",
       "input_size": [
         1448,
         1086
@@ -16822,7 +16822,7 @@
         2896,
         2172
       ],
-      "bytes": 565742,
+      "bytes": 564896,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -16837,8 +16837,8 @@
         "assets/art/april26/CGAK24E.png"
       ],
       "path": "april26/CGAK24E.webp",
-      "input_sha256": "2e82288f9374824f4a0742051ff37a06ef2293718f97cfa943b9df35e79e74cb",
-      "sha256": "ff783964c21665ba48a660f190ac3f9c964f396314fb37162a626474e1d41ee4",
+      "input_sha256": "14325abbb4094734fbf9ff95158758013a16d665dfde2b1caaa9b012208fb053",
+      "sha256": "9669d8cd10799dd2618505cd66f101864ac4e411fd389c8875bb671ff175df06",
       "input_size": [
         1448,
         1086
@@ -16847,7 +16847,7 @@
         2896,
         2172
       ],
-      "bytes": 752390,
+      "bytes": 750836,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -16862,8 +16862,8 @@
         "assets/art/april26/CGAK25.png"
       ],
       "path": "april26/CGAK25.webp",
-      "input_sha256": "847d82c6281972f8e179605d7afe5e4dd96ff5da97bbe421a2db24e58bffa506",
-      "sha256": "35baadfa9c3c98f622a6ed3ec09ec716a4abc00b6b3ea365361544d88c5298e9",
+      "input_sha256": "602eace5d6343dea863add9d87eddaa21a5120065c1d560984b39d1a67e0ade2",
+      "sha256": "f1842f17b874af1ca7c1100538c1494f2957116123d3b49bda77f3e8fa2dd48d",
       "input_size": [
         1448,
         1086
@@ -16872,7 +16872,7 @@
         2896,
         2172
       ],
-      "bytes": 571468,
+      "bytes": 569664,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -16887,8 +16887,8 @@
         "assets/art/april26/CGAK26.png"
       ],
       "path": "april26/CGAK26.webp",
-      "input_sha256": "750d30d5061a7d19390479b7af8413b2f59708025e20c275c0eddbabb9ca3ec4",
-      "sha256": "e938ad7973d50781001bd5b3331b8d0e1bff7b1c7fdbdf755787da1979cb5c7b",
+      "input_sha256": "ffb645fd1866a4d80873cae085313601a7154d907f098f87d92bcd8b4bd1d19d",
+      "sha256": "95cb2352a114cfeb275f54aa74e0278f2fa015ee6a11e044b8bbf27f2a7afae2",
       "input_size": [
         1448,
         1086
@@ -16897,7 +16897,7 @@
         2896,
         2172
       ],
-      "bytes": 568188,
+      "bytes": 567626,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -17637,8 +17637,8 @@
         "assets/art/april26/CGNG10Y.png"
       ],
       "path": "april26/CGNG10Y.webp",
-      "input_sha256": "d2aba4ba473ddb1df6157b42b8c95d9a32596ed86ce262fdc8d2d6a42f29ddd9",
-      "sha256": "410b83d6569f5d33696073edaa08798e18f7608e9967a31fa2069a81dcf2a0bc",
+      "input_sha256": "40efe9fa9b852f7622d6f365e30068f5d9ba994c06a6e65f46c3ebb86632e841",
+      "sha256": "f3746df72153f14738dd18f048e73548589a4c545e9d7b888039ac00c963103b",
       "input_size": [
         1448,
         1086
@@ -17647,7 +17647,7 @@
         2896,
         2172
       ],
-      "bytes": 579266,
+      "bytes": 696352,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -17662,8 +17662,8 @@
         "assets/art/april26/CGNG20.png"
       ],
       "path": "april26/CGNG20.webp",
-      "input_sha256": "6b78552192eae96b06d33e7b04d210acd3c594a0b30a3bf927ae29877ab5c032",
-      "sha256": "c87604fcf030f1f5999ff64dfccb1ce6c46e7dbc72184fe8c5cbb6c3759e99ea",
+      "input_sha256": "0bdf56e66df06fe3e4dc37db8324aaddd51789b60acb102bb34d48ddcfeaf818",
+      "sha256": "c43387f88a4de7da84a6cdc0502615a63c145d089d39f310a95cc31a81e96bec",
       "input_size": [
         1448,
         1086
@@ -17672,7 +17672,7 @@
         2896,
         2172
       ],
-      "bytes": 689274,
+      "bytes": 629298,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -17687,8 +17687,8 @@
         "assets/art/april26/CGNG26.png"
       ],
       "path": "april26/CGNG26.webp",
-      "input_sha256": "8e00a2de2137379a771171ee5b54a4bd4bbfb52644f63cddbc3f6e4849bf6540",
-      "sha256": "ec587d3f870f875a0bd27996f703b0775f2fea907e99c752f5f2ea30e6447123",
+      "input_sha256": "f4a373754fe2c48204ea74df8c9c6c105ed50d08ea2011e7d64ce2c6256277e1",
+      "sha256": "15ada3c585cea069da7ed34afb88af4d01ddaa25e0c6d0fb0edb83879b6b80f9",
       "input_size": [
         1448,
         1086
@@ -17697,7 +17697,7 @@
         2896,
         2172
       ],
-      "bytes": 688210,
+      "bytes": 627028,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -17887,8 +17887,8 @@
         "assets/art/april27/CGAK11.png"
       ],
       "path": "april27/CGAK11.webp",
-      "input_sha256": "2d180d6dc496b869c332ebe899f9514a71a22052454637bebb720d24edf35d11",
-      "sha256": "00d1ccfe0fbbdea0394ce29b7e63b51e167a1752d5929d49eb12c85f3ebe1ecc",
+      "input_sha256": "ae73a2531e1637b9ff4ff73384f7538a0654317aec3180da88660a7e66432add",
+      "sha256": "91017d1dd64ec90e3586ef7cfb0f4e49b136f73a8c16b3eb4096a97dd8a03cc0",
       "input_size": [
         1448,
         1086
@@ -17897,7 +17897,7 @@
         2896,
         2172
       ],
-      "bytes": 568846,
+      "bytes": 568522,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -18387,8 +18387,8 @@
         "assets/art/april28/CGNG26Z.png"
       ],
       "path": "april28/CGNG26Z.webp",
-      "input_sha256": "98f879950f3fc075d4226001eaa52f118211fea3cb6fa7218d704b815846adf8",
-      "sha256": "d374453b8d9d358bc75e0e963441d7ad57670948da5f046d9a0486d90b76531d",
+      "input_sha256": "44d7fe90ae32f185d78a2b1a362238be028e444932281ffffa48e2ec2a386ab2",
+      "sha256": "efc2683f798dfacb3eb3558dffa932a1bc0358a91999adcb498f0eb8ac5d307f",
       "input_size": [
         1448,
         1086
@@ -18397,7 +18397,7 @@
         2896,
         2172
       ],
-      "bytes": 623286,
+      "bytes": 681966,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -18462,8 +18462,8 @@
         "assets/art/april29/CGAK10A.png"
       ],
       "path": "april29/CGAK10A.webp",
-      "input_sha256": "3be7dee2aee8ef4d96e4a29714277f60bd9d859f427b9aca1a2227d29022bffc",
-      "sha256": "a01c1b93ee63bd4ba92e16acf47768d1c716b3032e5150cd415b1d1131053c5f",
+      "input_sha256": "b34f1d4f734c2bb95da8d08c16bc52e56933eaf073fe30468c935d20e14aac34",
+      "sha256": "06f7eb74a284ebe87f3e76d2a15b694b00f1c5f6fe17de3cd23480c4a934f348",
       "input_size": [
         1448,
         1086
@@ -18472,7 +18472,7 @@
         2896,
         2172
       ],
-      "bytes": 552240,
+      "bytes": 551204,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -18512,8 +18512,8 @@
         "assets/art/april29/CGAK11A.png"
       ],
       "path": "april29/CGAK11A.webp",
-      "input_sha256": "ec4609e230a726d28c4f1a9c6d2ed978456b3e17f33ac9c8bba2f5897dc1881e",
-      "sha256": "f726cb3e5cd0c8de362aa328d9dd1336ff50160a969086e924342ebe32ddab31",
+      "input_sha256": "77b64a4df197fe635714bba2b567c0b5723b6f1d572cf232b2acce31b8fbb554",
+      "sha256": "b0ffdd6756e0ddd0674dc1f692225d0e6ed549a1d686df3dd0db82c481ab1ca0",
       "input_size": [
         1448,
         1086
@@ -18522,7 +18522,7 @@
         2896,
         2172
       ],
-      "bytes": 555598,
+      "bytes": 554788,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -18562,8 +18562,8 @@
         "assets/art/april29/CGAK12A.png"
       ],
       "path": "april29/CGAK12A.webp",
-      "input_sha256": "e6b15004a8a3ff9a81e6617c12ca6cce80ae39184132e929b618f6be5fbfb36b",
-      "sha256": "8be2fd5363c29872b7f6358cda52dcaf370c585ea42b9d736de0656f2ccd87f4",
+      "input_sha256": "bb854232aa5c36b2f0658f2f451c2abddc2df1c75d3bc389dc120e8bca9b678e",
+      "sha256": "93a596fc56000ad9e17838bbb2a49653a6dcf4d037f777c420ee4098ba10dfad",
       "input_size": [
         1448,
         1086
@@ -18572,7 +18572,7 @@
         2896,
         2172
       ],
-      "bytes": 557132,
+      "bytes": 556994,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -18612,8 +18612,8 @@
         "assets/art/april29/CGAK13A.png"
       ],
       "path": "april29/CGAK13A.webp",
-      "input_sha256": "1d6f8b86327985f3cdffd8f048f12feaa275762598330a6aecd3d6960a7570b5",
-      "sha256": "489491be7688e0fe0113a9b0c23116c5fa7fc8e93d935df4abb7ee34a1388678",
+      "input_sha256": "042620506dcb03ff371a8a7162a105849a98872f0ed882056724a8074c14318c",
+      "sha256": "ad1496999b772c6af2103314d3ffbd0ceb522e492e98060f18ab63d9a8b0023d",
       "input_size": [
         1448,
         1086
@@ -18622,7 +18622,7 @@
         2896,
         2172
       ],
-      "bytes": 550734,
+      "bytes": 549676,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -18662,8 +18662,8 @@
         "assets/art/april29/CGAK14A.png"
       ],
       "path": "april29/CGAK14A.webp",
-      "input_sha256": "b2f42014ca42dfe5f0af465a5a068b0fe87ba59a0745fbc4698eae8465847600",
-      "sha256": "f8fa2ab393c82da9215a859aff5458dd30da04153936b978603171453da00758",
+      "input_sha256": "de95a83f1604157a8dd08c7e3e4b94e5085140bea48f5e6bf4de04ec51694591",
+      "sha256": "f38b43cb0d52cafe8b4c643a1b1e41567b83fd30044267e73b840b0928c15b63",
       "input_size": [
         1448,
         1086
@@ -18672,7 +18672,7 @@
         2896,
         2172
       ],
-      "bytes": 554540,
+      "bytes": 568726,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -18712,8 +18712,8 @@
         "assets/art/april29/CGAK15A.png"
       ],
       "path": "april29/CGAK15A.webp",
-      "input_sha256": "fe70780cf7593e0d1786fc8b203da92116a9086e315324382e651ec1ceb1c0cc",
-      "sha256": "106fca8a406014a8d7ad740b31c52543c12a77be99393f72e498db9428a2d60e",
+      "input_sha256": "3b8621f6d429858dff83998ce77ce7fef6b061ec589908b93d614f0030275407",
+      "sha256": "00516db4b5bdd1a769c0f1b0dc1cc833f7b2570f08e4218597fcc6d1a80703e0",
       "input_size": [
         1448,
         1086
@@ -18722,7 +18722,7 @@
         2896,
         2172
       ],
-      "bytes": 561146,
+      "bytes": 559750,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -18762,8 +18762,8 @@
         "assets/art/april29/CGAK16A.png"
       ],
       "path": "april29/CGAK16A.webp",
-      "input_sha256": "28fd8b185e24f64827afc2d8c749d0918821f107541852f4984e0f82a034b55b",
-      "sha256": "7407c82f7c3e238913fa0994982b946ab9c953d605c6d84fa1210eb2c9dc9b2e",
+      "input_sha256": "9b0a538b851b0a129f2c48d0a8a78910a7a91e53ce4d0001968667c0c18f27e1",
+      "sha256": "e7ef60225ae1b475a86f5d76d374f69b558d4916ab91801dc826a9e99a312d0c",
       "input_size": [
         1448,
         1086
@@ -18772,7 +18772,7 @@
         2896,
         2172
       ],
-      "bytes": 558534,
+      "bytes": 557528,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -18812,8 +18812,8 @@
         "assets/art/april29/CGAK17A.png"
       ],
       "path": "april29/CGAK17A.webp",
-      "input_sha256": "1823cc733355e97dff2c5214285fdb45fccaae54c7bd0ea427527be4efe672e2",
-      "sha256": "18b7da691c68afd96c9bef986f5d52714162b373348591f3b35dfdff9cd40379",
+      "input_sha256": "92396eae9085d8bc20259ac649fe476ca534948502f3c3eed782d5d4b174153d",
+      "sha256": "29a21425353b91a9a55256d98215370e440a2cbcb2f581c9342672df2a9b0af4",
       "input_size": [
         1448,
         1086
@@ -18822,7 +18822,7 @@
         2896,
         2172
       ],
-      "bytes": 571366,
+      "bytes": 555358,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -18837,8 +18837,8 @@
         "assets/art/april29/CGAK18A.png"
       ],
       "path": "april29/CGAK18A.webp",
-      "input_sha256": "8886d1489c57846de98efec4ddc84cbd7fe7d8c6001838663111a6107cfefacf",
-      "sha256": "58d23f69dc253168f576fe5143fc1236d1758c4e4df43c5b8992d81cd309ae37",
+      "input_sha256": "3f14e84f77575a5d233fe5f5fcbfe1cf7cce57911299d96da9d42aad11303cd3",
+      "sha256": "e1921a777b2ebe2a001922e6ca03e4fa004939c52ef654c608f41782fa030b5c",
       "input_size": [
         1448,
         1086
@@ -18847,7 +18847,7 @@
         2896,
         2172
       ],
-      "bytes": 572088,
+      "bytes": 555694,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -18887,8 +18887,8 @@
         "assets/art/april29/CGAK19A.png"
       ],
       "path": "april29/CGAK19A.webp",
-      "input_sha256": "3e4607c5c7c952902ae06fc8da427e6a7cb26e9eaa7f3116f3e75b8100e843a9",
-      "sha256": "20ed2df001d6db978892a982fe63b49b9d7fbe4cccc2574c29d161f3956c4467",
+      "input_sha256": "2682fa1098e8bf66153e99475c7f8cb9340aaa9b15d433d03c74c2d805148491",
+      "sha256": "a6c9d10e4df26a9e1589895a4e04ce9e993de8c4eb5195cc73306f7973218d3c",
       "input_size": [
         1448,
         1086
@@ -18897,7 +18897,7 @@
         2896,
         2172
       ],
-      "bytes": 553776,
+      "bytes": 552470,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -18937,8 +18937,8 @@
         "assets/art/april29/CGAK20A.png"
       ],
       "path": "april29/CGAK20A.webp",
-      "input_sha256": "ecb245e3fbe70d76246bc6b10ca70367260fc0a3674efb509d2d7720a6e8c8f2",
-      "sha256": "075744596f4e5f1332abd6e155ae13b4d458ac78367d2efd36f5d19ed9dc118d",
+      "input_sha256": "35373c3b3bc8d8ab47b31c84ac59e3952cfe10aa96ea572704531e8b8ff8cb1a",
+      "sha256": "4f0fa29714fdaa5d32182ad47bb705b0f7e262c39d31c7b49e062a0aa72b8071",
       "input_size": [
         1448,
         1086
@@ -18947,7 +18947,7 @@
         2896,
         2172
       ],
-      "bytes": 553530,
+      "bytes": 552484,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -18987,8 +18987,8 @@
         "assets/art/april29/CGAK21A.png"
       ],
       "path": "april29/CGAK21A.webp",
-      "input_sha256": "f8408278d1aa5cd710bfaf39720fffa2ef55c4ff7832a6d225668afff63da5cb",
-      "sha256": "6901ee27f9bbbce231e9a2fd108490a12f0c488a4cccd491c68fbaa0d2e11bcf",
+      "input_sha256": "c953b459aba8fa9bd4c557950f9908b3a43b68edf89fe5efc8841ae12210a652",
+      "sha256": "5cb522d39ae96f97087b9a08ebefa6a19672650397e75d079f08de01e32c7fc4",
       "input_size": [
         1448,
         1086
@@ -18997,7 +18997,7 @@
         2896,
         2172
       ],
-      "bytes": 569172,
+      "bytes": 568990,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -19012,8 +19012,8 @@
         "assets/art/april29/CGAK22A.png"
       ],
       "path": "april29/CGAK22A.webp",
-      "input_sha256": "60d80fd5902b4a5b71671ae1b9b87a2e2b184e829806199abec85a6816417a3f",
-      "sha256": "e9ca89721c6e76f9fb2e49f51030413f1c026e247878f4d3df97c31015cafd22",
+      "input_sha256": "71850ea94bf828855473c4c53b455689dad27caef8261655ea0a8666de801f2c",
+      "sha256": "03aac24698e8bcb12d46cfee3e4e5b13534f1b2c7c56131cb95cbc919022911d",
       "input_size": [
         1448,
         1086
@@ -19022,7 +19022,7 @@
         2896,
         2172
       ],
-      "bytes": 572300,
+      "bytes": 571506,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -19062,8 +19062,8 @@
         "assets/art/april29/CGAK23A.png"
       ],
       "path": "april29/CGAK23A.webp",
-      "input_sha256": "d9192db3b6fe154ecf54221159699fbb361f54e578db64795187d8c3cb6f1df1",
-      "sha256": "bfa4af00b07d6a370a1811869639db60497b3bec67f237282bf2497743e0f866",
+      "input_sha256": "80723f4ce924c611b4c5799e97073612b8b3fe12b1fbead3eee7230c5b554561",
+      "sha256": "438385c333d7f2c94e288ad1bb64bb540b3fe33bf3adef912cf9d57114c0a3ab",
       "input_size": [
         1448,
         1086
@@ -19072,7 +19072,7 @@
         2896,
         2172
       ],
-      "bytes": 557300,
+      "bytes": 555930,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -19112,8 +19112,8 @@
         "assets/art/april29/CGAK25A.png"
       ],
       "path": "april29/CGAK25A.webp",
-      "input_sha256": "8958de7d493aa843236c537aae207daf9030996ce338356c1d244cce8b8e94ea",
-      "sha256": "d640935728048599405eff78ccf19a7b1fd1b821fe1595640697ed9480112851",
+      "input_sha256": "f9493b0ca1ae0d0d8ff1c9fea925fe3d2e11b303dd4fdc33ab480a62edfbaae1",
+      "sha256": "df90a8e18aaeaa6a9f58fa3d202f4f223e60756a2269a8c8e4aa20280f3860a6",
       "input_size": [
         1448,
         1086
@@ -19122,7 +19122,7 @@
         2896,
         2172
       ],
-      "bytes": 572660,
+      "bytes": 571590,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -19187,8 +19187,8 @@
         "assets/art/april29/CGAK26E.png"
       ],
       "path": "april29/CGAK26E.webp",
-      "input_sha256": "bf8e177710f100c7810a2f8e934937e036d9671aeb6d6ca54b63c98fc8c77361",
-      "sha256": "56bdd47082c3121c5e07df8b45e68e1d0ab7a50a4b8dd0de102ceae0c1b65ecb",
+      "input_sha256": "98cd3a964c42308c12115ddd39c42149d3013bbf28661a1cd601f0e2ab3eb3ea",
+      "sha256": "401b3b9a893d3b161652e691783348f1808aa6f1b739bb85b166ccfc9ad584c5",
       "input_size": [
         1448,
         1086
@@ -19197,7 +19197,7 @@
         2896,
         2172
       ],
-      "bytes": 742102,
+      "bytes": 741218,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -20987,8 +20987,8 @@
         "assets/art/april30/CGTM12H.png"
       ],
       "path": "april30/CGTM12H.webp",
-      "input_sha256": "580db8ef5f9d7ea33b70e959d31d7ff754aa0f1bb720144b58be414e3c7ff4b2",
-      "sha256": "7c09f4fa2e94c3dcbd744049958c78b0452ff118b947d92384ca055527ea0999",
+      "input_sha256": "c9b4c4164e63aa023e7a3a8ffc0a1e8e8f7e07d822c7da58988013257836ae97",
+      "sha256": "b2c98564801a35c5002045ee1672c122bfd478ad020605b8387a8f6237fff2ac",
       "input_size": [
         1448,
         1086
@@ -20997,7 +20997,7 @@
         2896,
         2172
       ],
-      "bytes": 743518,
+      "bytes": 737660,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -21537,8 +21537,8 @@
         "assets/art/chapter-two/CGNG10.png"
       ],
       "path": "chapter-two/CGNG10.webp",
-      "input_sha256": "fecc932422e625a02c29f89d75957f340b69500bf41cbb1e7106c174d27986f3",
-      "sha256": "178c28bee2e72b77941dbfc5fae15a960fdcb825bc0bfd07784dc43780d31d04",
+      "input_sha256": "67450a761f49b9a9117f2caca6a288a90839ae25cce2741b442ed4abd7990837",
+      "sha256": "6e3df7d2df8a0d6c061677bbc15f16fdccf61918c6fe057c5c52bd0ace123136",
       "input_size": [
         1448,
         1086
@@ -21547,7 +21547,7 @@
         2896,
         2172
       ],
-      "bytes": 697708,
+      "bytes": 639942,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -21562,8 +21562,8 @@
         "assets/art/chapter-two/CGNG10Z.png"
       ],
       "path": "chapter-two/CGNG10Z.webp",
-      "input_sha256": "1a01145d2676b2a0967b2a59294b409a6b55d62146f858137c5b45eadcff5e4e",
-      "sha256": "8ca472b3395ad8dd4b3b8e493cf6f580ef5c6671d3a675a04d28f54de1a1514b",
+      "input_sha256": "98e6507f6fe4b9e1a5aba7b49d8ff5a02ecdf47417ebfdb4fc0b6b6ce2f10264",
+      "sha256": "26fc878923df6e41504728e3f4ca63369ce98f7340d1d2fc31ae431125d9278b",
       "input_size": [
         1448,
         1086
@@ -21572,7 +21572,7 @@
         2896,
         2172
       ],
-      "bytes": 631264,
+      "bytes": 692662,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -21587,8 +21587,8 @@
         "assets/art/chapter-two/CGNG12Z.png"
       ],
       "path": "chapter-two/CGNG12Z.webp",
-      "input_sha256": "4d59a558f4e694c312d83db17cf50ca673557daae21ce2cdc760bba83f6d35af",
-      "sha256": "dffe37775ee6bdefcd1db37f27b5adf486e0d69840719b6bbc9644ffaeb5ef1b",
+      "input_sha256": "23eec1bbbffd9918c45ca53c3ffefb8ea7f71a27d42a00743e360d654b7e852e",
+      "sha256": "f7b5e8ca9a8ec9749bd673fe8656fc0ba539f3f812f2f0dfe5ee0b552d6cfd12",
       "input_size": [
         1448,
         1086
@@ -21597,7 +21597,7 @@
         2896,
         2172
       ],
-      "bytes": 631514,
+      "bytes": 692630,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -21614,8 +21614,8 @@
         "assets/art/scene-lighting/CGNG13Z_WINDOW_RIGHT.png"
       ],
       "path": "chapter-two/CGNG13Z.webp",
-      "input_sha256": "830e6dc58e898bd0b42be11219f1c194c94f0368b410368df596e7bd06d16934",
-      "sha256": "4b07e54dc183b934c9c6e3a1544e8c8452712a494826f46b39aa20470ca2b3b8",
+      "input_sha256": "9f3f9c4e9cefcf090b8e6f02da378118d67403885b5d5d5e04b9ae6e7784099b",
+      "sha256": "0519749dff44cf0e1ce1f16bde9e691e838ddd691af22e666c8a31fa07390621",
       "input_size": [
         1448,
         1086
@@ -21624,7 +21624,7 @@
         2896,
         2172
       ],
-      "bytes": 631332,
+      "bytes": 692374,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -21639,8 +21639,8 @@
         "assets/art/chapter-two/CGNG14Z.png"
       ],
       "path": "chapter-two/CGNG14Z.webp",
-      "input_sha256": "a365f70d472c6a6949bffd26be1955888e223e683316b1e0f9d49921b91aea68",
-      "sha256": "6d534f7fa43c4aa40788895fd894c39ab56c65a78b6aa654b4dd10d98037ec8c",
+      "input_sha256": "857623e422ac4579ed6a3ab5c9ee5938e028803dd70d8cbb3b54db282329e515",
+      "sha256": "56b3eedf64168a6711eaad9ceb749593cd598ad7245a324cbc832fb091e5e025",
       "input_size": [
         1448,
         1086
@@ -21649,7 +21649,7 @@
         2896,
         2172
       ],
-      "bytes": 631952,
+      "bytes": 692580,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -21666,8 +21666,8 @@
         "assets/art/scene-lighting/CGNG16Z_WINDOW_RIGHT.png"
       ],
       "path": "chapter-two/CGNG16Z.webp",
-      "input_sha256": "f7edb9740975cfc8d90c734e3b9dc1d4e0a4b605053d3cec071719531eca25c7",
-      "sha256": "6e9999d4a56ff59d8a158f66d252bce005cded58549fb3a4a65116cfa98cfc06",
+      "input_sha256": "951bf6e5be14aa550aaa3f77e1abb4c8e0265364e4547fcff8cafb874dfefd2e",
+      "sha256": "d1d248e4c0b9b2e0341e54bcc4b7670dd3411b12b4ec3b59d700c67c8af2cb7d",
       "input_size": [
         1448,
         1086
@@ -21676,7 +21676,7 @@
         2896,
         2172
       ],
-      "bytes": 631842,
+      "bytes": 692192,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -21693,8 +21693,8 @@
         "assets/art/scene-lighting/CGNG17Z_WINDOW_RIGHT.png"
       ],
       "path": "chapter-two/CGNG17Z.webp",
-      "input_sha256": "733aba79e25a67a1290b9fbe59641d4b30a453d8726ebbf60f1226fada19242b",
-      "sha256": "c144fda0a04a6f75b4134180cf092d4b2c5e568e924ec3b96cfa805627b63185",
+      "input_sha256": "8512d2209b2c868b414652f54eb5112c306c89990370e0b2a6421151dc604311",
+      "sha256": "725b743b46370951de2f07def4de5c9cc77c3f0433fa8ef081589069a974a25d",
       "input_size": [
         1448,
         1086
@@ -21703,7 +21703,7 @@
         2896,
         2172
       ],
-      "bytes": 630654,
+      "bytes": 691236,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -21718,8 +21718,8 @@
         "assets/art/chapter-two/CGNG18.png"
       ],
       "path": "chapter-two/CGNG18.webp",
-      "input_sha256": "77fc2948eae451a4f14a81944451337afa12414f04ad2bc12bb1dadc605bdad3",
-      "sha256": "0b95815f78d75bf281eba5efbd37f0e5272e42d11bb1f8075697c95fb4934e7c",
+      "input_sha256": "3ba6655abcd62c25f0c4246606b2e2423dbd2da63ec531aefd586e8798a6ff0e",
+      "sha256": "af8c3603584acc68748ffcf7e7234fa0ddc44055348c70c18036ad9856fe42df",
       "input_size": [
         1448,
         1086
@@ -21728,7 +21728,7 @@
         2896,
         2172
       ],
-      "bytes": 696308,
+      "bytes": 637756,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -21743,8 +21743,8 @@
         "assets/art/chapter-two/CGNG30.png"
       ],
       "path": "chapter-two/CGNG30.webp",
-      "input_sha256": "fb5ed3c4415129c43e3e5c35426034bda26aa704f8b8beb8bd4daffe19987f1c",
-      "sha256": "c088e7512abb2e9d8fed3fba2827af443bdda606a73d4a6ddc560b06c587cca3",
+      "input_sha256": "8c5d674c54c3cc4ee697e9f2ca3ba600577c67312afdf7437205966ab2ba066a",
+      "sha256": "582a463428e26e7f67573a857f99ccb86648d41dd6a298a4ac608a0945555133",
       "input_size": [
         1055,
         1491
@@ -21753,7 +21753,7 @@
         2110,
         2982
       ],
-      "bytes": 865720,
+      "bytes": 995564,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -21770,8 +21770,8 @@
         "assets/art/scene-lighting/CGNG31_WINDOW_RIGHT.png"
       ],
       "path": "chapter-two/CGNG31.webp",
-      "input_sha256": "7ced7e4819e6e193e5bc525fa3fff1eb7a5b4577b44adcb4c9bbddcbd123dd0d",
-      "sha256": "d779c5e6eb6a8dc5ead3c76336193c0734bbb261b26613ed29df1ebea5c3db8b",
+      "input_sha256": "5be1eee3d0ac55d857b50851f9703c00a4bc39897214e351cfd4fa26a21b7900",
+      "sha256": "63d348b58c789a2b91b22a272ba4235598f6630edebdff5159be026f88eaa53a",
       "input_size": [
         1055,
         1491
@@ -21780,7 +21780,7 @@
         2110,
         2982
       ],
-      "bytes": 864010,
+      "bytes": 996274,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -21795,8 +21795,8 @@
         "assets/art/chapter-two/CGNG32.png"
       ],
       "path": "chapter-two/CGNG32.webp",
-      "input_sha256": "fcdeb8cfbc1ccaaf66fed3cb362772eed69371394f7972152bb3d8c3a0b10896",
-      "sha256": "0e9f8f94f92b49cad99d38069ed4bbcf1ef541d237bfdfb757231d9d50834f0d",
+      "input_sha256": "157ac258676286c4709f29f9c3dbe0a8a52293024bfd4cb75f9b78ced3d897b9",
+      "sha256": "c97e8201180ac8b2772be4ca85ab9ee117d19a2693c19428659fb3c83882c044",
       "input_size": [
         1055,
         1491
@@ -21805,7 +21805,7 @@
         2110,
         2982
       ],
-      "bytes": 865014,
+      "bytes": 996926,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -21822,8 +21822,8 @@
         "assets/art/scene-lighting/CGNG33_WINDOW_RIGHT.png"
       ],
       "path": "chapter-two/CGNG33.webp",
-      "input_sha256": "5e0dc87c65a50e192882ed0bf88c5b23542c5032dc2280a0fed1402b374c44e9",
-      "sha256": "d9dc82f7c2a8e662d80efdfe6b41353f5915876652e8105c192df3324a70d932",
+      "input_sha256": "44eaf4741b9323ffb7c039af654255318a64567fd11951f99627b368ac0e7fa0",
+      "sha256": "9d0178fad7e5b6c3d32635ee2f2814926e3297df280f37a84e7afdaea5957950",
       "input_size": [
         1055,
         1491
@@ -21832,7 +21832,7 @@
         2110,
         2982
       ],
-      "bytes": 861930,
+      "bytes": 988534,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -21847,8 +21847,8 @@
         "assets/art/chapter-two/CGNG34.png"
       ],
       "path": "chapter-two/CGNG34.webp",
-      "input_sha256": "f72fabed811b09c4005f442e431fe6c343a42438b7beada1b35e9378cc5007bd",
-      "sha256": "0e123c633320f5b8b665df2a05a7fed831d8e2479a3a07e7cb03c8dc9364586d",
+      "input_sha256": "79a8ad5aca3e460d595066a40a4e59e758a4aeb31316750792a0ef3e2ecea360",
+      "sha256": "2086f7295327b70bf798c6c3d7203bb223a49bdf629fd69e8dcfe5dd63213ed9",
       "input_size": [
         1055,
         1491
@@ -21857,7 +21857,7 @@
         2110,
         2982
       ],
-      "bytes": 867834,
+      "bytes": 996972,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -24047,8 +24047,8 @@
         "assets/art/may04-06/CGAK12P.png"
       ],
       "path": "may04-06/CGAK12P.webp",
-      "input_sha256": "ddbab9a7ae586eb491f62e1401845c4442f94a011f4335d07ab5a1494bf11b65",
-      "sha256": "5b94acb9825d064e780355699eb45e40a84dcc41ebd891007e70d0c1d5aa00b0",
+      "input_sha256": "3334242b65230ff2da269581bba1eda81d7ea6c84852fbe18bb7cb47244639e9",
+      "sha256": "f3e4dc642642cd9caed9c0ee11d887dc027225f94d9c253165fbe4c5209246b4",
       "input_size": [
         1448,
         1086
@@ -24057,7 +24057,7 @@
         2896,
         2172
       ],
-      "bytes": 703970,
+      "bytes": 702142,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -24197,8 +24197,8 @@
         "assets/art/may04-06/CGAK15P.png"
       ],
       "path": "may04-06/CGAK15P.webp",
-      "input_sha256": "00b2adfc4160b3cc124ff134b49360ef7580833dbb679624d35afd447eedf9ed",
-      "sha256": "ab5f8b26ce906be64909cc1e362e18aac0f92657f7af3a7fba1ee5eade47f467",
+      "input_sha256": "0b6d76f1819c09ec4c506cd5a79ea7aaa7dfe04286fc5030d27ca1484f5d619f",
+      "sha256": "e8ffab8ad31e8af73c5f559de6cedc2be556e7243368b9577691a99e0f41292b",
       "input_size": [
         1448,
         1086
@@ -24207,7 +24207,7 @@
         2896,
         2172
       ],
-      "bytes": 718266,
+      "bytes": 694282,
       "alpha": true,
       "scale": 2,
       "status": "ready"
@@ -25822,8 +25822,8 @@
         "assets/art/may08/CGTM10GH.png"
       ],
       "path": "may08/CGTM10GH.webp",
-      "input_sha256": "995c0765a588de0c7216d0c7c4e3ddf29941145922a6f9c187c17d67a46d9a82",
-      "sha256": "85e7542d8cd6afcec275e83e7cde3637e205833fb4de0ce7622ad6541b0114b6",
+      "input_sha256": "48484faffcec6fe014c7b2dfb9a6e2ae08152dfddbcb400ba55f065e03e05881",
+      "sha256": "c32302f8e7072d40cbea4540819fd8b4eb33a050f12ebcb9e8753053141200b0",
       "input_size": [
         1448,
         1086
@@ -25832,7 +25832,7 @@
         2896,
         2172
       ],
-      "bytes": 750688,
+      "bytes": 745054,
       "alpha": true,
       "scale": 2,
       "status": "ready"
