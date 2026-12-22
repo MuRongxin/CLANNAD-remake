@@ -453,7 +453,7 @@ fn stage(source: Source, output: &mut File, progress: &Progress) -> Result<Optio
 fn install_at(root: &Path, source: Source, progress: &Progress) -> Result<Arc<Layer>> {
     fs::create_dir_all(root).context("无法创建美术更新目录")?;
     let lock = File::open(root)?;
-    lock.try_lock().context("另一个游戏正在更新美术")?;
+    crate::file_lock::try_exclusive(&lock, "另一个游戏正在更新美术")?;
     let batch = match &source {
         Source::Images(paths) => Some(images::Batch::Files(paths)),
         Source::Custom(edit) => Some(images::Batch::Reviewed(edit)),
