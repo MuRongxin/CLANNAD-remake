@@ -8,6 +8,7 @@ pub(super) enum Icon {
     Restore,
     Layers,
     Folder,
+    AddImage,
     Expand,
     Brush,
     Pair,
@@ -78,6 +79,14 @@ impl Canvas<'_> {
                 for y in [10., 14.] {
                     stroke(&[[1., y], [10., y + 4.5], [19., y]]);
                 }
+            }
+            AddImage => {
+                stroke(&[[11., 16.], [1., 16.], [1., 2.], [17., 2.], [17., 10.]]);
+                stroke(&[[1., 13.], [6., 8.], [11., 13.]]);
+                stroke(&[[13., 15.], [20., 15.]]);
+                stroke(&[[16.5, 11.5], [16.5, 18.5]]);
+                let [x, y] = point([12., 6.]);
+                rounded(self.f, [x - 2., y - 2., 4., 4.], tint, 2., 1.2);
             }
             Folder => stroke(&[
                 [1., 16.],
