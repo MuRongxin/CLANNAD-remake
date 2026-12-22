@@ -122,6 +122,11 @@ impl Catalogue {
     }
 }
 
+fn png_dimensions(bytes: &[u8]) -> [u32; 2] {
+    let dim = |start| u32::from_be_bytes(bytes[start..start + 4].try_into().unwrap());
+    [dim(16), dim(20)]
+}
+
 fn catalogue(patch: Option<Arc<patch::Layer>>) -> Catalogue {
     let mut catalogue = Catalogue::default();
     for &(path, hash, size) in HD_SOURCES {
@@ -131,8 +136,9 @@ fn catalogue(patch: Option<Arc<patch::Layer>>) -> Catalogue {
     for (bytes, path) in super::base_textures() {
         if let (Some(bytes), Some(path)) = (bytes, path) {
             // These PNGs are not part of the generated chapter asset table.
-            let dim = |start| u32::from_be_bytes(bytes[start..start + 4].try_into().unwrap());
-            catalogue.add(path, &digest(bytes), [dim(16), dim(20)]);
+            let hash = patch.as_ref().and_then(|p| p.hash(path))
+                .map(str::to_owned).unwrap_or_else(|| digest(bytes));
+            catalogue.add(path, &hash, png_dimensions(bytes));
         }
     }
     catalogue.patch = patch;

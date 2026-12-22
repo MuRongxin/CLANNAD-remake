@@ -510,6 +510,11 @@ impl Ui {
         if pointer == (-1., -1.) && self.panel.dragging.is_some() {
             return;
         }
+        if let Some(editor) = &mut self.art_editor {
+            if self.cursor != pointer { editor.pointer(pointer); }
+            self.cursor = pointer;
+            return;
+        }
         if self.view == View::Timeline { self.timeline.pointer_moved(pointer); }
         if matches!(self.view, View::Save | View::Load) && pointer != (-1., -1.) {
             self.archive_drag(pointer);
@@ -596,6 +601,10 @@ impl Ui {
         }
     }
     pub fn menu_key(&mut self, key: &Key) -> Option<Signal> {
+        if self.art_editor.is_some() {
+            self.art_key(key);
+            return Some(Signal::None);
+        }
         if self.update_key(key) { return Some(Signal::None); }
         if self.view == View::Timeline { return self.timeline_key(key); }
         if self.view == View::LegacyImport { return self.legacy_import_key(key); }

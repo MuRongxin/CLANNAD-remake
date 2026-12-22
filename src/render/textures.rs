@@ -3,7 +3,7 @@ use super::{
     PresentedArtwork, Quad, hd_art,
     ArtKey, Frame, original_art::Pack,
 };
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use image::RgbaImage;
 use std::{
     borrow::Cow,
@@ -133,6 +133,7 @@ impl HdCache {
 }
 
 pub(super) struct TextureCache {
+    edit_preview: std::sync::Weak<RgbaImage>,
     picture_source: std::sync::Weak<crate::audio::sources::Sources>,
     movie: Option<crate::movie_stream::Playback>,
     movie_frame: Option<wgpu::BindGroup>,
@@ -158,6 +159,7 @@ impl TextureCache {
         sources: Vec<Option<&'static str>>,
     ) -> Result<Self> {
         Ok(Self {
+            edit_preview: Default::default(),
             picture_source: Default::default(),
             movie: None,
             movie_frame: None,
@@ -182,6 +184,11 @@ impl TextureCache {
     ) -> Result<bool> {
         self.frame += 1;
         let quads = &frame.quads;
+        let preview = frame.edit_preview.as_ref().map(Arc::downgrade).unwrap_or_default();
+        if !self.edit_preview.ptr_eq(&preview) {
+            self.groups.remove(&super::EDIT_PREVIEW_TEXTURE);
+            self.edit_preview = preview;
+        }
         let hd_enabled = frame.hd_art;
         let patch = hd_art::patch::active();
         if self.patch.as_ref().map(Arc::as_ptr) != patch.as_ref().map(Arc::as_ptr) {
@@ -372,7 +379,9 @@ impl TextureCache {
                 *last_used = self.frame;
                 continue;
             }
-            let image = if index == super::TITLE_LETTERS_TEXTURE {
+            let image = if index == super::EDIT_PREVIEW_TEXTURE {
+                Cow::Borrowed(frame.edit_preview.as_deref().context("缺少美术预览")?)
+            } else if index == super::TITLE_LETTERS_TEXTURE {
                 Cow::Borrowed(&crate::title_lettering::ATLAS.image)
             } else if (super::TIMELINE_NAV_TEXTURE..super::TIMELINE_NAV_TEXTURE+3).contains(&index) {
                 Cow::Owned(crate::ui::timeline_navigation_texture(index-super::TIMELINE_NAV_TEXTURE))
