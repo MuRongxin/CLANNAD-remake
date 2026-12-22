@@ -17,7 +17,18 @@
       "version": "20261222"
     }
   },
-  "patches": {},
+  "patches": {
+    "v2.2.0": {
+      "bytes": 2076803,
+      "notes": [
+        "修正教室背景 BG021E 的座椅与人物细节。"
+      ],
+      "published_at": "2026-12-22T14:31:24Z",
+      "sha256": "a5d212fb0b5a75e2df46226785f2fad112ec3a9cd847ef0d66acba1d9dbefc12",
+      "tag": "patch-v2.2.0-1",
+      "url": "https://github.com/MuRongxin/CLANNAD-remake/releases/tag/patch-v2.2.0-1"
+    }
+  },
   "platforms": {
     "android-arm64": "v2.2.0",
     "ios-arm64": "v2.2.0",
