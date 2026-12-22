@@ -104,8 +104,8 @@ Android 可轻点台词推进，点选分支，用系统返回键打开菜单或
 
 | 下载 | 完整安装 | 下载大小 |
 | --- | ---: | ---: |
-| [2× 高清美术扩展包][hd-2x] | 3 个 ZIP | 约 5.68 GB |
-| [4× 高清美术扩展包][hd-4x] | 10 个 ZIP | 约 19.25 GB |
+| [2× 高清美术扩展包][hd-2x] | 3 个 ZIP | 约 5.69 GB |
+| [4× 高清美术扩展包][hd-4x] | 10 个 ZIP | 约 19.28 GB |
 
 进入 **设置 → 显示与画面 → 高清素材**，点击「选择资源包」。后续可用「补充资源包」追加缺少的图片。没有匹配的高清图时，游戏会使用标准图。
 
@@ -257,8 +257,8 @@ NRO 和精简 NSP 使用 SD 卡上 `switch/clannad-remake/` 下并排的 `data/`
 本项目由玩家制作，与原作发行方无隶属关系。原作及 TV 动画的角色、美术、文字、音乐、配音、影像和标识等权利归各自权利人所有。请支持正版《CLANNAD》。
 
 [game-release]: https://github.com/MuRongxin/CLANNAD-remake/releases
-[hd-2x]: https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-2x-20261214
-[hd-4x]: https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-4x-20261214
+[hd-2x]: https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-2x-20261222
+[hd-4x]: https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-4x-20261222
 [linux]: https://github.com/MuRongxin/CLANNAD-remake/tree/main
 [windows]: https://github.com/MuRongxin/CLANNAD-remake/tree/windows_platform
 [android]: https://github.com/MuRongxin/CLANNAD-remake/tree/android_platform
