@@ -19,7 +19,7 @@ pub(super) fn pick(progress: &Progress) -> Result<Selection> {
     Ok(selection)
 }
 
-// None permits the normal updater's ZIP. The editor only accepts images.
+// None allows ZIP or images for updates and settings. Scene editing takes images only.
 pub(super) fn select(many: Option<bool>) -> Result<Selection> {
     let dir = location()?.join(".selection");
     if dir.exists() {

@@ -236,10 +236,11 @@ impl Ui {
         self.draw_segmented_choices(
             f,
             "art_style",
-            [375., row_y(1), 216., 40.],
+            [375., row_y(1), 320., 40.],
             [
                 ("重绘", Action::Setting(SettingChange::OriginalArt(false))),
                 ("原版", Action::Setting(SettingChange::OriginalArt(true))),
+                ("自定义", Action::Customize(super::art_editor::Control::Open)),
             ],
             selected,
             motion,
@@ -248,7 +249,7 @@ impl Ui {
             f.text(
                 "original_art_status",
                 "正在读取原版目录…",
-                [605., row_y(1) + 9., 210., 30.],
+                [704., row_y(1) + 9., 135., 30.],
                 16.,
                 MUTED,
             );
