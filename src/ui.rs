@@ -14,6 +14,7 @@ use clannad_remake::{
 };
 use std::{path::PathBuf, time::Instant};
 mod archive;
+mod art_editor;
 mod restore;
 mod save_files;
 mod achievements;
@@ -88,6 +89,7 @@ pub enum View {
 }
 #[derive(Clone, Debug)]
 pub enum Action {
+    Customize(art_editor::Control),
     Update(updates::Control),
     Controller(gamepad::Control),
     LegacyImport(legacy_import::Control),
@@ -214,6 +216,7 @@ pub struct Ui {
     achievements: achievements::State,
     legacy_import: legacy_import::State,
     menu: menu::MenuState,
+    art_editor: Option<art_editor::Editor>,
     choices: choices::ChoiceState,
     confirmation: confirm::State,
     navigation: Vec<View>,
@@ -368,6 +371,7 @@ impl Ui {
             title: title::TitleState::default(),
             credits: credits::State::default(),
             menu: menu::MenuState::default(),
+            art_editor: None,
             choices: choices::ChoiceState::default(),
             confirmation: confirm::State::default(),
             navigation: Vec::new(),
@@ -757,6 +761,15 @@ impl Ui {
         }
     }
     fn perform_inner(&mut self, action: Action) -> Signal {
+        if self.art_editor.is_some() {
+            match action {
+                Action::Customize(control) => self.art_control(control),
+                Action::Back => self.art_control(art_editor::Control::Back),
+                Action::Fullscreen => return Signal::Fullscreen,
+                _ => {}
+            }
+            return Signal::None;
+        }
         if self.updates.open() {
             match action {
                 Action::Update(control) => self.update_control(control),
@@ -783,6 +796,7 @@ impl Ui {
             return Signal::None;
         }
         match action {
+            Action::Customize(control) => self.art_control(control),
             Action::Update(control) => self.update_control(control),
             Action::Timeline(control) => self.timeline_control(control),
             Action::StartAfterStory => return self.start_after_story(),
@@ -1334,6 +1348,9 @@ impl Ui {
 
     #[cfg(any(target_os = "android", target_os = "ios"))]
     pub fn cancel_touch(&mut self) {
+        if let Some(editor) = &mut self.art_editor {
+            editor.end_drag();
+        }
         self.updates.end_drag();
         self.clear_held_inputs();
         self.finish_slider();
@@ -1365,6 +1382,7 @@ impl Ui {
             return;
         }
         self.poll_updates();
+        self.poll_art_editor();
         self.poll_timeline_import();
         self.poll_timeline_entry();
         #[cfg(target_os = "android")]
@@ -1949,6 +1967,21 @@ impl Ui {
                 [0.04, 0.08, 0.13, 0.18 * self.menu.amount],
             );
         }
+        if let Some(editor) = &mut self.art_editor {
+            if let Some((_, _, amount)) = &mut f.frost {
+                *amount *= 0.76;
+            }
+            editor.draw(
+                &mut f,
+                &mut self.buttons,
+                self.cursor,
+                !self.settings.no_window_animation,
+            );
+            if let Some((message, started)) = &self.toast {
+                toast::draw(&mut f, message, started.elapsed(), self.canvas_bounds);
+            }
+            return f;
+        }
         let menu_start = (f.quads.len(), f.text.len());
         if self.view == View::Title {
             self.reading = Default::default();
@@ -2389,17 +2422,8 @@ fn opening_scene(resource: &str) -> Option<Scene> {
         "KURO" => Scene::Black,
         "AKA" => Scene::Black,
         "SIRO" => Scene::White,
-        "BG300" => Scene::Snow,
-        "BG031" => Scene::Road,
-        "BG033" => Scene::Gate,
-        "BG080" => Scene::Sky,
-        "BG011" => Scene::Uphill,
-        "FGNG01A" => Scene::NagisaA,
-        "FGNG01B" => Scene::NagisaB,
-        "FGNG01C" => Scene::NagisaC,
-        "FGNG01D" => Scene::NagisaD,
-        "FGNG01E" => Scene::NagisaE,
-        _ => return None,
+        _ => crate::render::OPENING_ART.iter()
+            .find(|(id, _)| resource.eq_ignore_ascii_case(id))?.1,
     })
 }
 

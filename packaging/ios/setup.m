@@ -1029,9 +1029,12 @@ void clannad_ios_pick_save_folder(bool destination) {
 @end
 
 // Rust calls this on the installer worker. Only the picker itself needs UIKit.
-int clannad_ios_pick_patch(const char *path) {
+// 0 = updater, 1/2 = editor single/multiple import, 3 = export a prepared copy.
+int clannad_ios_pick_patch(const char *path, int mode) {
     if (!path || NSThread.isMainThread) return -1;
     @autoreleasepool {
+        NSURL *location = [NSURL fileURLWithFileSystemRepresentation:path
+            isDirectory:(mode != 3) relativeToURL:nil];
         ClannadPatchPicker *handler = [ClannadPatchPicker new];
         handler.done = dispatch_semaphore_create(0);
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -1041,9 +1044,17 @@ int clannad_ios_pick_patch(const char *path) {
                 dispatch_semaphore_signal(handler.done);
                 return;
             }
-            UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc]
-                initForOpeningContentTypes:@[UTTypeZIP, UTTypePNG, UTTypeWebP] asCopy:YES];
-            picker.allowsMultipleSelection = YES;
+            UIDocumentPickerViewController *picker;
+            if (mode == 3) {
+                picker = [[UIDocumentPickerViewController alloc]
+                    initForExportingURLs:@[location] asCopy:YES];
+            } else {
+                NSArray<UTType *> *types = mode == 0 ? @[UTTypeZIP, UTTypePNG, UTTypeWebP]
+                                                      : @[UTTypePNG, UTTypeWebP];
+                picker = [[UIDocumentPickerViewController alloc]
+                    initForOpeningContentTypes:types asCopy:YES];
+                picker.allowsMultipleSelection = mode != 1;
+            }
             picker.delegate = handler;
             [host presentViewController:picker animated:YES completion:nil];
             picker.presentationController.delegate = handler;
@@ -1052,15 +1063,16 @@ int clannad_ios_pick_patch(const char *path) {
         if (handler.failed) return -1;
         NSArray<NSURL *> *files = handler.files;
         if (files.count == 0) return 0;
+        if (mode == 3) return 1;
         if (files.count > 1024) return -2;
         NSFileManager *manager = NSFileManager.defaultManager;
-        NSURL *folder = [NSURL fileURLWithFileSystemRepresentation:path isDirectory:YES relativeToURL:nil];
+        NSURL *folder = location;
         unsigned long long total = 0;
         for (NSURL *source in files) {
             NSString *name = source.lastPathComponent;
             NSString *ext = name.pathExtension.lowercaseString;
             BOOL zip = [ext isEqualToString:@"zip"];
-            if (!source.isFileURL || (zip ? files.count != 1 :
+            if (!source.isFileURL || (zip ? mode != 0 || files.count != 1 :
                 !([ext isEqualToString:@"png"] || [ext isEqualToString:@"webp"]))) return -2;
             NSDictionary *attrs = [manager attributesOfItemAtPath:source.path error:nil];
             if (![attrs[NSFileType] isEqualToString:NSFileTypeRegular]) return -1;
