@@ -41,25 +41,24 @@
     }
   },
   "platforms": {
-    "android-arm64": "v2.2.0",
-    "ios-arm64": "v2.2.0",
-    "linux-x86_64": "v2.2.0",
-    "macos-arm64": "v2.2.0",
-    "windows-x64": "v2.2.0"
+    "android-arm64": "v2.2.1",
+    "ios-arm64": "v2.2.1",
+    "linux-x86_64": "v2.2.1",
+    "macos-arm64": "v2.2.1",
+    "windows-x64": "v2.2.1"
   },
   "releases": {
-    "v2.2.0": {
+    "v2.2.1": {
       "notes": [
-        "简化 Windows、Linux 和 macOS 的高清素材设置，可根据安装状态导入或管理高清包。",
-        "修复解锁「长长的坡道」或「樱花再开时」后，打开「本地成就」可能导致游戏崩溃的问题。",
-        "更新角色立绘和事件 CG，减少切换表情时发型、脸型的跳变。",
-        "支持在设置中导入 2× 和 4× 高清美术包。",
-        "支持导入原版存档、成就和鉴赏进度，桌面版新增手柄操作。",
-        "改善 Windows 和 Android 影片播放稳定性，降低 Android 加载高清图时的内存占用。"
+        "在「环境设置 → 系统」点击「检查更新」，可查看游戏、美术补丁和高清素材包版本。启动时不会主动联网。",
+        "在「游戏美术」中导入自定义图片或 ZIP，也可以在暂停菜单里导出和替换当前场景的重绘图片。",
+        "新增纯净阅读模式，时间线支持搜索、收藏和防剧透，CG 鉴赏支持按人物筛选和收藏差分。",
+        "在「特别收录」中管理存档，支持与原版官方中文版互相导入和导出存档。",
+        "优化菜单、读档和配乐切换，修正片尾 CG 的解锁时机。"
       ],
-      "published_at": "2026-12-14T10:13:14Z",
-      "tag": "v2.2.0",
-      "url": "https://github.com/MuRongxin/CLANNAD-remake/releases/tag/v2.2.0"
+      "published_at": "2026-12-22T15:27:55Z",
+      "tag": "v2.2.1",
+      "url": "https://github.com/MuRongxin/CLANNAD-remake/releases/tag/v2.2.1"
     }
   },
   "repository": "MuRongxin/CLANNAD-remake",
