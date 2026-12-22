@@ -1,8 +1,8 @@
 //! Public release catalogue. Neither local paths nor player data leave the machine.
 use anyhow::{Context, Result, ensure};
 use chrono::{Local, NaiveDate};
-use serde::{Deserialize, Serialize};
-use std::{collections::BTreeMap, path::Path, time::Duration};
+use serde::Deserialize;
+use std::{collections::BTreeMap, time::Duration};
 
 pub(crate) const REPO: &str = "MuRongxin/CLANNAD-remake";
 pub const PATCH_LIMIT: u64 = 512 * 1024 * 1024;
@@ -13,7 +13,7 @@ const API_FEED: &str =
 const LIMIT: u64 = 64 * 1024;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 pub enum Kind {
     Game,
     Patch,
@@ -29,38 +29,6 @@ impl Kind {
             Self::Double => "2× 高清素材包",
             Self::Quad => "4× 高清素材包",
         }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Preferences {
-    pub auto: bool,
-    #[serde(default)]
-    pub dismissals: BTreeMap<Kind, Dismissal>,
-}
-impl Default for Preferences {
-    fn default() -> Self {
-        Self {
-            auto: true,
-            dismissals: BTreeMap::new(),
-        }
-    }
-}
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Dismissal {
-    pub tag: String,
-    pub until: Option<i64>,
-}
-impl Preferences {
-    pub fn dismissed(&self, kind: Kind, tag: &str, now: i64) -> bool {
-        self.dismissals
-            .get(&kind)
-            .is_some_and(|d| d.tag == tag && d.until.is_none_or(|t| t > now))
-    }
-    pub fn ignored(&self, kind: Kind, tag: &str) -> bool {
-        self.dismissals
-            .get(&kind)
-            .is_some_and(|d| d.tag == tag && d.until.is_none())
     }
 }
 
@@ -107,7 +75,7 @@ impl Release {
         let n: u32 = s.parse().ok()?;
         (n > 0 && n.to_string() == s).then_some(n)
     }
-    // Always construct the destination from an allowlisted tag, including after a cache hit.
+    // Always construct the destination from an allowlisted tag.
     pub fn link(&self) -> String {
         format!("https://github.com/{REPO}/releases/tag/{}", self.tag)
     }
@@ -193,40 +161,31 @@ fn parse(bytes: &[u8]) -> Result<Catalogue> {
     Ok(releases)
 }
 
-#[derive(Serialize, Deserialize)]
-struct Cache {
-    day: String,
-    body: String,
-}
-
 // The two authorities for file digests are both GitHub endpoints. Never let
 // an asset proxy supply the expected hash for its own response.
-fn fetch_index(mut read: impl FnMut(&str) -> Result<String>) -> Result<(String, Catalogue)> {
-    let mut from = |url: &str| -> Result<_> {
-        let body = read(url)?;
-        let catalogue = parse(body.as_bytes())?;
-        Ok((body, catalogue))
-    };
+fn fetch_index(mut read: impl FnMut(&str) -> Result<String>) -> Result<Catalogue> {
+    let mut from = |url: &str| parse(read(url)?.as_bytes());
     from(FEED).or_else(|_| from(API_FEED))
 }
 
-pub fn check(path: &Path, manual: bool) -> Result<Catalogue> {
-    let day = Local::now().date_naive().to_string();
-    if !manual
-        && std::fs::metadata(path).is_ok_and(|m| m.len() < 2 * LIMIT)
-        && let Ok(Some(cache)) = crate::settings::read_json::<Cache>(path)
-        && cache.day == day
-        && let Ok(data) = parse(cache.body.as_bytes())
-    {
-        return Ok(data);
-    }
-    let config = ureq::Agent::config_builder()
+// ureq's rustls-no-provider feature needs an explicit provider, even when
+// rustls itself has ring enabled. Both the index and art downloads use it.
+pub(crate) fn https_config() -> ureq::config::ConfigBuilder<ureq::typestate::AgentScope> {
+    let tls = ureq::tls::TlsConfig::builder()
+        .unversioned_rustls_crypto_provider(rustls::crypto::ring::default_provider().into())
+        .build();
+    ureq::Agent::config_builder()
         .https_only(true)
+        .tls_config(tls)
+}
+
+pub fn check() -> Result<Catalogue> {
+    let config = https_config()
         .max_redirects(0)
         .timeout_global(Some(Duration::from_secs(5)))
         .build();
     let agent = ureq::Agent::new_with_config(config);
-    let (body, catalogue) = fetch_index(|url| {
+    fetch_index(|url| {
         let request = agent.get(url).header(
             "User-Agent",
             concat!("clannad-remake/", env!("CARGO_PKG_VERSION")),
@@ -245,17 +204,25 @@ pub fn check(path: &Path, manual: bool) -> Result<Catalogue> {
                 .limit(LIMIT)
                 .read_to_vec()?,
         )?)
-    })?;
-    if let Err(err) = crate::settings::write_json(path, &Cache { day, body }) {
-        eprintln!("无法缓存版本清单：{err}");
-    }
-    Ok(catalogue)
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn updates_https_has_an_explicit_provider() {
+        let config = https_config().build();
+        assert!(config.https_only());
+        assert!(
+            config
+                .tls_config()
+                .unversioned_rustls_crypto_provider()
+                .is_some()
+        );
+    }
 
     fn index() -> String {
         json!({
@@ -322,7 +289,7 @@ mod tests {
     #[test]
     fn updates_use_only_github_for_the_index_and_fall_back_on_invalid_data() {
         let mut requests = vec![];
-        let (_, data) = fetch_index(|url| {
+        let data = fetch_index(|url| {
             requests.push(url.to_owned());
             Ok(if url == FEED {
                 "<html>".to_owned()
@@ -334,21 +301,5 @@ mod tests {
         assert_eq!(requests, [FEED, API_FEED]);
         assert_eq!(data[&Kind::Game].tag, "v2.10.0");
         assert!(fetch_index(|_| anyhow::bail!("offline")).is_err());
-    }
-
-    #[test]
-    fn updates_daily_cache_reopens_offline() {
-        let root = std::env::temp_dir().join(format!("game-updates-cache-{}", std::process::id()));
-        let path = root.join("update-cache.json");
-        crate::settings::write_json(
-            &path,
-            &Cache {
-                day: Local::now().date_naive().to_string(),
-                body: index(),
-            },
-        )
-        .unwrap();
-        assert_eq!(check(&path, false).unwrap()[&Kind::Game].tag, "v2.10.0");
-        std::fs::remove_dir_all(root).unwrap();
     }
 }
