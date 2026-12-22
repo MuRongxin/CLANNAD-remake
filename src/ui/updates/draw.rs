@@ -10,32 +10,19 @@ use crate::ui::{
     settings_design::{ACCENT, INK, MUTED, color, line, rounded_all_corners as rounded},
 };
 use glyphon::Weight;
-use std::time::Instant;
 
 pub(super) const ENTRY: Rect = [788., 624., 184., 38.];
-pub(super) const TRACK: Rect = [873., 282., 20., 158.];
+enum Footer {
+    None,
+    Pair,
+    Triple,
+}
+
 const SCREEN: Rect = [0., 0., 1280., 720.];
 
 fn stamp(day: u32) -> String {
     format!("{}.{:02}.{:02}", day / 10000, day / 100 % 100, day % 100)
 }
-fn dot(f: &mut Frame, x: f32, y: f32) {
-    rounded(
-        f,
-        [x - 4.5, y - 4.5, 9., 9.],
-        color([255, 254, 240], 1.),
-        4.5,
-        0.,
-    );
-    rounded(
-        f,
-        [x - 3., y - 3., 6., 6.],
-        color([224, 111, 104], 1.),
-        3.,
-        0.,
-    );
-}
-
 fn refresh_icon(f: &mut Frame, x: f32, y: f32) {
     let tint = color([40, 99, 76], 1.);
     for s in [-1., 1.] {
@@ -87,78 +74,7 @@ impl Ui {
             14.,
             MUTED,
         );
-        if self.pending_update().is_some() {
-            dot(f, 962., 632. - lift)
-        }
         self.update_button(ENTRY, Control::Check);
-    }
-
-    pub(in crate::ui) fn draw_update_hint(&mut self, f: &mut Frame) {
-        let Some(kind) = self.pending_update() else {
-            self.updates.hint_since = None;
-            return;
-        };
-        let tag = &self.updates.catalogue[&kind].tag;
-        let label = if kind == Kind::Game {
-            format!("发现新版本 {tag}")
-        } else {
-            format!("{}有更新", kind.label())
-        };
-        let (last, since) = self
-            .updates
-            .hint_since
-            .get_or_insert_with(|| (kind, Instant::now()));
-        if *last != kind {
-            *last = kind;
-            *since = Instant::now()
-        }
-        let t = if self.settings.no_window_animation {
-            1.
-        } else {
-            (since.elapsed().as_secs_f32() / 0.45).min(1.)
-        };
-        let x = 942. + 338. * (1. - t).powi(3);
-        let button = [x + 54., 644., 284., 46.];
-        let hover = self.updates.hint_focus || contains(button, self.cursor);
-        let ink = color([32, 88, 75], 1.);
-        let white = color([255, 254, 242], if hover { 1. } else { 0.92 });
-        f.horizontal_gradient([x, 644., 94., 46.], color([255, 254, 242], 0.), white);
-        f.horizontal_gradient(
-            [x + 94., 644., 244., 46.],
-            white,
-            color([239, 251, 234], 0.94),
-        );
-        for y in [644., 689.] {
-            f.horizontal_gradient(
-                [x + 48., y, 290., 1.],
-                color([91, 147, 126], 0.),
-                color([91, 147, 126], 0.54),
-            );
-        }
-        let left = x + 76.;
-        rounded(f, [left, 659., 21., 15.], ink, 2., 1.4);
-        for sign in [-1., 1.] {
-            line(f, [left + 10., 668.], [left + 10. + sign * 10., 660.], ink);
-            line(
-                f,
-                [left + 10. + sign * 10., 673.],
-                [left + 10. + sign * 4., 665.],
-                ink,
-            );
-            let ax = x + if hover { 310. } else { 306. };
-            line(f, [ax, 666.], [ax - 5., 666. + sign * 5.], ink);
-        }
-        dot(f, left + 20., 659.);
-        label_at(
-            f,
-            "update_hint",
-            label,
-            [x + 100., 653., 197., 29.],
-            18.,
-            [32, 88, 75],
-            true,
-        );
-        self.update_button(button, Control::Details(kind));
     }
 
     pub(in crate::ui) fn draw_update_overlay(&mut self, f: &mut Frame) {
@@ -195,7 +111,7 @@ impl Ui {
         let rows = self.updates.catalogue.len()
             + usize::from(!self.updates.catalogue.contains_key(&Kind::Patch))
             + usize::from(busy || failed);
-        let h = 57. + 45. * rows as f32;
+        let h = 12. + 45. * rows as f32;
         let y = 610. - h;
         let bounds = [605., y, 370., h];
         self.buttons.push(Button {
@@ -219,31 +135,7 @@ impl Ui {
                 color([236, 248, 238], 1.),
             );
         }
-        let auto = [622., y + 6., 335., 41.];
-        if self.update_selected(auto, Control::Auto) {
-            rounded(f, auto, color([60, 145, 103], 0.09), 6., 0.);
-        }
-        f.styled_text(
-            "auto_update_label",
-            "自动检查更新",
-            [627., y + 15., 212., 27.],
-            16.,
-            INK,
-            TextStyle {
-                weight: Weight::SEMIBOLD,
-                ..Default::default()
-            },
-        );
-        self.labeled_settings_toggle(
-            f,
-            "auto_update_switch",
-            [910., y + 6., 42., 40.],
-            "",
-            self.settings.updates.auto,
-            Action::Update(Control::Auto),
-        );
-        self.update_button(auto, Control::Auto);
-        let mut top = y + 51.;
+        let mut top = y + 6.;
         for kind in Kind::ALL {
             let (need, status) = if kind == Kind::Patch {
                 let revision = patch::revision();
@@ -251,12 +143,7 @@ impl Ui {
                 if self.updates.patch_job.is_some() {
                     (true, "更新中…".into())
                 } else if let Some(item) = latest {
-                    let verb = if self.settings.updates.ignored(kind, &item.tag) {
-                        "已忽略"
-                    } else {
-                        "可更新至"
-                    };
-                    (true, format!("{verb} 第 {} 版", item.revision().unwrap()))
+                    (true, format!("可更新至 第 {} 版", item.revision().unwrap()))
                 } else if patch::image_count() > 0 {
                     (false, format!("已导入 {} 张图片", patch::image_count()))
                 } else if revision > 0 {
@@ -270,13 +157,8 @@ impl Ui {
                 };
                 let need = newer(kind, item);
                 let status = if need {
-                    let verb = if self.settings.updates.ignored(kind, &item.tag) {
-                        "已忽略"
-                    } else {
-                        "可更新至"
-                    };
                     format!(
-                        "{verb} {}",
+                        "可更新至 {}",
                         item.pack_date()
                             .map(stamp)
                             .unwrap_or_else(|| item.tag.clone())
@@ -299,7 +181,9 @@ impl Ui {
             };
             let rect = [621., top, 338., 45.];
             let action = Control::Details(kind);
-            f.rect([621., top, 338., 1.], color([40, 108, 83], 0.16));
+            if top > y + 6. {
+                f.rect([621., top, 338., 1.], color([40, 108, 83], 0.16));
+            }
             if self.update_selected(rect, action) {
                 rounded(f, rect, color([60, 145, 103], 0.10), 5., 0.)
             }
@@ -338,7 +222,9 @@ impl Ui {
             top += 45.;
         }
         if busy || failed {
-            f.rect([621., top, 338., 1.], color([40, 108, 83], 0.16));
+            if top > y + 6. {
+                f.rect([621., top, 338., 1.], color([40, 108, 83], 0.16));
+            }
             f.text(
                 "update_message",
                 if busy {
@@ -372,13 +258,21 @@ impl Ui {
         f: &mut Frame,
         title: String,
         info: String,
-        need: bool,
+        footer: Footer,
     ) -> (Paper, Layout) {
+        let dy = if matches!(footer, Footer::None) {
+            30.
+        } else {
+            0.
+        };
+        let extra = matches!(footer, Footer::Triple);
         let paper = Paper::new(false);
         let layout = Layout {
-            card: [365., 170., 550., 380.],
-            cancel: [if need { 558. } else { 487. }, 482., 146., 42.],
-            accept: [if need { 731. } else { 649. }, 482., 146., 42.],
+            card: [365., 170. + dy, 550., 380. - 2. * dy],
+            // Paper buttons reserve 21 px at each end. Leave room for “前往 GitHub”
+            // in both the manual and retry layouts, including the selected state.
+            cancel: [if extra { 527. } else { 452. }, 482. + dy, 180., 42.],
+            accept: [if extra { 719. } else { 648. }, 482. + dy, 180., 42.],
         };
         f.rect(SCREEN, color([18, 36, 30], 0.34));
         paper.draw(f, &layout);
@@ -386,15 +280,15 @@ impl Ui {
             rect: layout.card,
             action: Action::Ignore,
         });
-        let close = [861., 185., 36., 36.];
+        let close = [861., 185. + dy, 36., 36.];
         if self.update_selected(close, Control::Close) {
             rounded(f, close, color(paper.accent, 0.10), 18., 0.);
         }
         for s in [-1., 1.] {
             line(
                 f,
-                [873., 203. + s * 6.],
-                [885., 203. - s * 6.],
+                [873., 203. + dy + s * 6.],
+                [885., 203. + dy - s * 6.],
                 color(paper.muted, 1.),
             )
         }
@@ -403,7 +297,7 @@ impl Ui {
             f,
             "update_subject",
             title,
-            [402., 194., 476., 43.],
+            [402., 194. + dy, 476., 43.],
             27.,
             paper.ink,
             true,
@@ -412,7 +306,7 @@ impl Ui {
             f,
             "update_date",
             info,
-            [393., 243., 494., 26.],
+            [393., 243. + dy, 494., 26.],
             15.,
             paper.muted,
             false,
@@ -433,8 +327,6 @@ impl Ui {
             .catalogue
             .get(&Kind::Patch)
             .filter(|r| newer(Kind::Patch, r));
-        let ignored =
-            latest.is_some_and(|item| self.settings.updates.ignored(Kind::Patch, &item.tag));
         let need = latest.is_some();
         let fallback = self.updates.patch_fallback();
         let mut info = format!("游戏 v{}　·　{version}", updates::VERSION);
@@ -499,8 +391,17 @@ impl Ui {
             notes.push("可导入单张或多张 PNG、WebP，也可选择一个 ZIP。".into());
             notes.push("图片请保留原编号和尺寸，例如 CGNG10.png。".into());
         }
-        let (paper, layout) = self.update_card(f, title, info, fallback && need);
-        self.draw_update_notes(f, &notes);
+        let (paper, layout) = self.update_card(
+            f,
+            title,
+            info,
+            if fallback && need {
+                Footer::Triple
+            } else {
+                Footer::Pair
+            },
+        );
+        self.draw_update_notes(f, &notes, layout.card[1]);
         if let Some(percent) = progress {
             rounded(f, [424., 361., 430., 5.], color(paper.accent, 0.15), 2., 0.);
             if percent > 0 {
@@ -538,38 +439,9 @@ impl Ui {
                 (layout.accept, Control::PatchRelease, "前往 GitHub"),
             ]
         } else if need {
-            for (x, action, caption) in [
-                (
-                    390.,
-                    Control::Ignore,
-                    if ignored {
-                        "恢复提醒"
-                    } else {
-                        "忽略此版"
-                    },
-                ),
-                (493., Control::Later, "稍后提醒"),
-            ] {
-                let rect = [x, 482., 99., 42.];
-                let focused = self.update_selected(rect, action);
-                label_at(
-                    f,
-                    if action == Control::Ignore {
-                        "patch_ignore"
-                    } else {
-                        "patch_later"
-                    },
-                    caption,
-                    [x, 491., 99., 28.],
-                    15.,
-                    if focused { paper.accent } else { paper.muted },
-                    focused,
-                );
-                self.update_button(rect, action);
-            }
             [
-                ([605., 482., 128., 42.], Control::ImportPatch, "本地导入"),
-                ([745., 482., 135., 42.], Control::Download, "立即更新"),
+                (layout.cancel, Control::ImportPatch, "本地导入"),
+                (layout.accept, Control::Download, "立即更新"),
             ]
         } else {
             [
@@ -599,7 +471,6 @@ impl Ui {
         }
         let item = &self.updates.catalogue[&kind];
         let need = newer(kind, item);
-        let ignored = self.settings.updates.ignored(kind, &item.tag);
         let title = if kind == Kind::Game {
             format!(
                 "{} {}",
@@ -627,37 +498,26 @@ impl Ui {
             vec![format!("本版共 {} 个 ZIP 文件，合计约 {:.1} GB。",item.parts,item.bytes as f64/1e9),
               "下载同一倍率、同一版本的全部分包，然后在「环境设置 → 显示与画面 → 高清素材」中一起选择并导入。".into(),
               "高清素材为可选内容，使用标准画质即可正常游玩。".into()]
+        } else if item.notes.is_empty() && !need {
+            vec!["当前游戏无需更新。".into()]
         } else if item.notes.is_empty() {
             vec!["完整更新内容请查看发布页。".into()]
         } else {
             item.notes.clone()
         };
-        let (paper, layout) = self.update_card(f, title, info, need);
-        self.draw_update_notes(f, &notes);
-        if need {
-            let rect = [403., 482., 128., 42.];
-            let focus = self.update_selected(rect, Control::Ignore);
-            label_at(
-                f,
-                "update_ignore",
-                if ignored {
-                    "恢复提醒"
-                } else {
-                    "忽略此版本"
-                },
-                [403., 491., 128., 28.],
-                16.,
-                paper.muted,
-                focus,
-            );
-            self.update_button(rect, Control::Ignore);
+        let downloadable = self.can_download(kind);
+        let footer = if downloadable {
+            Footer::Pair
+        } else {
+            Footer::None
+        };
+        let (paper, layout) = self.update_card(f, title, info, footer);
+        self.draw_update_notes(f, &notes, layout.card[1]);
+        if !downloadable {
+            return;
         }
         for (rect, action, caption) in [
-            (
-                layout.cancel,
-                Control::Later,
-                if need { "稍后提醒" } else { "返回" },
-            ),
+            (layout.cancel, Control::Back, "返回"),
             (layout.accept, Control::Download, "前往下载"),
         ] {
             paper.button(
@@ -672,9 +532,11 @@ impl Ui {
         }
     }
 
-    fn draw_update_notes(&mut self, f: &mut Frame, notes: &[String]) {
+    fn draw_update_notes(&mut self, f: &mut Frame, notes: &[String], card_top: f32) {
+        let track = [873., card_top + 112., 20., 158.];
+        self.updates.track = track;
         let size = 16. * f.fonts.size_scale(FontTarget::Ui);
-        let clip = [400., TRACK[1], 472., TRACK[3]];
+        let clip = [400., track[1], 472., track[3]];
         let heights: Vec<_> = notes
             .iter()
             .map(|s| crate::ui::text::lines(s, 444., size) as f32 * size * 1.5)
