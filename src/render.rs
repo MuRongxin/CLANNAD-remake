@@ -39,7 +39,8 @@ pub const GAMEPAD_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
 pub const CONFIRM_TEXTURE: usize = GAMEPAD_TEXTURE + 1;
 pub const HD_HELP_TEXTURE: usize = CONFIRM_TEXTURE + 1;
 pub const HILL_ENVIRONMENT_TEXTURE: usize = HD_HELP_TEXTURE + 1;
-pub const TV_ENDING_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
+pub(crate) const EDIT_PREVIEW_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = EDIT_PREVIEW_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     ChevronDown = 2,
@@ -56,6 +57,20 @@ pub enum UiIcon {
     Stop,
 }
 pub type Rect = [f32; 4];
+
+// Opening bindings have descriptive filenames instead of chapter IDs.
+pub(crate) const OPENING_ART: &[(&str, Scene)] = &[
+    ("BG300", Scene::Snow),
+    ("BG031", Scene::Road),
+    ("BG033", Scene::Gate),
+    ("BG080", Scene::Sky),
+    ("BG011", Scene::Uphill),
+    ("FGNG01A", Scene::NagisaA),
+    ("FGNG01B", Scene::NagisaB),
+    ("FGNG01C", Scene::NagisaC),
+    ("FGNG01D", Scene::NagisaD),
+    ("FGNG01E", Scene::NagisaE),
+];
 
 pub fn scene_texture(scene: Scene) -> usize {
     match scene {
@@ -233,6 +248,7 @@ pub(crate) enum ArtKey {
 
 #[derive(Clone, Default)]
 pub struct Frame {
+    pub(crate) edit_preview: Option<Arc<image::RgbaImage>>,
     pub original_pack: Option<std::sync::Arc<original_art::Pack>>,
     pub quads: Vec<Quad>,
     pub hd_art: bool,
@@ -617,6 +633,7 @@ impl Renderer {
         texture_bytes.push(None);
         debug_assert_eq!(texture_bytes.len(), HILL_ENVIRONMENT_TEXTURE);
         texture_bytes.push(Some(AssetData::Embedded(include_bytes!("../assets/cinematics/hill/environment.png"))));
+        texture_bytes.push(None); // Only used by the editor's pending preview.
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(|bytes| Some(AssetData::Embedded(bytes))));
         let textures = textures::TextureCache::new(layout, sampler, texture_bytes, hd_sources)?;

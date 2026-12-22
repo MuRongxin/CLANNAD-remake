@@ -4,8 +4,10 @@ mod download;
 mod images;
 use super::*;
 use crate::updates::{PATCH_LIMIT, REPO, VERSION};
+use clannad_remake::assets::Art;
 pub(crate) use download::DownloadFailed;
 use image::{DynamicImage, codecs::png::PngDecoder};
+pub(crate) use images::custom;
 use std::{
     fs::File,
     io::Write,
@@ -51,6 +53,7 @@ pub(crate) struct Layer {
 pub(crate) enum Source {
     Local(PathBuf),
     Images(Vec<PathBuf>),
+    Custom(custom::Edit),
     Online {
         revision: u32,
         bytes: u64,
@@ -72,17 +75,48 @@ impl Source {
     }
 }
 
+// Only the explicit, bundled opening bindings missing from the main catalogue.
+// Never enumerate the rest of the base textures (title art, UI or movies).
+static OPENING: LazyLock<Vec<(Art, String)>> = LazyLock::new(|| {
+    let textures = crate::render::base_textures();
+    crate::render::OPENING_ART
+        .iter()
+        .filter_map(|&(resource, scene)| {
+            if clannad_remake::assets::art(resource).is_some() {
+                return None;
+            }
+            let texture = crate::render::scene_texture(scene);
+            let (Some(bytes), Some(path)) = textures[texture] else {
+                return None;
+            };
+            let data = bytes.load().ok()?;
+            let size = png_dimensions(&data);
+            Some((
+                Art {
+                    resource,
+                    texture,
+                    path,
+                    bytes: Some(bytes),
+                    size: size.map(|v| v as f32),
+                    sprite_rect: [0., 0., 1280., 720.],
+                },
+                digest(&data),
+            ))
+        })
+        .collect()
+});
+
 // Both file pickers and ZIP manifests resolve against the exact same set of
 // assets from this build. Keep the canonical path even for case-insensitive IDs.
 struct Target {
-    texture: usize,
+    art: &'static Art,
     base: &'static str,
     size: [u32; 2],
 }
 static TARGETS: LazyLock<HashMap<String, Target>> = LazyLock::new(|| {
     let textures: HashMap<_, _> = clannad_remake::assets::CHAPTER_ART
         .iter()
-        .map(|art| (art.path.replace('\\', "/"), art.texture))
+        .map(|art| (art.path.replace('\\', "/"), art))
         .collect();
     HD_SOURCES
         .iter()
@@ -97,16 +131,20 @@ static TARGETS: LazyLock<HashMap<String, Target>> = LazyLock::new(|| {
             {
                 return None;
             }
-            let texture = *textures.get(&path)?;
-            Some((
-                path,
-                Target {
-                    texture,
-                    base,
-                    size,
-                },
-            ))
+            let art = *textures.get(&path)?;
+            art.bytes?;
+            Some((path, Target { art, base, size }))
         })
+        .chain(OPENING.iter().map(|(art, base)| {
+            (
+                art.path.to_owned(),
+                Target {
+                    art,
+                    base,
+                    size: art.size.map(|v| v as u32),
+                },
+            )
+        }))
         .collect()
 });
 
@@ -176,11 +214,9 @@ impl Layer {
         let mut total = 0u64;
         for pic in manifest.images {
             let path = pic.path;
-            let &Target {
-                texture,
-                base,
-                size,
-            } = TARGETS.get(&path).context("美术包包含不支持的图片")?;
+            let &Target { art, base, size } =
+                TARGETS.get(&path).context("美术包包含不支持的图片")?;
+            let texture = art.texture;
             ensure!(base == pic.base_sha256, "美术包与当前游戏素材版本不符");
             ensure!(
                 valid_hash(&pic.sha256) && !entries.contains_key(&texture),
@@ -338,7 +374,7 @@ fn copy(
 
 fn stage(source: Source, output: &mut File, progress: &Progress) -> Result<Option<u32>> {
     match source {
-        Source::Images(_) => anyhow::bail!("请选择一个 ZIP 或一组图片"),
+        Source::Images(_) | Source::Custom(_) => anyhow::bail!("请选择一个 ZIP 或一组图片"),
         Source::Local(path) => {
             let input = File::open(path).context("无法打开所选 ZIP")?;
             ensure!(input.metadata()?.is_file(), "请选择一个 ZIP 文件");
@@ -370,9 +406,14 @@ fn install_at(root: &Path, source: Source, progress: &Progress) -> Result<Arc<La
     fs::create_dir_all(root).context("无法创建美术更新目录")?;
     let lock = File::open(root)?;
     lock.try_lock().context("另一个游戏正在更新美术")?;
-    if let Source::Images(paths) = source {
+    let batch = match &source {
+        Source::Images(paths) => Some(images::Batch::Files(paths)),
+        Source::Custom(edit) => Some(images::Batch::Reviewed(edit)),
+        _ => None,
+    };
+    if let Some(batch) = batch {
         let mut layer = package_at(root)?;
-        layer.images = images::import(root, &layer, &paths, progress)?;
+        layer.images = images::import(root, &layer, batch, progress)?;
         let _ = lock.sync_all();
         return Ok(Arc::new(layer));
     }
@@ -412,10 +453,10 @@ pub(crate) fn install(source: Source, progress: &Progress) -> Result<usize> {
         .try_lock()
         .map_err(|_| anyhow::anyhow!("正在导入高清包，请稍后重试"))?;
     let _ = installed();
-    let selected = if let Source::Images(paths) = &source {
-        Some(paths.len())
-    } else {
-        None
+    let selected = match &source {
+        Source::Images(paths) => Some(paths.len()),
+        Source::Custom(edit) => Some(edit.len()),
+        _ => None,
     };
     let layer = install_at(&location()?, source, progress)?;
     let count = selected.unwrap_or(layer.entries.len());

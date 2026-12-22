@@ -1,5 +1,6 @@
 //! Loose corrections never rewrite the cumulative archive. The index is the
 //! commit point: until it is renamed, every reader sees the previous selection.
+pub(crate) mod custom;
 use super::*;
 use image::ImageFormat;
 use std::collections::HashSet;
@@ -140,7 +141,7 @@ pub(super) fn load(root: &Path, package: &Layer) -> Result<Images> {
             && underlying(package, key, target) == record.replaces
             && images.dir.join(&record.sha256).is_file()
         {
-            images.keys.insert(target.texture, key);
+            images.keys.insert(target.art.texture, key);
             images.records.insert(path, record);
         } else {
             images.obsolete.insert(record.sha256);
@@ -149,39 +150,53 @@ pub(super) fn load(root: &Path, package: &Layer) -> Result<Images> {
     Ok(images)
 }
 
-fn resolve(file: &Path) -> Result<(&'static str, &'static Target, ImageFormat)> {
+fn format(file: &Path) -> Result<ImageFormat> {
     let ext = file
         .extension()
         .and_then(|s| s.to_str())
         .unwrap_or_default();
-    let format = match ext.to_ascii_lowercase().as_str() {
+    Ok(match ext.to_ascii_lowercase().as_str() {
         "png" => ImageFormat::Png,
         "webp" => ImageFormat::WebP,
         "zip" => anyhow::bail!("请单独选择一个 ZIP，不能与图片混选"),
         _ => anyhow::bail!("请选择 PNG、WebP 图片或一个 ZIP"),
+    })
+}
+
+fn identify(file: &Path) -> Result<Option<(&'static str, &'static Target)>> {
+    let Some(id) = file.file_stem().and_then(|s| s.to_str()) else {
+        return Ok(None);
     };
-    let id = file
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .context("图片文件名无效")?;
-    let mut matches = TARGETS.iter().filter(|(path, _)| {
-        Path::new(path)
-            .file_stem()
-            .is_some_and(|name| name.eq_ignore_ascii_case(id))
-    });
-    let (path, target) = matches.next().context("未找到同编号的立绘、CG 或背景")?;
+    let mut matches = TARGETS
+        .iter()
+        .filter(|(_, t)| t.art.resource.eq_ignore_ascii_case(id));
+    let first = matches.next();
     ensure!(matches.next().is_none(), "图片编号不唯一，请使用美术更新包");
-    Ok((path, target, format))
+    Ok(first.map(|(key, t)| (key.as_str(), t)))
+}
+
+pub(super) enum Batch<'a> {
+    Files(&'a [PathBuf]),
+    Reviewed(&'a custom::Edit),
+}
+impl Batch<'_> {
+    fn len(&self) -> usize {
+        match self {
+            Self::Files(p) => p.len(),
+            Self::Reviewed(edit) => edit.len(),
+        }
+    }
 }
 
 pub(super) fn import(
     root: &Path,
     package: &Layer,
-    paths: &[PathBuf],
+    batch: Batch,
     progress: &Progress,
 ) -> Result<Images> {
     ensure!(
-        (1..=MAX_COUNT).contains(&paths.len()),
+        (1..=MAX_COUNT).contains(&batch.len())
+            || matches!(batch, Batch::Reviewed(custom::Edit::Reset(_))),
         "请选择 1 到 1024 张图片"
     );
     let mut images = load(root, package)?;
@@ -190,42 +205,78 @@ pub(super) fn import(
     let mut total = 0;
     let mut pending = Vec::new();
     progress.validating.store(true, Ordering::Relaxed);
-    for (i, file) in paths.iter().enumerate() {
-        progress.advance(i as u64, paths.len() as u64)?;
-        let mut add = || -> Result<()> {
-            let (path, target, format) = resolve(file)?;
-            ensure!(seen.insert(target.texture), "一次只能选一张相同编号的图片");
-            let data = read_file(file)?;
-            total += data.len() as u64;
-            ensure!(total <= PATCH_LIMIT, "一次导入的图片总大小不能超过 512 MiB");
-            decode(&data, target.size, Some(format))?;
-            let hash = digest(&data);
-            let replaces = underlying(package, path, target);
-            if let Some(old) = images.records.remove(path) {
-                images.obsolete.insert(old.sha256);
-                images.keys.remove(&target.texture);
+    for i in 0..batch.len() {
+        use std::borrow::Cow;
+        progress.advance(i as u64, batch.len() as u64)?;
+        let (path, target, data) = match &batch {
+            Batch::Files(paths) => {
+                let file = &paths[i];
+                let mut read = || -> Result<_> {
+                    let format = format(file)?;
+                    let (path, target) =
+                        identify(file)?.context("未找到同编号的立绘、CG 或背景")?;
+                    let data = read_file(file)?;
+                    total += data.len() as u64;
+                    ensure!(total <= PATCH_LIMIT, "一次导入的图片总大小不能超过 512 MiB");
+                    decode(&data, target.size, Some(format))?;
+                    Ok((path, target, Some(Cow::Owned(data))))
+                };
+                read().map_err(|e| {
+                    anyhow::anyhow!(
+                        "{}：{e}",
+                        file.file_name()
+                            .unwrap_or_default()
+                            .to_string_lossy()
+                            .chars()
+                            .take(32)
+                            .collect::<String>()
+                    )
+                })?
             }
-            if hash != replaces {
-                let tmp = Temporary(images.dir.join(format!("{}.tmp", target.texture)));
-                let mut output = File::create(&tmp.0)?;
-                output.write_all(&data)?;
-                output.sync_all()?;
-                pending.push((tmp, images.dir.join(&hash)));
-                images.records.insert(
-                    path.to_owned(),
-                    Record {
-                        sha256: hash,
-                        replaces: replaces.to_owned(),
-                    },
-                );
-                images.keys.insert(target.texture, path);
+            Batch::Reviewed(edit) => {
+                let (index, bytes) = match edit {
+                    custom::Edit::Apply(review) => {
+                        let entry = &review.items[i];
+                        (
+                            entry.art.texture,
+                            Some(Cow::Borrowed(entry.bytes.as_slice())),
+                        )
+                    }
+                    custom::Edit::Reset(keys) => (keys[i], None),
+                };
+                let art = custom::asset(index).context("不能修改此素材")?;
+                let (key, target) = TARGETS
+                    .get_key_value(&art.path.replace('\\', "/"))
+                    .context("未找到对应的重制素材")?;
+                (key.as_str(), target, bytes)
             }
-            Ok(())
         };
-        add().map_err(|e| {
-            let name = file.file_name().unwrap_or_default().to_string_lossy();
-            anyhow::anyhow!("{}：{e}", name.chars().take(32).collect::<String>())
-        })?;
+        ensure!(
+            seen.insert(target.art.texture),
+            "一次只能选一张相同编号的图片"
+        );
+        let replaces = underlying(package, path, target);
+        if let Some(old) = images.records.remove(path) {
+            images.obsolete.insert(old.sha256);
+            images.keys.remove(&target.art.texture);
+        }
+        let Some(data) = data else { continue };
+        let hash = digest(&data);
+        if hash != replaces {
+            let tmp = Temporary(images.dir.join(format!("{}.tmp", target.art.texture)));
+            let mut output = File::create(&tmp.0)?;
+            output.write_all(&data)?;
+            output.sync_all()?;
+            pending.push((tmp, images.dir.join(&hash)));
+            images.records.insert(
+                path.to_owned(),
+                Record {
+                    sha256: hash,
+                    replaces: replaces.to_owned(),
+                },
+            );
+            images.keys.insert(target.art.texture, path);
+        }
     }
     progress.advance(1, 1)?;
     for (tmp, dest) in pending {
@@ -295,7 +346,7 @@ mod tests {
         assert_eq!(
             reopened
                 .images
-                .decode(one.texture)
+                .decode(one.art.texture)
                 .unwrap()
                 .to_rgba8()
                 .get_pixel(0, 0)[0],
@@ -304,7 +355,7 @@ mod tests {
         assert_eq!(
             reopened
                 .images
-                .decode(two.texture)
+                .decode(two.art.texture)
                 .unwrap()
                 .to_rgba8()
                 .get_pixel(0, 0)[0],
