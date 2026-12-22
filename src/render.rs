@@ -38,7 +38,8 @@ pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
 pub const SWITCH_GUIDE_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
 pub const CONFIRM_TEXTURE: usize = SWITCH_GUIDE_TEXTURE + 1;
 pub const HILL_ENVIRONMENT_TEXTURE: usize = CONFIRM_TEXTURE + 1;
-pub const TV_ENDING_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
+pub(crate) const EDIT_PREVIEW_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = EDIT_PREVIEW_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     ChevronDown = 2,
@@ -55,6 +56,20 @@ pub enum UiIcon {
     Stop,
 }
 pub type Rect = [f32; 4];
+
+// Opening bindings have descriptive filenames instead of chapter IDs.
+pub(crate) const OPENING_ART: &[(&str, Scene)] = &[
+    ("BG300", Scene::Snow),
+    ("BG031", Scene::Road),
+    ("BG033", Scene::Gate),
+    ("BG080", Scene::Sky),
+    ("BG011", Scene::Uphill),
+    ("FGNG01A", Scene::NagisaA),
+    ("FGNG01B", Scene::NagisaB),
+    ("FGNG01C", Scene::NagisaC),
+    ("FGNG01D", Scene::NagisaD),
+    ("FGNG01E", Scene::NagisaE),
+];
 
 pub fn scene_texture(scene: Scene) -> usize {
     match scene {
@@ -232,6 +247,7 @@ pub(crate) enum ArtKey {
 
 #[derive(Clone, Default)]
 pub struct Frame {
+    pub(crate) edit_preview: Option<std::sync::Arc<image::RgbaImage>>,
     pub(crate) upcoming: Vec<ArtKey>,
     pub(crate) fast_forward: bool,
     pub original_pack: Option<std::sync::Arc<original_art::Pack>>,
@@ -592,30 +608,7 @@ impl Renderer {
         clannad_remake::startup_mark("渲染管线已建立");
         // On the Switch these files come from the data folder (text/), not the program.
         use clannad_remake::bundled_asset;
-        macro_rules! artwork {
-            ($path:literal) => {
-                (Some(bundled_asset!($path)), Some($path))
-            };
-        }
-        let (mut texture_bytes, hd_sources): (Vec<_>, Vec<_>) = [
-            (None, None),
-            artwork!("assets/art/hill.png"),
-            artwork!("assets/art/opening-v3/snow.png"),
-            artwork!("assets/art/opening-v3/road.png"),
-            artwork!("assets/art/opening-v3/gate.png"),
-            artwork!("assets/art/opening-v3/sky.png"),
-            artwork!("assets/art/opening-v3/nagisa-a.png"),
-            artwork!("assets/art/opening-v3/nagisa-b.png"),
-            artwork!("assets/art/opening-v3/nagisa-c.png"),
-            artwork!("assets/art/opening-v3/nagisa-d.png"),
-            (None, None),
-            artwork!("assets/art/title-v1/grove.png"),
-            (None, None),
-            (None, None),
-            (None, None),
-            artwork!("assets/art/opening-v4/nagisa-e.png"),
-            artwork!("assets/art/opening-v4/uphill.png"),
-        ]
+        let (mut texture_bytes, hd_sources): (Vec<_>, Vec<_>) = base_textures()
         .into_iter()
         .chain(
             clannad_remake::assets::CHAPTER_ART
@@ -647,6 +640,7 @@ impl Renderer {
         texture_bytes.push(Some(bundled_asset!("assets/ui/confirm/blossom.png")));
         debug_assert_eq!(texture_bytes.len(), HILL_ENVIRONMENT_TEXTURE);
         texture_bytes.push(Some(bundled_asset!("assets/cinematics/hill/environment.png")));
+        texture_bytes.push(None); // Only used by the editor's pending preview.
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         // The Switch reads assets on demand; its ending film is not decoded up front
         // (milestone 1 leaves those textures blank).
@@ -738,7 +732,7 @@ impl Renderer {
         if !self.textures.prepare(
             &self.device,
             &self.queue,
-            &frame.quads, frame.dialog_portrait, &frame.upcoming, frame.fast_forward, frame.refine_thumbnails,
+            &frame.edit_preview, &frame.quads, frame.dialog_portrait, &frame.upcoming, frame.fast_forward, frame.refine_thumbnails,
             &frame.original_pack,
             frame.hd_art,
             scale,
@@ -1315,4 +1309,31 @@ mod tests {
         assert_eq!(effective.tracking, style.tracking);
         assert_eq!(effective.scale, style.scale);
     }
+}
+
+fn base_textures() -> [(Option<clannad_remake::asset_data::AssetData>, Option<&'static str>); 17] {
+    macro_rules! artwork {
+        ($path:literal) => {
+            (Some(clannad_remake::bundled_asset!($path)), Some($path))
+        };
+    }
+    [
+        (None, None),
+        artwork!("assets/art/hill.png"),
+        artwork!("assets/art/opening-v3/snow.png"),
+        artwork!("assets/art/opening-v3/road.png"),
+        artwork!("assets/art/opening-v3/gate.png"),
+        artwork!("assets/art/opening-v3/sky.png"),
+        artwork!("assets/art/opening-v3/nagisa-a.png"),
+        artwork!("assets/art/opening-v3/nagisa-b.png"),
+        artwork!("assets/art/opening-v3/nagisa-c.png"),
+        artwork!("assets/art/opening-v3/nagisa-d.png"),
+        (None, None),
+        artwork!("assets/art/title-v1/grove.png"),
+        (None, None),
+        (None, None),
+        (None, None),
+        artwork!("assets/art/opening-v4/nagisa-e.png"),
+        artwork!("assets/art/opening-v4/uphill.png"),
+    ]
 }

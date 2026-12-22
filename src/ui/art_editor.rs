@@ -1,0 +1,568 @@
+//! A pause-menu modal. Only rendered, editable chapter layers enter its picker.
+//! Previewing never writes a patch or changes the current story position.
+mod draw;
+use super::{Action, Button, Frame, Rect, Ui, View, contains};
+use crate::render::hd_art::patch::{
+    self,
+    custom::{self, Asset, Edit, Review},
+};
+use std::{
+    path::PathBuf,
+    sync::{Arc, mpsc},
+    time::{Duration, Instant},
+};
+use winit::keyboard::{Key, NamedKey};
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Control {
+    Open,
+    Back,
+    Close,
+    More,
+    Select(usize),
+    Step(i32),
+    Inspect(usize),
+    Export(bool),
+    Import(bool),
+    Pick,
+    Reset(bool),
+    Apply,
+    Compare,
+    Details,
+}
+#[derive(PartialEq, Clone, Copy)]
+enum Page {
+    Select,
+    Inspect(usize),
+    Import(bool),
+    Compare,
+    Reset(bool),
+}
+enum Done {
+    Checked(Review),
+    Exported,
+    Applied(usize),
+    Restored(usize),
+}
+
+pub(super) struct Editor {
+    items: Vec<Asset>,
+    selected: usize,
+    page: Page,
+    original: bool,
+    more: bool,
+    opened: Instant,
+    changed: Instant,
+    focus: Option<Control>,
+    job: Option<(&'static str, mpsc::Receiver<anyhow::Result<Done>>)>,
+    drops: Vec<PathBuf>,
+    last_drop: Instant,
+    error: String,
+    review: Option<Arc<Review>>,
+    index: usize,
+    pair: bool,
+    details: bool,
+    detail_page: usize,
+    split: f32,
+    slider: Option<Rect>,
+    dragging: bool,
+}
+
+fn shift(i: usize, d: i32, n: usize) -> usize {
+    (i as i32 + d).rem_euclid(n as i32) as usize
+}
+fn name(a: Asset) -> &'static str {
+    let id = a.resource;
+    if id.starts_with("FG") {
+        return super::cg_gallery::artwork_title(id).unwrap_or("剧情 CG");
+    }
+    if id.starts_with("BG") {
+        return if id == "BG014" {
+            "学校正门"
+        } else {
+            "场景背景"
+        };
+    }
+    match id.get(..4).unwrap_or("") {
+        "CGNG" => "古河渚",
+        "CGKY" => "藤林杏",
+        "CGRY" => "藤林椋",
+        "CGFU" => "伊吹风子",
+        "CGKT" => "一之濑琴美",
+        "CGTM" => "坂上智代",
+        "CGMS" => "相乐美佐枝",
+        "CGSN" => "古河早苗",
+        "CGAK" => "古河秋生",
+        "CGME" => "春原芽衣",
+        "CGSH" => "春原阳平",
+        "CGUS" => "冈崎汐",
+        "CGKP" => "柊胜平",
+        "CGYK" => "宫泽有纪宁",
+        "CGKO" => "伊吹公子",
+        "CGYS" => "芳野祐介",
+        "CGSI" => "冈崎史乃",
+        "CGTS" => "幸村俊夫",
+        "CGBT" => "牡丹",
+        "CGNY" => "冈崎直幸",
+        _ => "人物立绘",
+    }
+}
+impl Editor {
+    fn new(frame: &Frame, original: bool) -> Self {
+        let mut items = Vec::new();
+        if !original {
+            for quad in &frame.quads {
+                if quad.original.is_none()
+                    && quad.tint[3].max(quad.bottom_tint[3]) > 0.
+                    && let Some(a) = custom::asset(quad.texture)
+                    && !items.iter().any(|p: &Asset| p.texture == a.texture)
+                {
+                    items.push(a);
+                }
+            }
+            items.sort_by_key(|a| !a.resource.starts_with("CG"));
+        }
+        let now = Instant::now();
+        Self {
+            items,
+            original,
+            selected: 0,
+            opened: now,
+            changed: now,
+            page: Page::Select,
+            more: false,
+            focus: None,
+            job: None,
+            drops: vec![],
+            last_drop: now,
+            error: String::new(),
+            review: None,
+            index: 0,
+            pair: false,
+            details: false,
+            detail_page: 0,
+            split: 0.5,
+            slider: None,
+            dragging: false,
+        }
+    }
+    fn here(&self, a: Asset) -> bool {
+        self.items.iter().any(|b| b.texture == a.texture)
+    }
+    fn goto(&mut self, page: Page) {
+        self.page = page;
+        self.changed = Instant::now();
+        self.focus = None;
+        self.more = false;
+        self.error.clear();
+        self.drops.clear();
+        self.slider = None;
+        self.dragging = false;
+        self.details = false;
+        self.detail_page = 0;
+        if page != Page::Compare {
+            self.review = None;
+        }
+    }
+    fn run(
+        &mut self,
+        caption: &'static str,
+        job: impl FnOnce() -> anyhow::Result<Done> + Send + 'static,
+    ) {
+        let (tx, rx) = mpsc::channel();
+        self.error.clear();
+        self.more = false;
+        self.focus = None;
+        self.dragging = false;
+        self.drops.clear();
+        if std::thread::Builder::new()
+            .name("art-editor".into())
+            .spawn(move || {
+                let _ = tx.send(job());
+            })
+            .is_ok()
+        {
+            self.job = Some((caption, rx));
+        } else {
+            self.error = "无法启动美术处理任务".into();
+        }
+    }
+    fn prepare(&mut self, paths: Vec<PathBuf>) {
+        if paths.is_empty() || self.items.is_empty() {
+            return;
+        }
+        if self.page == Page::Import(false) && paths.len() > 1 {
+            self.error = "多张图片请使用批量导入".into();
+            return;
+        }
+        self.goto(Page::Import(
+            paths.len() > 1 || self.page == Page::Import(true),
+        ));
+        self.run("正在校验图片…", move || {
+            custom::review(&paths).map(Done::Checked)
+        });
+    }
+    fn pick(&mut self, many: bool) {
+        self.run("正在读取 SD 卡…", move || {
+            patch::pick_custom(many).map(Done::Checked)
+        });
+    }
+    fn export(&mut self, all: bool) {
+        self.more = false;
+        let selected = self.items[self.selected];
+        let keys = if all {
+            self.items.iter().map(|a| a.texture).collect()
+        } else {
+            vec![selected.texture]
+        };
+        let (ext, stem) = if all {
+            ("zip", "CLANNAD-本场景")
+        } else {
+            ("png", selected.resource)
+        };
+        self.run("正在导出图片…", move || {
+            patch::export_custom(&keys, all, &format!("{stem}.{ext}"))?;
+            Ok(Done::Exported)
+        });
+    }
+    fn apply(&mut self) {
+        let edit = match self.page {
+            Page::Compare => Edit::Apply(self.review.as_ref().unwrap().clone()),
+            Page::Reset(all) => Edit::Reset(if all {
+                custom::changes()
+            } else {
+                vec![self.items[self.selected].texture]
+            }),
+            _ => return,
+        };
+        let restoring = matches!(edit, Edit::Reset(_));
+        self.run("正在保存…", move || {
+            let count = patch::install(edit)?;
+            Ok(if restoring {
+                Done::Restored(count)
+            } else {
+                Done::Applied(count)
+            })
+        });
+    }
+    fn tick(&mut self) -> Option<String> {
+        if !self.drops.is_empty() && self.last_drop.elapsed() > Duration::from_millis(150) {
+            let paths = std::mem::take(&mut self.drops);
+            self.prepare(paths);
+        }
+        let result = match self.job.as_ref()?.1.try_recv() {
+            Ok(result) => result,
+            Err(mpsc::TryRecvError::Empty) => return None,
+            Err(_) => Err(anyhow::anyhow!("处理图片时发生错误")),
+        };
+        self.job = None;
+        match result {
+            Err(e) => self.error = e.to_string(),
+            Ok(Done::Checked(review)) => {
+                self.index = 0;
+                self.split = 0.5;
+                self.pair = review.items[0].art.resource.starts_with("CG");
+                self.review = Some(Arc::new(review));
+                self.goto(Page::Compare);
+            }
+            Ok(Done::Exported) => return Some("已导出至 SD 卡的 art-edit/export".into()),
+            Ok(Done::Restored(n)) => {
+                self.goto(Page::Select);
+                return Some(format!("已恢复 {n} 张默认图片"));
+            }
+            Ok(Done::Applied(n)) => {
+                let items = &self.review.as_ref().unwrap().items;
+                let other = items.iter().filter(|c| !self.here(c.art)).count();
+                if let Some(i) = self
+                    .items
+                    .iter()
+                    .position(|a| items.iter().any(|c| c.art.texture == a.texture))
+                {
+                    self.selected = i;
+                }
+                self.goto(Page::Select);
+                return Some(if other > 0 {
+                    format!("已处理 {n} 张，其中 {other} 张在其他场景")
+                } else {
+                    format!("已处理 {n} 张图片")
+                });
+            }
+        }
+        None
+    }
+    fn step(&mut self, delta: i32) {
+        match self.page {
+            Page::Select => self.selected = shift(self.selected, delta, self.items.len()),
+            Page::Compare => {
+                let review = self.review.as_ref().unwrap();
+                if self.details {
+                    let count = review.items.len() + review.skipped.len();
+                    self.detail_page = shift(self.detail_page, delta, count.div_ceil(draw::LINES));
+                } else {
+                    self.index = shift(self.index, delta, review.items.len());
+                    self.split = 0.5;
+                }
+            }
+            _ => {}
+        }
+    }
+    fn control(&mut self, control: Control) -> bool {
+        use Control::*;
+        if self.job.is_some() {
+            return false;
+        }
+        match control {
+            Close => return true,
+            Back if self.more => self.more = false,
+            Back if self.page == Page::Select => return true,
+            Back => self.goto(Page::Select),
+            _ if self.items.is_empty() => {}
+            More => {
+                self.more = !self.more;
+                self.focus = None;
+            }
+            Select(i) if i == self.selected => self.goto(Page::Inspect(0)),
+            Select(i) if i < self.items.len() => {
+                self.selected = i;
+                self.error.clear();
+            }
+            Inspect(i) => self.goto(Page::Inspect(i)),
+            Step(d) => self.step(d),
+            Export(all) => self.export(all),
+            Import(many) => self.goto(Page::Import(many)),
+            Pick => {
+                if let Page::Import(many) = self.page {
+                    self.pick(many)
+                }
+            }
+            Apply => self.apply(),
+            Compare => {
+                self.pair = !self.pair;
+                self.dragging = false;
+            }
+            Reset(all) => self.goto(Page::Reset(all)),
+            Details => {
+                self.details = !self.details;
+                self.detail_page = 0;
+            }
+            _ => {}
+        }
+        false
+    }
+    pub(super) fn pointer(&mut self, p: (f32, f32)) {
+        self.focus = None;
+        if self.dragging
+            && p != (-1., -1.)
+            && let Some([x, _, w, _]) = self.slider
+        {
+            self.split = ((p.0 - x) / w).clamp(0., 1.);
+        }
+    }
+    pub(super) fn press(&mut self, p: (f32, f32)) {
+        if self.job.is_none() && self.slider.is_some_and(|r| contains(r, p)) {
+            self.dragging = true;
+            self.pointer(p);
+        }
+    }
+    pub(super) fn end_drag(&mut self) -> bool {
+        std::mem::take(&mut self.dragging)
+    }
+}
+
+impl Ui {
+    pub(super) fn art_control(&mut self, control: Control) {
+        if self.view != View::Pause {
+            return;
+        }
+        if let Some(editor) = &mut self.art_editor {
+            if editor.control(control) {
+                self.art_editor = None;
+            }
+        } else if control == Control::Open {
+            let mut frame = Frame::default();
+            if !self.settings.original_art {
+                self.draw_story_stage(
+                    &mut frame,
+                    &self.director.state,
+                    self.director.now_ms,
+                    false,
+                    false,
+                );
+                self.draw_story_overlays(&mut frame, &self.director.state, self.director.now_ms);
+            }
+            self.art_editor = Some(Editor::new(&frame, self.settings.original_art));
+        }
+        self.buttons.clear();
+    }
+    pub(super) fn poll_art_editor(&mut self) {
+        if let Some(editor) = &mut self.art_editor
+            && let Some(message) = editor.tick()
+        {
+            self.notify(message);
+        }
+    }
+    pub(crate) fn art_drop(&mut self, path: PathBuf) {
+        if let Some(e) = &mut self.art_editor
+            && e.job.is_none()
+            && !e.items.is_empty()
+            && matches!(e.page, Page::Select | Page::Import(_))
+        {
+            e.last_drop = Instant::now();
+            e.drops.push(path);
+        }
+    }
+    pub(super) fn art_key(&mut self, key: &Key) {
+        use NamedKey::{ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Enter, Escape, Space, Tab};
+        let Some(editor) = &mut self.art_editor else {
+            return;
+        };
+        if editor.job.is_some() {
+            return;
+        }
+        let controls: Vec<_> = self
+            .buttons
+            .iter()
+            .filter_map(|b| match b.action {
+                Action::Customize(c) => Some(c),
+                _ => None,
+            })
+            .collect();
+        let action = match key {
+            Key::Named(Escape) => Control::Back,
+            Key::Named(ArrowLeft | ArrowRight)
+                if !editor.more && matches!(editor.page, Page::Select | Page::Compare) =>
+            {
+                let d = if matches!(key, Key::Named(ArrowLeft)) {
+                    -1
+                } else {
+                    1
+                };
+                if editor.page == Page::Select {
+                    editor.focus = None
+                }
+                Control::Step(d)
+            }
+            Key::Named(Tab | ArrowDown | ArrowUp | ArrowRight | ArrowLeft)
+                if !controls.is_empty() =>
+            {
+                let d = if matches!(key, Key::Named(ArrowUp | ArrowLeft)) {
+                    -1
+                } else {
+                    1
+                };
+                let index = controls
+                    .iter()
+                    .position(|c| Some(*c) == editor.focus)
+                    .map(|i| shift(i, d, controls.len()))
+                    .unwrap_or(0);
+                editor.focus = Some(controls[index]);
+                return;
+            }
+            Key::Named(Enter | Space) => {
+                if let Some(c) = editor.focus.filter(|c| controls.contains(c)) {
+                    c
+                } else if editor.page == Page::Select && !editor.more {
+                    Control::Select(editor.selected)
+                } else {
+                    return;
+                }
+            }
+            _ => return,
+        };
+        self.art_control(action)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clannad_remake::assets::art;
+    #[test]
+    fn art_editor_pause_scene_filters_original_and_keeps_position() {
+        let (mut ui, root) = super::super::tests::temporary_ui("art-editor-pause");
+        ui.perform(Action::Jump("hill.question".into()));
+        ui.director.state.resource = "BG044".into();
+        ui.director.state.portraits = vec!["CGNG10".into(), "CGRY10".into()];
+        ui.director.state.transition = None;
+        ui.settings.original_art = false;
+        ui.perform(Action::Open(View::Pause));
+        ui.menu.tick(440, true);
+        let frame = ui.frame();
+        assert!(frame.text.iter().any(|t| t.value == "美术自定义"));
+        let before = ui.director.snapshot();
+        ui.perform(Action::Customize(Control::Open));
+        let frame = ui.frame();
+        let e = ui.art_editor.as_ref().unwrap();
+        assert_eq!(e.items.len(), 3);
+        assert_eq!(e.items[0].resource, "CGNG10");
+        assert!(frame.text.iter().any(|t| t.value == "替换图片"));
+        ui.menu_key(&Key::Named(NamedKey::Enter));
+        ui.frame();
+        assert!(matches!(
+            ui.art_editor.as_ref().unwrap().page,
+            Page::Inspect(0)
+        ));
+        ui.escape();
+        ui.escape();
+        assert!(ui.art_editor.is_none());
+        assert_eq!(ui.view, View::Pause);
+        assert_eq!(before, ui.director.snapshot());
+        ui.settings.original_art = true;
+        ui.perform(Action::Customize(Control::Open));
+        ui.frame();
+        assert!(ui.art_editor.as_ref().unwrap().items.is_empty());
+        assert!(!ui.buttons.iter().any(|b| matches!(
+            b.action,
+            Action::Customize(Control::Export(_) | Control::Pick | Control::Import(_))
+        )));
+        std::fs::remove_dir_all(root).ok();
+    }
+    #[test]
+    fn art_editor_cross_scene_review_warns_and_can_be_cancelled() {
+        let root = std::env::temp_dir().join(format!("art-editor-preview-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let bg = art("BG044").unwrap();
+        let portrait = art("CGNG10").unwrap();
+        let mut stage = Frame::default();
+        stage.image(bg.sprite_rect, bg.texture, 1.);
+        stage.image(bg.sprite_rect, bg.texture, 1.);
+        stage.image(portrait.sprite_rect, portrait.texture, 0.);
+        let mut e = Editor::new(&stage, false);
+        assert_eq!(e.items.len(), 1);
+        let file = root.join("CGNG10.png");
+        custom::export(&[portrait.texture], false, &file).unwrap();
+        e.prepare(vec![file, root.join("skip.png")]);
+        let deadline = Instant::now() + Duration::from_secs(45);
+        while e.job.is_some() {
+            assert!(Instant::now() < deadline);
+            e.tick();
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(e.error.is_empty(), "{}", e.error);
+        let draw = |e: &mut Editor| {
+            let mut frame = Frame::default();
+            e.draw(&mut frame, &mut vec![], (-1., -1.), false);
+            frame
+        };
+        let frame = draw(&mut e);
+        assert!(frame.edit_preview.is_some());
+        assert!(
+            frame
+                .text
+                .iter()
+                .any(|t| t.value.contains("其他场景") && t.value.contains("已跳过 1"))
+        );
+        e.control(Control::Details);
+        assert!(draw(&mut e).text.iter().any(|t| t.value == "skip.png"));
+        e.control(Control::Details);
+        e.control(Control::Compare);
+        draw(&mut e);
+        let [x, y, w, _] = e.slider.unwrap();
+        e.press((x + w * 0.7, y + 5.));
+        assert!(e.end_drag() && (e.split - 0.7).abs() < 0.001);
+        e.control(Control::Back);
+        assert!(e.review.is_none() && e.job.is_none() && e.page == Page::Select);
+        assert!(draw(&mut e).edit_preview.is_none());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+}

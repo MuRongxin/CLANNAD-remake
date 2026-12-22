@@ -1,4 +1,5 @@
 //! Optional artwork overrides. The bundled artwork still defines layout and UVs.
+pub(crate) mod patch;
 use anyhow::{Result, ensure};
 use image::{ImageDecoder, RgbaImage, codecs::webp::WebPDecoder};
 use serde::Deserialize;

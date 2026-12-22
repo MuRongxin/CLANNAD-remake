@@ -385,6 +385,7 @@ fn main() {
         "use clannad_remake::asset_data::{AssetData, resolve};\npub struct Art { pub resource: &'static str, pub texture: usize, pub path: &'static str, pub bytes: Option<AssetData>, pub size: [f32;2], pub sprite_rect: [f32;4] }\npub static CHAPTER_ART: &[Art] = &[\n",
     );
     let portraits = q98::Portraits::load(&base);
+    let mut hd = String::from("pub static HD_SOURCES: &[(&str, &str, [u32; 2])] = &[\n");
     portraits.write_source_hashes(&PathBuf::from(env::var_os("OUT_DIR").unwrap()));
     for (i, file) in arts.iter().enumerate() {
         println!("cargo:rerun-if-changed={}", file.display());
@@ -394,9 +395,11 @@ fn main() {
         let height = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
         let resource = file.file_stem().unwrap().to_str().unwrap();
         let path = file.strip_prefix(&base).unwrap().to_str().unwrap();
+        // Bind patches to source PNGs, independently of packaged WebP encoding.
+        use sha2::{Digest, Sha256};
+        let hash = format!("{:x}", Sha256::digest(&bytes));
+        hd.push_str(&format!("({path:?}, {hash:?}, [{width}, {height}]),\n"));
         let q98_file = if resource.starts_with("CG") {
-            use sha2::{Digest, Sha256};
-            let hash = format!("{:x}", Sha256::digest(&bytes));
             portraits.payload(path, [width, height], &hash)
         } else {
             None
@@ -424,6 +427,8 @@ fn main() {
         let embedded_bytes = embedded.slice(q98_file.as_deref().unwrap_or(file));
         source.push_str(&format!("Art {{resource:{resource:?},texture:{},path:{path:?},bytes:Some({embedded_bytes}),size:[{width}.,{height}.],sprite_rect:{rect:?}}},\n", i+17));
     }
+    hd.push_str("];\n");
+    fs::write(PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("hd_sources.rs"), hd).unwrap();
     println!("cargo:rerun-if-changed=src/render/original_art/picture_list.rs");
     for (i, picture) in picture_list::OVERLAYS.iter().enumerate() {
         let picture_list::Picture { id, path, size: [width, height], layer } = *picture;
