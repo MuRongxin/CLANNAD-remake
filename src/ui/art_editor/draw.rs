@@ -6,6 +6,7 @@ use super::super::{
 use super::*;
 use crate::render::{CONFIRM_TEXTURE, EDIT_PREVIEW_TEXTURE, UiIcon};
 
+mod settings;
 mod widgets;
 use widgets::Icon;
 
@@ -201,7 +202,7 @@ impl Editor {
             animate,
         };
         self.slider = None;
-        if self.items.is_empty() {
+        if self.items.is_empty() && !self.from_settings {
             p.card([404., 250., 472., 220.]);
             p.icon(Icon::Lock, 640., 288., 26., PINE);
             p.text([420., 310., 440., 40.], "美术自定义", 21., INK, false);
@@ -220,6 +221,7 @@ impl Editor {
             );
         } else {
             match self.page {
+                Page::Select if self.from_settings => self.settings_import(&mut p),
                 Page::Select => self.select(&mut p, custom::changed),
                 Page::Inspect(mode) => self.inspect(&mut p, mode),
                 Page::Import(batch) => self.import(&mut p, batch),
@@ -234,7 +236,10 @@ impl Editor {
             p.f.rect([0., 0., 1280., 720.], color(INK, 0.22));
             rounded(p.f, [515., 330., 250., 60.], color(PAPER, 1.), 8., 0.);
             p.text([525., 330., 230., 60.], *status, 18., PINE, false);
-        } else if !self.error.is_empty() && !matches!(self.page, Page::Import(_)) {
+        } else if !self.error.is_empty()
+            && !matches!(self.page, Page::Import(_))
+            && !(self.from_settings && self.page == Page::Select)
+        {
             p.f.begin_overlay();
             rounded(
                 p.f,
@@ -633,7 +638,6 @@ impl Editor {
             },
             true,
         );
-        let a = self.items[self.selected];
         let (title, detail) = if all {
             p.icon(Icon::Layers, 469., 333., 41., PINE);
             (
@@ -641,6 +645,7 @@ impl Editor {
                 "所有已自定义的图片都会恢复默认。".into(),
             )
         } else {
+            let a = self.items[self.selected];
             p.crop(a, [432., 298., 74., 70.], self.selected);
             (
                 format!("恢复「{}」的默认图片？", shorten(name(a), 8)),
@@ -666,9 +671,22 @@ impl Editor {
         let count = review.items.len();
         let unknown = review.skipped.len();
         let other = review.items.iter().filter(|c| !self.here(c.art)).count();
-        let selected = self.items[self.selected];
-        let different = count == 1 && a.texture != selected.texture;
-        let mut notice = if other == 1 && count == 1 {
+        let selected = self.items.get(self.selected).copied();
+        let mut notice = if self.from_settings {
+            let mut message = String::new();
+            if self.original {
+                message.push_str("切至「重绘」，原版不变。");
+            }
+            let replaced = review
+                .items
+                .iter()
+                .filter(|c| custom::changed(c.art.texture))
+                .count();
+            if replaced > 0 {
+                message.push_str(&format!("覆盖 {replaced} 张自定义图。"));
+            }
+            message
+        } else if other == 1 && count == 1 {
             format!(
                 "{} 不在当前场景，将替换其他场景的「{}」。",
                 a.resource,
@@ -676,7 +694,7 @@ impl Editor {
             )
         } else if other > 0 {
             format!("有 {other} 个编号不在当前场景，将替换其他场景的素材。")
-        } else if different {
+        } else if let Some(selected) = selected.filter(|b| count == 1 && b.texture != a.texture) {
             format!(
                 "编号与所选图片不同，将替换 {}，保留 {}。",
                 a.resource, selected.resource
@@ -689,7 +707,7 @@ impl Editor {
         }
         let warn = !notice.is_empty();
         let batch = count + unknown > 1;
-        if !warn && batch {
+        if !warn && (batch || self.from_settings) {
             notice = format!("将替换 {count} 张图片，所有使用这些图片的场景都会同步更新。");
         }
         let pair = self.use_pair();
@@ -798,9 +816,23 @@ impl Editor {
                     );
                     p.text(
                         [831., y, 125., 80.],
-                        if here { "当前场景" } else { "其他场景" },
+                        if self.from_settings {
+                            if custom::changed(c.art.texture) {
+                                "覆盖自定义"
+                            } else {
+                                kind(c.art)
+                            }
+                        } else if here {
+                            "当前场景"
+                        } else {
+                            "其他场景"
+                        },
                         15.,
-                        if here { PINE } else { AMBER },
+                        if self.from_settings || here {
+                            PINE
+                        } else {
+                            AMBER
+                        },
                         false,
                     );
                     p.chevron(974. + 2. * hot, y + 40., 1, MUTED);
@@ -865,7 +897,12 @@ impl Editor {
                 p.circle(mid, cy, 19., PAPER, 1.);
                 p.icon(Icon::Grip, mid, cy, 21., PINE);
             }
-            for (x, label) in [(292., "替换前"), (if pair { 652. } else { 920. }, "替换后")] {
+            let before = if self.from_settings && self.original {
+                "重绘版"
+            } else {
+                "替换前"
+            };
+            for (x, label) in [(292., before), (if pair { 652. } else { 920. }, "替换后")] {
                 let r = [x, y + 12., 68., 30.];
                 rounded(p.f, r, color(PAPER, 0.94), 4., 0.);
                 p.text(r, label, 14., INK, false);
@@ -883,7 +920,9 @@ impl Editor {
                 false,
             );
         }
-        let label = if count == 1 {
+        let label = if self.from_settings && self.original {
+            "切换并应用".into()
+        } else if count == 1 {
             "确认替换".into()
         } else {
             format!("确认替换 {count} 张")
