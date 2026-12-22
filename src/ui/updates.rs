@@ -68,6 +68,9 @@ impl State {
         }
     }
 
+    pub(super) fn installing_art(&self) -> bool {
+        self.patch_job.is_some()
+    }
     pub(super) fn open(&self) -> bool {
         self.pane.is_some()
     }

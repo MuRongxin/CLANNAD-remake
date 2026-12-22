@@ -106,6 +106,10 @@ impl Ui {
     }
 
     pub fn mouse_pressed(&mut self, button: MouseButton) {
+        if let Some(editor) = &mut self.art_editor {
+            if button == MouseButton::Left { editor.press(self.cursor); }
+            return;
+        }
         if button == MouseButton::Left && self.press_update_scroll() { return; }
         if button == MouseButton::Left {
             self.reading.consumed_press = false;
@@ -171,6 +175,9 @@ impl Ui {
         artwork: &[PresentedArtwork],
         output: &mut impl Write,
     ) -> Signal {
+        if button == MouseButton::Left && self.art_editor.as_mut().is_some_and(|editor| editor.end_drag()) {
+            return Signal::None;
+        }
         if button == MouseButton::Left && self.updates.end_drag() {
             return Signal::None;
         }
@@ -233,7 +240,7 @@ impl Ui {
                 }
             }
             _ if hit.is_some() => hit,
-            MouseButton::Right if self.updates.open() => Some(Action::Back),
+            MouseButton::Right if self.updates.open() || self.art_editor.is_some() => Some(Action::Back),
             _ if self.view == View::Play => match input.and_then(|i| self.mapped_action(i)) {
                 Some(Action::ToggleDialogue) => None, // Already handled on press.
                 Some(Action::Advance)

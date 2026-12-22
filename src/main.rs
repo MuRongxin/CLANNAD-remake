@@ -515,6 +515,7 @@ impl ApplicationHandler for App {
                 let signal = self.ui.mouse_released(button, artwork);
                 self.signal(signal, events);
             }
+            WindowEvent::DroppedFile(path) => self.ui.art_drop(path),
             WindowEvent::MouseWheel { delta, .. } => {
                 self.ui.mouse_activity();
                 let y = match delta {
