@@ -116,7 +116,7 @@ public final class GameActivity extends NativeActivity {
         }
     }
 
-    public int pickArtPatch(String folder) {
+    private Intent awaitArtDocument(Intent pick) throws InterruptedException {
         java.util.concurrent.ArrayBlockingQueue<Intent> result =
                 new java.util.concurrent.ArrayBlockingQueue<>(1);
         runOnUiThread(() -> {
@@ -126,18 +126,53 @@ public final class GameActivity extends NativeActivity {
             }
             patchResult = result;
             try {
-                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                pick.addCategory(Intent.CATEGORY_OPENABLE);
-                pick.setType("*/*");
-                pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-                pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 startActivityForResult(pick, ART_PATCH_REQUEST);
             } catch (RuntimeException e) {
                 completePatchPicker(PATCH_ERROR);
             }
         });
+        return result.take();
+    }
+
+    // Called on the Rust worker. Only expose the completed PNG or ZIP to SAF.
+    public int exportArtFile(String source) {
         try {
-            Intent data = result.take();
+            java.io.File file = new java.io.File(source);
+            Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            save.addCategory(Intent.CATEGORY_OPENABLE);
+            save.setType(file.getName().endsWith(".zip") ? "application/zip" : "image/png");
+            save.putExtra(Intent.EXTRA_TITLE, file.getName());
+            save.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            Intent data = awaitArtDocument(save);
+            if (data == PATCH_CANCEL) return 0;
+            android.net.Uri uri = data.getData();
+            if (uri == null || !"content".equals(uri.getScheme())) return -1;
+            try (java.io.InputStream in = new java.io.FileInputStream(file);
+                 java.io.OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                if (out == null) return -1;
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+            }
+            return 1;
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            return 0;
+        } catch (java.io.IOException | RuntimeException error) {
+            return -1;
+        }
+    }
+
+    public int pickArtPatch(String folder, int mode) {
+        try {
+            Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            pick.addCategory(Intent.CATEGORY_OPENABLE);
+            pick.setType(mode == 0 ? "*/*" : "image/*");
+            if (mode != 0) pick.putExtra(Intent.EXTRA_MIME_TYPES,
+                    new String[]{"image/png", "image/webp"});
+            pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, mode != 1);
+            pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent data = awaitArtDocument(pick);
             if (data == PATCH_CANCEL) return 0;
             if (data == PATCH_ERROR) return -1;
             android.content.ClipData list = data.getClipData();
@@ -159,7 +194,7 @@ public final class GameActivity extends NativeActivity {
                         || name.indexOf(0) >= 0 || name.length() > 255) return -2;
                 String lower = name.toLowerCase(java.util.Locale.ROOT);
                 boolean zip = lower.endsWith(".zip");
-                if (zip ? count != 1 : !(lower.endsWith(".png") || lower.endsWith(".webp"))) return -2;
+                if (zip ? mode != 0 || count != 1 : !(lower.endsWith(".png") || lower.endsWith(".webp"))) return -2;
                 java.io.File file = new java.io.File(folder, name);
                 if (!file.createNewFile()) return -2;
                 long length = 0;

@@ -57,6 +57,10 @@ pub(super) struct State {
 }
 
 impl State {
+    pub(super) fn installing_art(&self) -> bool {
+        self.patch_job.is_some()
+    }
+
     fn patch_fallback(&self) -> bool {
         if self.patch_job.is_some() {
             return false;

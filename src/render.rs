@@ -53,12 +53,27 @@ pub const UI_ICONS_TEXTURE: usize = TIMELINE_NAV_TEXTURE + 3;
 pub const GAMEPAD_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
 pub const CONFIRM_TEXTURE: usize = GAMEPAD_TEXTURE + 1;
 pub const HILL_ENVIRONMENT_TEXTURE: usize = CONFIRM_TEXTURE + 1;
-pub const TV_ENDING_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
+pub(crate) const EDIT_PREVIEW_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = EDIT_PREVIEW_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon { Reset, Selected, ChevronDown, Folder, Spinner, ImportSaves,
     Search, Fork, Star, StarFill, Book, Ribbon, Forward, Close, Listen, Stop,
 }
 pub type Rect = [f32; 4];
+
+// Opening bindings have descriptive filenames instead of chapter IDs.
+pub(crate) const OPENING_ART: &[(&str, Scene)] = &[
+    ("BG300", Scene::Snow),
+    ("BG031", Scene::Road),
+    ("BG033", Scene::Gate),
+    ("BG080", Scene::Sky),
+    ("BG011", Scene::Uphill),
+    ("FGNG01A", Scene::NagisaA),
+    ("FGNG01B", Scene::NagisaB),
+    ("FGNG01C", Scene::NagisaC),
+    ("FGNG01D", Scene::NagisaD),
+    ("FGNG01E", Scene::NagisaE),
+];
 
 pub fn scene_texture(scene: Scene) -> usize {
     match scene {
@@ -238,6 +253,7 @@ pub(crate) enum ArtKey {
 
 #[derive(Clone, Default)]
 pub struct Frame {
+    pub(crate) edit_preview: Option<std::sync::Arc<image::RgbaImage>>,
     pub(crate) upcoming: Vec<ArtKey>,
     // Only story lookahead is eligible for HD. Archive and timeline previews also use upcoming.
     pub(crate) story_hints: usize,
@@ -724,33 +740,7 @@ impl Renderer {
             min_filter: wgpu::FilterMode::Linear,
             ..Default::default()
         });
-        macro_rules! artwork {
-            ($path:literal) => {
-                artwork!($path, include_bytes!(concat!("../", $path)).as_slice())
-            };
-            ($path:literal, $bytes:expr) => {
-                (Some($bytes), Some($path))
-            };
-        }
-        let (mut texture_bytes, hd_sources): (Vec<_>, Vec<_>) = [
-            (None, None),
-            artwork!("assets/art/hill.png"),
-            artwork!("assets/art/opening-v3/snow.png"),
-            artwork!("assets/art/opening-v3/road.png"),
-            artwork!("assets/art/opening-v3/gate.png"),
-            artwork!("assets/art/opening-v3/sky.png"),
-            artwork!("assets/art/opening-v3/nagisa-a.png", OPENING_NAGISA_A),
-            artwork!("assets/art/opening-v3/nagisa-b.png"),
-            artwork!("assets/art/opening-v3/nagisa-c.png"),
-            artwork!("assets/art/opening-v3/nagisa-d.png"),
-            (None, None),
-            artwork!("assets/art/title-v1/grove.png"),
-            (None, None),
-            (None, None),
-            (None, None),
-            artwork!("assets/art/opening-v4/nagisa-e.png"),
-            artwork!("assets/art/opening-v4/uphill.png"),
-        ]
+        let (mut texture_bytes, hd_sources): (Vec<_>, Vec<_>) = base_textures()
         .into_iter()
         .chain(clannad_remake::assets::CHAPTER_ART.iter().map(|art| {
             (
@@ -779,6 +769,7 @@ impl Renderer {
             Some(include_bytes!("../assets/ui/gamepad/controllers.png").as_slice()),
             Some(include_bytes!("../assets/ui/confirm/blossom.png").as_slice()),
             Some(include_bytes!("../assets/cinematics/hill/environment.png").as_slice()),
+            None, // Local art preview, never installed until confirmed.
         ]);
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         texture_bytes.extend(
@@ -912,7 +903,7 @@ impl Renderer {
         let (scene_quad, scene_text, frost_amount) = frame.frost.unwrap_or((0, 0, 0.));
         let (underlay_quad, underlay_text) = frame.menu_underlay_end.unwrap_or((scene_quad, scene_text));
         if !self.textures.prepare(
-            &self.device, &self.queue, &frame.quads, frame.dialog_portrait, &frame.upcoming, frame.story_hints, frame.fast_forward, frame.refine_thumbnails, &frame.original_pack,
+            &self.device, &self.queue, &frame.edit_preview, &frame.quads, frame.dialog_portrait, &frame.upcoming, frame.story_hints, frame.fast_forward, frame.refine_thumbnails, &frame.original_pack,
             frame.hd_art, layout.background.scale.max(scale),
         )? {
             return Ok(false);
@@ -1483,4 +1474,34 @@ mod tests {
         assert_eq!(effective.tracking, style.tracking);
         assert_eq!(effective.scale, style.scale);
     }
+}
+
+fn base_textures() -> [(Option<&'static [u8]>, Option<&'static str>); 17] {
+    macro_rules! artwork {
+        ($path:literal) => {
+            artwork!($path, include_bytes!(concat!("../", $path)).as_slice())
+        };
+        ($path:literal, $bytes:expr) => {
+            (Some($bytes), Some($path))
+        };
+    }
+    [
+        (None, None),
+        artwork!("assets/art/hill.png"),
+        artwork!("assets/art/opening-v3/snow.png"),
+        artwork!("assets/art/opening-v3/road.png"),
+        artwork!("assets/art/opening-v3/gate.png"),
+        artwork!("assets/art/opening-v3/sky.png"),
+        artwork!("assets/art/opening-v3/nagisa-a.png", OPENING_NAGISA_A),
+        artwork!("assets/art/opening-v3/nagisa-b.png"),
+        artwork!("assets/art/opening-v3/nagisa-c.png"),
+        artwork!("assets/art/opening-v3/nagisa-d.png"),
+        (None, None),
+        artwork!("assets/art/title-v1/grove.png"),
+        (None, None),
+        (None, None),
+        (None, None),
+        artwork!("assets/art/opening-v4/nagisa-e.png"),
+        artwork!("assets/art/opening-v4/uphill.png"),
+    ]
 }

@@ -3,7 +3,7 @@ use super::{
     PresentedArtwork, Quad, hd_art,
     ArtKey, original_art::Pack,
 };
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use image::RgbaImage;
 use std::{
     borrow::Cow,
@@ -175,6 +175,7 @@ fn tint_of(image: &RgbaImage) -> SceneTint {
 }
 
 pub(super) struct TextureCache {
+    edit_preview: std::sync::Weak<RgbaImage>,
     picture_source: std::sync::Weak<crate::audio::sources::Sources>,
     movie: Option<crate::movie_stream::Playback>,
     movie_frame: Option<wgpu::BindGroup>,
@@ -200,6 +201,7 @@ impl TextureCache {
     ) -> Result<Self> {
         let count = bytes.len();
         Ok(Self {
+            edit_preview: Default::default(),
             picture_source: Default::default(),
             movie: None,
             movie_frame: None,
@@ -220,6 +222,7 @@ impl TextureCache {
         &mut self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
+        edit_preview: &Option<Arc<RgbaImage>>,
         quads: &[Quad],
         dialog_portrait: Option<usize>,
         upcoming: &[ArtKey],
@@ -231,6 +234,11 @@ impl TextureCache {
         scale: f32,
     ) -> Result<bool> {
         self.frame += 1;
+        let preview = edit_preview.as_ref().map(Arc::downgrade).unwrap_or_default();
+        if !self.edit_preview.ptr_eq(&preview) {
+            self.groups[super::EDIT_PREVIEW_TEXTURE] = None;
+            self.edit_preview = preview;
+        }
         #[cfg(target_os = "android")]
         let budget = hd_art::android::budget_bytes();
         #[cfg(not(target_os = "android"))]
@@ -374,7 +382,9 @@ impl TextureCache {
             if self.groups[index].is_some() {
                 continue;
             }
-            let image = if index == super::TITLE_LETTERS_TEXTURE {
+            let image = if index == super::EDIT_PREVIEW_TEXTURE {
+                Cow::Borrowed(edit_preview.as_deref().context("缺少美术预览")?)
+            } else if index == super::TITLE_LETTERS_TEXTURE {
                 Cow::Borrowed(&crate::title_lettering::ATLAS.image)
             } else if (super::TIMELINE_NAV_TEXTURE..super::TIMELINE_NAV_TEXTURE + 3)
                 .contains(&index)

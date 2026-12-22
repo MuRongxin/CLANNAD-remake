@@ -1,4 +1,4 @@
-use super::{Action, Signal, Ui, View, settings::SettingChange};
+use super::{Action, Signal, Ui, View, art_editor, settings::SettingChange};
 use crate::settings;
 use clannad_remake::direction::Gate;
 use std::time::Instant;
@@ -235,6 +235,12 @@ impl Ui {
     }
 
     pub fn wheel(&mut self, y: f32) -> Signal {
+        if self.art_editor.is_some() {
+            if y != 0. {
+                self.art_control(art_editor::Control::Step(if y > 0. { -1 } else { 1 }));
+            }
+            return Signal::None;
+        }
         if self.updates.open() {
             if y != 0. {
                 self.updates.scroll(-y.signum() * 52.);

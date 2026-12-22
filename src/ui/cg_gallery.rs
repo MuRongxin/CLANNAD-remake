@@ -38,6 +38,9 @@ struct Album {
     pictures: HashMap<&'static str, Picture>,
     by_texture: HashMap<usize, &'static str>,
 }
+pub(super) fn artwork_title(id: &str) -> Option<&'static str> {
+    ALBUM.groups.iter().find(|g| g.frames.contains(&id)).map(|g| g.title)
+}
 static ALBUM: LazyLock<Album> = LazyLock::new(|| {
     let groups: Vec<Group> =
         serde_json::from_str(include_str!("../../assets/cg-gallery/catalog.json"))
