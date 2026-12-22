@@ -309,9 +309,6 @@ impl Ui {
         };
         self.panel.focus = None;
         let d = Settings::default();
-        if matches!(scope, ResetScope::Page(4)) {
-            self.settings.updates = d.updates.clone();
-        }
         match scope {
             ResetScope::All => return self.perform(Action::ResetSettings),
             ResetScope::Bindings => self.settings.bindings = d.bindings,

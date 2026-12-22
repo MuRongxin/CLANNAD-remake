@@ -23,8 +23,7 @@ impl fmt::Display for WriteFailed {
 
 pub(super) fn request(url: &str) -> Result<ureq::BodyReader<'static>> {
     let proxy = url.starts_with(PROXY);
-    let config = ureq::Agent::config_builder()
-        .https_only(true)
+    let config = crate::updates::https_config()
         // GitHub redirects to its asset host. The proxy must serve the body
         // itself and may not redirect the client to an arbitrary host.
         .max_redirects(if proxy { 0 } else { 4 })
