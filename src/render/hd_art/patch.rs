@@ -522,11 +522,15 @@ pub(crate) fn install(source: Source, progress: &Progress) -> Result<usize> {
 }
 
 #[cfg(target_os = "android")]
-pub(crate) fn pick_custom(many: bool) -> Result<custom::Review> {
+pub(crate) fn pick_custom(many: bool, global: bool) -> Result<custom::Review> {
     let _guard = INSTALL.try_lock().map_err(|_| anyhow::anyhow!("正在更新美术，请稍后重试"))?;
-    let selection = picker::select(Some(many))?;
+    let selection = picker::select(if global { None } else { Some(many) })?;
     ensure!(many || selection.paths.len() == 1, "多张图片请使用批量导入");
-    custom::review(&selection.paths)
+    if global {
+        custom::review_import(&selection.paths)
+    } else {
+        custom::review(&selection.paths)
+    }
 }
 
 #[cfg(target_os = "android")]
@@ -540,7 +544,7 @@ pub(crate) fn export_custom(keys: &[usize], all: bool, name: &str) -> Result<()>
 
 // In the desktop harness of this mobile branch, use drag-and-drop for import.
 #[cfg(not(target_os = "android"))]
-pub(crate) fn pick_custom(_: bool) -> Result<custom::Review> {
+pub(crate) fn pick_custom(_: bool, _: bool) -> Result<custom::Review> {
     anyhow::bail!("请将图片拖入窗口")
 }
 

@@ -739,7 +739,7 @@ impl Ui {
         if self.art_editor.is_some() {
             match action {
                 Action::Customize(control) => self.art_control(control),
-                Action::Back => self.art_control(art_editor::Control::Back),
+                Action::Back | Action::ReturnFromSettings => self.art_control(art_editor::Control::Back),
                 Action::Fullscreen => return Signal::Fullscreen,
                 _ => {}
             }
@@ -1993,6 +1993,13 @@ impl Ui {
                 [0., 0., 1280., 720.],
                 [0.04, 0.08, 0.13, 0.18 * self.menu.amount],
             );
+        }
+        if self.art_editor.is_some() && self.view == View::Settings {
+            self.menu_surface(&mut f, [70., 55., 1140., 610.]);
+            self.settings_header(&mut f);
+            self.draw_settings(&mut f);
+            f.frost = Some((f.quads.len(), f.text.len(), 1.));
+            f.rect([0., 0., 1280., 720.], [0.08, 0.14, 0.2, 0.28]);
         }
         if let Some(editor) = &mut self.art_editor {
             if let Some((_, _, amount)) = &mut f.frost {
