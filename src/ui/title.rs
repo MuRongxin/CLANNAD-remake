@@ -520,7 +520,6 @@ impl Ui {
             self.archive_drag(pointer);
         }
         if pointer != self.cursor {
-            self.updates.hint_focus = false;
             self.move_update_scroll(pointer);
             self.collection_pointer(pointer);
             if self.view == View::Title && self.title.ready() && self.extras.progress == 0. && !self.updates.open() {
@@ -706,9 +705,6 @@ impl Ui {
     }
     pub(super) fn draw_title(&mut self, frame: &mut Frame) {
         self.title_layers(frame, 1., 1., true);
-        if self.title.ready() && !self.menu.closing() {
-            self.draw_update_hint(frame);
-        }
     }
     pub(super) fn title_layers(
         &mut self,
