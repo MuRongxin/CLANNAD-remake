@@ -1,16 +1,14 @@
 # 自动构建与发布
 
-推送 `v主版本.次版本.修订号` 标签时，**Build game release** 自动构建以下五个平台的游戏包。日常 push 和 PR 继续运行现有检查。
+推送 `v主版本.次版本.修订号` 标签时，**Build game release** 只构建和发布 Linux、Windows、Android 三个平台。手动运行此流程及测试草稿也使用同一范围。日常 push 和 PR 继续运行现有检查。
 
 | 游戏包 | 源码 | 构建环境 |
 | --- | --- | --- |
 | Linux x86_64 | 版本标签指向的提交 | Ubuntu 24.04 |
 | Windows x64 | `windows_platform` | Ubuntu 24.04，MinGW 交叉编译 |
 | Android ARM64 | `android_platform` | Ubuntu 24.04，JDK 17、Android SDK 35、NDK r27 |
-| macOS Apple Silicon（实验性） | `macos_platform` | macOS 15 ARM64 |
-| iPad ARM64 | `ios_platform` | macOS 15 ARM64，独立构建未签名 IPA 和配套资源 |
 
-构建开始时固定各平台提交，核对发布者，并将提交写进 Release 说明。Linux、Windows、Android 和 macOS 的 `Cargo.toml` 版本必须与标签一致。iPad 在构建时写入标签版本。macOS 使用临时本地签名，未经 Apple 公证。
+构建开始时固定上述三个平台的提交，核对发布者，并将提交写进 Release 说明。三者的 `Cargo.toml` 版本必须与标签一致。发布流程无需读取 Apple 平台分支。
 
 默认构建和公开发行包不得嵌入或携带原版游戏音频。构建前检查源分支的 `packaging/audio-policy.json` 和 Git 跟踪文件，打包前检查可执行文件的外部音频构建标记；Linux CI 还会验证缺少本地音频时必须要求原版目录。尚未迁移此约束的平台分支会被发布流程拦截，须在 Linux 用户验收、同步并验证各平台后再发布。已有旧发行包不会由这次修改自动替换。
 
@@ -42,15 +40,24 @@ python3 .github/ci/configure_signing.py
    git push origin v2.2.0
    ```
 
-3. 工作流检查版本和签名，创建未公开的 Release 草稿。各平台并行构建，分卷、APK 和 IPA 以 `ci-pending-` 前缀暂存在同一草稿中。
-4. 所有平台构建成功后，按 Linux、Windows、Android、macOS、iPad 的顺序逐个上传正式附件。每卷校验通过后移除对应的暂存文件，最后写入两份校验清单。下载表和校验清单沿用相同的平台顺序，iPad 一行同时列出 IPA 和资源卷。
+3. 工作流检查版本和签名，创建未公开的 Release 草稿。各平台并行构建，分卷和 APK 以 `ci-pending-` 前缀暂存在同一草稿中。
+4. 三个平台构建成功后，按 Linux、Windows、Android 的顺序逐个上传正式附件。下载表和校验清单沿用这个顺序，GitHub 的 Assets 列表按文件名显示。每卷校验通过后移除对应的暂存文件，最后写入两份校验清单。
 5. 全部校验通过后才公开 Release。中途失败会保留草稿，重试时跳过已按顺序上传且校验一致的附件。已发布版本不会被覆盖。
 
-Android 签名 APK 小于 **2 GiB** 时直接提供下载，达到上限时才按 **2000 MiB** 分卷。桌面游戏包按 **2000 MiB** 分卷。iPad 单独提供未签名 IPA，配套的 `standard.pak` 按 **1800 MiB** 分卷。下载同平台全部分卷后用 7-Zip 打开 `.7z.001`。最终附带 `SHA256SUMS.txt` 和 `ORIGINAL-SHA256SUMS.txt`，不发布签名旁文件、证书或开发记录。包直接上传 Release 草稿，不另外长期保留整套 Actions artifacts。
+Android 签名 APK 小于 **2 GiB** 时直接提供下载，达到上限时才按 **2000 MiB** 分卷。桌面游戏包按 **2000 MiB** 分卷。下载同平台全部分卷后用 7-Zip 打开 `.7z.001`。最终附带 `SHA256SUMS.txt` 和 `ORIGINAL-SHA256SUMS.txt`，不发布签名旁文件、证书或开发记录。包直接上传 Release 草稿，不另外长期保留整套 Actions artifacts。
+
+## 单独构建 macOS 或 iPad
+
+在 Actions → **Build standalone Apple package** → **Run workflow** 选择 `main`，每次选择一个平台。工作流读取该平台分支当前的提交和版本，产物在 Actions 保留 7 天，不创建标签、Release 或更新通知。
+
+- `macos-arm64` 使用 `macos_platform`，面向 Apple Silicon，采用临时签名，未经 Apple 公证。
+- `ios-arm64` 使用 `ios_platform`，提供未签名 IPA 和同次构建的 `standard.pak` 资源分卷，每卷最多 **1800 MiB**。
 
 ## 版本清单
 
 正式打包发布或手动更新 Release 后，**Publish update index** 校验附件与 SHA256 清单，按平台选取最新正式版，分别记录 `art-2x-YYYYMMDD` 和 `art-4x-YYYYMMDD`。独立分支 `updates` 只保存 [updates.json](https://raw.githubusercontent.com/MuRongxin/CLANNAD-remake/updates/updates.json)。草稿和预发布不会进入清单。校验失败时保留原文件，修正附件后可在 Actions 中从 `main` 手动重跑该工作流。
+
+某个平台缺席时，更新清单继续指向该平台上一次有安装包的正式版。高清包和独立美术补丁的命名保持不变。
 
 下载服务器通过 `python3 mirror_updates.py /path/to/share/updates.json --interval 600` 每十分钟同步一次，使用仓库中的 [同步脚本](ci/mirror_updates.py)，无需 GitHub 令牌。公开目录与上级临时目录应在同一文件系统上，以便校验成功后原子替换。省略 `--interval` 可单次同步。
 
@@ -75,7 +82,6 @@ Android 签名 APK 小于 **2 GiB** 时直接提供下载，达到上限时才�
 在 Actions → **Build game release** → **Run workflow**，选择 `main`，填写已有版本标签：
 
 - 勾选 **validate_only** 只检查源提交、版本和签名，不编译、不创建 Release。请使用与平台分支版本匹配的标签。
-- **include_macos** 默认勾选。仅在手动运行时可以取消勾选，跳过 macOS。
 - **test_build** 使用各平台分支的当前提交完整试跑，`tag` 填源码版本（例如 `v2.0.0`）。生成独立的 `build-test-v2.0.0-运行编号` 标签和草稿，保留游戏版本号。即使勾选 publish，也不会公开测试草稿。草稿的临时链接会随编辑变化，请按表格列出的文件名末尾从 Assets 下载。验证完成后可删除该草稿和专用测试标签，保留正式版本。
 - **publish**：全部成功后公开；不勾选则保留草稿，供维护者先下载检查。
 

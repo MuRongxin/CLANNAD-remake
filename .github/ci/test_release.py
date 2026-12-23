@@ -85,40 +85,45 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "windows_platform"):
                 release.make_sources("v2.0.1")
 
-    def test_plan_includes_macos_by_default_and_keeps_ipad_separate(self):
-        refs = ["v2.2.0", "windows_platform", "android_platform", "ios_platform", "macos_platform"]
-        commits = {f"commits/{ref}": {"sha": str(i) * 40} for i, ref in enumerate(refs)}
-        metadata = {"version": "2.2.0", "authors": ["Murongxin"]}
-        for setting in (None, "true", "false"):
-            with self.subTest(setting=setting), tempfile.TemporaryDirectory() as temp:
+    def test_release_plan_never_resolves_apple_branches(self):
+        expected = ["linux-x86_64", "windows-x64", "android-arm64"]
+        for test in (False, True):
+            refs = ["main" if test else "v2.2.2", "windows_platform", "android_platform"]
+            commits = {f"commits/{ref}": {"sha": str(i) * 40} for i, ref in enumerate(refs)}
+            with self.subTest(test=test), tempfile.TemporaryDirectory() as temp:
                 output, summary = Path(temp) / "output", Path(temp) / "summary"
                 env = {"RUNNER_TEMP": temp, "GITHUB_OUTPUT": str(output), "GITHUB_STEP_SUMMARY": str(summary),
-                       "GITHUB_REPOSITORY": "owner/repo", "RELEASE_TAG": "v2.2.0", "VALIDATE_ONLY": "true"}
-                if setting is not None:
-                    env["INCLUDE_MACOS"] = setting
+                       "RELEASE_TAG": "v2.2.2", "VALIDATE_ONLY": "true", "INCLUDE_MACOS": "true",
+                       "TEST_BUILD": str(test).lower(), "GITHUB_RUN_ID": "123"}
                 with patch.dict(os.environ, env, clear=True), patch.object(release, "prepare_signing"), \
                         patch.object(release, "api", side_effect=commits.__getitem__) as api, \
-                        patch.object(release, "source_metadata", return_value=metadata):
+                        patch.object(release, "source_metadata", return_value={"version": "2.2.2", "authors": ["Murongxin"]}):
                     release.plan()
                 values = dict(line.split("=", 1) for line in output.read_text().splitlines())
-                matrix = {row["platform"]: row for row in json.loads(values["matrix"])["include"]}
-                platforms = {"linux-x86_64", "windows-x64", "android-arm64"}
-                if setting != "false":
-                    platforms.add("macos-arm64")
-                    self.assertEqual(matrix["macos-arm64"], dict(platform="macos-arm64", branch="macos_platform",
-                                                                runner="macos-15", sha="4" * 40))
-                self.assertEqual(set(matrix), platforms)
-                self.assertEqual(values["ios_sha"], "3" * 40)
-                self.assertEqual({s["platform"] for s in json.loads(values["sources"])}, platforms | {"ios-arm64"})
-                self.assertEqual(api.call_count, len(platforms) + 1)
+                matrix = json.loads(values["matrix"])["include"]
+                self.assertEqual(matrix, json.loads(values["sources"]))
+                self.assertEqual([row["platform"] for row in matrix], expected)
+                self.assertEqual({row["runner"] for row in matrix}, {"ubuntu-24.04"})
+                self.assertNotIn("ios_sha", values)
+                self.assertEqual(api.call_count, 3)
 
-    def test_macos_version_must_match_the_tag(self):
-        def metadata(branch):
-            return {"version": "2.1.1" if branch == "macos_platform" else "2.2.0", "authors": ["Murongxin"]}
-        with patch.object(release, "api", side_effect=lambda path: {"sha": path.split("/")[-1]}), \
-                patch.object(release, "source_metadata", side_effect=metadata):
-            with self.assertRaisesRegex(ValueError, "macos_platform"):
-                release.make_sources("v2.2.0")
+    def test_manual_apple_build_only_pins_the_selected_branch(self):
+        for platform, branch in [("macos-arm64", "macos_platform"), ("ios-arm64", "ios_platform")]:
+            with self.subTest(platform=platform), tempfile.TemporaryDirectory() as tmp:
+                output = Path(tmp) / "plan"
+                env = {"GITHUB_OUTPUT": str(output), "RELEASE_PLATFORM": platform}
+                metadata = {"version": "2.2.1", "authors": ["Murongxin"]}
+                with patch.dict(os.environ, env, clear=True), \
+                        patch.object(release, "api", return_value={"sha": "a" * 40}) as api, \
+                        patch.object(release, "source_metadata", return_value=metadata):
+                    release.apple_plan()
+                api.assert_called_once_with("commits/" + branch)
+                values = dict(line.split("=", 1) for line in output.read_text().splitlines())
+                self.assertEqual(values["tag"], "v2.2.1")
+                self.assertEqual(values["sha"], "a" * 40)
+                self.assertEqual([row["platform"] for row in json.loads(values["sources"])], [platform])
+        with patch.dict(os.environ, {"RELEASE_PLATFORM": "windows-x64"}), self.assertRaises(ValueError):
+            release.apple_plan()
 
     def test_rejects_unsafe_tag(self):
         with self.assertRaises(ValueError):
@@ -335,6 +340,13 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(set(draft.files), {name, "SHA256SUMS.txt", "ORIGINAL-SHA256SUMS.txt"})
             release.finish()
             self.assertEqual(draft.uploads.count(name), 1)
+
+    def test_download_names_keep_the_platform_and_volume_suffix(self):
+        for tag in ("v2.2.2", "build-test-v2.2.2-123"):
+            for platform in release.RELEASE_PLATFORMS:
+                name = release.volume_stem(tag, platform) + ".001"
+                self.assertEqual(name, f"clannad-remake-{tag}-{platform}.7z.001")
+            self.assertEqual(release.android_app(tag), f"clannad-remake-{tag}-android-arm64.apk")
 
     def test_parallel_builds_finish_in_platform_order_and_resume_at_interrupted_volume(self):
         tag = "v2.2.0"

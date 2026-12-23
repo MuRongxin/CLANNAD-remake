@@ -30,6 +30,7 @@ DOWNLOAD_ORDER = {
     "macos-arm64": "macOS Apple Silicon",
     "ios-arm64": "iPad",
 }
+RELEASE_PLATFORMS = ("linux-x86_64", "windows-x64", "android-arm64")
 PLATFORMS = {
     "linux-x86_64": ("main", "ubuntu-24.04"),
     "windows-x64": ("windows_platform", "ubuntu-24.04"),
@@ -82,21 +83,39 @@ def source_metadata(commit):
     return tomllib.loads(base64.b64decode(data["content"]).decode())["package"]
 
 
-def make_sources(tag, macos=True, test_build=False):
+def make_sources(tag, test_build=False):
     version = tag_version(tag)
     # Resolve every branch once; all build jobs subsequently check out these SHAs.
     tag_commit = api("commits/" + ("main" if test_build else quote(tag, safe="")))["sha"]
     sources = []
-    for platform, (branch, runner) in PLATFORMS.items():
-        if platform == "macos-arm64" and not macos:
-            continue
+    for platform in RELEASE_PLATFORMS:
+        branch, runner = PLATFORMS[platform]
         commit = tag_commit if branch == "main" else api("commits/" + branch)["sha"]
         package = source_metadata(commit)
-        if (platform != "ios-arm64" and package["version"] != version) or package["authors"][0] != PUBLISHER:
+        if package["version"] != version or package["authors"][0] != PUBLISHER:
             raise ValueError(f"{branch}: expected version {version} and publisher {PUBLISHER}; "
                              "synchronize platform versions before releasing")
         sources.append(dict(platform=platform, branch=branch, runner=runner, sha=commit))
     return sources
+
+
+def apple_plan():
+    """Pin one independently requested Apple build to its own branch version."""
+    platform = os.environ["RELEASE_PLATFORM"]
+    if platform not in ("ios-arm64", "macos-arm64"):
+        raise ValueError("Select iPad or macOS for a standalone Apple build")
+    branch, runner = PLATFORMS[platform]
+    commit = api("commits/" + branch)["sha"]
+    package = source_metadata(commit)
+    tag = "v" + package["version"]
+    tag_version(tag)
+    if package["authors"][0] != PUBLISHER or not re.fullmatch("[a-f0-9]{40}", commit):
+        raise ValueError("Unexpected Apple package publisher or commit")
+    source = dict(platform=platform, branch=branch, runner=runner, sha=commit)
+    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
+        print("tag=" + tag, file=stream)
+        print("sha=" + commit, file=stream)
+        print("sources=" + json.dumps([source]), file=stream)
 
 
 def signing_folder():
@@ -227,7 +246,7 @@ def validate_draft(tag, sources, release):
 def plan():
     tag = os.environ["RELEASE_TAG"]
     test_build = os.environ.get("TEST_BUILD") == "true"
-    sources = make_sources(tag, macos=os.environ.get("INCLUDE_MACOS", "true") == "true", test_build=test_build)
+    sources = make_sources(tag, test_build=test_build)
     if test_build:
         if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
             raise ValueError("Specify the base version, such as v2.0.0, for a test build")
@@ -239,8 +258,7 @@ def plan():
         prepare_signing()
     finally:
         shutil.rmtree(signing_folder(), ignore_errors=True)
-    values = dict(tag=tag, matrix=json.dumps({"include": [s for s in sources if s["platform"] != "ios-arm64"]}),
-                  ios_sha=next(s["sha"] for s in sources if s["platform"] == "ios-arm64"), sources=json.dumps(sources))
+    values = dict(tag=tag, matrix=json.dumps({"include": sources}), sources=json.dumps(sources))
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
         for key, value in values.items():
             print(f"{key}={value}", file=stream)
@@ -680,11 +698,13 @@ def finish():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["plan", "draft", "check-draft", "build", "stage", "upload", "finish", "clean-signing"])
+    parser.add_argument("command", choices=["plan", "apple-plan", "draft", "check-draft", "build", "stage", "upload", "finish", "clean-signing"])
     parser.add_argument("--source", type=Path, default=Path("."))
     parser.add_argument("--output", type=Path, default=Path("packages"))
     args = parser.parse_args()
-    if args.command == "build":
+    if args.command == "apple-plan":
+        apple_plan()
+    elif args.command == "build":
         build(args.source.resolve(), args.output.resolve())
     elif args.command in ("stage", "upload"):  # Older tag workflows call this step "upload".
         stage(args.output.resolve())

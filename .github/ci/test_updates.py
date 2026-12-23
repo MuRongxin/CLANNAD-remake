@@ -54,6 +54,20 @@ class FeedTests(unittest.TestCase):
         self.assertEqual(index["artwork"]["2x"]["parts"], 2)
         mirror.validate(json.dumps(index).encode())
 
+    def test_three_platform_release_keeps_last_apple_versions(self):
+        old = self.row("v2.2.1", "linux-x86_64.7z.001", "windows-x64.7z.001", "android-arm64.apk",
+                       "macos-arm64.7z.001", "ios-arm64-unsigned.ipa", "ios-arm64-resources.7z.001")
+        for android in [("android-arm64.apk",), ("android-arm64.7z.001", "android-arm64.7z.002")]:
+            new = self.row("v2.2.2", "linux-x86_64.7z.001", "linux-x86_64.7z.002",
+                           "windows-x64.7z.001", *android)
+            index = feed.generate([old, new])
+            self.assertEqual(index["platforms"], {
+                "linux-x86_64": "v2.2.2", "windows-x64": "v2.2.2", "android-arm64": "v2.2.2",
+                "macos-arm64": "v2.2.1", "ios-arm64": "v2.2.1",
+            })
+            self.assertEqual(set(index["releases"]), {"v2.2.1", "v2.2.2"})
+            mirror.validate(json.dumps(index).encode())
+
     def test_art_patch_is_cumulative_and_specific_to_its_game_version(self):
         game = self.row("v2.2.0", "linux-x86_64.7z.001")
         rows = [game, self.row("patch-v2.2.0-10", ".zip"), self.row("patch-v2.2.0-9", ".zip"),

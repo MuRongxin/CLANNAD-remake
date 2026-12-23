@@ -103,7 +103,7 @@ def generate(rows):
             if scale not in art or tag > art[scale]["tag_name"]:
                 art[scale] = row
 
-    # A release can omit macOS. Keep the last real package for each platform.
+    # Older releases still supply the last public packages for iPad and macOS.
     platforms, releases = {}, {}
     for _, row in sorted(games, key=lambda r: r[0], reverse=True):
         tag = row["tag_name"]
