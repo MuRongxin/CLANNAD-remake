@@ -1311,7 +1311,7 @@ fn base_textures() -> [(Option<AssetData>, Option<&'static str>); 17] {
         ($path:literal) => {
             (
                 Some(AssetData::Embedded(
-                    include_bytes!(concat!("../", $path)).as_slice(),
+                    include!(concat!(env!("OUT_DIR"), "/", $path, ".rs")),
                 )),
                 Some($path),
             )

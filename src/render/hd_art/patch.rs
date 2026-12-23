@@ -105,8 +105,8 @@ static OPENING: LazyLock<Vec<(Art, String)>> = LazyLock::new(|| {
             let (Some(bytes), Some(path)) = textures[texture] else {
                 return None;
             };
-            let data = bytes.load().ok()?;
-            let size = png_dimensions(&data);
+            // Patches and HD layers refer to the original PNG, even with Q98 bytes.
+            let &(_, hash, size) = HD_SOURCES.iter().find(|&&(source, _, _)| source == path)?;
             Some((
                 Art {
                     resource,
@@ -116,7 +116,7 @@ static OPENING: LazyLock<Vec<(Art, String)>> = LazyLock::new(|| {
                     size: size.map(|v| v as f32),
                     sprite_rect: [0., 0., 1280., 720.],
                 },
-                digest(&data),
+                hash.to_owned(),
             ))
         })
         .collect()
