@@ -1773,6 +1773,7 @@ impl Ui {
             self.menu_view_changed();
         }
         let mut f = Frame::with_fonts(self.font_preferences.clone());
+        f.collection_page = self.collection_page();
         f.hd_art = self.settings.hd_art;
         if self.view == View::CgGallery {
             if self.cg_gallery.original() {
