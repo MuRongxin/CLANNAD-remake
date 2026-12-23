@@ -293,11 +293,17 @@ def split_archive(archive, output, tag, platform, volume_mib=VOLUME_MIB):
 
 
 def build(source, output):
-    tag, platform = os.environ["RELEASE_TAG"], os.environ["RELEASE_PLATFORM"]
+    platform = os.environ["RELEASE_PLATFORM"]
     row = next(row for row in read_sources() if row["platform"] == platform)
     commit = run("git", "rev-parse", "HEAD", cwd=source, stdout=subprocess.PIPE,
                  text=True).stdout.strip()
     package = tomllib.loads((source / "Cargo.toml").read_text())["package"]
+    if platform == "macos-arm64":
+        if package["authors"][0] != PUBLISHER:
+            raise ValueError("Unexpected macOS publisher")
+        tag = os.environ.get("RELEASE_TAG", "v" + package["version"])
+    else:
+        tag = os.environ["RELEASE_TAG"]
     if commit != row["sha"] or package["version"] != tag_version(tag):
         raise ValueError("Checked-out source does not match the release plan")
     # Refuse older platform sources that still distribute embedded originals.
@@ -331,6 +337,9 @@ def build(source, output):
     if not archive.is_file():
         raise ValueError("Missing expected release package: " + archive.name)
     split_archive(archive, output, tag, platform)
+    if platform == "macos-arm64" and "GITHUB_OUTPUT" in os.environ:
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
+            print("tag=" + tag, file=stream)
 
 
 def upload(output):

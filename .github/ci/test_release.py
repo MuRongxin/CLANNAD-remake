@@ -16,6 +16,27 @@ spec.loader.exec_module(release)
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_standalone_macos_uses_pinned_platform_source_and_local_version(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "Cargo.toml").write_text('[package]\nversion="2.2.1"\nauthors=["Murongxin"]\n')
+            archive = root / "dist/clannad-remake-v2.2.1-darwin-arm64.zip"
+            archive.parent.mkdir()
+            archive.write_bytes(b"sample")
+            outputs = root / "outputs"
+            env = {"RELEASE_PLATFORM": "macos-arm64", "GITHUB_OUTPUT": str(outputs),
+                   "RELEASE_SOURCES": json.dumps([{"platform": "macos-arm64", "sha": "b" * 40}])}
+            with patch.dict(os.environ, env, clear=True), patch.object(release, "run") as run, \
+                    patch.object(release, "prepare_signing") as signing, patch.object(release, "split_archive") as split:
+                run.return_value.stdout = "a" * 40
+                with self.assertRaisesRegex(ValueError, "release plan"):
+                    release.build(root, root / "packages")
+                signing.assert_not_called()
+                run.return_value.stdout = "b" * 40
+                release.build(root, root / "packages")
+                split.assert_called_once_with(archive, root / "packages", "v2.2.1", "macos-arm64")
+                self.assertEqual(outputs.read_text(), "tag=v2.2.1\n")
+
     def test_versions_must_match_before_building(self):
         def api(path):
             if path.startswith("commits/"):
