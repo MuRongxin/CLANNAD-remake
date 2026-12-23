@@ -48,7 +48,9 @@ Android 签名 APK 小于 **2 GiB** 时直接提供下载，达到上限时才�
 
 ## 单独构建 macOS 或 iPad
 
-在 Actions → **Build standalone Apple package** → **Run workflow** 选择 `main`，每次选择一个平台。工作流读取该平台分支当前的提交和版本，产物在 Actions 保留 7 天，不创建标签、Release 或更新通知。
+打开 [Build standalone Apple package](https://github.com/MuRongxin/CLANNAD-remake/actions/workflows/apple.yml)，点击 **Run workflow**，分支保持 `main`，选择一个平台后确认运行。
+
+`main` 只提供手动入口。所选平台分支负责构建，工作流和源码使用同一提交。成功后在该次运行的 **Artifacts** 下载，文件保留 7 天。不会创建标签、Release 或更新通知。
 
 - `macos-arm64` 使用 `macos_platform`，面向 Apple Silicon，采用临时签名，未经 Apple 公证。
 - `ios-arm64` 使用 `ios_platform`，提供未签名 IPA 和同次构建的 `standard.pak` 资源分卷，每卷最多 **1800 MiB**。

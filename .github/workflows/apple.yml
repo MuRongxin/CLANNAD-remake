@@ -14,72 +14,14 @@ on:
 permissions:
   contents: read
 
+# The default branch exposes the button. Each platform owns its workflow and source.
 jobs:
-  package:
-    runs-on: macos-15
-    timeout-minutes: 180
-    env:
-      RELEASE_PLATFORM: ${{ inputs.platform }}
-      CARGO_INCREMENTAL: '0'
-      CARGO_NET_OFFLINE: 'false'
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: main
-          path: coordinator
-          persist-credentials: false
-          sparse-checkout: |
-            .github
-            tools
-      - id: plan
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 coordinator/.github/ci/release.py apple-plan
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ steps.plan.outputs.sha }}
-          path: game
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /*
-            !/assets/direction/opening-*-v5.json
-            !/assets/story/opening-*-v5.json
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Install Apple media and packaging tools
-        run: |
-          test "$(uname -m)" = arm64
-          brew install sevenzip
-          if [ "$RELEASE_PLATFORM" = macos-arm64 ]; then
-            brew install ffmpeg-full openssl@3
-            echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
-            echo "$(brew --prefix openssl@3)/bin" >> "$GITHUB_PATH"
-          else
-            rustup target add aarch64-apple-ios
-            tools_dir="$RUNNER_TEMP/ios-media-tools"
-            mkdir -p "$tools_dir/bin"
-            cd "$tools_dir"
-            npm install --no-save --no-audit --no-fund ffmpeg-static@5.3.0 ffprobe-static@3.1.0
-            ln -s "$(node -p "require('ffmpeg-static')")" bin/ffmpeg
-            ln -s "$(node -p "require('ffprobe-static').path")" bin/ffprobe
-            echo "$tools_dir/bin" >> "$GITHUB_PATH"
-            bin/ffprobe -version >/dev/null
-            bin/ffmpeg -v error -f lavfi -i anullsrc -t 0.1 -c:a libvorbis -f ogg -y /dev/null
-          fi
-      - name: Build the selected package
-        env:
-          RELEASE_TAG: ${{ steps.plan.outputs.tag }}
-          RELEASE_SOURCES: ${{ steps.plan.outputs.sources }}
-          CLANNAD_RELEASE_P12_BASE64: ${{ inputs.platform == 'macos-arm64' && secrets.CLANNAD_RELEASE_P12_BASE64 || '' }}
-          CLANNAD_RELEASE_PASSWORD: ${{ inputs.platform == 'macos-arm64' && secrets.CLANNAD_RELEASE_PASSWORD || '' }}
-        run: python3 coordinator/.github/ci/release.py build --source game --output packages
-      - name: Remove temporary signing files
-        if: always()
-        run: python3 coordinator/.github/ci/release.py clean-signing
-      - uses: actions/upload-artifact@v7
-        with:
-          name: clannad-remake-${{ steps.plan.outputs.tag }}-${{ inputs.platform }}
-          path: packages/*
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 7
+  macos:
+    if: inputs.platform == 'macos-arm64'
+    uses: MuRongxin/CLANNAD-remake/.github/workflows/macos.yml@macos_platform
+    secrets:
+      CLANNAD_RELEASE_P12_BASE64: ${{ secrets.CLANNAD_RELEASE_P12_BASE64 }}
+      CLANNAD_RELEASE_PASSWORD: ${{ secrets.CLANNAD_RELEASE_PASSWORD }}
+  ipad:
+    if: inputs.platform == 'ios-arm64'
+    uses: MuRongxin/CLANNAD-remake/.github/workflows/ios.yml@ios_platform

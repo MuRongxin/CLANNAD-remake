@@ -107,24 +107,6 @@ class ReleaseTests(unittest.TestCase):
                 self.assertNotIn("ios_sha", values)
                 self.assertEqual(api.call_count, 3)
 
-    def test_manual_apple_build_only_pins_the_selected_branch(self):
-        for platform, branch in [("macos-arm64", "macos_platform"), ("ios-arm64", "ios_platform")]:
-            with self.subTest(platform=platform), tempfile.TemporaryDirectory() as tmp:
-                output = Path(tmp) / "plan"
-                env = {"GITHUB_OUTPUT": str(output), "RELEASE_PLATFORM": platform}
-                metadata = {"version": "2.2.1", "authors": ["Murongxin"]}
-                with patch.dict(os.environ, env, clear=True), \
-                        patch.object(release, "api", return_value={"sha": "a" * 40}) as api, \
-                        patch.object(release, "source_metadata", return_value=metadata):
-                    release.apple_plan()
-                api.assert_called_once_with("commits/" + branch)
-                values = dict(line.split("=", 1) for line in output.read_text().splitlines())
-                self.assertEqual(values["tag"], "v2.2.1")
-                self.assertEqual(values["sha"], "a" * 40)
-                self.assertEqual([row["platform"] for row in json.loads(values["sources"])], [platform])
-        with patch.dict(os.environ, {"RELEASE_PLATFORM": "windows-x64"}), self.assertRaises(ValueError):
-            release.apple_plan()
-
     def test_rejects_unsafe_tag(self):
         with self.assertRaises(ValueError):
             release.tag_version("v2.0.0; echo unsafe")

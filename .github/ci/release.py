@@ -99,25 +99,6 @@ def make_sources(tag, test_build=False):
     return sources
 
 
-def apple_plan():
-    """Pin one independently requested Apple build to its own branch version."""
-    platform = os.environ["RELEASE_PLATFORM"]
-    if platform not in ("ios-arm64", "macos-arm64"):
-        raise ValueError("Select iPad or macOS for a standalone Apple build")
-    branch, runner = PLATFORMS[platform]
-    commit = api("commits/" + branch)["sha"]
-    package = source_metadata(commit)
-    tag = "v" + package["version"]
-    tag_version(tag)
-    if package["authors"][0] != PUBLISHER or not re.fullmatch("[a-f0-9]{40}", commit):
-        raise ValueError("Unexpected Apple package publisher or commit")
-    source = dict(platform=platform, branch=branch, runner=runner, sha=commit)
-    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
-        print("tag=" + tag, file=stream)
-        print("sha=" + commit, file=stream)
-        print("sources=" + json.dumps([source]), file=stream)
-
-
 def signing_folder():
     return Path(os.environ["RUNNER_TEMP"]) / "clannad-release-signing"
 
@@ -698,13 +679,11 @@ def finish():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["plan", "apple-plan", "draft", "check-draft", "build", "stage", "upload", "finish", "clean-signing"])
+    parser.add_argument("command", choices=["plan", "draft", "check-draft", "build", "stage", "upload", "finish", "clean-signing"])
     parser.add_argument("--source", type=Path, default=Path("."))
     parser.add_argument("--output", type=Path, default=Path("packages"))
     args = parser.parse_args()
-    if args.command == "apple-plan":
-        apple_plan()
-    elif args.command == "build":
+    if args.command == "build":
         build(args.source.resolve(), args.output.resolve())
     elif args.command in ("stage", "upload"):  # Older tag workflows call this step "upload".
         stage(args.output.resolve())
