@@ -1,4 +1,6 @@
 mod frost;
+mod collection;
+pub(crate) use collection::CollectionPage;
 pub(crate) mod hd_art;
 pub(crate) mod original_art;
 mod textures;
@@ -247,6 +249,7 @@ pub(crate) enum ArtKey {
 
 #[derive(Clone, Default)]
 pub struct Frame {
+    pub(crate) collection_page: Option<CollectionPage>,
     pub(crate) edit_preview: Option<std::sync::Arc<image::RgbaImage>>,
     pub(crate) upcoming: Vec<ArtKey>,
     pub(crate) fast_forward: bool,
@@ -494,6 +497,7 @@ pub struct Renderer {
     scene_text_renderer: TextRenderer,
     menu_underlay_text_renderer: TextRenderer,
     frost: frost::Frost,
+    collection: collection::Transition,
     buffers: HashMap<String, CachedText>,
     pub adapter_name: String,
     pub window: Arc<Window>,
@@ -695,6 +699,7 @@ impl Renderer {
             scene_text_renderer,
             menu_underlay_text_renderer,
             frost,
+            collection: Default::default(),
             buffers: HashMap::new(),
             adapter_name,
             window,
@@ -709,6 +714,9 @@ impl Renderer {
     pub fn resize(&mut self, width: u32, height: u32) {
         if width == 0 || height == 0 {
             return;
+        }
+        if (width, height) != (self.config.width, self.config.height) {
+            self.collection = Default::default();
         }
         self.config.width = width;
         self.config.height = height;
@@ -726,8 +734,12 @@ impl Renderer {
             (self.config.height as f32 - H * scale) * 0.5,
         )
     }
-    /// Returns true only when the frame has been submitted for presentation.
-    pub fn draw(&mut self, frame: &Frame) -> Result<bool> {
+    fn paint(
+        &mut self,
+        frame: &Frame,
+        target: Option<&wgpu::TextureView>,
+        dissolve: Option<&collection::Snapshot>,
+    ) -> Result<bool> {
         let (scale, ox, oy) = self.geometry();
         if !self.textures.prepare(
             &self.device,
@@ -739,7 +751,7 @@ impl Renderer {
         )? {
             return Ok(false);
         }
-        let mut vertices = Vec::with_capacity(frame.quads.len() * 6);
+        let mut vertices = Vec::with_capacity((frame.quads.len() + usize::from(dissolve.is_some())) * 6);
         for quad in &frame.quads {
             let [x, y, w, h] = quad.rect;
             for (u, v) in [(0., 0.), (0., 1.), (1., 1.), (0., 0.), (1., 1.), (1., 0.)] {
@@ -766,6 +778,9 @@ impl Renderer {
                     shape: quad.shape,
                 });
             }
+        }
+        if let Some(snapshot) = dissolve {
+            snapshot.append_vertices(&mut vertices);
         }
         let bytes = bytemuck::cast_slice(&vertices);
         if bytes.len() > self.capacity {
@@ -1036,25 +1051,27 @@ impl Renderer {
                 &mut self.swash,
             )?;
         }
-        let (output, reconfigure) = match self.surface.get_current_texture() {
-            wgpu::CurrentSurfaceTexture::Success(frame) => (frame, false),
-            wgpu::CurrentSurfaceTexture::Suboptimal(frame) => (frame, true),
-            wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => {
+        let (output, reconfigure) = match target.is_none().then(|| self.surface.get_current_texture()) {
+            None => (None, false),
+            Some(wgpu::CurrentSurfaceTexture::Success(frame)) => (Some(frame), false),
+            Some(wgpu::CurrentSurfaceTexture::Suboptimal(frame)) => (Some(frame), true),
+            Some(wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded) => {
                 return Ok(false);
             }
-            wgpu::CurrentSurfaceTexture::Outdated => {
+            Some(wgpu::CurrentSurfaceTexture::Outdated) => {
                 self.surface.configure(&self.device, &self.config);
                 return Ok(false);
             }
-            wgpu::CurrentSurfaceTexture::Lost => {
+            Some(wgpu::CurrentSurfaceTexture::Lost) => {
                 self.surface = self.instance.create_surface(self.window.clone())?;
                 self.surface.configure(&self.device, &self.config);
                 return Ok(false);
             }
-            wgpu::CurrentSurfaceTexture::Validation => anyhow::bail!("图形表面校验失败"),
+            Some(wgpu::CurrentSurfaceTexture::Validation) => anyhow::bail!("图形表面校验失败"),
         };
         self.presented_artwork.clear();
-        let view = output.texture.create_view(&Default::default());
+        let surface_view = output.as_ref().map(|out| out.texture.create_view(&Default::default()));
+        let view = target.or(surface_view.as_ref()).expect("frame render target");
         let mut encoder = self.device.create_command_encoder(&Default::default());
         if frame.frost.is_some() {
             self.frost.prepare(
@@ -1111,7 +1128,7 @@ impl Renderer {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: None,
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &view,
+                    view,
                     depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
@@ -1179,16 +1196,26 @@ impl Renderer {
                 }
                 text.render(&self.atlas, &self.viewport, &mut pass)?;
             }
+            if let Some(snapshot) = dissolve {
+                // Blend the complete outgoing page above graphics, text and overlays.
+                pass.set_vertex_buffer(0, self.vertices.slice(..));
+                pass.set_pipeline(&self.pipeline);
+                pass.set_bind_group(0, &snapshot.group, &[]);
+                let end = vertices.len() as u32;
+                pass.draw(end - 6..end, 0..1);
+            }
         }
         self.queue.submit(Some(encoder.finish()));
-        self.queue.present(output);
-        #[cfg(target_os = "horizon")]
-        {
-            static FIRST_PRESENT: std::sync::Once = std::sync::Once::new();
-            FIRST_PRESENT.call_once(|| {
-                clannad_remake::startup_mark("首帧已提交显示");
-                clannad_remake::startup_flush();
-            });
+        if let Some(output) = output {
+            self.queue.present(output);
+            #[cfg(target_os = "horizon")]
+            {
+                static FIRST_PRESENT: std::sync::Once = std::sync::Once::new();
+                FIRST_PRESENT.call_once(|| {
+                    clannad_remake::startup_mark("首帧已提交显示");
+                    clannad_remake::startup_flush();
+                });
+            }
         }
         if reconfigure {
             // Present consumes the acquired frame before replacing its swapchain.

@@ -134,6 +134,10 @@ pub(super) struct TextureCache {
 }
 
 impl TextureCache {
+    pub(super) fn bind_snapshot(&self, device: &wgpu::Device, texture: &wgpu::Texture) -> wgpu::BindGroup {
+        bind_texture(device, &self.layout, &self.sampler, texture)
+    }
+
     pub fn new(
         layout: wgpu::BindGroupLayout,
         sampler: wgpu::Sampler,
@@ -533,6 +537,15 @@ fn upload(
         wgpu::util::TextureDataOrder::LayerMajor,
         image.as_raw(),
     );
+    bind_texture(device, layout, sampler, &texture)
+}
+
+fn bind_texture(
+    device: &wgpu::Device,
+    layout: &wgpu::BindGroupLayout,
+    sampler: &wgpu::Sampler,
+    texture: &wgpu::Texture,
+) -> wgpu::BindGroup {
     let view = texture.create_view(&Default::default());
     device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("cached artwork"),
