@@ -687,7 +687,7 @@ impl ApplicationHandler for App {
                     renderer
                         .window
                         .set_cursor_visible(self.audio_setup.is_some() || self.ui.cursor_visible());
-                    match renderer.draw(&frame) {
+                    match renderer.draw(frame) {
                         Ok(true) => {}
                         Ok(false) => return,
                         Err(error) => {
