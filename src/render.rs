@@ -38,7 +38,8 @@ pub const TITLE_WORDMARK_TEXTURE: usize = 12;
 pub const TITLE_RUBY_TEXTURE: usize = 13;
 pub const TITLE_COPYRIGHT_TEXTURE: usize = 14;
 pub const TITLE_BACKGROUND_ASSET: &str = "assets/art/title-v1/grove.png";
-pub(crate) static OPENING_NAGISA_A: &[u8] = include_bytes!("../assets/art/opening-v3/nagisa-a.png");
+pub(crate) static OPENING_NAGISA_A: &[u8] =
+    include!(concat!(env!("OUT_DIR"), "/assets/art/opening-v3/nagisa-a.png.rs"));
 // Keep UI art after the generated chapter and opening sequence indices.
 pub const STAFF_ALBUM_TEXTURE: usize = 17
     + clannad_remake::assets::CHAPTER_ART.len()
@@ -1508,7 +1509,7 @@ mod tests {
 fn base_textures() -> [(Option<&'static [u8]>, Option<&'static str>); 17] {
     macro_rules! artwork {
         ($path:literal) => {
-            artwork!($path, include_bytes!(concat!("../", $path)).as_slice())
+            artwork!($path, include!(concat!(env!("OUT_DIR"), "/", $path, ".rs")))
         };
         ($path:literal, $bytes:expr) => {
             (Some($bytes), Some($path))
