@@ -1885,6 +1885,7 @@ impl Ui {
             self.menu_view_changed();
         }
         let mut f = Frame::with_fonts(self.font_preferences.clone());
+        f.collection_page = self.collection_page();
         if self.view == View::Title && self.title.pending.is_none() {
             self.confirmation.hint_quit(&mut f, self.last_tick);
         }
