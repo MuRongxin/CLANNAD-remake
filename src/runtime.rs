@@ -608,7 +608,7 @@ impl ApplicationHandler for App {
                         self.font_ime = ime_rect;
                     }
                     renderer.window.set_cursor_visible(self.ui.cursor_visible());
-                    let drawn = renderer.draw(&frame);
+                    let drawn = renderer.draw(frame);
                     #[cfg(target_os = "android")]
                     if matches!(&drawn, Ok(true)) { self.original_audio.after_present(&mut self.ui); }
                     if let Err(error) = drawn {

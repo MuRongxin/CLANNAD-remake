@@ -193,6 +193,10 @@ pub(super) struct TextureCache {
 }
 
 impl TextureCache {
+    pub(super) fn bind_snapshot(&self, device: &wgpu::Device, texture: &wgpu::Texture) -> wgpu::BindGroup {
+        bind_texture(device, &self.layout, &self.sampler, texture)
+    }
+
     pub fn new(
         layout: wgpu::BindGroupLayout,
         sampler: wgpu::Sampler,
