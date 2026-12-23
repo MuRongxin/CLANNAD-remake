@@ -143,11 +143,11 @@ impl Ui {
                 if self.updates.patch_job.is_some() {
                     (true, "更新中…".into())
                 } else if let Some(item) = latest {
-                    (true, format!("可更新至 第 {} 版", item.revision().unwrap()))
+                    (true, format!("待更新 {} 个补丁", item.pending.len().max(1)))
                 } else if patch::image_count() > 0 {
                     (false, format!("已导入 {} 张图片", patch::image_count()))
                 } else if revision > 0 {
-                    (false, format!("第 {revision} 版"))
+                    (false, format!("最高修订 #{revision}"))
                 } else {
                     (false, "内置版".into())
                 }
@@ -320,7 +320,7 @@ impl Ui {
         let version = if revision == 0 {
             "内置版".into()
         } else {
-            format!("第 {revision} 版")
+            format!("最高修订 #{revision}")
         };
         let latest = self
             .updates
@@ -357,13 +357,20 @@ impl Ui {
                 notes.push("加速线路不可用，已切换到 GitHub 重新下载。".into());
             }
             notes.push("可以关闭弹窗，更新完成后会自动应用。".into());
-            format!("{phase}　{percent}%")
+            let count = job.progress.packages.load(Ordering::Relaxed);
+            let current = job.progress.package.load(Ordering::Relaxed);
+            if count > 1 {
+                format!("{phase}　{current}/{count}　{percent}%")
+            } else {
+                format!("{phase}　{percent}%")
+            }
         } else if fallback {
             if let Some(item) = latest {
                 if notes.is_empty() {
                     notes.push("加速和直连均失败，请前往 GitHub 下载美术包。".into());
                 }
-                notes.push(format!("请选择 clannad-remake-{}.zip。", item.tag));
+                let failed = self.updates.failed_patch(item).unwrap_or(item);
+                notes.push(format!("请选择 clannad-remake-{}.zip。", failed.tag));
             } else {
                 notes.push("暂时无法检查更新，可前往 GitHub 查看适用的美术包。".into());
             }
@@ -372,11 +379,18 @@ impl Ui {
         } else if let Some(item) = latest {
             info.push_str(&format!("　·　{:.1} MB", item.bytes as f64 / 1e6));
             notes.push("优先通过 GH-Proxy 下载，失败后自动直连 GitHub。".into());
-            notes.extend(item.notes.iter().cloned());
-            if item.notes.is_empty() {
+            for part in &item.pending {
+                notes.push(format!(
+                    "补丁 #{}　{:.1} MB",
+                    part.revision().unwrap(),
+                    part.bytes as f64 / 1e6
+                ));
+                notes.extend(part.notes.iter().cloned());
+            }
+            if item.pending.is_empty() {
                 notes.push("仅替换有改动的立绘、CG 和背景，更新后立即生效。".into());
             }
-            format!("美术更新 · 第 {} 版", item.revision().unwrap())
+            format!("美术更新 · {} 个补丁", item.pending.len().max(1))
         } else {
             if self.updates.failed {
                 notes.push("暂时无法连接更新服务，仍可从本地导入。".into());
@@ -388,7 +402,7 @@ impl Ui {
             "美术更新".to_string()
         };
         if progress.is_none() && (!fallback || !need) {
-            notes.push("可导入单张或多张 PNG、WebP，也可选择一个 ZIP。".into());
+            notes.push("可多选美术补丁 ZIP 或 PNG、WebP 图片，两类不能混选。".into());
             notes.push("图片请保留原编号和尺寸，例如 CGNG10.png。".into());
         }
         let (paper, layout) = self.update_card(
