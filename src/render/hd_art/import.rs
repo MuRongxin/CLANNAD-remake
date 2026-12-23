@@ -446,7 +446,9 @@ mod tests {
         assert_eq!(pack.releases(), [Dated(20261214), Missing]);
         let high = f.zip("clannad-remake-art-4x-20261219-01-of-10.zip", 4, "ab", "");
         f.import(&[high]).unwrap();
-        let reopened = Pack::load(&f.catalogue, &read_index(&f.root()).unwrap(), &f.root(), &[]);
+        // Match load_layers: canonical paths on Windows carry the verbatim prefix.
+        let root = f.root().canonicalize().unwrap();
+        let reopened = Pack::load(&f.catalogue, &read_index(&root).unwrap(), &root, &[]);
         assert_eq!(reopened.releases(), [Missing, Dated(20261219)]);
         for name in [
             "clannad-remake-art-4x-20261214-01-of-03.zip",

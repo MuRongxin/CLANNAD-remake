@@ -21,24 +21,62 @@ impl fmt::Display for WriteFailed {
     }
 }
 
-pub(super) fn request(url: &str) -> Result<ureq::BodyReader<'static>> {
+fn agent(url: &str, timeout: u64) -> ureq::Agent {
     let proxy = url.starts_with(PROXY);
     let config = crate::updates::https_config()
         // GitHub redirects to its asset host. The proxy must serve the body
         // itself and may not redirect the client to an arbitrary host.
         .max_redirects(if proxy { 0 } else { 4 })
-        .timeout_global(Some(Duration::from_secs(600)))
+        .timeout_global(Some(Duration::from_secs(timeout)))
         .timeout_resolve(Some(Duration::from_secs(6)))
         .timeout_connect(Some(Duration::from_secs(8)))
         .timeout_recv_response(Some(Duration::from_secs(12)))
         .timeout_per_read(Some(Duration::from_secs(if proxy { 15 } else { 30 })))
         .build();
-    let response = ureq::Agent::new_with_config(config)
+    ureq::Agent::new_with_config(config)
+}
+
+pub(super) fn request(url: &str) -> Result<ureq::BodyReader<'static>> {
+    let response = agent(url, 600)
         .get(url)
         .header("Accept-Encoding", "identity")
         .call()?;
     ensure!(response.status() == 200, "下载服务未返回完整文件");
     Ok(response.into_body().into_reader())
+}
+
+fn release_url(revision: u32) -> String {
+    let tag = format!("patch-v{VERSION}-{revision}");
+    format!("https://github.com/{REPO}/releases/download/{tag}/clannad-remake-{tag}.zip")
+}
+
+// Only inspect ZIP directory metadata. Never accept a full response to a
+// range request or let the accelerator decide which updates are suppressed.
+pub(super) fn paths(revision: u32, size: u64) -> Result<Vec<String>> {
+    let url = release_url(revision);
+    let agent = agent(&url, 6);
+    super::coverage::directory(size, |start, end| {
+        let range = format!("{start}-{}", end - 1);
+        let mut response = agent
+            .get(&url)
+            .header("Accept-Encoding", "identity")
+            .header("Range", format!("bytes={range}"))
+            .call()?;
+        let expected = format!("bytes {range}/{size}");
+        ensure!(
+            response.status() == 206
+                && response
+                    .headers()
+                    .get("Content-Range")
+                    .is_some_and(|v| v == expected.as_str()),
+            "无法读取美术包目录"
+        );
+        Ok(response
+            .body_mut()
+            .with_config()
+            .limit(end - start)
+            .read_to_vec()?)
+    })
 }
 
 pub(super) fn fetch<R: Read>(
@@ -49,8 +87,7 @@ pub(super) fn fetch<R: Read>(
     sha256: &str,
     mut get: impl FnMut(&str) -> Result<R>,
 ) -> Result<()> {
-    let tag = format!("patch-v{VERSION}-{revision}");
-    let url = format!("https://github.com/{REPO}/releases/download/{tag}/clannad-remake-{tag}.zip");
+    let url = release_url(revision);
     let mut attempt = |address: &str, output: &mut File| -> Result<()> {
         progress.advance(0, bytes)?;
         let actual = copy(get(address)?, output, bytes, progress)?;
