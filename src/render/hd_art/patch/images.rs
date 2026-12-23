@@ -1,4 +1,4 @@
-//! Loose corrections never rewrite the cumulative archive. The index is the
+//! Loose corrections never rewrite the installed art cache. The index is the
 //! commit point: until it is renamed, every reader sees the previous selection.
 pub(crate) mod custom;
 use super::*;
@@ -158,8 +158,8 @@ fn format(file: &Path) -> Result<ImageFormat> {
     Ok(match ext.to_ascii_lowercase().as_str() {
         "png" => ImageFormat::Png,
         "webp" => ImageFormat::WebP,
-        "zip" => anyhow::bail!("请单独选择一个 ZIP，不能与图片混选"),
-        _ => anyhow::bail!("请选择 PNG、WebP 图片或一个 ZIP"),
+        "zip" => anyhow::bail!("ZIP 与图片不能混选"),
+        _ => anyhow::bail!("请选择 PNG、WebP 图片或美术补丁 ZIP"),
     })
 }
 
