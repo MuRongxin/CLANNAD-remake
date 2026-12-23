@@ -178,9 +178,7 @@ impl Ui {
         buttons.clear();
         let wide = matches!(state.stage, Stage::Export(_));
         let x = if wide { 465. } else { 743. };
-        extras::cover(f, "uphill", [0., 0., x, 720.], 0.46, 1.);
-        f.rect([x, 0., 1280. - x, 720.], [0.973, 0.974, 0.942, 1.]);
-        f.rect([x + 52., 0., 6., 64.], [0.65, 0.72, 0.57, 1.]);
+        management_background(f, self.surface_bounds, x);
         let left = x + 52.;
         let width = 1228. - left;
         if !state.running() {
@@ -356,6 +354,20 @@ impl Ui {
             );
         }
         true
+    }
+}
+
+fn management_background(f: &mut Frame, [left, top, width, height]: Rect, split: f32) {
+    // Extend only the artwork and paper past the safe area, as in Extras.
+    let start = f.quads.len();
+    extras::cover(f, "uphill", [left, top, split - left, height], 0.46, 1.);
+    f.rect(
+        [split, top, left + width - split, height],
+        [0.973, 0.974, 0.942, 1.],
+    );
+    f.rect([split + 52., top, 6., 64. - top], [0.65, 0.72, 0.57, 1.]);
+    for quad in &mut f.quads[start..] {
+        quad.placement = crate::render::layout::Placement::Surface;
     }
 }
 
@@ -661,4 +673,31 @@ fn draw_export(
         Action::LegacyImport(Control::Write),
         true,
     );
+}
+
+#[test]
+fn save_management_and_export_cover_the_surface() {
+    use crate::render::layout::{Layout, Placement};
+    for (screen, safe) in [
+        ([2160., 1080.], [0., 0., 2160., 1080.]),
+        ([1920., 1080.], [0., 0., 1920., 1080.]),
+        ([2400., 1080.], [92., 0., 2260., 1040.]),
+        ([1600., 1200.], [0., 24., 1600., 1128.]),
+    ] {
+        let layout = Layout::new(screen, safe, true);
+        for split in [743., 465.] {
+            let mut f = Frame::default();
+            management_background(&mut f, layout.surface_bounds(), split);
+            assert_eq!(f.quads.len(), 3);
+            assert!(f.quads.iter().all(|q| q.placement == Placement::Surface));
+            let edge = layout.ui.point([split, 0.])[0];
+            for (quad, (start, end)) in f.quads.iter().zip([(0., edge), (edge, screen[0])]) {
+                let [x, y, w, h] = quad.rect;
+                let [left, top] = layout.ui.point([x, y]);
+                let [right, bottom] = layout.ui.point([x + w, y + h]);
+                assert!((left - start).abs() < 0.01 && (right - end).abs() < 0.01);
+                assert!(top.abs() < 0.01 && (bottom - screen[1]).abs() < 0.01);
+            }
+        }
+    }
 }
