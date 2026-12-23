@@ -1,10 +1,6 @@
 name: Nintendo Switch homebrew
 on:
   workflow_dispatch:
-  push:
-    branches: [switch_platform, 'maintain/switch-pr-*']
-    paths-ignore:
-      - '**.[mM][dD]'
 permissions:
   contents: read
 concurrency:
