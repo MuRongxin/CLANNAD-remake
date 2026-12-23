@@ -38,6 +38,7 @@
 !/tools/chapter_dates.py
 !/tools/package.py
 !/tools/build_art_patch.py
+!/tools/test_build_art_patch.py
 !/tools/verify_audio_policy.py
 !/tools/release_metadata.py
 !/tools/sign_windows_release.py

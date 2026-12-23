@@ -15,6 +15,14 @@ ORIGIN = f"https://raw.githubusercontent.com/{REPO}/updates/updates.json"
 MAX_BYTES = 65536
 
 
+def check_paths(paths):
+    if (not isinstance(paths, list) or not 1 <= len(paths) <= 1024
+            or any(not isinstance(p, str) or not re.fullmatch(
+                r"assets/art/[^/\\]+/(?:CG|FG|BG)[^/\\]*\.png", p) or ".." in p for p in paths)
+            or len(set(paths)) != len(paths)):
+        raise ValueError("invalid patch image paths")
+
+
 def validate(data):
     if not 0 < len(data) <= MAX_BYTES:
         raise ValueError("invalid size")
@@ -32,10 +40,7 @@ def validate(data):
             raise ValueError("unexpected release URL")
         datetime.strptime(item["published_at"], "%Y-%m-%dT%H:%M:%SZ")
 
-    patches = feed.get("patches", {})
-    if not isinstance(patches, dict):
-        raise ValueError("invalid patch list")
-    for base, patch in patches.items():
+    def check_patch(base, patch):
         if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", base):
             raise ValueError("invalid patch base")
         match = re.fullmatch(r"patch-" + re.escape(base) + r"-([1-9][0-9]{0,9})", patch["tag"])
@@ -45,6 +50,22 @@ def validate(data):
             raise ValueError("invalid patch size")
         check(patch["tag"], patch)
         check_notes(patch["notes"])
+        return int(match[1])
+
+    series = feed.get("patch_series", {})
+    if not isinstance(series, dict):
+        raise ValueError("invalid patch series")
+    for base, items in series.items():
+        if not isinstance(items, list) or not items:
+            raise ValueError("empty patch series")
+        previous = 0
+        for patch in reversed(items):
+            number = check_patch(base, patch)
+            if number <= previous:
+                raise ValueError("duplicate or out-of-order patch")
+            previous = number
+            if "paths" in patch:
+                check_paths(patch["paths"])
     for tag, game in games.items():
         if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
             raise ValueError("not a stable game tag")

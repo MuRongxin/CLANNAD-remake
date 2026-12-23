@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a cumulative standard-art ZIP relative to a shipped game commit."""
+"""Package just this revision's standard art, bound to the shipped game."""
 import argparse
 import hashlib
 import json
@@ -37,34 +37,50 @@ def size(path, data):
     return struct.unpack(">II", data[16:24])
 
 
-def candidates(commit):
+def resolve(ref):
+    return git("rev-parse", "--verify", "--end-of-options", ref + "^{commit}").decode().strip()
+
+
+def candidates(commit, since, selected):
     # Match the same chapter folders as the target build. Exclude reference
     # images, trial renders, metadata, and unrelated PNGs in assets/art.
     source = git("show", f"{commit}:build.rs").decode()
     folders = set(re.findall(r'^\s*"(assets/art/[^"/]+)",\s*$', source, re.M))
     if not folders:
         raise ValueError("无法识别基准版本的章节图片目录")
-    changed = git("diff", "--no-renames", "--name-only", "-z", "--diff-filter=M",
-                  commit, "--", "assets/art").decode().split("\0")
-    paths = [Path(name) for name in changed if Path(name).parent.as_posix() in folders
-             and re.fullmatch(r"(CG|BG|FG)[^/]*\.png", Path(name).name)]
+    if selected:
+        changed = selected
+    else:
+        changed = git("diff", "--no-renames", "--name-only", "-z", "--diff-filter=M",
+                      since, "--", "assets/art").decode().split("\0")
+    paths = {Path(name) for name in changed if Path(name).parent.as_posix() in folders
+             and re.fullmatch(r"(CG|BG|FG)[^/]*\.png", Path(name).name)}
+    if selected and len(paths) != len(selected):
+        raise ValueError("请逐项指定不重复的章节立绘、CG 或背景 PNG 路径")
     if not paths:
-        raise ValueError("与基准版本相比没有可替换的立绘、CG 或背景")
+        raise ValueError("本次没有可替换的立绘、CG 或背景")
     if len(paths) > 1024:
-        raise ValueError("累计图片超过 1024 张，请发布新的基础版本")
+        raise ValueError("单包超过 1024 张，请分批发布")
     return sorted(paths)
 
 
-def build(base, revision, output):
+def build(base, revision, output, *, since=None, selected=None):
     if not 1 <= revision <= 0xffffffff:
         raise ValueError("修订号应在 1 到 4294967295 之间")
-    commit = git("rev-parse", "--verify", "--end-of-options", base + "^{commit}").decode().strip()
+    commit = resolve(base)
     version = tomllib.loads(git("show", f"{commit}:Cargo.toml").decode())["package"]["version"]
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
         raise ValueError("请选择正式发行的基础版本")
     if version != current_version():
         raise ValueError("当前工作区与基准游戏版本不同，请从对应发行版本制作补丁")
-    paths = candidates(commit)
+    if since and selected:
+        raise ValueError("--since 与 --asset 不能同时使用")
+    if revision > 1 and not (since or selected):
+        raise ValueError("请用 --since 指定上次发布时的美术提交，或用 --asset 逐张指定本次图片")
+    snapshot = resolve(since) if since else commit
+    if since and tomllib.loads(git("show", f"{snapshot}:Cargo.toml").decode())["package"]["version"] != version:
+        raise ValueError("上次美术提交与基础版本不同")
+    paths = candidates(commit, snapshot, selected)
     original_layout = layout(git("show", f"{commit}:{LAYOUT}"))
     current_layout = layout((ROOT / LAYOUT).read_bytes())
     tag = f"patch-v{version}-{revision}"
@@ -87,24 +103,29 @@ def build(base, revision, output):
                         raise ValueError(f"{path} 立绘定位已更改，请随游戏版本发布")
                 before = git("show", f"{commit}:{path.as_posix()}")
                 after = src.read_bytes()
-                if before == after:
+                # An intentional revert to the shipped image is also an update.
+                previous = before if snapshot == commit else git("show", f"{snapshot}:{path.as_posix()}")
+                if not selected and previous == after:
                     continue
                 if size(path, before) != size(path, after):
                     raise ValueError(f"{path} 图片尺寸已更改，请随游戏版本发布")
                 total += len(after)
                 if total > MAX_ARCHIVE:
-                    raise ValueError("累计更新超过 512 MiB，请发布新的基础版本")
+                    raise ValueError("单包超过 512 MiB，请分批发布")
                 records.append(dict(path=path.as_posix(), base_sha256=digest(before), sha256=digest(after)))
                 target.writestr(ZipInfo(path.as_posix()), after)
             if not records:
                 raise ValueError("没有图片内容变化")
-            manifest = dict(schema=1, game=version, revision=revision, images=records)
-            target.writestr(ZipInfo("patch.json"), json.dumps(manifest, ensure_ascii=False).encode())
+            manifest = dict(schema=2, game=version, revision=revision, images=records)
+            metadata = json.dumps(manifest, ensure_ascii=False, separators=(",", ":")).encode()
+            target.writestr(ZipInfo("patch.json"), metadata)
+        (archive.parent / "patch.json").write_bytes(metadata)
         if archive.stat().st_size > MAX_ARCHIVE:
-            raise ValueError("ZIP 超过 512 MiB，请发布新的基础版本")
+            raise ValueError("ZIP 超过 512 MiB，请分批发布")
         with archive.open("rb") as stream:
             checksum = hashlib.file_digest(stream, "sha256").hexdigest()
-        (archive.parent / "SHA256SUMS.txt").write_text(f"{checksum}  {archive.name}\n", encoding="utf-8")
+        (archive.parent / "SHA256SUMS.txt").write_text(
+            f"{checksum}  {archive.name}\n{digest(metadata)}  patch.json\n", encoding="utf-8")
         archive.parent.rename(output)
     print(f"{tag} · {len(records)} 张 · {output / archive.name}")
 
@@ -118,8 +139,11 @@ if __name__ == "__main__":
     parser.add_argument("--base", default="v" + current_version(), help="原始发行版标签或提交")
     parser.add_argument("--revision", type=int, required=True, help="本游戏版本下递增的美术修订号")
     parser.add_argument("--output", type=Path, help="新建的发布文件夹，默认为 dist/加标签名")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--since", help="上一次发布时的美术提交或标签，用于筛选本次修改")
+    mode.add_argument("--asset", action="append", help="仅收入指定图片，使用仓库相对路径，可多次指定")
     args = parser.parse_args()
     try:
-        build(args.base, args.revision, args.output)
+        build(args.base, args.revision, args.output, since=args.since, selected=args.asset)
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         parser.error(str(error))

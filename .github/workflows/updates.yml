@@ -7,6 +7,10 @@ on:
     branches: [main]
     paths:
       - '.github/ci/update_feed.py'
+      - '.github/ci/mirror_updates.py'
+      - '.github/ci/test_updates.py'
+      - 'tools/build_art_patch.py'
+      - 'tools/test_build_art_patch.py'
       - '.github/workflows/updates.yml'
   release:
     types: [published, edited, released, unpublished, deleted]
@@ -30,9 +34,15 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-          sparse-checkout: .github/ci
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/ci/
+            /tools/build_art_patch.py
+            /tools/test_build_art_patch.py
       - name: Test update selection and mirror validation
-        run: python3 -m unittest discover -s .github/ci -p test_updates.py
+        run: |
+          python3 tools/test_build_art_patch.py
+          python3 -m unittest discover -s .github/ci -p test_updates.py
       - name: Verify published releases and update the standalone feed
         env:
           GH_TOKEN: ${{ github.token }}

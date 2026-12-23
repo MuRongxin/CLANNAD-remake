@@ -68,20 +68,65 @@ class FeedTests(unittest.TestCase):
             self.assertEqual(set(index["releases"]), {"v2.2.1", "v2.2.2"})
             mirror.validate(json.dumps(index).encode())
 
-    def test_art_patch_is_cumulative_and_specific_to_its_game_version(self):
+    def delta(self, revision, *names):
+        row = self.row(f"patch-v2.2.0-{revision}", ".zip")
+        data = json.dumps(dict(schema=2, game="2.2.0", revision=revision, images=[
+            dict(path=f"assets/art/test/{name}.png", base_sha256="1"*64, sha256="2"*64)
+            for name in names])).encode()
+        digest = sha256(data).hexdigest()
+        manifest = dict(id=len(self.files)+1, state="uploaded", size=len(data),
+                        name="patch.json", digest="sha256:" + digest)
+        self.files[f"releases/assets/{manifest['id']}"] = data
+        sums = row["assets"][-1]
+        key = f"releases/assets/{sums['id']}"
+        self.files[key] += f"{digest}  patch.json\n".encode()
+        sums.update(size=len(self.files[key]), digest="sha256:" + sha256(self.files[key]).hexdigest())
+        row["assets"].append(manifest)
+        return row
+
+    def test_keep_only_deltas_with_at_least_one_needed_image(self):
+        game = self.row("v2.2.0", "windows-x64.7z.001")
+        rows = [game, self.delta(2, "BGA", "BGB"), self.delta(3, "BGB"),
+                self.delta(4, "BGB", "BGC"), self.delta(5, "BGD")]
+        index = feed.generate(reversed(rows))
+        mirror.validate(feed.encode(index))
+        self.assertNotIn("patches", index)
+        items = index["patch_series"]["v2.2.0"]
+        self.assertEqual([p["tag"] for p in items], [f"patch-v2.2.0-{n}" for n in (5, 4, 2)])
+        self.assertEqual(len(items[2]["paths"]), 2)
+        items.append(items[0])
+        with self.assertRaises(ValueError):
+            mirror.validate(feed.encode(index))
+        with self.assertRaises(ValueError):
+            feed.generate([game, self.delta(8, "BGA", "BGA")])
+        bad = self.delta(9, "BGC")
+        self.files[f"releases/assets/{bad['assets'][-1]['id']}"] = b"tampered"
+        with self.assertRaises(ValueError):
+            feed.generate([game, bad])
+
+    def test_large_directory_falls_back_to_zip_metadata_without_losing_any_part(self):
+        rows = [self.row("v2.2.0", "windows-x64.7z.001")]
+        for n in (1, 2, 3):
+            rows.append(self.delta(n, *(f"BG{n}_{i:04}" for i in range(1024))))
+        data = feed.encode(feed.generate(rows))
+        mirror.validate(data)
+        parts = json.loads(data)["patch_series"]["v2.2.0"]
+        self.assertEqual(len(parts), 3)
+        self.assertTrue(any("paths" not in part for part in parts))
+
+    def test_publish_only_complete_incremental_patches(self):
         game = self.row("v2.2.0", "linux-x86_64.7z.001")
-        rows = [game, self.row("patch-v2.2.0-10", ".zip"), self.row("patch-v2.2.0-9", ".zip"),
-                self.row("patch-v2.2.0-11", ".zip", draft=True), self.row("patch-v2.1.1-8", ".zip")]
-        result = feed.generate(rows)
-        mirror.validate(json.dumps(result).encode())
-        self.assertEqual(result["patches"]["v2.2.0"]["tag"], "patch-v2.2.0-10")
-        self.assertEqual(result["patches"]["v2.1.1"]["sha256"], sha256(b".zip").hexdigest())
-        self.assertEqual(result["platforms"], {"linux-x86_64": "v2.2.0"})
-        result["patches"]["v2.2.0"]["sha256"] = "invalid"
+        draft = self.delta(11, "BGD")
+        draft["draft"] = True
+        result = feed.generate([game, self.delta(10, "BGA"), self.delta(9, "BGB"), draft])
+        mirror.validate(feed.encode(result))
+        items = result["patch_series"]["v2.2.0"]
+        self.assertEqual([p["tag"] for p in items], ["patch-v2.2.0-10", "patch-v2.2.0-9"])
+        items[0]["sha256"] = "invalid"
         with self.assertRaises(ValueError):
-            mirror.validate(json.dumps(result).encode())
+            mirror.validate(feed.encode(result))
         with self.assertRaises(ValueError):
-            feed.generate([game, self.row("patch-v2.2.0-7", "other.zip")])
+            feed.generate([game, self.row("patch-v2.2.0-7", ".zip")])
 
     def test_reject_partial_and_mixed_downloads(self):
         valid = self.row("v2.1.0", "android-arm64.7z.001", "android-arm64.7z.002")
