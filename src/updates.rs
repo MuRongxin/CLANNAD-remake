@@ -1,14 +1,14 @@
 //! Public release catalogue. Neither local paths nor player data leave the machine.
 use anyhow::{Context, Result, ensure};
 use chrono::{Local, NaiveDate};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::{collections::BTreeMap, io::Read, path::Path};
 
 const REPO: &str = "MuRongxin/CLANNAD-remake";
 const LIMIT: u64 = 64 * 1024;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 pub enum Kind {
     Game,
     Double,
@@ -22,38 +22,6 @@ impl Kind {
             Self::Double => "2× 高清素材包",
             Self::Quad => "4× 高清素材包",
         }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Preferences {
-    pub auto: bool,
-    #[serde(default)]
-    pub dismissals: BTreeMap<Kind, Dismissal>,
-}
-impl Default for Preferences {
-    fn default() -> Self {
-        Self {
-            auto: true,
-            dismissals: BTreeMap::new(),
-        }
-    }
-}
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Dismissal {
-    pub tag: String,
-    pub until: Option<i64>,
-}
-impl Preferences {
-    pub fn dismissed(&self, kind: Kind, tag: &str, now: i64) -> bool {
-        self.dismissals
-            .get(&kind)
-            .is_some_and(|d| d.tag == tag && d.until.is_none_or(|t| t > now))
-    }
-    pub fn ignored(&self, kind: Kind, tag: &str) -> bool {
-        self.dismissals
-            .get(&kind)
-            .is_some_and(|d| d.tag == tag && d.until.is_none())
     }
 }
 
