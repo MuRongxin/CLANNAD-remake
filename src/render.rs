@@ -1341,7 +1341,7 @@ mod tests {
 fn base_textures() -> [(Option<clannad_remake::asset_data::AssetData>, Option<&'static str>); 17] {
     macro_rules! artwork {
         ($path:literal) => {
-            (Some(clannad_remake::bundled_asset!($path)), Some($path))
+            (Some(include!(concat!(env!("OUT_DIR"), "/", $path, ".rs"))), Some($path))
         };
     }
     [

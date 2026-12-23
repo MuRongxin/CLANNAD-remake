@@ -42,11 +42,6 @@ fn location() -> Result<PathBuf> {
     Ok(root.join("art-edit"))
 }
 
-fn png_dimensions(bytes: &[u8]) -> [u32; 2] {
-    let dim = |start| u32::from_be_bytes(bytes[start..start + 4].try_into().unwrap());
-    [dim(16), dim(20)]
-}
-
 // Only the explicit, bundled opening bindings missing from the main catalogue.
 // Never enumerate the rest of the base textures (title art, UI or movies).
 static OPENING: LazyLock<Vec<(Art, String)>> = LazyLock::new(|| {
@@ -61,11 +56,8 @@ static OPENING: LazyLock<Vec<(Art, String)>> = LazyLock::new(|| {
             let (Some(bytes), Some(path)) = textures[texture] else {
                 return None;
             };
-            let data = clannad_remake::asset_data::load(bytes);
-            if !data.starts_with(b"\x89PNG\r\n\x1a\n") || data.len() < 24 {
-                return None;
-            }
-            let size = png_dimensions(&data);
+            // Patches and HD layers refer to the original PNG, even with Q98 bytes.
+            let &(_, hash, size) = HD_SOURCES.iter().find(|&&(source, _, _)| source == path)?;
             Some((
                 Art {
                     resource,
@@ -75,7 +67,7 @@ static OPENING: LazyLock<Vec<(Art, String)>> = LazyLock::new(|| {
                     size: size.map(|v| v as f32),
                     sprite_rect: [0., 0., 1280., 720.],
                 },
-                digest(&data),
+                hash.to_owned(),
             ))
         })
         .collect()
