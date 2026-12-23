@@ -1,10 +1,14 @@
 //! Version-specific standard art. ZIP releases and individual image corrections
 //! have separate atomic commits. Neither source can choose a destination path.
+mod coverage;
 mod download;
 mod images;
+mod incremental;
+mod publication;
 use super::*;
-use crate::updates::{PATCH_LIMIT, REPO, VERSION};
+use crate::updates::{PATCH_LIMIT, REPO, Release, VERSION};
 use clannad_remake::assets::Art;
+pub(crate) use coverage::{filter_updates, refresh};
 pub(crate) use download::DownloadFailed;
 use image::{DynamicImage, codecs::png::PngDecoder};
 pub(crate) use images::custom;
@@ -16,26 +20,34 @@ use std::{
 use zip::ZipArchive;
 
 const MAX_COUNT: usize = 1024;
+// The local cache may combine multiple individually bounded releases.
+const MAX_STORED: usize = 32768;
+const CACHE_LIMIT: u64 = 16 << 30;
 const INDEX: &str = "patch.json";
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Manifest {
     schema: u8,
     game: String,
     revision: u32,
     images: Vec<Picture>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cumulative: Option<u32>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Picture {
     path: String,
     base_sha256: String,
     sha256: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    revision: Option<u32>,
 }
 
 struct Entry {
+    revision: u32,
     path: String,
     sha256: String,
     size: [u32; 2],
@@ -44,6 +56,8 @@ struct Entry {
 #[derive(Default)]
 pub(crate) struct Layer {
     pub revision: u32,
+    cumulative: u32,
+    applied: usize,
     file: Option<Mutex<ZipArchive<File>>>,
     entries: HashMap<usize, Entry>,
     paths: HashMap<String, usize>,
@@ -54,21 +68,23 @@ pub(crate) enum Source {
     Local(PathBuf),
     Images(Vec<PathBuf>),
     Custom(custom::Edit),
-    Online {
-        revision: u32,
-        bytes: u64,
-        sha256: String,
-    },
+    Archives(Vec<PathBuf>),
+    Online(Vec<Release>),
 }
 
 impl Source {
     pub fn selected(mut paths: Vec<PathBuf>) -> Self {
-        if paths.len() == 1
-            && paths[0]
-                .extension()
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("zip"))
+        if !paths.is_empty()
+            && paths.iter().all(|p| {
+                p.extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("zip"))
+            })
         {
-            Self::Local(paths.pop().unwrap())
+            if paths.len() == 1 {
+                Self::Local(paths.pop().unwrap())
+            } else {
+                Self::Archives(paths)
+            }
         } else {
             Self::Images(paths)
         }
@@ -150,6 +166,8 @@ static TARGETS: LazyLock<HashMap<String, Target>> = LazyLock::new(|| {
 #[derive(Default)]
 pub(crate) struct Progress {
     pub percent: AtomicUsize,
+    pub package: AtomicUsize,
+    pub packages: AtomicUsize,
     pub direct: AtomicBool,
     pub validating: AtomicBool,
     pub cancel: AtomicBool,
@@ -192,17 +210,40 @@ fn read(zip: &mut ZipArchive<File>, name: &str, limit: u64) -> Result<Vec<u8>> {
 
 impl Layer {
     fn open(file: File) -> Result<Self> {
-        ensure!(file.metadata()?.len() <= PATCH_LIMIT, "美术包超过 512 MiB");
-        let mut zip = ZipArchive::new(file).context("无法读取美术 ZIP，请重新下载")?;
+        Self::read_archive(file, false)
+    }
+
+    fn read_archive(file: File, installed: bool) -> Result<Self> {
+        let bytes = file.metadata()?.len();
         ensure!(
-            (2..=MAX_COUNT + 1).contains(&zip.len()),
-            "美术包文件数量异常"
+            bytes <= if installed { CACHE_LIMIT } else { PATCH_LIMIT },
+            "美术包超过大小限制"
         );
-        let manifest: Manifest = serde_json::from_slice(&read(&mut zip, INDEX, 1 << 20)?)
-            .context("请选择美术更新 ZIP")?;
+        let mut zip = ZipArchive::new(file).context("无法读取美术 ZIP，请重新下载")?;
+        let count = if installed { MAX_STORED } else { MAX_COUNT };
+        ensure!((2..=count + 1).contains(&zip.len()), "美术包文件数量异常");
+        let manifest: Manifest = serde_json::from_slice(&read(
+            &mut zip,
+            INDEX,
+            if installed { MAX_MANIFEST } else { 1 << 20 },
+        )?)
+        .context("请选择美术更新 ZIP")?;
+        // Schema 3 is private to active.zip. Never trust external per-image revisions.
+        let cache = installed && manifest.schema == 3;
+        let cumulative = match (manifest.schema, manifest.cumulative) {
+            (1, None) => manifest.revision,
+            (2, None) => 0,
+            (3, Some(n)) if cache && n <= manifest.revision => n,
+            _ => anyhow::bail!("美术包清单无效"),
+        };
         ensure!(
-            manifest.schema == 1 && manifest.revision > 0 && manifest.images.len() + 1 == zip.len(),
+            manifest.revision > 0 && manifest.images.len() + 1 == zip.len(),
             "美术包清单无效"
+        );
+        let limit = if cache { CACHE_LIMIT } else { PATCH_LIMIT };
+        ensure!(
+            bytes <= limit && (cache || zip.len() <= MAX_COUNT + 1),
+            "美术包过大"
         );
         ensure!(
             manifest.game == VERSION,
@@ -212,6 +253,11 @@ impl Layer {
         let mut paths = HashMap::new();
         let mut total = 0u64;
         for pic in manifest.images {
+            let revision = pic.revision.unwrap_or(manifest.revision);
+            ensure!(
+                pic.revision.is_some() == cache && (1..=manifest.revision).contains(&revision),
+                "美术图片版本无效"
+            );
             let path = pic.path;
             let &Target { art, base, size } =
                 TARGETS.get(&path).context("美术包包含不支持的图片")?;
@@ -224,19 +270,26 @@ impl Layer {
             let member = zip.by_name(&path).context("美术包缺少指定图片")?;
             ensure!(member.size() <= MAX_FILE_BYTES, "单张图片过大");
             total += member.size();
-            ensure!(total <= PATCH_LIMIT, "美术包解压后超过 512 MiB");
+            ensure!(total <= limit, "美术包解压后超过大小限制");
             paths.insert(path.clone(), texture);
             entries.insert(
                 texture,
                 Entry {
+                    revision,
                     path,
                     sha256: pic.sha256,
                     size,
                 },
             );
         }
+        ensure!(
+            entries.values().any(|e| e.revision == manifest.revision),
+            "美术包版本无效"
+        );
         Ok(Self {
             revision: manifest.revision,
+            cumulative,
+            applied: 0,
             file: Some(Mutex::new(zip)),
             entries,
             paths,
@@ -255,11 +308,15 @@ impl Layer {
             .map(|i| self.entries[i].sha256.as_str())
     }
 
-    fn decode(&self, entry: &Entry) -> Result<DynamicImage> {
+    fn bytes(&self, entry: &Entry) -> Result<Vec<u8>> {
         let file = self.file.as_ref().context("缺少美术更新包")?;
         let bytes = read(&mut *file.lock().unwrap(), &entry.path, MAX_FILE_BYTES)?;
         ensure!(digest(&bytes) == entry.sha256, "美术图片校验失败");
-        let decoder = PngDecoder::new(Cursor::new(bytes)).context("图片格式不正确")?;
+        Ok(bytes)
+    }
+
+    fn decode(&self, entry: &Entry) -> Result<DynamicImage> {
+        let decoder = PngDecoder::new(Cursor::new(self.bytes(entry)?)).context("图片格式不正确")?;
         ensure!(
             decoder.dimensions() == entry.size.into(),
             "替换图片的尺寸与游戏不符"
@@ -279,8 +336,8 @@ impl Layer {
 }
 
 fn package_at(root: &Path) -> Result<Layer> {
-    match File::open(root.join("active.zip")) {
-        Ok(file) => Layer::open(file),
+    match publication::open(root) {
+        Ok(file) => Layer::read_archive(file, true),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Layer::default()),
         Err(e) => Err(e.into()),
     }
@@ -363,34 +420,6 @@ fn copy(
     Ok(format!("{:x}", hash.finalize()))
 }
 
-fn stage(source: Source, output: &mut File, progress: &Progress) -> Result<Option<u32>> {
-    match source {
-        Source::Images(_) | Source::Custom(_) => anyhow::bail!("请选择一个 ZIP 或一组图片"),
-        Source::Local(path) => {
-            let input = File::open(path).context("无法打开所选 ZIP")?;
-            ensure!(input.metadata()?.is_file(), "请选择一个 ZIP 文件");
-            let size = input.metadata()?.len();
-            copy(input, output, size, progress)?;
-            Ok(None)
-        }
-        Source::Online {
-            revision,
-            bytes,
-            sha256,
-        } => {
-            download::fetch(
-                output,
-                progress,
-                revision,
-                bytes,
-                &sha256,
-                download::request,
-            )?;
-            Ok(Some(revision))
-        }
-    }
-}
-
 // Keep the old file handle alive for background jobs while swapping the disk
 // entry. The next frame drops the old queues and their outstanding results.
 fn install_at(root: &Path, source: Source, progress: &Progress) -> Result<Arc<Layer>> {
@@ -408,32 +437,7 @@ fn install_at(root: &Path, source: Source, progress: &Progress) -> Result<Arc<La
         let _ = lock.sync_all();
         return Ok(Arc::new(layer));
     }
-    let active = root.join("active.zip");
-    let temp = root.join("incoming.tmp");
-    if temp.exists() {
-        fs::remove_file(&temp)?;
-    }
-    let mut file = File::create_new(&temp)?;
-    let temp = Temporary(temp);
-    let expected = stage(source, &mut file, progress)?;
-    drop(file);
-    let mut layer = Layer::open(File::open(&temp.0)?)?;
-    ensure!(
-        expected.is_none_or(|v| v == layer.revision),
-        "下载包的版本与发布清单不符"
-    );
-    if let Ok(previous) =
-        File::open(&active).and_then(|file| Layer::open(file).map_err(std::io::Error::other))
-    {
-        ensure!(
-            previous.revision <= layer.revision,
-            "已安装更高版本的美术包"
-        );
-    }
-    layer.validate(progress)?;
-    layer.images = images::load(root, &layer)?;
-    progress.advance(1, 1)?;
-    fs::rename(&temp.0, active).context("无法保存美术更新")?;
+    let layer = incremental::install(root, source, progress)?;
     layer.images.prune_stale(root);
     let _ = lock.sync_all();
     Ok(Arc::new(layer))
@@ -450,7 +454,7 @@ pub(crate) fn install(source: Source, progress: &Progress) -> Result<usize> {
         _ => None,
     };
     let layer = install_at(&location()?, source, progress)?;
-    let count = selected.unwrap_or(layer.entries.len());
+    let count = selected.unwrap_or(layer.applied);
     let next = load_layers(Some(layer));
     *INSTALLED.write().unwrap() = next;
     Ok(count)
@@ -500,6 +504,21 @@ mod tests {
         let import = || install_at(&root, Source::Local(input.clone()), &Progress::default());
         write(2, VERSION, base, &hash, &bytes, false);
         let first = import().unwrap();
+        for revision in [1, 2] {
+            let progress = Progress::default();
+            // Even if the guard regresses, this test must not contact GitHub.
+            progress.cancel.store(true, Ordering::Relaxed);
+            let patch: Release = serde_json::from_value(serde_json::json!({
+                "tag": format!("patch-v{VERSION}-{revision}"),
+                "published_at": "2026-12-01", "bytes": 1024, "sha256": "f".repeat(64)
+            }))
+            .unwrap();
+            let error = install_at(&root, Source::Online(vec![patch]), &progress)
+                .err()
+                .unwrap();
+            assert_eq!(error.to_string(), "这些图片均已更新");
+            assert!(!root.join("incoming.tmp").exists());
+        }
         let catalogue = catalogue(Some(first.clone()));
         assert_eq!(catalogue.images[catalogue.paths[path]].0, hash);
         assert_ne!(hash, base);
