@@ -56,12 +56,21 @@ impl State {
         self.patch_job.is_some()
     }
 
+    fn failed_patch<'a>(&self, summary: &'a Release) -> Option<&'a Release> {
+        let n = self.failed_download?;
+        summary
+            .pending
+            .iter()
+            .chain(std::iter::once(summary))
+            .find(|p| p.revision() == Some(n))
+    }
+
     fn patch_fallback(&self) -> bool {
         if self.patch_job.is_some() {
             return false;
         }
         match self.catalogue.get(&Kind::Patch) {
-            Some(r) => newer(Kind::Patch, r) && self.failed_download == r.revision(),
+            Some(r) => newer(Kind::Patch, r) && self.failed_patch(r).is_some(),
             None => self.failed && self.request.is_none(),
         }
     }
@@ -111,7 +120,9 @@ fn installed(kind: Kind) -> Installed {
 fn newer(kind: Kind, release: &Release) -> bool {
     match kind {
         Kind::Game => release.newer_game(updates::VERSION),
-        Kind::Patch => release.revision().is_some_and(|n| n > patch::revision()),
+        Kind::Patch => {
+            !release.pending.is_empty() || release.revision().is_some_and(|n| n > patch::revision())
+        }
         _ => {
             matches!(installed(kind),Installed::Dated(day) if release.pack_date().is_some_and(|latest|latest>day))
         }
@@ -160,11 +171,7 @@ impl Ui {
             else {
                 return;
             };
-            patch::Source::Online {
-                revision: release.revision().unwrap(),
-                bytes: release.bytes,
-                sha256: release.sha256.clone(),
-            }
+            patch::Source::Online(release.pending.clone())
         } else {
             #[cfg(target_os = "android")]
             {
@@ -220,7 +227,14 @@ impl Ui {
                     text
                 }
             }
-            Ok(Ok(count)) => format!("美术更新已生效，共 {count} 张图片。"),
+            Ok(Ok(count)) => {
+                if job.online {
+                    self.updates.catalogue.remove(&Kind::Patch);
+                } else {
+                    patch::refresh(&mut self.updates.catalogue);
+                }
+                format!("美术更新已生效，共 {count} 张图片。")
+            }
         };
         self.updates.patch_job = None;
         if matches!(self.updates.pane, Some(Pane::Detail(Kind::Patch))) {
@@ -243,7 +257,7 @@ impl Ui {
         if std::thread::Builder::new()
             .name("version-check".into())
             .spawn(move || {
-                let _ = tx.send(updates::check());
+                let _ = tx.send(updates::check().map(patch::filter_updates));
             })
             .is_ok()
         {
@@ -313,6 +327,9 @@ impl Ui {
             return;
         }
         let url = match self.updates.catalogue.get(&kind) {
+            Some(release) if kind == Kind::Patch => {
+                self.updates.failed_patch(release).unwrap_or(release).link()
+            }
             Some(release) => release.link(),
             None if kind == Kind::Patch => format!("https://github.com/{}/releases", updates::REPO),
             None => return,
@@ -508,6 +525,9 @@ mod tests {
                 notes: vec!["示例内容".repeat(12); 8],
                 parts: 0,
                 sha256: String::new(),
+                paths: vec![],
+                pending: vec![],
+                delta: false,
                 bytes: 0,
             },
         )])

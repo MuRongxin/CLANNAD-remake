@@ -40,7 +40,7 @@ pub fn date_number(date: &str) -> Option<u32> {
     date.parse().ok()
 }
 
-fn version(text: &str) -> Option<[u32; 3]> {
+pub(crate) fn version(text: &str) -> Option<[u32; 3]> {
     let mut parts = text.split('.');
     let mut numbers = [0; 3];
     for number in &mut numbers {
@@ -56,7 +56,7 @@ fn version(text: &str) -> Option<[u32; 3]> {
     parts.next().is_none().then_some(numbers)
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Release {
     pub tag: String,
     pub published_at: String,
@@ -68,6 +68,12 @@ pub struct Release {
     pub bytes: u64,
     #[serde(default)]
     pub sha256: String,
+    #[serde(default)]
+    pub paths: Vec<String>,
+    #[serde(skip)]
+    pub delta: bool,
+    #[serde(skip)]
+    pub pending: Vec<Release>,
 }
 impl Release {
     pub fn revision(&self) -> Option<u32> {
@@ -97,7 +103,7 @@ struct Feed {
     releases: BTreeMap<String, Release>,
     artwork: BTreeMap<String, Release>,
     #[serde(default)]
-    patches: BTreeMap<String, Release>,
+    patch_series: BTreeMap<String, Vec<Release>>,
 }
 pub type Catalogue = BTreeMap<Kind, Release>;
 
@@ -119,15 +125,34 @@ fn parse(bytes: &[u8]) -> Result<Catalogue> {
     let game = feed.releases.remove(tag).context("missing game release")?;
     ensure!(game.tag == *tag, "mismatched game release");
     let mut releases = BTreeMap::from([(Kind::Game, game)]);
-    if let Some(patch) = feed.patches.remove(&format!("v{VERSION}")) {
+    let base = format!("v{VERSION}");
+    let mut pending = feed.patch_series.remove(&base).unwrap_or_default();
+    for patch in &mut pending {
+        patch.delta = true;
+    }
+    let mut last = None;
+    for patch in &mut pending {
+        let n = patch.revision().context("invalid art patch tag")?;
         ensure!(
-            patch.revision().is_some()
+            last.is_none_or(|previous| n < previous)
                 && (1..=PATCH_LIMIT).contains(&patch.bytes)
                 && patch.sha256.len() == 64
-                && patch.sha256.bytes().all(|c| c.is_ascii_hexdigit()),
+                && patch.sha256.bytes().all(|c| c.is_ascii_hexdigit())
+                && patch.paths.len() <= 1024
+                && patch.paths.iter().all(|p| p.starts_with("assets/art/")
+                    && p.ends_with(".png")
+                    && !p.contains("..")
+                    && !p.contains('\\'))
+                && patch
+                    .paths
+                    .iter()
+                    .collect::<std::collections::HashSet<_>>()
+                    .len()
+                    == patch.paths.len(),
             "invalid art patch"
         );
-        releases.insert(Kind::Patch, patch);
+        last = Some(n);
+        prepare(patch)?;
     }
     for (key, kind) in [("2x", Kind::Double), ("4x", Kind::Quad)] {
         if let Some(pack) = feed.artwork.remove(key) {
@@ -144,21 +169,31 @@ fn parse(bytes: &[u8]) -> Result<Catalogue> {
         }
     }
     for release in releases.values_mut() {
-        let published = chrono::DateTime::parse_from_rfc3339(&release.published_at)?;
-        release.published_at = published
-            .with_timezone(&Local)
-            .format("%Y.%m.%d")
-            .to_string();
-        ensure!(
-            release.notes.len() <= 8
-                && release
-                    .notes
-                    .iter()
-                    .all(|note| note.chars().count() <= 180 && !note.chars().any(char::is_control)),
-            "invalid release notes"
-        );
+        prepare(release)?;
+    }
+    if let Some(latest) = pending.first() {
+        let mut summary = latest.clone();
+        summary.pending = pending;
+        releases.insert(Kind::Patch, summary);
     }
     Ok(releases)
+}
+
+fn prepare(release: &mut Release) -> Result<()> {
+    let published = chrono::DateTime::parse_from_rfc3339(&release.published_at)?;
+    release.published_at = published
+        .with_timezone(&Local)
+        .format("%Y.%m.%d")
+        .to_string();
+    ensure!(
+        release.notes.len() <= 8
+            && release
+                .notes
+                .iter()
+                .all(|note| note.chars().count() <= 180 && !note.chars().any(char::is_control)),
+        "invalid release notes"
+    );
+    Ok(())
 }
 
 // The two authorities for file digests are both GitHub endpoints. Never let
@@ -268,6 +303,36 @@ mod tests {
     }
 
     #[test]
+    fn updates_ignore_old_cumulative_feed_and_validate_every_delta() {
+        let mut feed: serde_json::Value = serde_json::from_str(&index()).unwrap();
+        let key = format!("v{VERSION}");
+        let part = |n| {
+            json!({"tag":format!("patch-{key}-{n}"),"bytes":123,
+            "sha256":"a".repeat(64),"published_at":"2026-12-20T10:20:30Z"})
+        };
+        feed["patches"][&key] = part(1);
+        feed["patch_series"][&key] = json!([part(4), part(2)]);
+        feed["patch_series"][&key][0]["paths"] = json!(["assets/art/chapter-one/BG001.png"]);
+        let read = |v: &serde_json::Value| parse(v.to_string().as_bytes());
+        let catalogue = read(&feed).unwrap();
+        let parts = &catalogue[&Kind::Patch].pending;
+        assert_eq!(
+            parts
+                .iter()
+                .map(|p| (p.revision().unwrap(), p.delta))
+                .collect::<Vec<_>>(),
+            [(4, true), (2, true)]
+        );
+        for invalid in [part(4), part(0), part(9), json!({"tag":"bad"})] {
+            feed["patch_series"][&key][1] = invalid;
+            assert!(read(&feed).is_err());
+        }
+        feed["patch_series"][&key][1] = part(2);
+        feed["patch_series"][&key][1]["paths"] = json!(["../saves/slot.png"]);
+        assert!(read(&feed).is_err());
+    }
+
+    #[test]
     fn updates_art_revisions_are_scoped_to_the_running_build() {
         let mut feed: serde_json::Value = serde_json::from_str(&index()).unwrap();
         let key = format!("v{VERSION}");
@@ -275,14 +340,14 @@ mod tests {
         assert!(!read(&feed).unwrap().contains_key(&Kind::Patch));
         let patch = json!({"tag":format!("patch-{key}-12"),"bytes":1234,
             "sha256":"a".repeat(64),"published_at":"2026-12-20T10:20:30Z"});
-        feed["patches"] = json!({"v0.0.0":patch});
+        feed["patch_series"] = json!({"v0.0.0":[patch]});
         assert!(!read(&feed).unwrap().contains_key(&Kind::Patch));
-        feed["patches"][&key] = patch;
+        feed["patch_series"][&key] = json!([patch]);
         assert_eq!(read(&feed).unwrap()[&Kind::Patch].revision(), Some(12));
-        feed["patches"][&key]["sha256"] = json!("short");
+        feed["patch_series"][&key][0]["sha256"] = json!("short");
         assert!(read(&feed).is_err());
-        feed["patches"][&key]["sha256"] = json!("b".repeat(64));
-        feed["patches"][&key]["tag"] = json!("patch-v0.0.0-12");
+        feed["patch_series"][&key][0]["sha256"] = json!("b".repeat(64));
+        feed["patch_series"][&key][0]["tag"] = json!("patch-v0.0.0-12");
         assert!(read(&feed).is_err());
     }
 

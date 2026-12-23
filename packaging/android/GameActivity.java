@@ -167,8 +167,11 @@ public final class GameActivity extends NativeActivity {
         try {
             Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             pick.addCategory(Intent.CATEGORY_OPENABLE);
-            pick.setType(mode == 0 ? "*/*" : "image/*");
-            if (mode != 0) pick.putExtra(Intent.EXTRA_MIME_TYPES,
+            // Mode 4 accepts multiple patch ZIPs. Mode 0 is the settings editor.
+            boolean patchBatch = mode == 4;
+            boolean allowZip = mode == 0 || patchBatch;
+            pick.setType(allowZip ? "*/*" : "image/*");
+            if (!allowZip) pick.putExtra(Intent.EXTRA_MIME_TYPES,
                     new String[]{"image/png", "image/webp"});
             pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, mode != 1);
             pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -180,6 +183,7 @@ public final class GameActivity extends NativeActivity {
             if (count < 1 || count > 1024) return -2;
             byte[] buf = new byte[65536];
             long total = 0;
+            boolean archives = false;
             for (int i = 0; i < count; i++) {
                 android.net.Uri uri = list == null ? data.getData() : list.getItemAt(i).getUri();
                 if (uri == null || !"content".equals(uri.getScheme())) return -1;
@@ -194,7 +198,10 @@ public final class GameActivity extends NativeActivity {
                         || name.indexOf(0) >= 0 || name.length() > 255) return -2;
                 String lower = name.toLowerCase(java.util.Locale.ROOT);
                 boolean zip = lower.endsWith(".zip");
-                if (zip ? mode != 0 || count != 1 : !(lower.endsWith(".png") || lower.endsWith(".webp"))) return -2;
+                if (i == 0) archives = zip;
+                if (zip != archives) return -2;
+                if (zip ? !allowZip || (!patchBatch && count != 1)
+                        : !(lower.endsWith(".png") || lower.endsWith(".webp"))) return -2;
                 java.io.File file = new java.io.File(folder, name);
                 if (!file.createNewFile()) return -2;
                 long length = 0;
@@ -205,7 +212,8 @@ public final class GameActivity extends NativeActivity {
                     while ((n = in.read(buf)) != -1) {
                         length += n;
                         total += n;
-                        if (total > 512L << 20 || (!zip && length > 64L << 20)) return -3;
+                        if (length > (zip ? 512L : 64L) << 20
+                                || total > (zip ? 16L << 30 : 512L << 20)) return -3;
                         out.write(buf, 0, n);
                     }
                 }
