@@ -124,11 +124,6 @@ impl Source {
     }
 }
 
-fn png_dimensions(bytes: &[u8]) -> [u32; 2] {
-    let dim = |start| u32::from_be_bytes(bytes[start..start + 4].try_into().unwrap());
-    [dim(16), dim(20)]
-}
-
 // Only the explicit, bundled opening bindings missing from the main catalogue.
 // Never enumerate the rest of the base textures (title art, UI or movies).
 static OPENING: LazyLock<Vec<(Art, String)>> = LazyLock::new(|| {
@@ -143,7 +138,8 @@ static OPENING: LazyLock<Vec<(Art, String)>> = LazyLock::new(|| {
             let (Some(bytes), Some(path)) = textures[texture] else {
                 return None;
             };
-            let size = png_dimensions(bytes);
+            // Patches and HD layers refer to the original PNG, even with Q98 bytes.
+            let &(_, hash, size) = HD_SOURCES.iter().find(|&&(source, _, _)| source == path)?;
             Some((
                 Art {
                     resource,
@@ -153,7 +149,7 @@ static OPENING: LazyLock<Vec<(Art, String)>> = LazyLock::new(|| {
                     size: size.map(|v| v as f32),
                     sprite_rect: [0., 0., 1280., 720.],
                 },
-                digest(bytes),
+                hash.to_owned(),
             ))
         })
         .collect()

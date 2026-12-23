@@ -1542,7 +1542,7 @@ mod tests {
 fn base_textures() -> [(Option<&'static [u8]>, Option<&'static str>); 17] {
     macro_rules! artwork {
         ($path:literal) => {
-            (Some(include_bytes!(concat!("../", $path)).as_slice()), Some($path))
+            (Some(include!(concat!(env!("OUT_DIR"), "/", $path, ".rs"))), Some($path))
         };
     }
     [
