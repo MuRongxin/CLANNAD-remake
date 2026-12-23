@@ -271,6 +271,8 @@ def split_archive(archive, output, tag, platform, volume_mib=VOLUME_MIB):
     if not sevenzip:
         raise ValueError("7-Zip is required")
     stem = f"clannad-remake-{tag}-{platform}"
+    if platform == "ios-arm64":
+        stem += "-resources"
     run(sevenzip, "a", "-t7z", "-mx=0", f"-v{volume_mib}m", output / (stem + ".7z"),
         archive.name, cwd=archive.parent)
     parts = sorted(output.glob(stem + ".7z.*"))
@@ -281,6 +283,30 @@ def split_archive(archive, output, tag, platform, volume_mib=VOLUME_MIB):
         "".join(f"{digest(p)}  {p.name}\n" for p in parts), encoding="utf-8")
     (output / f"ORIGINAL-SHA256SUMS-{platform}.txt").write_text(
         f"{digest(archive)}  {archive.name}\n", encoding="utf-8")
+
+
+def build_ipad(source, output):
+    package = tomllib.loads((source / "Cargo.toml").read_text())["package"]
+    tag = "v" + package["version"]
+    tag_version(tag)
+    if package["authors"][0] != PUBLISHER:
+        raise ValueError("Unexpected iPad publisher")
+    run("python3", "packaging/ios/build.py", "--prune-sources", "--build-number",
+        os.environ["GITHUB_RUN_NUMBER"], cwd=source)
+    dist = source / "dist"
+    pack = dist / "standard.pak"
+    app = dist / f"clannad-remake-{tag}-ios-arm64-unsigned.ipa"
+    if not app.is_file() or not app.stat().st_size:
+        raise ValueError("Missing unsigned iPad app")
+    if parse_checksums((dist / "standard.pak.sha256").read_text()) != {pack.name: digest(pack)}:
+        raise ValueError("iPad resource pack differs from the app's build")
+    split_archive(pack, output, tag, "ios-arm64", volume_mib=1800)
+    shutil.copyfile(app, output / app.name)
+    with (output / "SHA256SUMS-ios-arm64.txt").open("a", encoding="utf-8") as sums:
+        sums.write(f"{digest(app)}  {app.name}\n")
+    if "GITHUB_OUTPUT" in os.environ:
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
+            print("tag=" + tag, file=stream)
 
 
 def build(source, output):
@@ -424,11 +450,13 @@ def finish():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["plan", "draft", "check-draft", "build", "upload", "finish", "clean-signing"])
+    parser.add_argument("command", choices=["plan", "draft", "check-draft", "build", "build-ipad", "upload", "finish", "clean-signing"])
     parser.add_argument("--source", type=Path, default=Path("."))
     parser.add_argument("--output", type=Path, default=Path("packages"))
     args = parser.parse_args()
-    if args.command == "build":
+    if args.command == "build-ipad":
+        build_ipad(args.source.resolve(), args.output.resolve())
+    elif args.command == "build":
         build(args.source.resolve(), args.output.resolve())
     elif args.command == "upload":
         upload(args.output.resolve())

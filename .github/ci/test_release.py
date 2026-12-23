@@ -16,6 +16,41 @@ spec.loader.exec_module(release)
 
 
 class ReleaseTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("7z") or shutil.which("7zz"), "7-Zip is unavailable")
+    def test_standalone_ipad_checks_pack_and_bundles_matching_app(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "Cargo.toml").write_text('[package]\nversion="2.2.1"\nauthors=["Murongxin"]\n')
+            dist = root / "dist"
+            dist.mkdir()
+            app = dist / "clannad-remake-v2.2.1-ios-arm64-unsigned.ipa"
+            app.write_bytes(b"app")
+            pack = dist / "standard.pak"
+            pack.write_bytes(b"pack")
+            checksum = dist / "standard.pak.sha256"
+            checksum.write_text("0" * 64 + "  standard.pak\n")
+            output = root / "packages"
+            env = {"GITHUB_RUN_NUMBER": "33", "GITHUB_OUTPUT": str(root / "outputs")}
+            real_run = release.run
+
+            def build(*args, **kwargs):
+                if args[:2] == ("python3", "packaging/ios/build.py"):
+                    self.assertEqual(args[2:], ("--prune-sources", "--build-number", "33"))
+                    return
+                return real_run(*args, **kwargs)
+
+            with patch.dict(os.environ, env), patch.object(release, "run", side_effect=build):
+                with self.assertRaisesRegex(ValueError, "resource pack"):
+                    release.build_ipad(root, output)
+                self.assertFalse(output.exists())
+                checksum.write_text(release.digest(pack) + "  standard.pak\n")
+                release.build_ipad(root, output)
+            sums = release.parse_checksums((output / "SHA256SUMS-ios-arm64.txt").read_text())
+            self.assertEqual(set(sums), {app.name, "clannad-remake-v2.2.1-ios-arm64-resources.7z.001"})
+            for name, value in sums.items():
+                self.assertEqual(release.digest(output / name), value)
+            self.assertEqual((root / "outputs").read_text(), "tag=v2.2.1\n")
+
     def test_versions_must_match_before_building(self):
         def api(path):
             if path.startswith("commits/"):
