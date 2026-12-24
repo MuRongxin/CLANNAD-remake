@@ -1128,13 +1128,39 @@ impl ApplicationHandler for AndroidStartup {
 }
 
 #[cfg(target_os = "android")]
+fn finish_android_activity(app: &android_activity::AndroidApp) -> Result<()> {
+    use android_activity::{MainEvent, PollEvent};
+
+    // When Android initiated destruction, winit may already have consumed Destroy.
+    if EXIT_REQUESTED.load(std::sync::atomic::Ordering::Acquire) {
+        return Ok(());
+    }
+    crate::android_bridge::with_env(|env, activity| {
+        env.call_method(activity, "finishGame", "()V", &[])?;
+        Ok(())
+    })?;
+
+    // NativeActivity synchronously waits for Pause, window teardown and Stop.
+    // Returning from android_main first leaves the UI thread waiting forever.
+    let mut destroyed = false;
+    while !destroyed {
+        app.poll_events(None, |event| {
+            if matches!(event, PollEvent::Main(MainEvent::Destroy)) {
+                destroyed = true;
+            }
+        });
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 fn android_main(app: android_activity::AndroidApp) {
     use winit::platform::android::EventLoopBuilderExtAndroid;
     let launch = || -> Result<()> {
+        crate::android_bridge::init(&app)?;
         crate::asset_data::mount(&app)?;
         eprintln!("CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1 CLANNAD_EXTERNAL_CONTENT_V1");
-        crate::android_bridge::init(&app)?;
         render::hd_art::patch::set_app_dir(app.internal_data_path().context("Missing application files directory")?);
         if let Err(error) = render::hd_art::android::restore() {
             eprintln!("Android HD initialization: {error:#}; using bundled artwork");
@@ -1144,7 +1170,7 @@ fn android_main(app: android_activity::AndroidApp) {
             .internal_data_path()
             .context("Missing application files directory")?
             .join("saves");
-        let events = EventLoop::builder().with_android_app(app).build()?;
+        let events = EventLoop::builder().with_android_app(app.clone()).build()?;
         let proxy = events.create_proxy();
         let _ = WAKE_GAME.set(proxy.clone());
         if EXIT_REQUESTED.load(std::sync::atomic::Ordering::Acquire) {
@@ -1171,6 +1197,9 @@ fn android_main(app: android_activity::AndroidApp) {
     };
     if let Err(error) = launch() {
         eprintln!("CLANNAD startup: {error:#}");
+    }
+    if let Err(error) = finish_android_activity(&app) {
+        eprintln!("CLANNAD shutdown: {error:#}");
     }
 }
 

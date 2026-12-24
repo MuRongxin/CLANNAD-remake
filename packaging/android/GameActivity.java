@@ -374,6 +374,16 @@ public final class GameActivity extends NativeActivity {
         requestBack();
     }
 
+    // Called from android_main after the game loop has stopped. Never wait
+    // here: NativeActivity needs that same thread to acknowledge onPause.
+    public void finishGame() {
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (isTaskRoot()) finishAndRemoveTask();
+            else finish();
+        });
+    }
+
     @Override
     public void onConfigurationChanged(android.content.res.Configuration config) {
         super.onConfigurationChanged(config);
