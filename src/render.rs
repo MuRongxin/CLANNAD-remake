@@ -41,7 +41,8 @@ pub const SWITCH_GUIDE_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
 pub const CONFIRM_TEXTURE: usize = SWITCH_GUIDE_TEXTURE + 1;
 pub const HILL_ENVIRONMENT_TEXTURE: usize = CONFIRM_TEXTURE + 1;
 pub(crate) const EDIT_PREVIEW_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
-pub const TV_ENDING_TEXTURE: usize = EDIT_PREVIEW_TEXTURE + 1;
+pub(crate) const SAVE_BOOKS_TEXTURE: usize = EDIT_PREVIEW_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = SAVE_BOOKS_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     ChevronDown = 2,
@@ -645,6 +646,7 @@ impl Renderer {
         debug_assert_eq!(texture_bytes.len(), HILL_ENVIRONMENT_TEXTURE);
         texture_bytes.push(Some(bundled_asset!("assets/cinematics/hill/environment.png")));
         texture_bytes.push(None); // Only used by the editor's pending preview.
+        texture_bytes.push(Some(bundled_asset!("assets/ui/saves/books.png")));
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         // The Switch reads assets on demand; its ending film is not decoded up front
         // (milestone 1 leaves those textures blank).
