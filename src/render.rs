@@ -41,7 +41,8 @@ pub const GAMEPAD_TEXTURE: usize = UI_ICONS_TEXTURE + 1;
 pub const CONFIRM_TEXTURE: usize = GAMEPAD_TEXTURE + 1;
 pub const HILL_ENVIRONMENT_TEXTURE: usize = CONFIRM_TEXTURE + 1;
 pub(crate) const EDIT_PREVIEW_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
-pub const TV_ENDING_TEXTURE: usize = EDIT_PREVIEW_TEXTURE + 1;
+pub(crate) const SAVE_BOOKS_TEXTURE: usize = EDIT_PREVIEW_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = SAVE_BOOKS_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     ChevronDown = 2,
@@ -681,6 +682,7 @@ impl Renderer {
             Some(include_bytes!("../assets/ui/confirm/blossom.png").as_slice()),
             Some(include_bytes!("../assets/cinematics/hill/environment.png").as_slice()),
             None, // Local art preview, never installed until confirmed.
+            Some(include_bytes!("../assets/ui/saves/books.png").as_slice()),
         ]);
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));
