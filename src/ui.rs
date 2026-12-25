@@ -119,6 +119,7 @@ pub enum Action {
     FontColorPreset([u8; 3]),
     Ignore,
     PickHd,
+    SetHd(bool),
     SettingsTab(usize),
     Setting(settings::SettingChange),
     SelectVoice(usize),
@@ -757,6 +758,12 @@ impl Ui {
             match action {
                 Action::Back | Action::ReturnFromSettings => self.close_hd_prompt(false),
                 Action::PickHd => self.close_hd_prompt(true),
+                Action::SetHd(high)
+                    if self.panel.hd_prompt != Some(hd_row::Prompt::Install)
+                        && high != self.settings.hd_art =>
+                {
+                    return self.change_setting(settings::SettingChange::HdArt);
+                }
                 _ => {}
             }
             return Signal::None;
@@ -1130,7 +1137,7 @@ impl Ui {
                     self.save_font_preferences();
                 }
             }
-            Action::Ignore | Action::PickHd => {}
+            Action::Ignore | Action::PickHd | Action::SetHd(_) => {}
             Action::SettingsTab(tab) => {
                 self.inputs.edit = None;
                 let tab = tab.min(5);
