@@ -11,6 +11,8 @@ const MARKER: &str = ".remake-version";
 const MAX_EXPANDED: u64 = 16 * GIB;
 
 fn check_space(folder: &Path, required: u64) -> Result<()> {
+    #[cfg(not(windows))]
+    let _ = (folder, required);
     #[cfg(windows)]
     {
         use std::{os::windows::ffi::OsStrExt, ptr::null_mut};
