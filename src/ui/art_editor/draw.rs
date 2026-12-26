@@ -41,7 +41,7 @@ fn contain([x, y, w, h]: Rect, [a, b]: [f32; 2]) -> Rect {
     [x + (w - a * s) * 0.5, y + (h - b * s) * 0.5, a * s, b * s]
 }
 fn kind(a: Asset) -> &'static str {
-    if a.resource.starts_with("CG") {
+    if custom::portrait(a) {
         "立绘"
     } else if a.resource.starts_with("BG") {
         "背景"

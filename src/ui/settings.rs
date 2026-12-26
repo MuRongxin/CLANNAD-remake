@@ -203,8 +203,13 @@ impl Ui {
     }
     fn draw_display_settings(&mut self, f: &mut Frame) {
         let original = self.settings.original_art;
+        let after = self.book.linked;
         let row_y = |row: u8| {
-            let index = if original && row > 2 { row - 1 } else { row };
+            let index = if original && row > 2 {
+                row - 1
+            } else {
+                row
+            };
             236. + 48. * f32::from(index)
         };
         Self::settings_label(f, "display_mode_label", "画面模式", row_y(0));
@@ -226,38 +231,48 @@ impl Ui {
             motion,
         );
         Self::settings_label(f, "art_style_label", "游戏美术", row_y(1));
-        let selected = usize::from(original);
-        let motion = self
-            .settings_design
-            .art_selection
-            .selection_sample(selected, animated);
-        self.draw_segmented_choices(
-            f,
-            "art_style",
-            [375., row_y(1), 320., 40.],
-            [
-                ("重绘", Action::Setting(SettingChange::OriginalArt(false))),
-                (
-                    "原版",
-                    if self.hd_import.busy() {
-                        Action::Ignore
-                    } else {
-                        Action::Setting(SettingChange::OriginalArt(true))
-                    },
-                ),
-                ("自定义", Action::Customize(super::art_editor::Control::Open)),
-            ],
-            selected,
-            motion,
-        );
-        if self.artwork.busy() {
-            f.text(
-                "original_art_status",
-                "正在读取原版目录…",
-                [704., row_y(1) + 9., 135., 30.],
-                16.,
-                MUTED,
+        if after {
+            self.draw_segmented_choices(
+                f, "art_style", [375., row_y(1), 216., 40.],
+                [
+                    ("重绘", Action::Ignore),
+                    ("自定义", Action::Customize(super::art_editor::Control::Open)),
+                ], 0, (0., 0.),
             );
+        } else {
+            let selected = usize::from(original);
+            let motion = self
+                .settings_design
+                .art_selection
+                .selection_sample(selected, animated);
+            self.draw_segmented_choices(
+                f,
+                "art_style",
+                [375., row_y(1), 320., 40.],
+                [
+                    ("重绘", Action::Setting(SettingChange::OriginalArt(false))),
+                    (
+                        "原版",
+                        if self.hd_import.busy() {
+                            Action::Ignore
+                        } else {
+                            Action::Setting(SettingChange::OriginalArt(true))
+                        },
+                    ),
+                    ("自定义", Action::Customize(super::art_editor::Control::Open)),
+                ],
+                selected,
+                motion,
+            );
+            if self.artwork.busy() {
+                f.text(
+                    "original_art_status",
+                    "正在读取原版目录…",
+                    [704., row_y(1) + 9., 135., 30.],
+                    16.,
+                    MUTED,
+                );
+            }
         }
         if !original {
             Self::settings_label(f, "hd_art_label", "素材清晰度", row_y(2));
@@ -483,6 +498,10 @@ impl Ui {
     }
     pub(super) fn settings_scene_image(&self, f: &mut Frame, rect: Rect, preview_art: bool) {
         let [x, y, w, h] = rect;
+        if self.book.linked && self.title_background() {
+            f.image(rect, self.title_art().texture, 1.);
+            return;
+        }
         let scene = if self.title_background() {
             clannad_remake::story::Scene::Hill
         } else {
@@ -520,9 +539,15 @@ impl Ui {
         // Preserve the scene's aspect ratio; the lower reading band uses the
         // same colors, opacity and soft edge as the actual story window.
         self.settings_scene_image(f, [x, y, w, h], id == "display");
+        let (speaker, chinese, japanese) = if self.book.linked {
+            let first = &self.engine.story.nodes[0];
+            (first.speaker.as_str(), first.text.as_str(), first.japanese_text.as_str())
+        } else {
+            ("渚", SAMPLE, "この長い坂道を、\n一緒に登っていこう。")
+        };
         let blocks = super::text::language_blocks(
-            SAMPLE,
-            "この長い坂道を、\n一緒に登っていこう。",
+            chinese,
+            japanese,
             self.settings.text_mode,
             [x + 16., y + 46., w - 32., h - 56.],
             22.,
@@ -540,7 +565,8 @@ impl Ui {
             [0.025, 0.065, 0.14, alpha],
         );
         f.rect([x, band_y, w, y + h - band_y], [0.025, 0.065, 0.14, alpha]);
-        f.rect([x + 10., name_y - 1., 48., 28.], [0.04, 0.10, 0.21, alpha]);
+        let badge = 48_f32.max(20. * speaker.chars().count() as f32 + 14.);
+        f.rect([x + 10., name_y - 1., badge, 28.], [0.04, 0.10, 0.21, alpha]);
         let border = self.menu_accent(0.3);
         for edge in [
             [x, y, w, 1.],
@@ -552,8 +578,8 @@ impl Ui {
         }
         f.game_text(
             format!("{id}_preview_name"),
-            "渚",
-            [x + 16., name_y, 36., 27.],
+            speaker,
+            [x + 16., name_y, badge - 12., 27.],
             18.,
             [223, 235, 255, 255],
         );

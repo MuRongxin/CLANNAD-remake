@@ -209,7 +209,9 @@ impl Journal {
         true
     }
     pub fn scene(&mut self, message: &str, stage: &PlaybackSnapshot) {
-        if !MAP.scenes.contains_key(message)
+        let book_title = clannad_remake::content::active()
+            .and_then(|c| c.scene_titles.get(message)).map(String::as_str);
+        if book_title.is_none() && !MAP.scenes.contains_key(message)
             && stage.state.calendar.is_none()
             && !matches!(
                 stage.state.resource.as_str(),
@@ -226,7 +228,7 @@ impl Journal {
                 self.persist(&self.visits[i]);
             }
         }
-        self.append(message, stage, vec![], None);
+        self.append(message, stage, vec![], book_title);
     }
     pub fn choice(&mut self, director: &Director) {
         let options = director.choice_options();

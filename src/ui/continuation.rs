@@ -3,7 +3,7 @@ use super::*;
 use chrono::{Datelike, NaiveDate};
 use glyphon::Weight;
 use serde::Deserialize;
-use std::sync::LazyLock;
+use clannad_remake::overlay::Reloadable;
 use winit::keyboard::{Key, NamedKey};
 
 pub(super) const REVIEW_GROUP_LABELS: [&str; 38] = [
@@ -64,9 +64,19 @@ struct Checkpoint {
     #[serde(default)]
     calendar: Option<String>,
 }
-static CHECKPOINTS: LazyLock<Vec<Checkpoint>> = LazyLock::new(|| {
-    let mut entries:Vec<Checkpoint> = serde_json::from_str(include_str!("../../assets/story/checkpoints.json"))
-        .expect("chapter checkpoints");
+pub(super) fn validate_checkpoints(data: &[u8]) -> anyhow::Result<()> {
+    let entries: Vec<Checkpoint> = serde_json::from_slice(data)?;
+    anyhow::ensure!(!entries.is_empty() && entries.iter().all(|c| c.group < REVIEW_GROUP_LABELS.len()), "检查点分组无效");
+    Ok(())
+}
+
+static CHECKPOINTS: Reloadable<Vec<Checkpoint>> = Reloadable::new(|| {
+    let base = include_str!("../../assets/story/checkpoints.json");
+    let mut entries:Vec<Checkpoint> = clannad_remake::overlay::text(
+        &clannad_update::WorkId::Main, "assets/story/checkpoints.json")
+        .and_then(|s| serde_json::from_str::<Vec<Checkpoint>>(&s).ok())
+        .filter(|v| !v.is_empty() && v.iter().all(|c| c.group < REVIEW_GROUP_LABELS.len()))
+        .unwrap_or_else(|| serde_json::from_str(base).expect("chapter checkpoints"));
     for entry in &mut entries {
         entry.label=clannad_remake::local_content::title(&entry.label);
     }
@@ -88,7 +98,7 @@ struct ReviewMonth {
     groups: [Option<usize>; 31],
 }
 
-static GROUPS: LazyLock<Vec<Vec<&Checkpoint>>> = LazyLock::new(|| {
+static GROUPS: Reloadable<Vec<Vec<&Checkpoint>>> = Reloadable::new(|| {
     let mut groups = vec![vec![]; REVIEW_GROUP_LABELS.len()];
     for entry in CHECKPOINTS.iter() {
         groups[entry.group].push(entry);
@@ -102,7 +112,7 @@ struct ReviewChapter {
 }
 
 // Date transitions introduce the following chapter, rather than a separate group.
-static AFTER_CHAPTERS: LazyLock<Vec<ReviewChapter>> = LazyLock::new(|| {
+static AFTER_CHAPTERS: Reloadable<Vec<ReviewChapter>> = Reloadable::new(|| {
     let mut chapters: Vec<ReviewChapter> = Vec::new();
     let mut dates = Vec::new();
     for &entry in &GROUPS[AFTER_STORY] {
@@ -157,7 +167,7 @@ impl Default for Browser {
     }
 }
 
-static MONTHS: LazyLock<Vec<ReviewMonth>> = LazyLock::new(|| {
+static MONTHS: Reloadable<Vec<ReviewMonth>> = Reloadable::new(|| {
     let mut months = std::collections::BTreeMap::new();
     for group in 0..REVIEW_GROUP_LABELS.len() {
         let Some(day) = review_day(group) else {
@@ -223,19 +233,34 @@ fn centered(
 impl Ui {
     /// Inspection entries must not replace the player's normal continue slot.
     pub fn autosave(&mut self) {
+        if let Err(error) = self.try_autosave() {
+            self.notify(format!("保存失败：{error}"));
+        }
+    }
+
+    fn try_autosave(&mut self) -> anyhow::Result<()> {
+        if self.book.linked && (self.view == View::Title || self.navigation.contains(&View::Title)) {
+            return Ok(());
+        }
         self.record_read();
         self.flush_read_progress();
         if !self.review_mode
             && self.director.state.message.is_some()
             && self.director.gate != clannad_remake::direction::Gate::Ready
-            && let Err(error) = self.write_progress(&self.resume_path())
         {
-            self.notify(format!("保存失败：{error}"));
+            self.write_progress(&self.resume_path())?;
         }
+        Ok(())
+    }
+
+    pub(crate) fn save_before_update(&mut self) -> anyhow::Result<()> {
+        self.try_autosave()?;
+        anyhow::ensure!(!self.read_dirty, "已读记录未能写入");
+        self.settings.save(&self.settings_path)
     }
 
     pub(super) fn select_review_group(&mut self, group: usize) {
-        if GROUPS.get(group).is_none_or(Vec::is_empty) {
+        if GROUPS.as_slice().get(group).is_none_or(Vec::is_empty) {
             return;
         }
         self.review_group = group;
@@ -555,7 +580,7 @@ impl Ui {
         ] {
             let rect = [x, 212., 36., 36.];
             let group = target
-                .and_then(|i| MONTHS.get(i))
+                .and_then(|i| MONTHS.as_slice().get(i))
                 .and_then(|m| m.groups.iter().flatten().next());
             if let Some(&group) = group {
                 if contains(rect, self.menu.local_point(false, self.cursor)) {

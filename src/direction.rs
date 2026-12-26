@@ -9,7 +9,20 @@ use std::{
 fn default_true() -> bool {
     true
 }
+fn compare(a: i32, op: &str, b: i32) -> bool {
+    match op {
+        "==" => a == b,
+        "!=" => a != b,
+        ">" => a > b,
+        "<" => a < b,
+        ">=" => a >= b,
+        "<=" => a <= b,
+        _ => unreachable!(),
+    }
+}
+
 mod effects;
+pub mod outline;
 pub use effects::{Botan, Combo, FantasyTitle, Flash, Movie, StageEffects, Composition, PortraitPlacement, BackgroundOverlay};
 
 const SCENE_RESOURCES: &[&str] = &[
@@ -98,28 +111,66 @@ pub fn date_label(day: i32) -> String {
     }
 }
 
-fn valid_resource(resource: &str) -> bool {
-    resource == "CURRENT"
-        || SCENE_RESOURCES.contains(&resource.to_ascii_uppercase().as_str())
-        || crate::assets::art(resource).is_some()
-}
-fn valid_composition(c: &Composition) -> bool {
-    c.portraits.len() <= 4 && c.portraits.iter().all(|p| valid_portrait(&p.resource) && p.x.unsigned_abs() <= 2560)
-        && c.background_overlay.as_ref().is_none_or(|p| valid_resource(&p.resource))
+// During an expansion preflight the renderer still belongs to the main
+// story. Bind lookups to the candidate just for this Director and its clones.
+#[derive(Default, Clone)]
+pub(crate) struct Bindings(pub Option<Arc<EditionResources>>);
+
+pub(crate) struct EditionResources {
+    pub art: std::collections::HashSet<String>,
+    pub captions: std::collections::HashSet<String>,
+    pub music: std::collections::HashSet<String>,
+    pub effects: std::collections::HashSet<String>,
+    pub opening_ms: u64,
 }
 
-// The two authored BC00 bust-up cues have no image resource; they clear the actor.
-fn valid_scheduled_portrait(resource: &str) -> bool {
-    resource == "BC00" || valid_portrait(resource)
+impl Bindings {
+    fn art(&self, resource: &str) -> bool {
+        self.0.as_ref().map_or_else(|| crate::assets::art(resource).is_some(),
+            |data| data.art.contains(&resource.to_ascii_uppercase()))
+    }
+
+    fn caption(&self, resource: &str) -> bool {
+        self.0.as_ref().map_or_else(|| crate::captions::get(resource).is_some(),
+            |data| data.captions.contains(resource))
+    }
+
+    fn has_music(&self, resource: &str) -> bool {
+        self.0.as_ref().map_or_else(|| crate::assets::has_music(resource),
+            |data| data.music.contains(resource))
+    }
+
+    fn movie_duration(&self, resource: &str) -> Option<u64> {
+        self.0.as_ref().map_or_else(|| crate::movies::duration_ms(resource),
+            |data| (resource == "OP00").then_some(data.opening_ms))
+    }
+
+    fn valid_resource(&self, resource: &str) -> bool {
+        resource == "CURRENT" || ["KURO", "SIRO", "AKA"].contains(&resource)
+            || (self.0.is_none() && SCENE_RESOURCES.contains(&resource.to_ascii_uppercase().as_str()))
+            || self.art(resource)
+    }
+
+    fn valid_composition(&self, c: &Composition) -> bool {
+        c.portraits.len() <= 4
+            && c.portraits.iter().all(|p| self.valid_portrait(&p.resource) && p.x.unsigned_abs() <= 2560)
+            && c.background_overlay.as_ref().is_none_or(|p| self.valid_resource(&p.resource))
+    }
+
+    // The two authored BC00 cues have no image resource and clear the actor.
+    fn valid_scheduled_portrait(&self, resource: &str) -> bool {
+        resource == "BC00" || self.valid_portrait(resource)
+    }
+
+    fn valid_portrait(&self, resource: &str) -> bool {
+        self.art(resource) || self.caption(resource) || ["KURO", "SIRO", "AKA"].contains(&resource)
+            || (self.0.is_none() && ["FGMS23", "FGMS32", "FGMS33", "FGMS34"].contains(&resource))
+    }
 }
 
 fn valid_filter(mode: &str) -> bool {
     ["", "none", "sepia", "negative"].contains(&mode)
         || mode.strip_prefix("dark:").and_then(|s|s.parse::<u8>().ok()).is_some()
-}
-
-fn valid_portrait(resource: &str) -> bool {
-    crate::assets::art(resource).is_some() || crate::captions::get(resource).is_some() || ["KURO", "SIRO", "AKA", "FGMS23", "FGMS32", "FGMS33", "FGMS34"].contains(&resource)
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -461,6 +512,8 @@ struct Score {
     compatible_revisions: Vec<CompatibleRevision>,
     #[serde(default)]
     terminal_messages: Vec<String>,
+    #[serde(default)]
+    timed_messages: HashMap<String, u64>,
 }
 #[derive(Clone, Debug, Deserialize)]
 struct EntryPoint {
@@ -984,6 +1037,7 @@ pub enum Cue {
 
 #[derive(Clone)]
 pub struct Director {
+    bindings: Bindings,
     seek_target: Option<String>,
     message_snapshots: VecDeque<(String, PlaybackSnapshot)>,
     score: Arc<Score>,
@@ -999,6 +1053,10 @@ pub struct Director {
 
 impl Director {
     pub fn parse(json: &str) -> Result<Self> {
+        Self::parse_with_bindings(json, Bindings::default())
+    }
+
+    pub(crate) fn parse_with_bindings(json: &str, bindings: Bindings) -> Result<Self> {
         let mut score: Score = serde_json::from_str(json).context("演出时间轴格式无效")?;
         ensure!(!score.steps.is_empty(), "演出时间轴为空");
         ensure!(score.review_routes.values().chain(score.dated_review_routes.values()).all(|r|r.start_cursor<score.steps.len()),"篇章检查起点无效");
@@ -1068,9 +1126,9 @@ impl Director {
                         && *duration_ms <= 3000,
                     "人物移动指令无效"
                 ),
-                Step::BackgroundOverlay {resource,..} => ensure!(valid_resource(resource), "背景叠加资源无效"),
+                Step::BackgroundOverlay {resource,..} => ensure!(bindings.valid_resource(resource), "背景叠加资源无效"),
                 Step::Scene { filter_mode, composition, .. } => ensure!(
-                    valid_composition(composition) &&
+                    bindings.valid_composition(composition) &&
                     valid_filter(filter_mode),
                     "画面滤镜或构图无效：{filter_mode} {composition:?}"
                 ),
@@ -1155,6 +1213,7 @@ impl Director {
             (h ^ b as u64).wrapping_mul(0x100000001b3)
         });
         Ok(Self {
+            bindings,
             seek_target: None,
             message_snapshots: VecDeque::new(),
             score: Arc::new(score),
@@ -1170,7 +1229,31 @@ impl Director {
     }
 
     pub fn embedded() -> Result<Self> {
-        Self::parse(include_str!("../assets/direction/opening.json"))
+        Self::parse(&crate::overlay::main_direction_json())
+    }
+
+    pub const TOMOYO_END: &str = "chapter31.tomoyo.05090490";
+
+    /// The integrated edition plays the school roll alongside After's finale.
+    /// Keep all source cursors (including old snapshots) and the original reward branch.
+    pub fn defer_tomoyo_credits(&mut self) -> Result<()> {
+        let steps = &mut Arc::get_mut(&mut self.score).context("须在进入剧情前设置片尾")?.steps;
+        let last = steps.iter().position(|s| matches!(s, Step::Message { node_id, .. }
+            if node_id == Self::TOMOYO_END)).context("缺少智代线结尾")?;
+        let mut ending = steps.iter().enumerate().skip(last + 1)
+            .take_while(|(_, s)| !matches!(s, Step::Message { .. } | Step::LightGain { .. }));
+        let (start, _) = ending.find(|(_, s)| matches!(s, Step::RouteCredits { show: true }))
+            .context("智代线缺少片尾起点")?;
+        let (stop, _) = ending.find(|(_, s)| matches!(s, Step::RouteCredits { show: false }))
+            .context("智代线缺少片尾终点")?;
+        let (seen, _) = ending.find(|(_, s)| matches!(s, Step::Assign { variable, .. }
+            if variable == "@スタッフロール見た")).context("智代线缺少片尾标记")?;
+        ensure!(start + 1 < stop && matches!(&steps[start + 1], Step::Music { resource, .. }
+            if resource == "BGM33"), "智代线片尾顺序不符");
+        steps[start] = Step::MusicFade { duration_ms: 500 };
+        steps[start + 1] = Step::Goto { target: stop };
+        steps[seen] = Step::Goto { target: seen + 1 };
+        Ok(())
     }
 
     pub fn bind_text(&mut self, db: &crate::legacy::local_text::Catalogue, engine: &mut crate::story::Engine) -> Result<()> {
@@ -1224,7 +1307,7 @@ impl Director {
                     duration_ms,
                     ..
                 } => ensure!(
-                    crate::movies::duration_ms(resource) == Some(*duration_ms),
+                    self.bindings.movie_duration(resource) == Some(*duration_ms),
                     "未绑定的影片"
                 ),
                 Step::TrueCredits { .. } => ensure!(
@@ -1232,16 +1315,16 @@ impl Director {
                     "未绑定的真结局片尾资源"
                 ),
                 Step::RouteCredits { .. } => ensure!(
-                    crate::credits::SCHOOL_ROLLS.iter().flat_map(|roll| roll.sheets).all(|id| crate::assets::art(id).is_some())
-                        && crate::assets::art("BG043B").is_some() && crate::captions::get("FGMS15").is_some(),
+                    crate::credits::SCHOOL_ROLLS.iter().flat_map(|roll| roll.sheets).all(|id| self.bindings.art(id))
+                        && self.bindings.art("BG043B") && self.bindings.caption("FGMS15"),
                     "未绑定的片尾名单"
                 ),
                 Step::LightGain { resource, .. } => {
-                    ensure!(crate::assets::art(resource.as_deref().unwrap_or("SHGET00")).is_some(), "未绑定的光玉演出")
+                    ensure!(self.bindings.art(resource.as_deref().unwrap_or("SHGET00")), "未绑定的光玉演出")
                 }
                 Step::Music { resource, .. } => {
                     ensure!(
-                        crate::assets::has_music(resource),
+                        self.bindings.has_music(resource),
                         "未绑定的配乐"
                     )
                 }
@@ -1250,9 +1333,9 @@ impl Director {
                     portraits,
                     ..
                 } => {
-                    ensure!(valid_resource(resource), "未绑定的场景：{resource}");
+                    ensure!(self.bindings.valid_resource(resource), "未绑定的场景：{resource}");
                     ensure!(
-                        portraits.iter().all(|r| valid_portrait(r)),
+                        portraits.iter().all(|r| self.bindings.valid_portrait(r)),
                         "未绑定的角色或文字画面"
                     );
                 }
@@ -1263,18 +1346,18 @@ impl Director {
                     id, illustration, ..
                 } => {
                     ensure!(
-                        valid_calendar_id(id) && crate::assets::art(illustration).is_some(),
+                        valid_calendar_id(id) && self.bindings.art(illustration),
                         "日期图片未绑定"
                     );
                 }
                 Step::PortraitSchedule { resource, .. } => {
-                    ensure!(valid_scheduled_portrait(resource), "延时人物资源未绑定")
+                    ensure!(self.bindings.valid_scheduled_portrait(resource), "延时人物资源未绑定")
                 }
                 Step::Botan {
                     resource, gan_set, ..
                 } => {
                     ensure!(
-                        valid_portrait(resource) && [0, 1, 2, 6, 7, 8, 9, 10, 11].contains(gan_set),
+                        self.bindings.valid_portrait(resource) && [0, 1, 2, 6, 7, 8, 9, 10, 11].contains(gan_set),
                         "牡丹动画资源未绑定"
                     )
                 }
@@ -1692,16 +1775,7 @@ impl Director {
                 } => {
                     let a = left.get(&self.state.flags);
                     let b = right.get(&self.state.flags);
-                    let passes = match op.as_str() {
-                        "==" => a == b,
-                        "!=" => a != b,
-                        ">" => a > b,
-                        "<" => a < b,
-                        ">=" => a >= b,
-                        "<=" => a <= b,
-                        _ => unreachable!(),
-                    };
-                    if !passes {
+                    if !compare(a, &op, b) {
                         self.cursor = false_target;
                     }
                 }
@@ -1904,6 +1978,10 @@ impl Director {
                     duration_ms,
                 } => {
                     self.state.effects.movie_fade_to_white = None;
+                    if !show && crate::content::active().is_some() && self.state.music.resource.as_ref() == Some(&resource) {
+                        self.state.music = MusicState::default();
+                        cues.push(Cue::StopMusic);
+                    }
                     self.state.effects.movie = show.then_some(Movie {
                         resource,
                         started_ms: self.now_ms,
@@ -2131,6 +2209,9 @@ impl Director {
     }
 
     /// Completed story endings are distinguished from a bounded chapter or subroutine.
+    pub fn timed_message_delay(&self) -> Option<u64> {
+        self.score.timed_messages.get(self.state.message.as_ref()?).copied()
+    }
     pub fn is_story_ending(&self) -> bool {
         self.gate == Gate::Finished && self.state.message.as_ref()
             .is_some_and(|id| self.score.terminal_messages.contains(id))
@@ -2438,8 +2519,8 @@ impl Director {
             self.validate_calendar(c, saved.now_ms)?;
         }
         ensure!(
-            valid_composition(&saved.state.effects.composition) && valid_resource(&saved.state.resource)
-                && saved.state.portraits.iter().all(|r| valid_portrait(r)),
+            self.bindings.valid_composition(&saved.state.effects.composition) && self.bindings.valid_resource(&saved.state.resource)
+                && saved.state.portraits.iter().all(|r| self.bindings.valid_portrait(r)),
             "存档中的场景资源无效"
         );
         if let Some(t) = &saved.state.transition {
@@ -2447,12 +2528,12 @@ impl Director {
                 self.validate_calendar(c, saved.now_ms)?;
             }
             ensure!(
-                valid_composition(&t.from_composition) && valid_composition(&t.to_composition) && valid_resource(&t.from)
-                    && valid_resource(&t.to)
+                self.bindings.valid_composition(&t.from_composition) && self.bindings.valid_composition(&t.to_composition) && self.bindings.valid_resource(&t.from)
+                    && self.bindings.valid_resource(&t.to)
                     && t.from_portraits
                         .iter()
                         .chain(&t.to_portraits)
-                        .all(|r| valid_portrait(r)),
+                        .all(|r| self.bindings.valid_portrait(r)),
                 "存档中的转场资源无效"
             );
         }
@@ -2462,7 +2543,7 @@ impl Director {
                 .music
                 .resource
                 .as_ref()
-                .is_none_or(|r| crate::assets::has_music(r)),
+                .is_none_or(|r| self.bindings.has_music(r)),
             "存档中的配乐资源无效"
         );
         if let Gate::Time { until_ms, .. } = saved.gate {
@@ -2542,7 +2623,7 @@ impl Director {
                 .state
                 .portrait_change
                 .as_ref()
-                .is_none_or(|c| valid_scheduled_portrait(&c.resource)
+                .is_none_or(|c| self.bindings.valid_scheduled_portrait(&c.resource)
                     && c.duration_ms <= 2000
                     && c.started_ms <= saved.now_ms + 10000),
             "延时表情状态无效"
@@ -2610,7 +2691,15 @@ impl Director {
                     .ambient
                     .iter()
                     .all(|(channel, track)| (*channel < 8 || (*channel == 15 && track.resource.as_deref() == Some("DANGO")))
-                        && matches!(
+                        && (if self.bindings.0.is_some() || crate::content::active().is_some() {
+                            track.resource.as_deref().is_some_and(|name| self.bindings.0.as_ref().map_or_else(
+                                || crate::content::active().is_some_and(|book| book.effect(name).is_some()),
+                                |data| data.effects.contains(name))
+                                && self.score.steps.iter().any(|step| matches!(step,
+                                    Step::Ambient { resource, channel: slot, looping, .. }
+                                    if slot == channel && resource == name && *looping == track.looping)))
+                        } else {
+                        matches!(
                             track.resource.as_deref(),
                             Some(
                                 "AME"
@@ -2638,6 +2727,7 @@ impl Director {
                                 track.resource.as_deref(),
                                 Some("AME" | "NAMI" | "RING" | "MUSHI" | "RAIN_IN" | "RAIN_OUT" | "HIGURASHI" | "ABURA" | "DANGO" | "SIZEN")
                             ))
+                        })
                         && track.volume.valid(saved.now_ms)
                         && track.started_ms <= saved.now_ms
                         && track.fade_started_ms <= saved.now_ms
@@ -2705,7 +2795,7 @@ impl Director {
                 .effects
                 .botan
                 .as_ref()
-                .is_none_or(|b| valid_portrait(&b.resource)
+                .is_none_or(|b| self.bindings.valid_portrait(&b.resource)
                     && [0, 1, 2, 6, 7, 8, 9, 10, 11, 12].contains(&b.gan_set)
                     && b.started_ms <= saved.now_ms),
             "牡丹动画状态无效"
@@ -2716,7 +2806,7 @@ impl Director {
                 .effects
                 .movie
                 .as_ref()
-                .is_none_or(|movie| crate::movies::duration_ms(&movie.resource) == Some(movie.duration_ms)
+                .is_none_or(|movie| self.bindings.movie_duration(&movie.resource) == Some(movie.duration_ms)
                     && movie.started_ms <= saved.now_ms)
                 && saved.state.effects.movie_fade_to_white.is_none_or(|(start, duration)| saved.state.effects.movie.is_some() && start <= saved.now_ms && duration <= 10000)
                 && saved
@@ -2734,8 +2824,8 @@ impl Director {
         ensure!(saved.state.effects.true_credits.is_none_or(|start| start <= saved.now_ms) && saved.state.effects.true_credits_skip_fade.is_none_or(|(start,duration)| saved.state.effects.true_credits.is_some() && start <= saved.now_ms && duration == 2500), "真结局字幕时钟无效");
         ensure!(saved.state.effects.caption_voice.as_ref().is_none_or(|(id,start)| *start<=saved.now_ms && self.score.steps.iter().any(|s|matches!(s,Step::Voice{clip_id,caption_voice:true,..}if clip_id==id))), "字幕配音状态无效");
         ensure!(saved.state.effects.real_clocks.len()<=16 && saved.state.effects.real_clocks.iter().all(|(i,t)| *i<16 && *t<=saved.now_ms), "演出绝对时钟无效");
-        ensure!(saved.state.effects.graphic_captions.len()<=16 && saved.state.effects.graphic_captions.iter().all(|c| c.index<16 && c.started_ms<=saved.now_ms && c.duration_ms<=10000 && c.clearing_ms.is_none_or(|t|t<=10000) && c.x.is_finite() && c.y.is_finite() && c.x>=0. && c.x<=1600. && c.y>=0. && c.y<=1200. && (c.resource=="KOTOMI_CARD" || crate::captions::get(&c.resource).is_some() || (crate::assets::art(&format!("{}_ZH",c.resource)).is_some() && crate::assets::art(&c.resource).is_some()))), "图形文字状态无效");
-        ensure!(saved.state.effects.light_gain_resource.as_deref().is_none_or(|r|["SHGET00","SHGET01","SHGET02"].contains(&r) && crate::assets::art(r).is_some()), "光玉手部资源无效");
+        ensure!(saved.state.effects.graphic_captions.len()<=16 && saved.state.effects.graphic_captions.iter().all(|c| c.index<16 && c.started_ms<=saved.now_ms && c.duration_ms<=10000 && c.clearing_ms.is_none_or(|t|t<=10000) && c.x.is_finite() && c.y.is_finite() && c.x>=0. && c.x<=1600. && c.y>=0. && c.y<=1200. && (c.resource=="KOTOMI_CARD" || self.bindings.caption(&c.resource) || (self.bindings.art(&format!("{}_ZH",c.resource)) && self.bindings.art(&c.resource)))), "图形文字状态无效");
+        ensure!(saved.state.effects.light_gain_resource.as_deref().is_none_or(|r|["SHGET00","SHGET01","SHGET02"].contains(&r) && self.bindings.art(r)), "光玉手部资源无效");
         Ok(())
     }
 

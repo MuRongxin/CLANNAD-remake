@@ -37,6 +37,7 @@ jobs:
       sources: ${{ steps.plan.outputs.sources }}
       tag: ${{ steps.plan.outputs.tag }}
       coordinator: ${{ steps.coordinator.outputs.sha }}
+      manifest_public: ${{ steps.pin.outputs.key }}
     steps:
       # Use the maintained coordinator even when manually rebuilding an older tag.
       - uses: actions/checkout@v7
@@ -44,6 +45,16 @@ jobs:
           ref: main
           persist-credentials: false
           sparse-checkout: .github
+      - id: pin
+        env:
+          PEM: ${{ secrets.CLANNAD_MANIFEST_ED25519_PEM }}
+        run: |
+          set -eo pipefail
+          if [[ -n "$PEM" ]]; then
+            public=$(printf '%s\n' "$PEM" | openssl pkey -pubout -outform DER | xxd -p -c 64)
+            [[ "$public" =~ ^302a300506032b6570032100[0-9a-f]{64}$ ]]
+            echo "key=${public:24}" >> "$GITHUB_OUTPUT"
+          fi
       - id: coordinator
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - id: plan
@@ -95,6 +106,7 @@ jobs:
     permissions:
       contents: write
     env:
+      CLANNAD_MANIFEST_PUBLIC_HEX: ${{ needs.plan.outputs.manifest_public }}
       CARGO_BUILD_JOBS: '1'
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_DEV_DEBUG: '0'
@@ -197,3 +209,5 @@ jobs:
     permissions:
       contents: write
     uses: ./.github/workflows/updates.yml
+    secrets:
+      CLANNAD_MANIFEST_ED25519_PEM: ${{ secrets.CLANNAD_MANIFEST_ED25519_PEM }}

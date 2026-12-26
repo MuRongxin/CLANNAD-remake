@@ -25,6 +25,25 @@ const MAX_MANIFEST: u64 = 16 * 1024 * 1024;
 const MAX_IMAGE_EDGE: u32 = 8192;
 const SCALES: [u32; 2] = [4, 2];
 
+fn after() -> bool {
+    clannad_remake::content::active().is_some()
+}
+
+// Worker threads have their own active work. Bind it at submission time so a
+// switch of title cannot redirect a queued edit, thumbnail or ZIP import.
+pub(crate) fn for_current_work<T>(job: impl FnOnce() -> T) -> impl FnOnce() -> T {
+    let book = after();
+    move || {
+        clannad_remake::content::select(book);
+        job()
+    }
+}
+
+fn asset_root() -> &'static str {
+    if after() { "assets/tomoyo-after" } else { "assets" }
+}
+
+
 #[derive(Deserialize)]
 struct Manifest {
     format_version: u32,
@@ -124,9 +143,27 @@ impl Catalogue {
 
 fn catalogue(patch: Option<Arc<patch::Layer>>) -> Catalogue {
     let mut catalogue = Catalogue::default();
-    for &(path, hash, size) in HD_SOURCES {
-        let hash = patch.as_ref().and_then(|p| p.hash(path)).unwrap_or(hash);
+    let work = clannad_remake::content::active_work();
+    let mut add = |path: &str, original: &str, size| {
+        let overlay_hash = clannad_remake::overlay::standard_art_hash(&work, path);
+        let hash = patch
+            .as_ref()
+            .and_then(|p| p.custom_hash(path))
+            .or(overlay_hash.as_deref())
+            .or_else(|| patch.as_ref().and_then(|p| p.hash(path)))
+            .unwrap_or(original);
         catalogue.add(path, hash, size);
+    };
+    if let Some(book) = clannad_remake::content::active() {
+        for art in &book.art {
+            if let Some((hash, input)) = book.art_sources.get(&art.texture) {
+                add(art.path, hash, *input);
+            }
+        }
+    } else {
+        for &(path, hash, size) in HD_SOURCES {
+            add(path, hash, size);
+        }
     }
     catalogue.patch = patch;
     catalogue
@@ -141,7 +178,8 @@ impl Manifest {
         ensure!(
             manifest.format_version == 1
                 && manifest.scale == scale
-                && manifest.pack_id == format!("clannad-art-animesharp-{scale}x"),
+                && (manifest.pack_id == format!("clannad-art-animesharp-{scale}x")
+                    || (after() && manifest.pack_id == format!("tomoyo-after-art-animesharp-{scale}x"))),
             "高清包版本或倍率不匹配"
         );
         Ok(manifest)
@@ -187,6 +225,7 @@ pub(crate) struct Pack {
     catalogue: Catalogue,
     slots: Vec<Vec<Layer>>,
     releases: [Installed; 2],
+    outdated_slots: std::collections::HashSet<usize>,
 }
 
 #[derive(Default, Debug, PartialEq, Eq, Clone, Copy)]
@@ -202,6 +241,7 @@ pub(crate) struct Coverage {
     pub total: usize,
     pub double: usize,
     pub quad: usize,
+    pub outdated: usize,
 }
 
 impl Coverage {
@@ -209,14 +249,17 @@ impl Coverage {
         self.double + self.quad
     }
     pub fn missing(self) -> usize {
-        self.total - self.installed()
+        self.total.saturating_sub(self.installed())
+    }
+    pub fn truly_missing(self) -> usize {
+        self.missing().saturating_sub(self.outdated)
     }
 }
 
 fn managed_root() -> Result<PathBuf> {
     let dirs = directories::ProjectDirs::from("org", "springhill", "clannad-remake")
         .context("无法定位用户数据目录")?;
-    Ok(dirs.data_local_dir().join("assets/art-upscaled/imported"))
+    Ok(dirs.data_local_dir().join(asset_root()).join("art-upscaled/imported"))
 }
 
 fn manual_roots() -> Vec<PathBuf> {
@@ -226,12 +269,12 @@ fn manual_roots() -> Vec<PathBuf> {
     let Some(dir) = exe.parent() else {
         return vec![];
     };
-    let mut roots = vec![dir.join("assets/art-upscaled")];
+    let mut roots = vec![dir.join(asset_root()).join("art-upscaled")];
     if let Some(target) = dir.parent()
         && target.file_name().is_some_and(|name| name == "target")
         && let Some(project) = target.parent()
     {
-        roots.push(project.join("assets/art-upscaled"));
+        roots.push(project.join(asset_root()).join("art-upscaled"));
     }
     roots
 }
@@ -242,7 +285,9 @@ impl Pack {
             catalogue: catalogue.clone(),
             slots: (0..catalogue.images.len()).map(|_| Vec::new()).collect(),
             releases: [Installed::Missing; 2],
+            outdated_slots: std::collections::HashSet::new(),
         };
+        let mut stale_managed_count = 0usize;
         for entry in managed {
             if let Some(index) = catalogue.hashes.get(&entry.input_sha256)
                 && catalogue.images[*index].1 == entry.input_size
@@ -251,6 +296,8 @@ impl Pack {
                 && entry.usable(scale)
             {
                 pack.add(*index, root, entry.clone());
+            } else if root.join(&entry.path).is_file() {
+                stale_managed_count += 1;
             }
         }
         for root in manual {
@@ -269,14 +316,31 @@ impl Pack {
                 for (source, id) in manifest.source_map {
                     if let Some(entry) = manifest.results.get(&id)
                         && entry.usable(scale)
-                        && let Some(index) = catalogue.resolve(&source, entry)
                     {
-                        let mut layer = entry.clone();
-                        layer.scale.get_or_insert(scale);
-                        layer.release_date = date;
-                        pack.add(index, &dir, layer);
+                        if let Some(index) = catalogue.resolve(&source, entry) {
+                            let mut layer = entry.clone();
+                            layer.scale.get_or_insert(scale);
+                            layer.release_date = date;
+                            pack.add(index, &dir, layer);
+                        } else if let Some(&index) = catalogue.paths.get(&source)
+                            && dir.join(&entry.path).is_file()
+                        {
+                            pack.outdated_slots.insert(index);
+                        }
                     }
                 }
+            }
+        }
+        // Only count an outdated slot if no valid layer currently covers it.
+        pack.outdated_slots.retain(|&i| pack.slots[i].is_empty());
+        // Account for stale managed entries whose original source image was updated via patch/overlay.
+        if stale_managed_count > 0 {
+            let empty_indices: Vec<usize> = (0..pack.slots.len())
+                .filter(|&i| pack.slots[i].is_empty() && !pack.outdated_slots.contains(&i))
+                .take(stale_managed_count)
+                .collect();
+            for i in empty_indices {
+                pack.outdated_slots.insert(i);
             }
         }
         for slot in &mut pack.slots {
@@ -349,6 +413,7 @@ impl Pack {
     pub(crate) fn coverage(&self) -> Coverage {
         let mut status = Coverage {
             total: self.slots.len(),
+            outdated: self.outdated_slots.len(),
             ..Default::default()
         };
         for i in 0..status.total {
@@ -359,6 +424,44 @@ impl Pack {
             }
         }
         status
+    }
+
+    /// Selects ONLY the parts from an online HD release that contain missing,
+    /// outdated, or lower-resolution images for the requested target `scale`.
+    pub(crate) fn select_needed_parts(
+        &self,
+        release: &clannad_update::manifest::HdPackRelease,
+    ) -> Vec<clannad_update::manifest::HdPartEntry> {
+        let target_scale = release.scale;
+        let needed_hashes: std::collections::HashSet<&str> = self
+            .catalogue
+            .images
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| {
+                let current = self.scale(*i);
+                current < target_scale || (current == target_scale &&
+                    self.slots[*i].iter().find(|l| !l.failed.load(Ordering::Relaxed))
+                        .and_then(|l| l.entry.release_date).zip(release.pack_date())
+                        .is_some_and(|(installed, latest)| installed < latest))
+            })
+            .map(|(_, (h, _))| h.as_str())
+            .collect();
+        if needed_hashes.is_empty() {
+            return Vec::new();
+        }
+        release
+            .parts
+            .iter()
+            .filter(|part| {
+                part.source_hashes.is_empty()
+                    || part
+                        .source_hashes
+                        .iter()
+                        .any(|h| needed_hashes.contains(h.as_str()))
+            })
+            .cloned()
+            .collect()
     }
 
     pub(crate) fn missing_paths(&self) -> impl Iterator<Item = &str> {
@@ -388,8 +491,15 @@ impl Pack {
 // Publishing a new immutable snapshot invalidates the GPU cache on its next frame.
 // In-flight requests keep their old snapshot and cannot overwrite the new one.
 static INSTALL: std::sync::Mutex<()> = std::sync::Mutex::new(());
-static INSTALLED: LazyLock<RwLock<Arc<Pack>>> =
-    LazyLock::new(|| RwLock::new(load_layers(patch::restore())));
+fn library() -> &'static RwLock<Arc<Pack>> {
+    static MAIN: LazyLock<RwLock<Arc<Pack>>> = LazyLock::new(open_library);
+    static AFTER: LazyLock<RwLock<Arc<Pack>>> = LazyLock::new(open_library);
+    if after() { &AFTER } else { &MAIN }
+}
+
+fn open_library() -> RwLock<Arc<Pack>> {
+    RwLock::new(load_layers(patch::restore()))
+}
 
 fn load_layers(patch: Option<Arc<patch::Layer>>) -> Arc<Pack> {
     let root = managed_root().ok().and_then(|p| p.canonicalize().ok());
@@ -407,5 +517,14 @@ fn load_layers(patch: Option<Arc<patch::Layer>>) -> Arc<Pack> {
 }
 
 pub(crate) fn installed() -> Arc<Pack> {
-    INSTALLED.read().unwrap().clone()
+    library().read().unwrap().clone()
+}
+
+/// Rebuilds the active HD pack catalogue after a v2 content overlay updates standard artwork,
+/// re-matching every HD image against the updated standard source hashes.
+pub(crate) fn reload_after_overlay() {
+    let _guard = INSTALL.lock().unwrap();
+    let patch = patch::restore();
+    let next = load_layers(patch);
+    *library().write().unwrap() = next;
 }

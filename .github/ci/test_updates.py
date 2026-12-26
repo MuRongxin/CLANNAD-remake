@@ -188,6 +188,96 @@ class FeedTests(unittest.TestCase):
                 mirror.refresh(out)
             self.assertEqual(out.read_bytes(), data)
 
+    def test_v2_legacy_art_and_content_revisions_coexist(self):
+        rows = [self.row("v2.2.0", "linux-x86_64.tar.gz"),
+                self.delta(1, "BGA"), self.row("content-main-r1", ".zip")]
+        series = feed.generate_v2(rows)["content_series"]["main"]
+        self.assertEqual([(p["revision"], p["legacy_art_patch"]) for p in series],
+                         [(1, False), (1, True)])
+
+    def test_v2_recognizes_desktop_whole_packages(self):
+        row = self.row("v2.3.0", "windows-x64.zip", "linux-x86_64.tar.gz")
+        game = feed.generate_v2([row])["releases"]["v2.3.0"]["artifacts"]
+        self.assertEqual(game["windows-x64"]["packaging"], "zip")
+        self.assertEqual(game["linux-x86_64"]["packaging"], "tar_gz")
+        with self.assertRaises(ValueError):
+            feed.generate_v2([self.row("v2.3.0", "windows-x64.7z.001")])
+
+    def test_tomoyo_full_and_contiguous_deltas(self):
+        game = self.row("v2.3.0", "linux-x86_64.tar.gz")
+        full = self.row("expansion-tomoyo-after-r1", ".zip")
+        second = self.row("content-tomoyo-after-r2", ".zip")
+        third = self.row("content-tomoyo-after-r3", ".zip")
+        with self.assertRaisesRegex(ValueError, "中间修订"):
+            feed.generate_v2([game, full, third])
+        entry = feed.generate_v2([game, third, full, second])["expansions"]["tomoyo-after"]
+        self.assertEqual(entry["latest_revision"], 1)
+        self.assertEqual([d["revision"] for d in entry["deltas"]], [3, 2])
+        self.assertEqual(entry["deltas"][0]["required_capabilities"], ["expansion_delta_v1"])
+        self.assertEqual(entry["deltas"][0]["effective_timing"], "next_launch")
+        newer = self.row("expansion-tomoyo-after-r3", ".zip")
+        entry = feed.generate_v2([game, full, second, third, newer])["expansions"]["tomoyo-after"]
+        self.assertEqual(entry["latest_revision"], 3)
+        self.assertFalse(entry["deltas"])
+
+    def test_v2_signed_manifest_generation_and_verification(self):
+        import base64
+        import subprocess
+        rows = [
+            self.row("v2.3.0", "linux-x86_64.7z.001", "linux-x86_64.7z.002",
+                     "windows-x64.7z.001", "android-arm64.apk",
+                     body="### 更新内容\n- 统一下载器与签名清单"),
+            self.row("art-4x-20261214", "01-of-02.zip", "02-of-02.zip"),
+            self.row("expansion-tomoyo-after-r1", ".zip", body="### 更新内容\n- 独立外传资源包"),
+        ]
+        text = ("# size 12345  clannad-remake-v2.3.0-linux-x86_64.tar.gz\n"
+                + "# payload " + "c" * 64 + "  clannad-remake-v2.3.0-linux-x86_64.tar.gz\n"
+                + "a" * 64 + "  clannad-remake-v2.3.0-linux-x86_64.tar.gz\n"
+                + "b" * 64 + "  clannad-remake-v2.3.0-windows-x64.zip\n").encode()
+        self.files["releases/assets/999"] = text
+        rows[0]["assets"].append(dict(id=999, state="uploaded", size=len(text),
+            name="ORIGINAL-SHA256SUMS.txt", digest="sha256:" + sha256(text).hexdigest()))
+        part_map = {a["name"]: ["d" * 64] for a in rows[1]["assets"] if a["name"].endswith(".zip")}
+        index = json.dumps(part_map).encode()
+        self.files["releases/assets/998"] = index
+        rows[1]["assets"].append(dict(id=998, state="uploaded", size=len(index), name="hd-parts.json",
+                                      digest="sha256:" + sha256(index).hexdigest()))
+        magnet = dict(magnet="magnet:?xt=urn:btih:" + "1" * 40, infohash_v1="1" * 40, layout="inner")
+        v2 = feed.generate_v2(rows, magnets={f"v2.3.0:{p}": magnet for p in
+                                             ("linux-x86_64", "windows-x64", "android-arm64")})
+        self.assertEqual(v2["artwork"]["main"]["4x"]["parts"][0]["source_hashes"], ["d" * 64])
+        artifacts = v2["releases"]["v2.3.0"]["artifacts"]
+        self.assertEqual(artifacts["linux-x86_64"]["p2p"]["layout"], "inner")
+        self.assertIsNone(artifacts["windows-x64"]["p2p"])
+        self.assertEqual(artifacts["android-arm64"]["p2p"]["layout"], "files")
+        self.assertEqual(artifacts["linux-x86_64"]["inner"]["bytes"], 12345)
+        self.assertEqual(artifacts["windows-x64"]["inner"]["bytes"], 0)
+        self.assertEqual(artifacts["linux-x86_64"]["payload_sha256"], "c" * 64)
+        self.assertEqual(v2["schema"], 2)
+        self.assertEqual(v2["platforms"]["linux-x86_64"], "v2.3.0")
+        self.assertEqual(v2["releases"]["v2.3.0"]["artifacts"]["linux-x86_64"]["packaging"], "multi_volume_7z_then_tar_gz")
+        self.assertEqual(v2["releases"]["v2.3.0"]["artifacts"]["android-arm64"]["packaging"], "raw")
+        self.assertEqual(len(v2["artwork"]["main"]["4x"]["parts"]), 2)
+        self.assertEqual(v2["expansions"]["tomoyo-after"]["latest_revision"], 1)
+        self.assertIn("hikari", v2["expansions"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            pem = p / "k.pem"
+            pub = p / "pub.der"
+            subprocess.run(["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(pem)], check=True, stderr=subprocess.DEVNULL)
+            subprocess.run(["openssl", "pkey", "-in", str(pem), "-pubout", "-outform", "DER", "-out", str(pub)], check=True)
+            envelope_bytes = feed.sign_v2_envelope(v2, "ed25519-test", pem)
+            mirror.validate_v2_envelope(envelope_bytes)
+
+            env = json.loads(envelope_bytes)
+            msg = p / "msg.bin"
+            sig = p / "sig.bin"
+            msg.write_bytes(feed.MANIFEST_V2_DOMAIN + env["payload"].encode("utf-8"))
+            sig.write_bytes(base64.b64decode(env["signature"]))
+            subprocess.run(["openssl", "pkeyutl", "-verify", "-pubin", "-keyform", "DER",
+                            "-inkey", str(pub), "-rawin", "-in", str(msg), "-sigfile", str(sig)], check=True)
+
 
 if __name__ == "__main__":
     unittest.main()

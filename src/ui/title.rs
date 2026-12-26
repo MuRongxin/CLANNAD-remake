@@ -426,7 +426,7 @@ impl Ui {
     pub(super) fn show_story_end(&mut self) {
         self.audio.play_voice(None);
         self.audio.stop_effects();
-        if !self.director.is_story_ending() {
+        if self.book.linked || !self.director.is_story_ending() {
             self.view = View::End;
             return;
         }
@@ -445,7 +445,7 @@ impl Ui {
             ..TitleState::default()
         };
         self.menu.change(View::Title, false);
-        if self.settings.no_window_animation {
+        if self.settings.no_window_animation && !self.at_tomoyo_ending() {
             self.title.finish();
             self.tick_title(0);
         }
@@ -470,6 +470,12 @@ impl Ui {
             .clamp(0, orbs::COUNT as i32) as usize
     }
     pub(super) fn start_title_audio(&mut self) {
+        if self.book.linked {
+            self.audio.stop_music();
+            self.audio.stop_ambient();
+            self.open_book();
+            return;
+        }
         self.title.orb_elapsed_ms = 0;
         self.audio.stop_ambient();
         self.audio.set_theme("title");
@@ -507,6 +513,10 @@ impl Ui {
     }
     pub fn pointer_moved(&mut self, pointer: (f32, f32)) {
         if !self.controller.presentation.pointer(pointer) { return; }
+        if self.bridge.is_some() {
+            self.bridge_pointer(pointer);
+            return;
+        }
         if pointer == (-1., -1.) && self.panel.dragging.is_some() {
             return;
         }
@@ -521,8 +531,9 @@ impl Ui {
         }
         if pointer != self.cursor {
             self.move_update_scroll(pointer);
+            self.book_pointer(pointer);
             self.collection_pointer(pointer);
-            if self.view == View::Title && self.title.ready() && self.extras.progress == 0. && !self.updates.open() {
+            if !self.book.linked && self.view == View::Title && self.title.ready() && self.extras.progress == 0. && !self.updates.open() {
                 let hovered = (0..MENU_ITEMS.len()).find(|i| contains(menu_rect(*i), pointer));
                 self.title.has_focus = hovered.is_some();
                 if let Some(index) = hovered {
@@ -569,6 +580,7 @@ impl Ui {
         }
     }
     pub(super) fn tick_title(&mut self, delta: u64) {
+        if self.book.linked { self.tick_book_title(delta); return; }
         self.title.elapsed_ms = self.title.elapsed_ms.saturating_add(delta);
         if let Some(intro) = self.title.ending_intro
             && self.title.elapsed_ms >= intro.duration()
@@ -600,11 +612,15 @@ impl Ui {
         }
     }
     pub fn menu_key(&mut self, key: &Key) -> Option<Signal> {
+        if self.bridge.is_some() { return Some(self.bridge_key(key)); }
+        if self.book.linked && matches!(self.view,View::Title|View::BookTimeline|View::BookGallery) {
+            return self.book_key(key);
+        }
         if self.art_editor.is_some() {
             self.art_key(key);
             return Some(Signal::None);
         }
-        if self.update_key(key) { return Some(Signal::None); }
+        if let Some(signal) = self.update_key(key) { return Some(signal); }
         if self.view == View::Timeline { return self.timeline_key(key); }
         if self.view == View::LegacyImport { return self.legacy_import_key(key); }
         if let Some(signal) = self.collection_key(key) {
@@ -669,6 +685,7 @@ impl Ui {
     }
     pub(super) fn title_art(&self) -> &'static clannad_remake::assets::Art {
         use clannad_remake::assets::{art, Art};
+        if self.book.linked && let Some(bg) = art("BG005Y") { return bg; }
         static GROVE: Art = Art {
             resource: "STT_BG00",
             texture: crate::render::TITLE_BACKGROUND_TEXTURE,

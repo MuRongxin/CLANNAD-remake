@@ -392,9 +392,9 @@ impl Engine {
 pub const EMBEDDED_STORY: &str = include_str!("../assets/story/opening.json");
 
 impl Engine {
-    /// Parse the embedded story graph.
+    /// Parse the embedded story graph (or verified hot-updated overlay when present).
     pub fn embedded() -> Result<Self> {
-        Self::parse(EMBEDDED_STORY)
+        Self::parse(&crate::overlay::main_story_json())
     }
 }
 

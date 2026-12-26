@@ -219,9 +219,27 @@ struct VoiceMetadata {
     samples: [Option<String>; 20],
 }
 
+pub fn cast() -> &'static [VoiceCharacter] {
+    const AFTER: [VoiceCharacter; 5] = [
+        VoiceCharacter { code: 0, name: "智代" },
+        VoiceCharacter { code: 1, name: "鹰文" },
+        VoiceCharacter { code: 2, name: "河南子" },
+        VoiceCharacter { code: 3, name: "小朋" },
+        VoiceCharacter { code: 4, name: "其他" },
+    ];
+    if clannad_remake::content::active().is_some() {
+        &AFTER
+    } else {
+        &VOICE_CHARACTERS
+    }
+}
+
 fn voice_metadata() -> &'static VoiceMetadata {
     static METADATA: OnceLock<VoiceMetadata> = OnceLock::new();
-    METADATA.get_or_init(|| {
+    static AFTER: OnceLock<VoiceMetadata> = OnceLock::new();
+    let book = clannad_remake::content::active();
+    let cache = if book.is_some() { &AFTER } else { &METADATA };
+    cache.get_or_init(|| {
         #[derive(Deserialize)]
         struct Score {
             steps: Vec<Event>,
@@ -230,21 +248,27 @@ fn voice_metadata() -> &'static VoiceMetadata {
         struct Event {
             clip_id: Option<String>,
             actor_code: Option<u8>,
+            character_index: Option<u8>,
         }
-        let events =
-            serde_json::from_str::<Score>(include_str!("../../assets/direction/opening.json"))
-                .expect("validated embedded voice metadata")
-                .steps;
+        let score = book.map_or(include_str!("../../assets/direction/opening.json"), |c| c.direction.as_str());
+        let events = serde_json::from_str::<Score>(score)
+            .map(|s| s.steps)
+            .unwrap_or_default();
         let mut metadata = VoiceMetadata {
             actors: HashMap::new(),
             samples: std::array::from_fn(|_| None),
         };
         for event in events {
-            let (Some(clip), Some(actor)) = (event.clip_id, event.actor_code) else {
+            let actor = if book.is_some() {
+                event.character_index.filter(|&i| i < 5)
+            } else {
+                event.actor_code
+            };
+            let (Some(clip), Some(actor)) = (event.clip_id, actor) else {
                 continue;
             };
             let group = actor_group(actor);
-            if metadata.samples[group].is_none() && super::voice_bound(&clip) {
+            if metadata.samples[group].is_none() && book.map_or_else(|| super::voice_bound(&clip), |b| b.has_voice(&clip)) {
                 metadata.samples[group] = Some(clip.clone());
             }
             metadata.actors.insert(clip, actor);

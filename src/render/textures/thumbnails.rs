@@ -40,8 +40,8 @@ pub(super) struct Cache {
     placeholder: Option<wgpu::BindGroup>,
 }
 
-fn decode(bytes: &[u8]) -> Result<RgbaImage> {
-    Ok(image::load_from_memory(bytes)?
+fn decode(index:usize,bytes: &[u8]) -> Result<RgbaImage> {
+    Ok(clannad_remake::content::decode_texture(index,bytes)?
         .thumbnail(EDGE, EDGE)
         .to_rgba8())
 }
@@ -52,17 +52,17 @@ impl Cache {
         let (completed, results) = mpsc::channel();
         std::thread::Builder::new()
             .name("timeline-thumbnails".into())
-            .spawn(move || {
+            .spawn(crate::render::hd_art::for_current_work(move || {
                 while let Ok(Request { index, bytes }) = work.recv() {
                     let image = match super::hd_art::patch::image(index) {
                         Some(image) => Ok(image.thumbnail(EDGE, EDGE).to_rgba8()),
-                        None => decode(bytes),
+                        None => decode(index,bytes),
                     };
                     if completed.send((index, image)).is_err() {
                         break;
                     }
                 }
-            })
+            }))
             .context("start timeline thumbnail decoder")?;
         Ok(Self {
             requests,
@@ -209,7 +209,7 @@ mod tests {
 
     #[test]
     fn preview_preserves_aspect_ratio_and_transparency() {
-        let image = decode(&png()).unwrap();
+        let image = decode(1,&png()).unwrap();
         assert_eq!(image.dimensions(), (384, 192));
         assert_eq!(image.get_pixel(100, 100), &Rgba([40, 80, 120, 128]));
     }

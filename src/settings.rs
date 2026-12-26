@@ -2,7 +2,30 @@ use crate::audio::AudioSettings;
 use crate::fonts::TextMode;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
-use std::{collections::BTreeSet, fs, io::Write, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    io::Write,
+    path::Path,
+};
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WorkPreferences {
+    pub hd_art: bool,
+    pub original_art: bool,
+    pub cast: ([bool; 20], [f32; 20]),
+}
+
+impl Default for WorkPreferences {
+    fn default() -> Self {
+        Self {
+            hd_art: true,
+            original_art: false,
+            cast: ([true; 20], [1.; 20]),
+        }
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -28,11 +51,21 @@ pub struct Settings {
     pub click_skip_transitions: bool,
     pub reduce_cpu: bool,
     pub hd_art: bool,
+    // The inactive work's art choices travel with the shared settings.
+    pub(crate) other_hd_art: bool,
+    pub(crate) other_original_art: bool,
     pub original_art: bool,
     pub original_art_directory: Option<std::path::PathBuf>,
     pub fullscreen: bool,
     pub window_size: usize,
     pub audio: AudioSettings,
+    // On disk audio always holds CLANNAD's cast. While After is open
+    // the other cast is parked here so the shared sliders can stay live.
+    pub(crate) other_cast: ([bool; 20], [f32; 20]),
+    /// Per-work art/cast preferences for additional expansions (e.g. Hikari).
+    pub(crate) work_prefs: BTreeMap<String, WorkPreferences>,
+    /// Unified online update route preference (Auto / P2P / GH-Proxy / GitHub Direct).
+    pub update_route: clannad_update::download::RoutePolicy,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -56,11 +89,16 @@ impl Default for Settings {
             click_skip_transitions: false,
             reduce_cpu: false,
             hd_art: true,
+            other_hd_art: true,
+            other_original_art: false,
             original_art: false,
             original_art_directory: None,
             fullscreen: false,
             window_size: 1,
             audio: AudioSettings::default(),
+            other_cast: ([true; 20], [1.; 20]),
+            work_prefs: BTreeMap::new(),
+            update_route: clannad_update::download::RoutePolicy::Auto,
         }
     }
 }
@@ -88,12 +126,27 @@ impl Settings {
         let (per_char, minimum) = [(140, 600), (70, 300), (0, 100)][self.auto_speed.min(2)];
         (characters as u64).saturating_mul(per_char).max(minimum)
     }
+    pub fn swap_work(&mut self) {
+        std::mem::swap(&mut self.hd_art, &mut self.other_hd_art);
+        std::mem::swap(&mut self.original_art, &mut self.other_original_art);
+        std::mem::swap(&mut self.audio.character_enabled, &mut self.other_cast.0);
+        std::mem::swap(&mut self.audio.character_volumes, &mut self.other_cast.1);
+    }
+
     pub fn load(path: &Path) -> Result<Self> {
         let mut settings: Self = read_json(path)?.unwrap_or_default();
+        if clannad_remake::content::active().is_some() {
+            settings.swap_work();
+        }
         settings.normalize();
         Ok(settings)
     }
     pub fn save(&self, path: &Path) -> Result<()> {
+        if clannad_remake::content::active().is_some() {
+            let mut saved = self.clone();
+            saved.swap_work();
+            return write_json(path, &saved);
+        }
         write_json(path, self)
     }
 }

@@ -67,7 +67,12 @@ impl Batch {
         let mut zip = ZipArchive::new(file).context("无法打开 ZIP")?;
         let mut found = false;
         for scale in SCALES {
-            for base in ["art-upscaled", "assets/art-upscaled"] {
+            let roots: &[&str] = if after() {
+                &["art-upscaled", "assets/tomoyo-after/art-upscaled", "assets/art-upscaled"]
+            } else {
+                &["art-upscaled", "assets/art-upscaled"]
+            };
+            for base in roots {
                 let prefix = format!("{base}/{scale}x/");
                 let manifest = match zip.by_name(&format!("{prefix}manifest.json")) {
                     Err(ZipError::FileNotFound) => continue,
@@ -180,7 +185,8 @@ fn install(
     }
     ensure!(
         !batch.tasks.is_empty(),
-        "所选高清素材与本版游戏不匹配，请使用新版资源包"
+        "{}", if after() { "所选高清包不适用于《智代 After》，请选择外传专用包" }
+        else { "所选高清素材与本版游戏不匹配，请使用新版资源包" }
     );
     let mut report = Report {
         outdated: batch.outdated,
@@ -292,7 +298,7 @@ pub(crate) fn import_zips(
         cancel,
         progress,
     )?;
-    *INSTALLED.write().unwrap() = Arc::new(pack);
+    *library().write().unwrap() = Arc::new(pack);
     Ok(report)
 }
 
@@ -433,7 +439,8 @@ mod tests {
             Coverage {
                 total: 2,
                 double: 1,
-                quad: 0
+                quad: 0,
+                outdated: 0,
             }
         );
         assert_eq!(p.decode(0, 16).unwrap().0.dimensions(), (4, 4));
@@ -444,7 +451,8 @@ mod tests {
             Coverage {
                 total: 2,
                 double: 1,
-                quad: 1
+                quad: 1,
+                outdated: 0,
             }
         );
         let (p, _) = f.import(&[f.zip("upgrade.zip", 4, "a", "")]).unwrap();
@@ -525,11 +533,40 @@ mod tests {
             Coverage {
                 total: 2,
                 double: 1,
-                quad: 1
+                quad: 1,
+                outdated: 0,
             }
         );
         assert_eq!((r.skipped, r.added), (1, 1));
         assert_eq!(pack.decode(0, 16).unwrap().1, 4);
         assert_eq!(pack.decode(1, 16).unwrap().1, 2);
+    }
+
+    #[test]
+    fn hd_standard_image_update_expires_only_changed_image_keeping_other_hd_active() {
+        let mut f = Fixture::new("expire-one");
+        let zip = f.zip("both.zip", 4, "ab", "");
+        let (pack, _) = f.import(&[zip]).unwrap();
+        assert_eq!(pack.coverage().quad, 2);
+        assert_eq!(pack.coverage().outdated, 0);
+
+        // Simulate updating ONLY image "a" standard art -> hash changes for "a", "b" untouched!
+        let mut updated_cat = Catalogue::default();
+        updated_cat.add("assets/art/test/a.png", &digest(b"a-v2"), [2, 2]);
+        updated_cat.add("assets/art/test/b.png", &digest(b"b"), [2, 2]);
+        updated_cat.add("assets/art/test/alias.png", &digest(b"a-v2"), [2, 2]);
+        f.catalogue = updated_cat;
+
+        let reloaded = Pack::load(
+            &f.catalogue,
+            &read_index(&f.root()).unwrap(),
+            &f.root(),
+            &[],
+        );
+        // Image "b" stays 4x HD; image "a" expires and falls back to new standard art!
+        assert_eq!(reloaded.coverage().quad, 1);
+        assert_eq!(reloaded.coverage().outdated, 1);
+        assert!(reloaded.entry("assets/art/test/a.png").is_none());
+        assert!(reloaded.entry("assets/art/test/b.png").is_some());
     }
 }

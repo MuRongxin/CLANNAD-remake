@@ -124,10 +124,10 @@ static OPENING: LazyLock<Vec<(Art, String)>> = LazyLock::new(|| {
 
 // Both file pickers and ZIP manifests resolve against the exact same set of
 // assets from this build. Keep the canonical path even for case-insensitive IDs.
-struct Target {
+pub(super) struct Target {
     art: &'static Art,
-    base: &'static str,
-    size: [u32; 2],
+    pub(super) base: &'static str,
+    pub(super) size: [u32; 2],
 }
 static TARGETS: LazyLock<HashMap<String, Target>> = LazyLock::new(|| {
     let textures: HashMap<_, _> = clannad_remake::assets::CHAPTER_ART
@@ -164,6 +164,20 @@ static TARGETS: LazyLock<HashMap<String, Target>> = LazyLock::new(|| {
         .collect()
 });
 
+pub(super) fn targets() -> &'static HashMap<String, Target> {
+    // Only the 362 authored files are eligible. Calendar images, masks and
+    // credits decoded from the player's G00s are deliberately outside this tree.
+    static AFTER: LazyLock<HashMap<String, Target>> = LazyLock::new(|| {
+        let book = clannad_remake::content::installed().expect("loaded After artwork");
+        book.art.iter().filter_map(|art| {
+            let (base, _) = book.art_sources.get(&art.texture)?;
+            // Custom portraits use the composited pose's canvas.
+            Some((art.path.to_owned(), Target { art, base, size: art.size.map(|v|v as u32) }))
+        }).collect()
+    });
+    if after() { &AFTER } else { &TARGETS }
+}
+
 #[derive(Default)]
 pub(crate) struct Progress {
     pub percent: AtomicUsize,
@@ -187,7 +201,8 @@ fn location() -> Result<PathBuf> {
         .context("无法定位游戏数据目录")?;
     Ok(dirs
         .data_local_dir()
-        .join("assets/art-patches")
+        .join(asset_root())
+        .join("art-patches")
         .join(VERSION))
 }
 
@@ -298,6 +313,10 @@ impl Layer {
         })
     }
 
+    pub(super) fn custom_hash(&self, path: &str) -> Option<&str> {
+        self.images.hash(&path.replace('\\', "/"))
+    }
+
     pub(super) fn hash(&self, path: &str) -> Option<&str> {
         let path = path.replace('\\', "/");
         self.images.hash(&path).or_else(|| self.package_hash(&path))
@@ -337,6 +356,7 @@ impl Layer {
 }
 
 fn package_at(root: &Path) -> Result<Layer> {
+    if after() { return Ok(Layer::default()); }
     match publication::open(root) {
         Ok(file) => Layer::read_archive(file, true),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Layer::default()),
@@ -372,20 +392,81 @@ pub(crate) fn image_count() -> usize {
     active().map_or(0, |layer| layer.images.len())
 }
 
-pub(crate) fn image(index: usize) -> Option<DynamicImage> {
-    let layer = active()?;
-    if let Some(image) = layer.images.decode(index) {
-        return Some(image);
-    }
-    let entry = layer.entries.get(&index)?;
-    layer
-        .decode(entry)
-        .inspect_err(|err| eprintln!("美术包图片读取失败，已回退 {}：{err}", entry.path))
+fn overlay_art_for_texture(index: usize) -> Option<DynamicImage> {
+    let work = clannad_remake::content::active_work();
+    let path = targets()
+        .iter()
+        .find(|(_, t)| t.art.texture == index)
+        .map(|(p, _)| p.as_str())?;
+    let bytes = clannad_remake::overlay::bytes(&work, path)?;
+    image::load_from_memory(&bytes)
+        .inspect_err(|err| eprintln!("内容覆盖层图片解码失败，已回退 {path}：{err}"))
         .ok()
+}
+
+/// Maps well-known UI, title, staff, achievement, and gallery thumbnail texture indices
+/// to canonical asset paths so v2 content updates can hot-reload them safely.
+fn ui_textures() -> &'static [(usize, &'static str)] {
+    use crate::render::*;
+    &[
+        (TITLE_BACKGROUND_TEXTURE, TITLE_BACKGROUND_ASSET),
+        (STAFF_ALBUM_TEXTURE, "assets/branding/staff/album.png"),
+        (STAFF_ORNAMENTS_TEXTURE, "assets/branding/staff/ornaments.png"),
+        (STAFF_DEDICATION_TEXTURE, "assets/branding/staff/dedication.png"),
+        (TITLE_LIGHTS_TEXTURE, "assets/art/title-v1/lights.png"),
+        (CG_THUMBNAILS_TEXTURE, "assets/cg-gallery/thumbnails.jpg"),
+        (ACHIEVEMENT_ICONS_TEXTURE, "assets/ui/achievements/icons.png"),
+        (UI_ICONS_TEXTURE, "assets/ui/icons/controls.png"),
+        (GAMEPAD_TEXTURE, "assets/ui/gamepad/controllers.png"),
+        (CONFIRM_TEXTURE, "assets/ui/confirm/blossom.png"),
+        (HILL_ENVIRONMENT_TEXTURE, "assets/cinematics/hill/environment.png"),
+        (SAVE_BOOKS_TEXTURE, "assets/ui/saves/books.png"),
+        (BOOK_TITLE_TEXTURE, "assets/ui/tomoyo-after/title.webp"),
+    ]
+}
+
+pub(crate) fn accepts_overlay_ui(path: &str) -> bool {
+    ui_textures().iter().any(|&(_, p)| p == path)
+}
+
+pub(crate) fn accepts_overlay_art(path: &str) -> bool {
+    targets().contains_key(path)
+}
+
+pub(crate) fn overlay_ui_texture(index: usize) -> Option<Vec<u8>> {
+    let &(_, path) = ui_textures().iter().find(|&&(i, _)| i == index)?;
+    clannad_remake::overlay::bytes(&clannad_update::WorkId::Main, path)
+}
+
+pub(crate) fn image(index: usize) -> Option<DynamicImage> {
+    if let Some(layer) = active() {
+        // Player custom images always take priority until "恢复默认".
+        if let Some(image) = layer.images.decode(index) {
+            return Some(image);
+        }
+    }
+    if let Some(image) = overlay_art_for_texture(index) { return Some(image); }
+    if let Some(layer) = active() {
+        if let Some(entry) = layer.entries.get(&index)
+            && let Ok(image) = layer
+                .decode(entry)
+                .inspect_err(|err| eprintln!("美术包图片读取失败，已回退 {}：{err}", entry.path))
+        {
+            return Some(image);
+        }
+    }
+    None
 }
 
 pub(crate) fn contains(index: usize) -> bool {
     active().is_some_and(|layer| layer.images.contains(index) || layer.entries.contains_key(&index))
+        || {
+            let work = clannad_remake::content::active_work();
+            targets()
+                .iter()
+                .find(|(_, t)| t.art.texture == index)
+                .is_some_and(|(p, _)| clannad_remake::overlay::entry(&work, p).is_some())
+        }
 }
 
 struct Temporary(PathBuf);
@@ -438,6 +519,7 @@ fn install_at(root: &Path, source: Source, progress: &Progress) -> Result<Arc<La
         let _ = lock.sync_all();
         return Ok(Arc::new(layer));
     }
+    ensure!(!after(), "本篇美术更新包不适用于《智代 After》");
     let layer = incremental::install(root, source, progress)?;
     layer.images.prune_stale(root);
     let _ = lock.sync_all();
@@ -457,7 +539,7 @@ pub(crate) fn install(source: Source, progress: &Progress) -> Result<usize> {
     let layer = install_at(&location()?, source, progress)?;
     let count = selected.unwrap_or(layer.applied);
     let next = load_layers(Some(layer));
-    *INSTALLED.write().unwrap() = next;
+    *library().write().unwrap() = next;
     Ok(count)
 }
 

@@ -1,4 +1,6 @@
+pub mod content;
 pub mod local_content;
+pub mod overlay;
 pub mod legacy;
 pub mod gamepad;
 pub mod legacy_cli;
@@ -10,7 +12,26 @@ pub mod direction;
 pub mod persistence;
 pub mod story;
 pub mod assets {
-    include!(concat!(env!("OUT_DIR"), "/chapter_assets.rs"));
+    mod embedded { include!(concat!(env!("OUT_DIR"), "/chapter_assets.rs")); }
+    pub use embedded::*;
+
+    pub fn art(resource: &str) -> Option<&'static Art> {
+        if let Some(content) = crate::content::active() {
+            return content.artwork(resource);
+        }
+        embedded::art(resource)
+    }
+
+    pub fn music_bytes(resource: &str) -> Option<&'static [u8]> {
+        if let Some(content) = crate::content::active() {
+            return content.music(resource);
+        }
+        embedded::music_bytes(resource)
+    }
+
+    pub fn has_music(resource: &str) -> bool {
+        crate::content::active().map_or_else(|| embedded::has_music(resource), |book| book.music_key(resource).is_some())
+    }
 
     #[cfg(test)]
     pub fn standard_path(art: &Art) -> std::path::PathBuf {
@@ -32,6 +53,13 @@ pub mod assets {
 
     /// Baked lighting belongs to its setting; the script keeps its original sprite ID.
     pub fn portrait_art(resource: &str, background: &str) -> Option<&'static Art> {
+        if crate::content::active().is_some() {
+            // These full-frame illustrations already include the foreground.
+            return match background {
+                "CG04A" | "CG04B" | "CG04D" => None,
+                _ => art(resource),
+            };
+        }
         const RIGHT_WINDOW: [(&str, &str); 6] = [
             ("CGNG13Z", "CGNG13Z_WINDOW_RIGHT"),
             ("CGNG16", "CGNG16_WINDOW_RIGHT"),

@@ -1,61 +1,115 @@
-//! Public release catalogue. Neither local paths nor player data leave the machine.
+//! Public release catalogue & unified in-game update orchestrator.
+//! Neither local paths nor player data ever leave the machine.
 use anyhow::{Context, Result, ensure};
-use chrono::{Local, NaiveDate};
+use chrono::Local;
+use clannad_update::{
+    WorkId,
+    archive::{ExtractLimits, UnpackOutput, unpack_declared},
+    download::{
+        DownloadManager, FileTarget, Route, RoutePlan, RoutePolicy, TaskSnapshot, TaskSpec,
+    },
+    expansion::{ExpansionStatus, ExpansionStore},
+    manifest::{
+        ArtifactFile, ContentGroupSummary, ContentPatchRelease, EffectiveTiming,
+        ExpansionCatalogEntry, GameRelease, HdPackRelease, HdPartEntry, ManifestV2, Packaging,
+        PlatformArtifact, SignedManifest, TrustStore, V1_API_URL, V1_FEED_URL,
+        fetch_signed_manifest,
+    },
+    self_update::{
+        StagedGameUpdate, build_desktop_plan, reverify_staged_update, stage_verified_update,
+        staged_root,
+    },
+};
 use serde::Deserialize;
-use std::{collections::BTreeMap, time::Duration};
+use std::{
+    collections::{BTreeMap, VecDeque},
+    fs,
+    path::{Path, PathBuf},
+    sync::{Arc, LazyLock, Mutex, atomic::AtomicBool, mpsc},
+    time::Duration,
+};
 
-pub(crate) const REPO: &str = "MuRongxin/CLANNAD-remake";
-pub const PATCH_LIMIT: u64 = 512 * 1024 * 1024;
-const FEED: &str =
-    "https://raw.githubusercontent.com/MuRongxin/CLANNAD-remake/updates/updates.json";
-const API_FEED: &str =
-    "https://api.github.com/repos/MuRongxin/CLANNAD-remake/contents/updates.json?ref=updates";
-const LIMIT: u64 = 64 * 1024;
+pub(crate) const REPO: &str = clannad_update::REPO;
+pub const PATCH_LIMIT: u64 = clannad_update::manifest::MAX_PATCH_BYTES;
+const FEED: &str = V1_FEED_URL;
+const API_FEED: &str = V1_API_URL;
+const LIMIT: u64 = clannad_update::manifest::MAX_V1_BYTES;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 pub enum Kind {
     Game,
-    Patch,
-    Double,
-    Quad,
+    Content,
+    HdArt,
+    Expansions,
 }
+
 impl Kind {
-    pub const ALL: [Self; 4] = [Self::Game, Self::Patch, Self::Double, Self::Quad];
+    pub const ALL: [Self; 4] = [Self::Game, Self::Content, Self::HdArt, Self::Expansions];
     pub fn label(self) -> &'static str {
         match self {
             Self::Game => "游戏程序",
-            Self::Patch => "美术更新",
-            Self::Double => "2× 高清素材包",
-            Self::Quad => "4× 高清素材包",
+            Self::Content => "内容更新",
+            Self::HdArt => "高清素材",
+            Self::Expansions => "追加篇章",
         }
     }
 }
 
 pub fn date_number(date: &str) -> Option<u32> {
-    if date.len() != 8 || !date.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    NaiveDate::parse_from_str(date, "%Y%m%d").ok()?;
-    date.parse().ok()
+    clannad_update::manifest::date_number(date)
 }
 
 pub(crate) fn version(text: &str) -> Option<[u32; 3]> {
-    let mut parts = text.split('.');
-    let mut numbers = [0; 3];
-    for number in &mut numbers {
-        let piece = parts.next()?;
-        if piece.len() > 5
-            || (piece.len() > 1 && piece.starts_with('0'))
-            || !piece.bytes().all(|b| b.is_ascii_digit())
-        {
-            return None;
-        }
-        *number = piece.parse().ok()?;
-    }
-    parts.next().is_none().then_some(numbers)
+    clannad_update::parse_semver(text)
 }
 
+pub fn data_local_dir() -> Result<PathBuf> {
+    let dirs = directories::ProjectDirs::from("org", "springhill", "clannad-remake")
+        .context("无法定位游戏数据目录")?;
+    Ok(dirs.data_local_dir().to_path_buf())
+}
+
+pub fn downloads_dir() -> Result<PathBuf> {
+    Ok(data_local_dir()?.join("downloads"))
+}
+
+pub fn expansion_store() -> Result<ExpansionStore> {
+    Ok(ExpansionStore::new(data_local_dir()?))
+}
+
+/// Process-wide unified downloader shared by Check Updates, Display HD Clarity, and Expansions.
+pub fn downloader() -> &'static Arc<DownloadManager> {
+    static MANAGER: LazyLock<Arc<DownloadManager>> = LazyLock::new(|| {
+        let root = downloads_dir()
+            .unwrap_or_else(|_| std::env::temp_dir().join("clannad-remake-downloads"));
+        Arc::new(DownloadManager::new(root))
+    });
+    &MANAGER
+}
+
+/// Stops all active downloads & P2P sharing immediately on game exit.
+pub fn shutdown() {
+    downloader().shutdown_all();
+}
+
+pub fn game_task_id(tag: &str) -> String {
+    format!("game:{tag}")
+}
+
+pub fn content_task_id(work: &WorkId) -> String {
+    format!("content:{}", work.as_str())
+}
+
+pub fn hd_task_id(work: &WorkId, scale: u32) -> String {
+    format!("hd:{}:{scale}x", work.as_str())
+}
+
+pub fn expansion_task_id(work: &WorkId) -> String {
+    format!("expansion:{}", work.as_str())
+}
+
+/// Legacy-compatible release entry preserved for art patch planning and existing UI helpers.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Release {
     pub tag: String,
@@ -75,13 +129,13 @@ pub struct Release {
     #[serde(skip)]
     pub pending: Vec<Release>,
 }
+
 impl Release {
     pub fn revision(&self) -> Option<u32> {
         let s = self.tag.strip_prefix(&format!("patch-v{VERSION}-"))?;
         let n: u32 = s.parse().ok()?;
         (n > 0 && n.to_string() == s).then_some(n)
     }
-    // Always construct the destination from an allowlisted tag.
     pub fn link(&self) -> String {
         format!("https://github.com/{REPO}/releases/tag/{}", self.tag)
     }
@@ -95,8 +149,222 @@ impl Release {
     }
 }
 
+/// Unified catalogue combining signed Manifest v2 (preferred) with automatic legacy v1 fallback.
+#[derive(Debug, Clone, Default)]
+pub struct Catalogue {
+    pub signed_v2: Option<Vec<u8>>,
+    pub game: Option<Release>,
+    pub game_v2: Option<(GameRelease, PlatformArtifact)>,
+    pub legacy_patch: Option<Release>,
+    pub content_series: BTreeMap<WorkId, Vec<ContentPatchRelease>>,
+    pub hd_2x: Option<Release>,
+    pub hd_4x: Option<Release>,
+    pub hd_v2: BTreeMap<WorkId, BTreeMap<u32, HdPackRelease>>,
+    pub expansions: BTreeMap<WorkId, ExpansionCatalogEntry>,
+}
+
+impl Catalogue {
+    pub fn has_entry(&self, kind: Kind) -> bool {
+        match kind {
+            Kind::Game => self.game.is_some(),
+            Kind::Content => true, // Always available for offline local import as well
+            Kind::HdArt => self.hd_2x.is_some() || self.hd_4x.is_some() || !self.hd_v2.is_empty(),
+            Kind::Expansions => true,
+        }
+    }
+
+    pub fn default_expansions() -> BTreeMap<WorkId, ExpansionCatalogEntry> {
+        BTreeMap::from([
+            (
+                WorkId::TomoyoAfter,
+                ExpansionCatalogEntry {
+                    work: WorkId::TomoyoAfter,
+                    story_id: WorkId::TomoyoAfter.story_id().to_owned(),
+                    title: "智代 After".into(),
+                    subtitle: "It's a Wonderful Life".into(),
+                    original_requirement:
+                        "需要自备《智代 After》RealLive 原版安装目录（含 SEEN.TXT），通关本篇智代线后导入游玩。"
+                            .into(),
+                    unlock_flag: Some("@智代シナリオをクリアした".into()),
+                    min_engine_version: VERSION.to_owned(),
+                    latest_revision: 0,
+                    published_at: None,
+                    notes: vec![
+                        "本篇与追加篇章各自独立保存存档、已读记录、时间线与鉴赏进度。".into(),
+                        "卸载后仍保留全部游玩进度，重装即可继续。".into(),
+                    ],
+                    full_package: None,
+                    deltas: vec![],
+                },
+            ),
+            (
+                WorkId::Hikari,
+                ExpansionCatalogEntry {
+                    work: WorkId::Hikari,
+                    story_id: WorkId::Hikari.story_id().to_owned(),
+                    title: "被光守望着的坡道".into(),
+                    subtitle: "光見守る坂道で".into(),
+                    original_requirement: "需要自备《被光守望着的坡道》原版游戏资源目录。".into(),
+                    unlock_flag: None,
+                    min_engine_version: "2.3.0".into(),
+                    latest_revision: 0,
+                    published_at: None,
+                    notes: vec!["独立资源包筹备中，发布后可在此直接安装与增量更新。".into()],
+                    full_package: None,
+                    deltas: vec![],
+                },
+            ),
+        ])
+    }
+
+    pub fn from_signed_v2(signed: SignedManifest) -> Self {
+        let m: ManifestV2 = signed.manifest;
+        let platform = clannad_update::current_platform_key();
+        let game_v2 = m
+            .game_for_platform(platform)
+            .map(|(r, a)| (r.clone(), a.clone()));
+        let game = game_v2.as_ref().map(|(r, a)| Release {
+            tag: r.tag.clone(),
+            published_at: r.formatted_date(),
+            notes: r.notes.clone(),
+            parts: a.files.len() as u32,
+            bytes: a.total_download_bytes(),
+            sha256: a
+                .inner
+                .as_ref()
+                .map(|i| i.sha256.clone())
+                .unwrap_or_else(|| a.files[0].sha256.clone()),
+            paths: vec![],
+            delta: false,
+            pending: vec![],
+        });
+
+        let mut hd_v2: BTreeMap<WorkId, BTreeMap<u32, HdPackRelease>> = BTreeMap::new();
+        for (work, scales) in m.artwork {
+            for (_, pack) in scales {
+                hd_v2
+                    .entry(work.clone())
+                    .or_default()
+                    .insert(pack.scale, pack);
+            }
+        }
+        let to_hd_release = |p: &HdPackRelease| Release {
+            tag: p.tag.clone(),
+            published_at: clannad_update::manifest::format_rfc3339_date(&p.published_at),
+            notes: p.notes.clone(),
+            parts: p.parts.len() as u32,
+            bytes: p.total_bytes(),
+            sha256: String::new(),
+            paths: vec![],
+            delta: false,
+            pending: vec![],
+        };
+        let hd_2x = hd_v2
+            .get(&WorkId::Main)
+            .and_then(|s| s.get(&2))
+            .map(to_hd_release);
+        let hd_4x = hd_v2
+            .get(&WorkId::Main)
+            .and_then(|s| s.get(&4))
+            .map(to_hd_release);
+
+        // Extract any legacy art patches into `legacy_patch` so existing incremental patch flow stays seamless.
+        let mut legacy_pending = Vec::new();
+        if let Some(series) = m.content_series.get(&WorkId::Main) {
+            for p in series {
+                if p.legacy_art_patch
+                    && p.files.len() == 1
+                    && clannad_update::version_satisfies(
+                        VERSION,
+                        Some(&p.min_engine_version),
+                        p.max_engine_version.as_deref(),
+                    )
+                {
+                    let mut paths = Vec::new();
+                    for g in &p.groups {
+                        paths.extend(g.paths.iter().cloned());
+                    }
+                    legacy_pending.push(Release {
+                        tag: p.tag.clone(),
+                        published_at: clannad_update::manifest::format_rfc3339_date(
+                            &p.published_at,
+                        ),
+                        notes: p.notes.clone(),
+                        parts: 1,
+                        bytes: p.files[0].bytes,
+                        sha256: p.files[0].sha256.clone(),
+                        paths,
+                        delta: true,
+                        pending: vec![],
+                    });
+                }
+            }
+        }
+        let legacy_patch = legacy_pending.first().cloned().map(|mut summary| {
+            summary.bytes = legacy_pending.iter().map(|p| p.bytes).sum();
+            summary.pending = legacy_pending;
+            summary
+        });
+
+        let mut expansions = Self::default_expansions();
+        for (k, v) in m.expansions {
+            expansions.insert(k, v);
+        }
+
+        Self {
+            signed_v2: Some(signed.raw_envelope),
+            game,
+            // Older manifests lack a signed inventory of extracted desktop files.
+            game_v2: game_v2.filter(|(_, a)| a.payload_sha256.is_some()),
+            legacy_patch,
+            content_series: m.content_series,
+            hd_2x,
+            hd_4x,
+            hd_v2,
+            expansions,
+        }
+    }
+
+    pub fn pending_content_for(&self, work: &WorkId) -> Vec<ContentPatchRelease> {
+        let state = clannad_remake::overlay::installed_state(work);
+        let local_rev = if work.is_expansion() {
+            expansion_store()
+                .map(|s| s.installed_revision(work))
+                .unwrap_or_default()
+        } else {
+            state.highest_revision
+        };
+        if *work == WorkId::TomoyoAfter {
+            return self
+                .expansions
+                .get(work)
+                .filter(|entry| local_rev >= entry.latest_revision && local_rev > 0)
+                .map(|entry| expansion_pending(entry, local_rev))
+                .unwrap_or_default();
+        }
+        self.content_series
+            .get(work)
+            .map(|list| {
+                list.iter()
+                    .filter(|p| {
+                        if p.legacy_art_patch {
+                            return self.signed_v2.is_some()
+                                && *work == WorkId::Main
+                                && self.legacy_patch.as_ref().is_some_and(|summary| {
+                                    summary.pending.iter().any(|item| item.tag == p.tag)
+                                });
+                        }
+                        p.revision > local_rev || state.incomplete_revisions.contains(&p.revision)
+                    })
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+}
+
 #[derive(Deserialize)]
-struct Feed {
+struct FeedV1 {
     schema: u32,
     repository: String,
     platforms: BTreeMap<String, String>,
@@ -105,11 +373,10 @@ struct Feed {
     #[serde(default)]
     patch_series: BTreeMap<String, Vec<Release>>,
 }
-pub type Catalogue = BTreeMap<Kind, Release>;
 
-fn parse(bytes: &[u8]) -> Result<Catalogue> {
+fn parse_v1(bytes: &[u8]) -> Result<Catalogue> {
     ensure!(bytes.len() as u64 <= LIMIT, "oversized update index");
-    let mut feed: Feed = serde_json::from_slice(bytes)?;
+    let mut feed: FeedV1 = serde_json::from_slice(bytes)?;
     ensure!(
         feed.schema == 1 && feed.repository == REPO,
         "unexpected update index"
@@ -122,9 +389,10 @@ fn parse(bytes: &[u8]) -> Result<Catalogue> {
         tag.strip_prefix('v').and_then(version).is_some(),
         "invalid version"
     );
-    let game = feed.releases.remove(tag).context("missing game release")?;
+    let mut game = feed.releases.remove(tag).context("missing game release")?;
     ensure!(game.tag == *tag, "mismatched game release");
-    let mut releases = BTreeMap::from([(Kind::Game, game)]);
+    prepare(&mut game)?;
+
     let base = format!("v{VERSION}");
     let mut pending = feed.patch_series.remove(&base).unwrap_or_default();
     for patch in &mut pending {
@@ -154,8 +422,11 @@ fn parse(bytes: &[u8]) -> Result<Catalogue> {
         last = Some(n);
         prepare(patch)?;
     }
-    for (key, kind) in [("2x", Kind::Double), ("4x", Kind::Quad)] {
-        if let Some(pack) = feed.artwork.remove(key) {
+
+    let mut hd_2x = None;
+    let mut hd_4x = None;
+    for (key, target) in [("2x", &mut hd_2x), ("4x", &mut hd_4x)] {
+        if let Some(mut pack) = feed.artwork.remove(key) {
             ensure!(
                 pack.tag
                     .strip_prefix(&format!("art-{key}-"))
@@ -165,18 +436,66 @@ fn parse(bytes: &[u8]) -> Result<Catalogue> {
                     && pack.bytes > 0,
                 "invalid pack"
             );
-            releases.insert(kind, pack);
+            prepare(&mut pack)?;
+            *target = Some(pack);
         }
     }
-    for release in releases.values_mut() {
-        prepare(release)?;
-    }
-    if let Some(latest) = pending.first() {
+
+    let legacy_patch = pending.first().map(|latest| {
         let mut summary = latest.clone();
-        summary.pending = pending;
-        releases.insert(Kind::Patch, summary);
+        summary.bytes = pending.iter().map(|p| p.bytes).sum();
+        summary.pending = pending.clone();
+        summary
+    });
+
+    let mut content_series = BTreeMap::new();
+    if !pending.is_empty() {
+        let converted = pending
+            .iter()
+            .filter_map(|p| {
+                let rev = p.revision()?;
+                Some(ContentPatchRelease {
+                    tag: p.tag.clone(),
+                    work: WorkId::Main,
+                    revision: rev,
+                    min_engine_version: VERSION.to_owned(),
+                    max_engine_version: Some(VERSION.to_owned()),
+                    required_capabilities: vec!["art_group_v1".into()],
+                    published_at: p.published_at.clone(),
+                    notes: p.notes.clone(),
+                    packaging: Packaging::Zip,
+                    effective_timing: EffectiveTiming::NextRenderAfterTransition,
+                    disk_required_bytes: p.bytes.saturating_mul(2),
+                    files: vec![ArtifactFile {
+                        name: format!("clannad-remake-{}.zip", p.tag),
+                        bytes: p.bytes,
+                        sha256: p.sha256.clone(),
+                        url_override: None,
+                    }],
+                    p2p: None,
+                    groups: vec![ContentGroupSummary {
+                        id: format!("legacy-art-{rev}"),
+                        effective_timing: EffectiveTiming::NextRenderAfterTransition,
+                        paths: p.paths.clone(),
+                    }],
+                    legacy_art_patch: true,
+                })
+            })
+            .collect();
+        content_series.insert(WorkId::Main, converted);
     }
-    Ok(releases)
+
+    Ok(Catalogue {
+        signed_v2: None,
+        game: Some(game),
+        game_v2: None,
+        legacy_patch,
+        content_series,
+        hd_2x,
+        hd_4x,
+        hd_v2: BTreeMap::new(),
+        expansions: Catalogue::default_expansions(),
+    })
 }
 
 fn prepare(release: &mut Release) -> Result<()> {
@@ -198,23 +517,26 @@ fn prepare(release: &mut Release) -> Result<()> {
 
 // The two authorities for file digests are both GitHub endpoints. Never let
 // an asset proxy supply the expected hash for its own response.
-fn fetch_index(mut read: impl FnMut(&str) -> Result<String>) -> Result<Catalogue> {
-    let mut from = |url: &str| parse(read(url)?.as_bytes());
+fn fetch_v1_index(mut read: impl FnMut(&str) -> Result<String>) -> Result<Catalogue> {
+    let mut from = |url: &str| parse_v1(read(url)?.as_bytes());
     from(FEED).or_else(|_| from(API_FEED))
 }
 
+/// Signed builds require a verified v2 manifest. Unpinned builds use v1 `updates.json`.
 pub fn check() -> Result<Catalogue> {
+    let user_agent = concat!("clannad-remake/", env!("CARGO_PKG_VERSION"));
+    let trust = TrustStore::default();
+    if trust.configured() {
+        return fetch_signed_manifest(&trust, user_agent).map(Catalogue::from_signed_v2);
+    }
     let config = ureq::Agent::config_builder()
         .https_only(true)
         .max_redirects(0)
-        .timeout_global(Some(Duration::from_secs(5)))
+        .timeout_global(Some(Duration::from_secs(6)))
         .build();
     let agent = ureq::Agent::new_with_config(config);
-    fetch_index(|url| {
-        let request = agent.get(url).header(
-            "User-Agent",
-            concat!("clannad-remake/", env!("CARGO_PKG_VERSION")),
-        );
+    fetch_v1_index(|url| {
+        let request = agent.get(url).header("User-Agent", user_agent);
         let mut response = if url == API_FEED {
             request.header("Accept", "application/vnd.github.raw+json")
         } else {
@@ -232,10 +554,793 @@ pub fn check() -> Result<Catalogue> {
     })
 }
 
+/// Checks whether a verified game update for `version` has already been staged for deferred install.
+pub fn find_staged_game(target_version: &str, digest: &str) -> Option<(PathBuf, StagedGameUpdate)> {
+    let dir = staged_root(&downloads_dir().ok()?, target_version);
+    let bytes = fs::read(dir.join("staged.json")).ok()?;
+    let staged: StagedGameUpdate = serde_json::from_slice(&bytes).ok()?;
+    staged
+        .matches_payload(
+            target_version,
+            clannad_update::current_platform_key(),
+            digest,
+        )
+        .then_some((dir, staged))
+}
+
+/// Re-verifies a staged game update and builds a desktop `UpdatePlan` ready for `clannad-updater`.
+pub fn prepare_desktop_install(target_version: &str, digest: &str) -> Result<PathBuf> {
+    let dir = staged_root(&downloads_dir()?, target_version);
+    let staged = reverify_staged_update(&dir, &TrustStore::default())
+        .and_then(|staged| {
+            ensure!(
+                staged.matches_payload(
+                    target_version,
+                    clannad_update::current_platform_key(),
+                    digest
+                ),
+                "暂存版本已被替换"
+            );
+            Ok(staged)
+        })
+        .inspect_err(|_| {
+            // A failed deferred install must offer Download again.
+            let _ = fs::remove_file(dir.join("staged.json"));
+        })
+        .context("安装前重新校验失败，请重新下载安装包")?;
+    let exe = std::env::current_exe().context("无法定位当前游戏程序路径")?;
+    let install_dir = exe.parent().context("无法定位安装目录")?.to_path_buf();
+    let exe_rel = PathBuf::from(exe.file_name().context("无效的可执行文件名")?);
+    let plan = build_desktop_plan(&dir, &staged, &install_dir, exe_rel, VERSION)?;
+    let plan_path = dir.join("update-plan.json");
+    clannad_update::atomic_write(&plan_path, &serde_json::to_vec_pretty(&plan)?)?;
+    Ok(plan_path)
+}
+
+/// Starts (or attaches to) an online Game Program download via the unified downloader.
+/// Once download completes, automatically verifies & unpacks (full or multi-volume 7z)
+/// and stages the release for 「立即安装」 or 「稍后安装」.
+pub fn start_game_download(
+    release: &GameRelease,
+    artifact: &PlatformArtifact,
+    signed_envelope: Vec<u8>,
+    route_policy: RoutePolicy,
+) -> Result<TaskSnapshot> {
+    let task_id = game_task_id(&release.tag);
+    let target_version = release.tag.trim_start_matches('v').to_owned();
+    let plan = RoutePlan {
+        http_files: artifact
+            .files
+            .iter()
+            .cloned()
+            .map(|a| FileTarget {
+                artifact: a,
+                release_tag: release.tag.clone(),
+            })
+            .collect(),
+        p2p: artifact.p2p.clone(),
+        inner: artifact.inner.clone(),
+        stream_each_file: false,
+    };
+    ensure!(release.newer_than(VERSION), "当前游戏已是最新版本");
+    ensure!(
+        artifact.payload_sha256.is_some(),
+        "此版本请前往发布页手动安装"
+    );
+    let packaging = artifact.packaging;
+    let inner = artifact.inner.clone();
+    let install_kind = artifact.install_kind;
+    let tag = release.tag.clone();
+    let platform = clannad_update::current_platform_key().to_owned();
+    downloader().start_with_install(
+        TaskSpec {
+            task_id,
+            label: format!("游戏程序 {}", tag),
+            plan,
+            disk_required_bytes: artifact.disk_required_bytes,
+            route_policy,
+        },
+        |_, _| Ok(()),
+        move |done| {
+            let root = downloads_dir()?;
+            let tmp = root.join(format!("unpack-game-{target_version}"));
+            with_unpacked(done, packaging, inner.as_ref(), &tmp, |dir| {
+                let (staged_dir, _) = stage_verified_update(
+                    &root,
+                    &target_version,
+                    &tag,
+                    &platform,
+                    install_kind,
+                    &signed_envelope,
+                    dir,
+                    false,
+                )?;
+                if let Err(err) = reverify_staged_update(&staged_dir, &TrustStore::default()) {
+                    let _ = fs::remove_dir_all(&staged_dir);
+                    return Err(err);
+                }
+                Ok(())
+            })
+        },
+    )
+}
+
+fn with_unpacked<T>(
+    done: &clannad_update::download::CompletedDownload,
+    packaging: Packaging,
+    inner: Option<&ArtifactFile>,
+    tmp: &Path,
+    install: impl FnOnce(&Path) -> Result<T>,
+) -> Result<T> {
+    let (packaging, inner) = if done.used_inner_layout {
+        (
+            match packaging {
+                Packaging::MultiVolume7zThenZip => Packaging::Zip,
+                Packaging::MultiVolume7zThenTarGz => Packaging::TarGz,
+                Packaging::MultiVolume7zThenRaw => Packaging::Raw,
+                p => p,
+            },
+            None,
+        )
+    } else {
+        (packaging, inner)
+    };
+    if tmp.exists() {
+        fs::remove_dir_all(tmp)?;
+    }
+    let result = (|| {
+        let unpacked = unpack_declared(
+            packaging,
+            &done.output_dir,
+            &done.files,
+            inner,
+            tmp,
+            ExtractLimits::default(),
+            |_| {},
+        )?;
+        let UnpackOutput::Directory { dir, .. } = unpacked else {
+            anyhow::bail!("此平台要求目录形式的安装包");
+        };
+        install(&dir)
+    })();
+    let _ = fs::remove_dir_all(tmp);
+    result
+}
+
+pub fn hd_space(needed: &[HdPartEntry], torrent: bool) -> u64 {
+    let mut total = 0u64;
+    let mut largest = 0;
+    let mut installed = 0u64;
+    for part in needed {
+        total = total.saturating_add(part.bytes);
+        largest = largest.max(part.bytes);
+        installed = installed.saturating_add(
+            part.disk_required_bytes
+                .saturating_sub(part.bytes)
+                .max(part.bytes),
+        );
+    }
+    installed.saturating_add(if torrent { total } else { largest })
+}
+
+/// Starts (or attaches to) an online HD Pack download via the unified downloader.
+/// Downloads ONLY missing/outdated parts and pipelines each ZIP through `hd_art::import_zips`,
+/// immediately deleting each downloaded ZIP cache after successful commit.
+pub fn start_hd_download(pack: &HdPackRelease, route_policy: RoutePolicy) -> Result<TaskSnapshot> {
+    ensure!(
+        pack.work == clannad_remake::content::active_work(),
+        "高清包所属作品不匹配"
+    );
+    let needed: Vec<HdPartEntry> = crate::render::hd_art::installed().select_needed_parts(pack);
+    ensure!(!needed.is_empty(), "所选高清素材已全部为最新版本，无需下载");
+
+    let task_id = hd_task_id(&pack.work, pack.scale);
+    let mut torrent = pack.p2p.is_some()
+        && needed.len() == pack.parts.len()
+        && matches!(
+            route_policy,
+            RoutePolicy::Auto | RoutePolicy::Manual(Route::P2pMagnet)
+        );
+    let root = downloads_dir()?;
+    fs::create_dir_all(&root)?;
+    if route_policy == RoutePolicy::Auto
+        && torrent
+        && clannad_update::check_disk_space(&root, hd_space(&needed, true)).is_err()
+    {
+        torrent = false;
+    }
+    ensure!(
+        torrent || route_policy != RoutePolicy::Manual(Route::P2pMagnet),
+        "磁力线路提供全集，补下载请切换为自动选线或 HTTP 线路"
+    );
+    let max_part_disk = hd_space(&needed, torrent);
+    let plan = RoutePlan {
+        http_files: needed
+            .iter()
+            .map(|p| FileTarget {
+                artifact: p.as_artifact_file(),
+                release_tag: pack.tag.clone(),
+            })
+            .collect(),
+        p2p: pack.p2p.clone().filter(|_| torrent),
+        inner: None,
+        stream_each_file: true,
+    };
+
+    let work = pack.work.clone();
+    downloader().start_or_attach(
+        TaskSpec {
+            task_id,
+            label: format!("{} · {}× 高清素材", work.title(), pack.scale),
+            plan,
+            disk_required_bytes: max_part_disk,
+            route_policy,
+        },
+        move |_file, zip_path| {
+            clannad_remake::content::select_work(&work);
+            let cancel = AtomicBool::new(false);
+            let (tx, _rx) = mpsc::channel();
+            let report =
+                crate::render::hd_art::import_zips(&[zip_path.to_path_buf()], &cancel, &tx)?;
+            ensure!(
+                report.added + report.skipped > 0,
+                "此分包与当前美术版本不匹配，请检查内容更新"
+            );
+            Ok(())
+        },
+    )
+}
+
+/// Tracks completion messages of background content/expansion installs.
+type InstallEvent = (String, Result<String, String>);
+static INSTALL_EVENTS: LazyLock<Mutex<VecDeque<InstallEvent>>> =
+    LazyLock::new(|| Mutex::new(VecDeque::new()));
+
+pub fn take_install_event() -> Option<InstallEvent> {
+    INSTALL_EVENTS.lock().unwrap().pop_front()
+}
+
+fn finish_install(id: String, result: Result<String>) -> Result<()> {
+    let event = result
+        .as_ref()
+        .map(Clone::clone)
+        .map_err(|e| format!("{e:#}"));
+    INSTALL_EVENTS.lock().unwrap().push_back((id, event));
+    result.map(|_| ())
+}
+
+pub fn content_revision(work: &WorkId, art_revision: u32) -> u32 {
+    if *work == WorkId::TomoyoAfter {
+        return expansion_store()
+            .map(|s| s.installed_revision(work))
+            .unwrap_or_default();
+    }
+    art_revision.max(clannad_remake::overlay::highest_revision(work))
+}
+
+pub fn content_space(patches: &[ContentPatchRelease]) -> u64 {
+    let staging = if patches.iter().any(|p| p.work == WorkId::TomoyoAfter) {
+        512u64 << 20
+    } else {
+        0
+    };
+    patches.iter().fold(staging, |total, p| {
+        total.saturating_add(p.disk_required_bytes.max(p.total_bytes().saturating_mul(2)))
+    })
+}
+
+pub fn start_content_download(
+    work: WorkId,
+    patches: Vec<ContentPatchRelease>,
+    story_save_dir: PathBuf,
+    route_policy: RoutePolicy,
+) -> Result<TaskSnapshot> {
+    if work == WorkId::TomoyoAfter {
+        ensure!(
+            clannad_remake::content::active_work() != work,
+            "请先返回本篇再更新《智代 After》"
+        );
+        ensure!(!local_installing(), "正在导入本地篇章，请稍后再试");
+    }
+    let task = if work.is_expansion() {
+        expansion_task_id(&work)
+    } else {
+        content_task_id(&work)
+    };
+    ensure!(!patches.is_empty(), "当前没有需要下载的内容更新");
+    let mut http_files = Vec::new();
+    for p in &patches {
+        ensure!(
+            p.work == work
+                && clannad_update::version_satisfies(
+                    VERSION,
+                    Some(&p.min_engine_version),
+                    p.max_engine_version.as_deref()
+                )
+                && clannad_update::engine_supports_capabilities(&p.required_capabilities)
+                    .is_empty(),
+            "当前程序无法应用 {}，请先检查游戏版本",
+            p.tag
+        );
+        for f in &p.files {
+            http_files.push(FileTarget {
+                artifact: f.clone(),
+                release_tag: p.tag.clone(),
+            });
+        }
+    }
+    let plan = RoutePlan {
+        http_files,
+        p2p: if patches.len() == 1 {
+            patches[0].p2p.clone()
+        } else {
+            None
+        },
+        inner: None,
+        stream_each_file: false,
+    };
+    ensure!(
+        plan.p2p.is_some() || route_policy != RoutePolicy::Manual(Route::P2pMagnet),
+        "此次更新没有匹配的磁力线路，请切换为自动选线"
+    );
+    downloader().start_with_install(
+        TaskSpec {
+            task_id: task.clone(),
+            label: format!("{} · 内容更新", work.title()),
+            plan,
+            disk_required_bytes: content_space(&patches),
+            route_policy,
+        },
+        |_, _| Ok(()),
+        move |done| {
+            if work == WorkId::TomoyoAfter {
+                return finish_install(task, install_tomoyo(None, &patches, &done.output_dir));
+            }
+            clannad_remake::content::select_work(&work);
+            finish_install(
+                task,
+                apply_downloaded_content(&work, &patches, &done.output_dir, &story_save_dir),
+            )
+        },
+    )
+}
+
+fn apply_downloaded_content(
+    work: &WorkId,
+    patches: &[ContentPatchRelease],
+    download_dir: &Path,
+    story_save_dir: &Path,
+) -> Result<String> {
+    // Apply oldest-to-newest so higher revisions cleanly supersede lower ones.
+    let mut ordered = patches.to_vec();
+    ordered.sort_by_key(|p| p.revision);
+    let mut applied_groups = 0usize;
+    let mut needs_title = false;
+    let mut skipped = Vec::new();
+    let dl_root = downloads_dir()?;
+    let legacy: Vec<_> = ordered
+        .iter()
+        .filter(|p| p.legacy_art_patch)
+        .map(|p| download_dir.join(&p.files[0].name))
+        .collect();
+    if !legacy.is_empty() {
+        let prog = crate::render::hd_art::patch::Progress::default();
+        crate::render::hd_art::patch::install(
+            crate::render::hd_art::patch::Source::Archives(legacy),
+            &prog,
+        )?;
+        applied_groups += 1;
+    }
+    for patch in ordered.iter().filter(|p| !p.legacy_art_patch) {
+        let tmp = dl_root.join(format!(
+            "unpack-content-{}-r{}",
+            work.as_str(),
+            patch.revision
+        ));
+        if tmp.exists() {
+            fs::remove_dir_all(&tmp)?;
+        }
+        let report = (|| {
+            let unpacked = unpack_declared(
+                patch.packaging,
+                download_dir,
+                &patch.files,
+                None,
+                &tmp,
+                ExtractLimits::default(),
+                |_| {},
+            )?;
+            let UnpackOutput::Directory { dir, .. } = unpacked else {
+                anyhow::bail!("内容更新包必须解包为目录");
+            };
+            let manifest: clannad_update::content_pack::ContentPackManifest =
+                serde_json::from_slice(&fs::read(dir.join("content.json"))?)?;
+            ensure!(
+                manifest.work == *work && manifest.revision == patch.revision,
+                "内容包的作品或修订号与签名清单不符"
+            );
+            clannad_remake::overlay::apply_content_pack(
+                work.clone(),
+                None,
+                story_save_dir,
+                &dir,
+                VERSION,
+                crate::ui::validate_update_asset,
+            )
+        })();
+        let _ = fs::remove_dir_all(&tmp);
+        let report = report?;
+        skipped.extend(report.skipped_groups.iter().map(|g| {
+            format!(
+                "{}（{}）",
+                g.group_id,
+                g.reason.as_deref().unwrap_or("校验失败")
+            )
+        }));
+        applied_groups += report.applied_groups.len();
+        needs_title |= report.needs_title_switch;
+    }
+    if clannad_remake::content::active_work() == WorkId::Main
+        || clannad_remake::content::active().is_some()
+    {
+        crate::render::hd_art::reload_after_overlay();
+    }
+    if !skipped.is_empty() {
+        anyhow::bail!(
+            "已安装 {applied_groups} 组，以下内容未生效，可重试：{}",
+            skipped.join("、")
+        );
+    }
+    if needs_title {
+        Ok(format!(
+            "已安装 {applied_groups} 组内容更新，回到标题页后生效。"
+        ))
+    } else {
+        Ok(format!("已应用 {applied_groups} 组内容更新。"))
+    }
+}
+
+static LOCAL_INSTALLING: AtomicBool = AtomicBool::new(false);
+
+pub fn local_installing() -> bool {
+    LOCAL_INSTALLING.load(std::sync::atomic::Ordering::Acquire)
+}
+
+pub fn tomoyo_busy() -> bool {
+    local_installing()
+        || downloader()
+            .snapshot(&expansion_task_id(&WorkId::TomoyoAfter))
+            .is_some_and(|s| s.is_active())
+}
+
+pub fn import_tomoyo_zip(path: PathBuf) -> Result<()> {
+    use crate::tomoyo_after::bundle::{self, Package};
+    use std::sync::atomic::Ordering;
+    ensure!(
+        clannad_remake::content::active_work() != WorkId::TomoyoAfter,
+        "请先返回本篇再导入《智代 After》"
+    );
+    ensure!(
+        !tomoyo_busy() && !LOCAL_INSTALLING.swap(true, Ordering::AcqRel),
+        "篇章正在安装，请稍后再试"
+    );
+    let worker = std::thread::Builder::new()
+        .name("import-tomoyo-zip".into())
+        .spawn(move || {
+            let result = bundle::install(&[Package {
+                path,
+                expected: None,
+            }]);
+            LOCAL_INSTALLING.store(false, Ordering::Release);
+            let _ = finish_install(expansion_task_id(&WorkId::TomoyoAfter), result);
+        });
+    if worker.is_err() {
+        LOCAL_INSTALLING.store(false, Ordering::Release);
+    }
+    worker?;
+    Ok(())
+}
+
+fn install_tomoyo(
+    full: Option<(&ArtifactFile, u32)>,
+    patches: &[ContentPatchRelease],
+    dir: &Path,
+) -> Result<String> {
+    use crate::tomoyo_after::bundle::{self, Package};
+    let mut packages = Vec::new();
+    if let Some((file, rev)) = full {
+        packages.push(Package {
+            path: dir.join(&file.name),
+            expected: Some((rev, true)),
+        });
+    }
+    let mut sorted: Vec<_> = patches.iter().collect();
+    sorted.sort_by_key(|p| p.revision);
+    for p in sorted {
+        ensure!(
+            p.work == WorkId::TomoyoAfter && p.files.len() == 1 && p.packaging == Packaging::Zip,
+            "篇章差分文件格式无效"
+        );
+        packages.push(Package {
+            path: dir.join(&p.files[0].name),
+            expected: Some((p.revision, false)),
+        });
+    }
+    bundle::install(&packages)
+}
+
+pub fn expansion_pending(
+    entry: &ExpansionCatalogEntry,
+    installed_rev: u32,
+) -> Vec<ContentPatchRelease> {
+    let base = installed_rev.max(entry.latest_revision);
+    let state = clannad_remake::overlay::installed_state(&entry.work);
+    entry
+        .deltas
+        .iter()
+        .filter(|d| {
+            d.revision > base
+                || (entry.work != WorkId::TomoyoAfter
+                    && d.revision > entry.latest_revision
+                    && state.incomplete_revisions.contains(&d.revision))
+        })
+        .cloned()
+        .collect()
+}
+
+pub fn expansion_available(entry: &ExpansionCatalogEntry, installed_rev: u32) -> bool {
+    entry.full_package.is_some()
+        && clannad_update::version_satisfies(VERSION, Some(&entry.min_engine_version), None)
+        && (installed_rev < entry.latest_revision
+            || !expansion_pending(entry, installed_rev).is_empty())
+}
+
+pub fn start_expansion_download(
+    entry: &ExpansionCatalogEntry,
+    route_policy: RoutePolicy,
+) -> Result<TaskSnapshot> {
+    let store = expansion_store()?;
+    let installed_rev = store.installed_revision(&entry.work);
+    let task_id = expansion_task_id(&entry.work);
+    let full = entry
+        .full_package
+        .as_ref()
+        .context("该追加篇章暂未发布可下载的资源包")?
+        .clone();
+    ensure!(
+        clannad_update::version_satisfies(VERSION, Some(&entry.min_engine_version), None),
+        "请先将游戏更新至 v{} 或以上",
+        entry.min_engine_version
+    );
+    ensure!(
+        expansion_available(entry, installed_rev),
+        "当前篇章已是最新版本"
+    );
+    let needed = expansion_pending(entry, installed_rev);
+    if entry.work == WorkId::TomoyoAfter {
+        ensure!(
+            clannad_remake::content::active_work() != entry.work,
+            "请先返回本篇再更新《智代 After》"
+        );
+        ensure!(!local_installing(), "正在导入本地篇章，请稍后再试");
+        if installed_rev < entry.latest_revision {
+            ensure!(
+                full.packaging == Packaging::Zip && full.files.len() == 1 && full.inner.is_none(),
+                "智代 After 需要完整的篇章 ZIP"
+            );
+        }
+    }
+    if installed_rev >= entry.latest_revision && !needed.is_empty() {
+        let save_dir = clannad_remake::persistence::save_directory()?.join(entry.work.story_id());
+        return start_content_download(entry.work.clone(), needed, save_dir, route_policy);
+    }
+    ensure!(
+        clannad_remake::content::active_work() != entry.work,
+        "请先返回本篇再更新追加篇章"
+    );
+    ensure!(
+        route_policy != RoutePolicy::Manual(Route::P2pMagnet)
+            || (full.p2p.is_some() && needed.is_empty()),
+        "此次更新没有匹配的磁力线路，请切换为自动选线"
+    );
+    let mut plan = RoutePlan {
+        http_files: full
+            .files
+            .iter()
+            .cloned()
+            .map(|f| FileTarget {
+                artifact: f,
+                release_tag: full.tag.clone(),
+            })
+            .collect(),
+        p2p: full.p2p.clone(),
+        inner: full.inner.clone(),
+        stream_each_file: false,
+    };
+    if !needed.is_empty() {
+        plan.p2p = None;
+        for patch in &needed {
+            ensure!(
+                clannad_update::version_satisfies(
+                    VERSION,
+                    Some(&patch.min_engine_version),
+                    patch.max_engine_version.as_deref()
+                ) && clannad_update::engine_supports_capabilities(&patch.required_capabilities)
+                    .is_empty(),
+                "当前版本不支持追加篇章补丁 {}",
+                patch.tag
+            );
+            plan.http_files
+                .extend(patch.files.iter().cloned().map(|artifact| FileTarget {
+                    artifact,
+                    release_tag: patch.tag.clone(),
+                }));
+        }
+    }
+    let work = entry.work.clone();
+    let title = entry.title.clone();
+    let rev = entry.latest_revision;
+    downloader().start_with_install(
+        TaskSpec {
+            task_id: task_id.clone(),
+            label: format!("追加篇章 · {title}"),
+            plan,
+            disk_required_bytes: full
+                .disk_required_bytes
+                .max(full.total_bytes().saturating_mul(3))
+                .saturating_add(content_space(&needed)),
+            route_policy,
+        },
+        |_, _| Ok(()),
+        move |done| {
+            if work == WorkId::TomoyoAfter {
+                return finish_install(
+                    task_id,
+                    install_tomoyo(Some((&full.files[0], rev)), &needed, &done.output_dir),
+                );
+            }
+            let tmp = downloads_dir()?.join(format!("unpack-exp-{}", work.as_str()));
+            let mut base = done.clone();
+            if !done.used_inner_layout {
+                base.files = full.files.clone();
+            }
+            finish_install(
+                task_id,
+                with_unpacked(&base, full.packaging, full.inner.as_ref(), &tmp, |dir| {
+                    expansion_store()?.install_full_from_dir(&work, rev, &full.tag, dir)?;
+                    clannad_remake::overlay::init_work(work.clone(), None)?;
+                    if !needed.is_empty() {
+                        clannad_remake::content::select_work(&work);
+                        let save_dir =
+                            clannad_remake::persistence::save_directory()?.join(work.story_id());
+                        apply_downloaded_content(&work, &needed, &done.output_dir, &save_dir)?;
+                    }
+                    Ok(format!("《{title}》安装完成，重启游戏后生效。"))
+                }),
+            )
+        },
+    )
+}
+
+pub fn uninstall_expansion(work: &WorkId) -> Result<()> {
+    ensure!(
+        clannad_remake::content::active_work() != *work,
+        "请先返回本篇再卸载追加篇章"
+    );
+    for id in [
+        expansion_task_id(work),
+        hd_task_id(work, 2),
+        hd_task_id(work, 4),
+    ] {
+        ensure!(
+            !downloader().snapshot(&id).is_some_and(|s| s.is_active()),
+            "请先等待下载或安装结束"
+        );
+    }
+    ensure!(
+        *work != WorkId::TomoyoAfter || !local_installing(),
+        "正在安装篇章，请稍后再试"
+    );
+    let _lock = (*work == WorkId::TomoyoAfter)
+        .then(crate::tomoyo_after::bundle::lock)
+        .transpose()?;
+    let store = expansion_store()?;
+    ensure!(
+        matches!(store.status(work, &[]), ExpansionStatus::InstalledManaged(_)),
+        "未找到已安装的扩展包"
+    );
+    // Imported HD art is a separate optional package, not part of this removal.
+    store.uninstall(work, false)?;
+    if *work == WorkId::TomoyoAfter {
+        crate::tomoyo_after::bundle::changed();
+    }
+    clannad_remake::overlay::init_work(work.clone(), None)?;
+    clannad_remake::content::unload_extra(work);
+    Ok(())
+}
+
+pub fn expansion_status(work: &WorkId) -> ExpansionStatus {
+    let fallbacks = if *work == WorkId::TomoyoAfter {
+        crate::tomoyo_after::bundle::dev_dirs()
+    } else {
+        Vec::new()
+    };
+    expansion_store()
+        .map(|s| s.status(work, &fallbacks))
+        .unwrap_or(ExpansionStatus::NotInstalled)
+}
+
+/// Formats byte rates or sizes concisely for UI display.
+pub fn format_bytes(bytes: u64) -> String {
+    if bytes >= 1_000_000_000 {
+        format!("{:.2} GB", bytes as f64 / 1e9)
+    } else if bytes >= 1_000_000 {
+        format!("{:.1} MB", bytes as f64 / 1e6)
+    } else if bytes >= 1_000 {
+        format!("{:.0} KB", bytes as f64 / 1e3)
+    } else {
+        format!("{bytes} B")
+    }
+}
+
+pub fn format_eta(seconds: Option<u64>) -> String {
+    match seconds {
+        None => "计算中".into(),
+        Some(s) if s < 60 => format!("{s} 秒"),
+        Some(s) if s < 3600 => format!("{} 分 {:02} 秒", s / 60, s % 60),
+        Some(s) => format!("{} 小时 {:02} 分", s / 3600, (s % 3600) / 60),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn updates_hd_disk_counts_retained_images_and_active_downloads() {
+        let parts: Vec<HdPartEntry> = [10, 20, 15]
+            .into_iter()
+            .map(|n| {
+                serde_json::from_value(
+            serde_json::json!({"name":format!("{n}.zip"), "bytes":n, "sha256":"a".repeat(64),
+                "disk_required_bytes":2*n,"source_hashes":[]})
+        ).unwrap()
+            })
+            .collect();
+        assert_eq!(hd_space(&parts, false), 65);
+        assert_eq!(hd_space(&parts, true), 90);
+    }
+
+    #[test]
+    fn updates_expansion_distinguishes_full_and_delta_revisions() {
+        let mut entry = Catalogue::default_expansions()
+            .remove(&WorkId::TomoyoAfter)
+            .unwrap();
+        assert!(!expansion_available(&entry, 0));
+        entry.latest_revision = 2;
+        entry.full_package = Some(serde_json::from_value(serde_json::json!({
+            "tag":"expansion-tomoyo-after-r2", "packaging":"zip", "disk_required_bytes":10, "files":[]
+        })).unwrap());
+        assert!(expansion_available(&entry, 0));
+        assert!(!expansion_available(&entry, 2));
+        entry.deltas = [3, 2]
+            .into_iter()
+            .map(|n| {
+                serde_json::from_value(serde_json::json!({
+                    "tag":format!("content-tomoyo-after-r{n}"), "revision":n,"work":"tomoyo-after",
+                    "min_engine_version":"2.2.0", "published_at":"2026-12-14T10:13:14Z",
+                    "packaging":"zip","effective_timing":"next_view_open","files":[]
+                }))
+                .unwrap()
+            })
+            .collect();
+        assert_eq!(expansion_pending(&entry, 0).len(), 1);
+        assert!(expansion_available(&entry, 2));
+        assert!(!expansion_available(&entry, 3));
+        entry.min_engine_version = "99.0.0".into();
+        assert!(!expansion_available(&entry, 2));
+    }
 
     fn index() -> String {
         json!({
@@ -251,8 +1356,8 @@ mod tests {
 
     #[test]
     fn updates_linux_version_is_numeric_and_links_are_local_to_the_repository() {
-        let catalogue = parse(index().as_bytes()).unwrap();
-        let game = &catalogue[&Kind::Game];
+        let catalogue = parse_v1(index().as_bytes()).unwrap();
+        let game = catalogue.game.as_ref().unwrap();
         assert!(game.newer_game("2.9.9"));
         assert!(!game.newer_game("2.10.0"));
         assert!(!game.newer_game("3.0.0"));
@@ -260,8 +1365,11 @@ mod tests {
             game.link(),
             format!("https://github.com/{REPO}/releases/tag/v2.10.0")
         );
-        assert_eq!(catalogue[&Kind::Double].pack_date(), Some(20261214));
-        assert!(!catalogue.contains_key(&Kind::Quad));
+        assert_eq!(
+            catalogue.hd_2x.as_ref().unwrap().pack_date(),
+            Some(20261214)
+        );
+        assert!(catalogue.hd_4x.is_none());
     }
 
     #[test]
@@ -275,9 +1383,12 @@ mod tests {
             ("linux-x86_64", "absent"),
             ("调整设置", "第一行\\n第二行"),
         ] {
-            assert!(parse(index().replace(from, to).as_bytes()).is_err(), "{to}");
+            assert!(
+                parse_v1(index().replace(from, to).as_bytes()).is_err(),
+                "{to}"
+            );
         }
-        assert!(parse(format!("{}{}", index(), " ".repeat(LIMIT as usize)).as_bytes()).is_err());
+        assert!(parse_v1(format!("{}{}", index(), " ".repeat(LIMIT as usize)).as_bytes()).is_err());
     }
 
     #[test]
@@ -291,9 +1402,9 @@ mod tests {
         feed["patches"][&key] = part(1);
         feed["patch_series"][&key] = json!([part(4), part(2)]);
         feed["patch_series"][&key][0]["paths"] = json!(["assets/art/chapter-one/BG001.png"]);
-        let read = |v: &serde_json::Value| parse(v.to_string().as_bytes());
+        let read = |v: &serde_json::Value| parse_v1(v.to_string().as_bytes());
         let catalogue = read(&feed).unwrap();
-        let parts = &catalogue[&Kind::Patch].pending;
+        let parts = &catalogue.legacy_patch.as_ref().unwrap().pending;
         assert_eq!(
             parts
                 .iter()
@@ -314,14 +1425,17 @@ mod tests {
     fn updates_art_revisions_are_scoped_to_the_running_build() {
         let mut feed: serde_json::Value = serde_json::from_str(&index()).unwrap();
         let key = format!("v{VERSION}");
-        let read = |v: &serde_json::Value| parse(v.to_string().as_bytes());
-        assert!(!read(&feed).unwrap().contains_key(&Kind::Patch));
+        let read = |v: &serde_json::Value| parse_v1(v.to_string().as_bytes());
+        assert!(read(&feed).unwrap().legacy_patch.is_none());
         let patch = json!({"tag":format!("patch-{key}-12"),"bytes":1234,
             "sha256":"a".repeat(64),"published_at":"2026-12-20T10:20:30Z"});
         feed["patch_series"] = json!({"v0.0.0":[patch]});
-        assert!(!read(&feed).unwrap().contains_key(&Kind::Patch));
+        assert!(read(&feed).unwrap().legacy_patch.is_none());
         feed["patch_series"][&key] = json!([patch]);
-        assert_eq!(read(&feed).unwrap()[&Kind::Patch].revision(), Some(12));
+        assert_eq!(
+            read(&feed).unwrap().legacy_patch.unwrap().revision(),
+            Some(12)
+        );
         feed["patch_series"][&key][0]["sha256"] = json!("short");
         assert!(read(&feed).is_err());
         feed["patch_series"][&key][0]["sha256"] = json!("b".repeat(64));
@@ -332,7 +1446,7 @@ mod tests {
     #[test]
     fn updates_use_only_github_for_the_index_and_fall_back_on_invalid_data() {
         let mut requests = vec![];
-        let data = fetch_index(|url| {
+        let data = fetch_v1_index(|url| {
             requests.push(url.to_owned());
             Ok(if url == FEED {
                 "<html>".to_owned()
@@ -342,7 +1456,7 @@ mod tests {
         })
         .unwrap();
         assert_eq!(requests, [FEED, API_FEED]);
-        assert_eq!(data[&Kind::Game].tag, "v2.10.0");
-        assert!(fetch_index(|_| anyhow::bail!("offline")).is_err());
+        assert_eq!(data.game.unwrap().tag, "v2.10.0");
+        assert!(fetch_v1_index(|_| anyhow::bail!("offline")).is_err());
     }
 }

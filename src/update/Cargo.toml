@@ -1,0 +1,27 @@
+[package]
+name = "clannad-update"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+description = "Cross-platform signed update manifest, unified downloader, archive unpacker, content overlay and self-update core for CLANNAD remake"
+publish = false
+
+[dependencies]
+anyhow = "1"
+base64 = "0.23"
+chrono = { version = "0.4.42", default-features = false, features = ["clock"] }
+crc32fast = "1"
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+ring = "0.17"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1", features = ["fs", "process"] }
+
+[lib]
+name = "clannad_update"
+path = "lib.rs"

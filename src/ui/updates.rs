@@ -1,8 +1,13 @@
-//! Manual version checks from the System settings footer.
+//! Manual version checks and unified in-game update manager from System settings.
 mod draw;
-use super::{Ui, View, contains};
+use super::{Signal, Ui, View, contains};
 use crate::render::hd_art::{self, Installed, patch};
 use crate::updates::{self, Catalogue, Kind, Release};
+use clannad_update::{
+    WorkId,
+    download::{TaskSnapshot, TaskStatus},
+    expansion::ExpansionStatus,
+};
 use std::{
     process::{Command, Stdio},
     sync::mpsc::{self, Receiver, TryRecvError},
@@ -10,22 +15,135 @@ use std::{
 };
 use winit::keyboard::{Key, NamedKey};
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// Validate with the same schemas and texture map as the consumer before
+/// committing a group. A syntactically valid but empty catalog is unusable.
+pub(crate) fn validate_update_asset(
+    kind: clannad_update::content_pack::AssetKind,
+    path: &str,
+    bytes: &[u8],
+) -> anyhow::Result<()> {
+    use clannad_update::content_pack::AssetKind::*;
+    match kind {
+        AchievementCatalog => super::achievements::validate_catalog(bytes)?,
+        CgGalleryCatalog => super::cg_gallery::validate_catalog(bytes)?,
+        CgGalleryPeople => {
+            let people: Vec<(&str, Vec<&str>)> = serde_json::from_slice(bytes)?;
+            anyhow::ensure!(!people.is_empty(), "人物列表为空");
+        }
+        MusicRoomCatalog => super::music_room::validate_catalog(bytes)?,
+        Checkpoints => super::continuation::validate_checkpoints(bytes)?,
+        TimelineLayout => super::timeline::validate_layout(bytes)?,
+        UiAsset | ArtThumbnail => {
+            anyhow::ensure!(patch::accepts_overlay_ui(path), "未接入的界面图片：{path}")
+        }
+        StandardArt | ArtQ98 => {
+            // New expansion files can be installed before BOOK is loaded on restart.
+            if clannad_remake::content::active_work() == WorkId::Main
+                || clannad_remake::content::active().is_some()
+            {
+                anyhow::ensure!(
+                    patch::accepts_overlay_art(path) || patch::accepts_overlay_ui(path),
+                    "未接入的美术路径：{path}"
+                );
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Control {
     Check,
     Details(Kind),
     Back,
     Download,
+    InstallNow,
+    InstallLater,
+    PauseResume,
+    CancelTask,
+    CycleRoute,
+    SelectHdScale(u32),
+    SelectExpansion(usize),
+    UninstallExpansion,
+    ConfirmRemoval,
     PatchRelease,
-    ImportPatch,
-    CancelPatch,
+    ImportLocal,
     Close,
 }
 
-#[derive(Clone, Copy)]
-enum Pane {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Pane {
     Menu,
     Detail(Kind),
+    RemoveExpansion(usize),
+}
+
+// Keep keyboard navigation and the visible footer on the same set of actions.
+struct ExpansionPanel {
+    status: ExpansionStatus,
+    revision: u32,
+    available: bool,
+    installing: bool,
+    in_use: bool,
+    actions: Vec<(Control, &'static str)>,
+}
+
+impl ExpansionPanel {
+    fn for_state(
+        work: &WorkId,
+        status: ExpansionStatus,
+        revision: u32,
+        available: bool,
+        installing: bool,
+        in_use: bool,
+    ) -> Self {
+        use Control::*;
+        let managed = matches!(status, ExpansionStatus::InstalledManaged(_));
+        let installed = !matches!(status, ExpansionStatus::NotInstalled);
+        let local = *work == WorkId::TomoyoAfter;
+        let mut actions = Vec::new();
+        if !installing && !in_use {
+            if managed {
+                actions.push((UninstallExpansion, "移除扩展包"));
+            } else if !available && local {
+                actions.push((Back, "返回"));
+            }
+            if local {
+                actions.push((
+                    ImportLocal,
+                    if managed {
+                        "导入更新包"
+                    } else {
+                        "本地导入"
+                    },
+                ));
+            }
+            if available {
+                actions.push((
+                    Download,
+                    if installed {
+                        "在线更新"
+                    } else {
+                        "下载安装"
+                    },
+                ));
+            } else if managed {
+                actions.push((Close, "完成"));
+            }
+        }
+        if actions.is_empty() {
+            actions.push((Close, if installing { "后台安装" } else { "完成" }));
+        }
+        Self {
+            status,
+            revision,
+            available,
+            installing,
+            in_use,
+            actions,
+        }
+    }
 }
 
 struct PatchJob {
@@ -34,12 +152,11 @@ struct PatchJob {
     result: Receiver<anyhow::Result<usize>>,
 }
 
-#[derive(Default)]
 pub(super) struct State {
     patch_job: Option<PatchJob>,
     patch_message: Option<String>,
     failed_download: Option<u32>,
-    catalogue: Catalogue,
+    pub(super) catalogue: Catalogue,
     request: Option<Receiver<anyhow::Result<Catalogue>>>,
     browser: Option<Receiver<bool>>,
     failed: bool,
@@ -50,6 +167,33 @@ pub(super) struct State {
     max_offset: f32,
     track: super::Rect,
     dragging: bool,
+    pub(super) selected_hd_scale: u32,
+    pub(super) selected_expansion: usize,
+    pub(super) status_note: Option<String>,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        Self {
+            patch_job: None,
+            patch_message: None,
+            failed_download: None,
+            catalogue: Catalogue::default(),
+            request: None,
+            browser: None,
+            failed: false,
+            pane: None,
+            focus: None,
+            opened: None,
+            offset: 0.,
+            max_offset: 0.,
+            track: [0.; 4],
+            dragging: false,
+            selected_hd_scale: 4,
+            selected_expansion: 0,
+            status_note: None,
+        }
+    }
 }
 
 impl State {
@@ -66,8 +210,8 @@ impl State {
         if self.patch_job.is_some() {
             return false;
         }
-        match self.catalogue.get(&Kind::Patch) {
-            Some(r) => newer(Kind::Patch, r) && self.failed_patch(r).is_some(),
+        match self.catalogue.legacy_patch.as_ref() {
+            Some(r) => newer_legacy_patch(r) && self.failed_patch(r).is_some(),
             None => self.failed && self.request.is_none(),
         }
     }
@@ -91,49 +235,144 @@ impl State {
     pub(super) fn end_drag(&mut self) -> bool {
         std::mem::take(&mut self.dragging)
     }
-}
 
-fn installed(kind: Kind) -> Installed {
-    match kind {
-        Kind::Double => hd_art::installed().releases()[0],
-        Kind::Quad => hd_art::installed().releases()[1],
-        Kind::Game | Kind::Patch => unreachable!(),
+    pub(super) fn active_expansion_work(&self) -> WorkId {
+        WorkId::EXPANSIONS
+            .get(self.selected_expansion)
+            .cloned()
+            .unwrap_or(WorkId::TomoyoAfter)
     }
 }
 
-fn newer(kind: Kind, release: &Release) -> bool {
-    match kind {
-        Kind::Game => release.newer_game(updates::VERSION),
-        Kind::Patch => {
-            !release.pending.is_empty() || release.revision().is_some_and(|n| n > patch::revision())
-        }
-        _ => {
-            matches!(installed(kind),Installed::Dated(day) if release.pack_date().is_some_and(|latest|latest>day))
-        }
+pub(super) fn installed_hd(scale: u32) -> Installed {
+    match scale {
+        2 => hd_art::installed().releases()[0],
+        4 => hd_art::installed().releases()[1],
+        _ => Installed::Missing,
     }
+}
+
+pub(super) fn newer_legacy_patch(release: &Release) -> bool {
+    !release.pending.is_empty() || release.revision().is_some_and(|n| n > patch::revision())
+}
+
+pub(super) fn newer_hd_release(scale: u32, release: &Release) -> bool {
+    matches!(
+        installed_hd(scale),
+        Installed::Dated(day) if release.pack_date().is_some_and(|latest| latest > day)
+    )
 }
 
 impl Ui {
-    fn start_patch(&mut self, online: bool) {
+    fn expansion_panel(&self, work: &WorkId) -> ExpansionPanel {
+        let status = updates::expansion_status(work);
+        let revision = match &status {
+            ExpansionStatus::InstalledManaged(meta) if *work == WorkId::TomoyoAfter => {
+                meta.revision
+            }
+            ExpansionStatus::InstalledManaged(_) => updates::expansion_store()
+                .map(|s| s.installed_revision(work))
+                .unwrap_or_default(),
+            _ => 0,
+        };
+        let available = self
+            .updates
+            .catalogue
+            .expansions
+            .get(work)
+            .is_some_and(|e| updates::expansion_available(e, revision));
+        ExpansionPanel::for_state(
+            work,
+            status,
+            revision,
+            available,
+            *work == WorkId::TomoyoAfter && updates::local_installing(),
+            clannad_remake::content::active_work() == *work,
+        )
+    }
+
+    pub(super) fn open_tomoyo_updates(&mut self) {
+        self.updates.status_note = None;
+        self.perform(super::Action::Open(View::Settings));
+        self.settings_tab = 4;
+        self.updates.selected_expansion = 0;
+        self.updates.pane = Some(Pane::Detail(Kind::Expansions));
+        self.updates.offset = 0.;
+        self.updates.max_offset = 0.;
+        self.updates.opened = Some(Instant::now());
+        self.updates.focus = Some(Control::Close);
+        self.panel.focus = None;
+        self.buttons.clear();
+        self.request_updates();
+    }
+
+    pub(super) fn open_hd_updates_from_settings(&mut self) {
+        if let Some(snap) = self.hd_import.active_online_task() {
+            let work = clannad_remake::content::active_work();
+            self.updates.selected_hd_scale = if snap.task_id == updates::hd_task_id(&work, 2) {
+                2
+            } else {
+                4
+            };
+        }
+        self.hd_import.prompt = None;
+        self.updates.pane = Some(Pane::Detail(Kind::HdArt));
+        self.updates.offset = 0.;
+        self.updates.max_offset = 0.;
+        self.updates.opened = Some(Instant::now());
+        self.updates.status_note = None;
+        self.updates.focus = Some(Control::Close);
+        self.panel.focus = None;
+        self.buttons.clear();
+        if self.updates.catalogue.hd_v2.is_empty()
+            && self.updates.catalogue.hd_2x.is_none()
+            && self.updates.catalogue.hd_4x.is_none()
+            && self.updates.request.is_none()
+        {
+            self.request_updates();
+        }
+    }
+
+    pub(super) fn active_task_id(&self, kind: Kind) -> Option<String> {
+        let work = clannad_remake::content::active_work();
+        match kind {
+            Kind::Game => self
+                .updates
+                .catalogue
+                .game
+                .as_ref()
+                .map(|g| updates::game_task_id(&g.tag)),
+            Kind::Content if work.is_expansion() => Some(updates::expansion_task_id(&work)),
+            Kind::Content => Some(updates::content_task_id(&work)),
+            Kind::HdArt => Some(updates::hd_task_id(&work, self.updates.selected_hd_scale)),
+            Kind::Expansions => Some(updates::expansion_task_id(
+                &self.updates.active_expansion_work(),
+            )),
+        }
+    }
+
+    pub(super) fn task_snapshot(&self, kind: Kind) -> Option<TaskSnapshot> {
+        let id = self.active_task_id(kind)?;
+        updates::downloader().snapshot(&id)
+    }
+
+    fn start_legacy_patch(&mut self, online: bool) {
         if self.updates.patch_job.is_some() {
             return;
         }
         let source = if online {
-            let Some(release) = self
-                .updates
-                .catalogue
-                .get(&Kind::Patch)
-                .filter(|r| newer(Kind::Patch, r))
-            else {
+            let Some(release) = self.updates.catalogue.legacy_patch.as_ref().filter(|r| {
+                clannad_remake::content::active_work() == WorkId::Main && newer_legacy_patch(r)
+            }) else {
                 return;
             };
             patch::Source::Online(release.pending.clone())
         } else {
             let Some(paths) = rfd::FileDialog::new()
-                .set_title("选择美术更新包或图片，可多选")
+                .set_title("选择内容/美术更新包或图片，可多选")
                 .add_filter("美术图片与更新包", &["png", "webp", "zip"])
                 .add_filter("美术图片", &["png", "webp"])
-                .add_filter("美术更新包", &["zip"])
+                .add_filter("更新包", &["zip"])
                 .pick_files()
             else {
                 return;
@@ -145,9 +384,9 @@ impl Ui {
         let (tx, result) = mpsc::channel();
         if std::thread::Builder::new()
             .name("art-patch".into())
-            .spawn(move || {
+            .spawn(hd_art::for_current_work(move || {
                 let _ = tx.send(patch::install(source, &worker));
-            })
+            }))
             .is_err()
         {
             self.updates.patch_message = Some("无法开始更新，请稍后重试。".into());
@@ -174,28 +413,28 @@ impl Ui {
             Err(TryRecvError::Empty) => return,
             Err(_) => "更新中断，请重试。".to_owned(),
             Ok(Err(e)) => {
-                eprintln!("美术更新失败：{e:#}");
+                eprintln!("内容更新失败：{e:#}");
                 if let Some(err) = e.downcast_ref::<patch::DownloadFailed>() {
                     self.updates.failed_download = Some(err.0);
                 }
                 let text = e.to_string();
                 if text.chars().any(char::is_control) || text.len() > 180 {
-                    "美术包无法使用，请重新下载。".to_owned()
+                    "更新包无法使用，请重新下载。".to_owned()
                 } else {
                     text
                 }
             }
             Ok(Ok(count)) => {
                 if job.online {
-                    self.updates.catalogue.remove(&Kind::Patch);
+                    self.updates.catalogue.legacy_patch = None;
                 } else {
                     patch::refresh(&mut self.updates.catalogue);
                 }
-                format!("美术更新已生效，共 {count} 张图片。")
+                format!("内容更新已生效，共 {count} 张图片。")
             }
         };
         self.updates.patch_job = None;
-        if matches!(self.updates.pane, Some(Pane::Detail(Kind::Patch))) {
+        if matches!(self.updates.pane, Some(Pane::Detail(Kind::Content))) {
             self.updates.patch_message = Some(message);
             self.updates.offset = 0.;
             self.updates.focus = Some(Control::Close);
@@ -209,8 +448,12 @@ impl Ui {
         if self.updates.request.is_some() {
             return;
         }
-        self.updates.catalogue.clear();
+        self.updates.catalogue = Catalogue {
+            expansions: Catalogue::default_expansions(),
+            ..Default::default()
+        };
         self.updates.failed = false;
+        self.updates.status_note = None;
         let (tx, rx) = mpsc::channel();
         if std::thread::Builder::new()
             .name("version-check".into())
@@ -227,6 +470,34 @@ impl Ui {
 
     pub(super) fn poll_updates(&mut self) {
         self.poll_patch();
+        if self.view == View::Title || (self.view == View::Settings && self.previous == View::Title)
+        {
+            self.activate_pending_updates();
+        }
+        if let Some((task_id, outcome)) = updates::take_install_event() {
+            if task_id == updates::content_task_id(&WorkId::Main)
+                && clannad_remake::content::active_work() == WorkId::Main
+            {
+                patch::refresh(&mut self.updates.catalogue);
+            }
+            let success = outcome.is_ok();
+            let msg = outcome.unwrap_or_else(|msg| msg);
+            if let Some(Pane::Detail(kind)) = self.updates.pane
+                && self.active_task_id(kind).as_ref() == Some(&task_id)
+            {
+                // Installed revisions are read live, so only errors need another line.
+                self.updates.status_note = if kind == Kind::Expansions && success {
+                    None
+                } else {
+                    Some(msg.clone())
+                };
+                self.updates.offset = 0.;
+                self.updates.dragging = false;
+                self.updates.focus = Some(Control::Close);
+                self.buttons.clear();
+            }
+            self.notify(msg);
+        }
         if let Some(rx) = &self.updates.request {
             match rx.try_recv() {
                 Err(TryRecvError::Empty) => {}
@@ -250,11 +521,9 @@ impl Ui {
                 self.updates.focus = if self.updates.failed {
                     Some(Control::Check)
                 } else {
-                    self.updates
-                        .catalogue
-                        .keys()
-                        .next()
-                        .copied()
+                    Kind::ALL
+                        .into_iter()
+                        .find(|&k| self.updates.catalogue.has_entry(k))
                         .map(Control::Details)
                 };
             }
@@ -272,25 +541,60 @@ impl Ui {
         }
     }
 
-    fn can_download(&self, kind: Kind) -> bool {
-        self.updates.catalogue.get(&kind).is_some_and(|item| {
-            newer(kind, item)
-                || (matches!(kind, Kind::Double | Kind::Quad)
-                    && matches!(installed(kind), Installed::Missing | Installed::Undated))
-        })
+    pub(super) fn can_download_game(&self) -> bool {
+        self.updates
+            .catalogue
+            .game
+            .as_ref()
+            .is_some_and(|g| g.newer_game(updates::VERSION))
+    }
+
+    pub(super) fn staged_game_version(&self) -> Option<String> {
+        let g = self.updates.catalogue.game.as_ref()?;
+        if !g.newer_game(updates::VERSION) {
+            return None;
+        }
+        let ver = g.tag.trim_start_matches('v');
+        let digest = self
+            .updates
+            .catalogue
+            .game_v2
+            .as_ref()?
+            .1
+            .payload_sha256
+            .as_deref()?;
+        updates::find_staged_game(ver, digest).map(|_| ver.to_owned())
     }
 
     fn open_release(&mut self, kind: Kind) {
         if self.updates.browser.is_some() {
             return;
         }
-        let url = match self.updates.catalogue.get(&kind) {
-            Some(release) if kind == Kind::Patch => {
-                self.updates.failed_patch(release).unwrap_or(release).link()
+        let url = match kind {
+            Kind::Game => match self.updates.catalogue.game.as_ref() {
+                Some(r) => r.link(),
+                None => return,
+            },
+            Kind::Content => match self.updates.catalogue.legacy_patch.as_ref() {
+                Some(release) => self.updates.failed_patch(release).unwrap_or(release).link(),
+                None => format!("https://github.com/{}/releases", updates::REPO),
+            },
+            Kind::HdArt => {
+                let scale = self.updates.selected_hd_scale;
+                if clannad_remake::content::active_work() != WorkId::Main {
+                    return;
+                }
+                let rel = if scale == 2 {
+                    self.updates.catalogue.hd_2x.as_ref()
+                } else {
+                    self.updates.catalogue.hd_4x.as_ref()
+                };
+                match rel {
+                    Some(r) => r.link(),
+                    None => format!("https://github.com/{}/releases", updates::REPO),
+                }
             }
-            Some(release) => release.link(),
-            None if kind == Kind::Patch => format!("https://github.com/{}/releases", updates::REPO),
-            None => return,
+            Kind::Expansions => format!("https://github.com/{}/releases", updates::REPO),
         };
         let (tx, rx) = mpsc::channel();
         self.updates.browser = Some(rx);
@@ -316,7 +620,75 @@ impl Ui {
         self.buttons.clear();
     }
 
-    pub(super) fn update_control(&mut self, control: Control) {
+    fn start_unified_download(&mut self, kind: Kind) {
+        let route_policy = self.settings.update_route;
+        let work = clannad_remake::content::active_work();
+        match kind {
+            Kind::Game => {
+                if let (Some((rel, art)), Some(env)) = (
+                    self.updates.catalogue.game_v2.as_ref(),
+                    self.updates.catalogue.signed_v2.as_ref(),
+                ) {
+                    match updates::start_game_download(rel, art, env.clone(), route_policy) {
+                        Ok(_) => self.updates.status_note = None,
+                        Err(e) => self.updates.status_note = Some(format!("{e:#}")),
+                    }
+                } else {
+                    // Legacy v1 catalogue lacks per-file verified artifact table -> open release page safely.
+                    self.open_release(Kind::Game);
+                }
+            }
+            Kind::Content => {
+                let pending_v2 = self.updates.catalogue.pending_content_for(&work);
+                if !pending_v2.is_empty() {
+                    match updates::start_content_download(
+                        work,
+                        pending_v2,
+                        self.save_dir.clone(),
+                        route_policy,
+                    ) {
+                        Ok(_) => self.updates.status_note = None,
+                        Err(e) => self.updates.status_note = Some(format!("{e:#}")),
+                    }
+                } else {
+                    self.start_legacy_patch(true);
+                }
+            }
+            Kind::HdArt => {
+                let scale = self.updates.selected_hd_scale;
+                if let Some(pack) = self
+                    .updates
+                    .catalogue
+                    .hd_v2
+                    .get(&work)
+                    .and_then(|m| m.get(&scale))
+                {
+                    match updates::start_hd_download(pack, route_policy) {
+                        Ok(_) => self.updates.status_note = None,
+                        Err(e) => self.updates.status_note = Some(format!("{e:#}")),
+                    }
+                } else {
+                    self.open_release(Kind::HdArt);
+                }
+            }
+            Kind::Expansions => {
+                let exp_work = self.updates.active_expansion_work();
+                if let Some(entry) = self.updates.catalogue.expansions.get(&exp_work) {
+                    if entry.full_package.is_some() {
+                        match updates::start_expansion_download(entry, route_policy) {
+                            Ok(_) => self.updates.status_note = None,
+                            Err(e) => self.updates.status_note = Some(format!("{e:#}")),
+                        }
+                    } else {
+                        self.updates.status_note =
+                            Some(format!("《{}》独立资源包尚未发布。", entry.title));
+                    }
+                }
+            }
+        }
+    }
+
+    pub(super) fn update_control(&mut self, control: Control) -> Signal {
         use Control::*;
         match (self.updates.pane, control) {
             (None | Some(Pane::Menu), Check)
@@ -332,26 +704,160 @@ impl Ui {
                 self.updates.opened = Some(Instant::now());
                 self.request_updates();
             }
-            (Some(Pane::Menu), Details(kind))
-                if kind == Kind::Patch || self.updates.catalogue.contains_key(&kind) =>
-            {
+            (Some(Pane::Menu), Details(kind)) if self.updates.catalogue.has_entry(kind) => {
                 self.updates.pane = Some(Pane::Detail(kind));
                 self.updates.offset = 0.;
                 self.updates.max_offset = 0.;
                 self.updates.opened = Some(Instant::now());
                 self.updates.patch_message = None;
+                self.updates.status_note = None;
                 self.updates.focus = Some(Close);
             }
-            (Some(Pane::Detail(Kind::Patch)), ImportPatch) => self.start_patch(false),
-            (Some(Pane::Detail(Kind::Patch)), Download) => self.start_patch(true),
-            (Some(Pane::Detail(Kind::Patch)), PatchRelease) if self.updates.patch_fallback() => {
-                self.open_release(Kind::Patch);
+            (Some(Pane::Detail(Kind::Expansions)), ImportLocal)
+                if self.updates.active_expansion_work() == WorkId::TomoyoAfter
+                    && !updates::tomoyo_busy() =>
+            {
+                if let Some(path) = rfd::FileDialog::new()
+                    .set_title("选择《智代 After》完整篇章或差分 ZIP")
+                    .add_filter("智代 After 篇章包", &["zip"])
+                    .pick_file()
+                {
+                    self.updates.offset = 0.;
+                    self.updates.focus = Some(Close);
+                    self.updates.status_note = updates::import_tomoyo_zip(path)
+                        .err()
+                        .map(|e| format!("{e:#}"));
+                }
             }
-            (Some(Pane::Detail(Kind::Patch)), CancelPatch) => {
-                if let Some(job) = &self.updates.patch_job {
+            (Some(Pane::Detail(Kind::Content)), ImportLocal) => self.start_legacy_patch(false),
+            (Some(Pane::Detail(Kind::HdArt)), ImportLocal) => {
+                self.close_update();
+                self.hd_control(super::hd_import::Control::Open);
+                return Signal::None;
+            }
+            (Some(Pane::Detail(Kind::Content)), PatchRelease) if self.updates.patch_fallback() => {
+                self.open_release(Kind::Content);
+            }
+            (Some(Pane::Detail(Kind::HdArt)), SelectHdScale(scale)) => {
+                if matches!(scale, 2 | 4) {
+                    self.updates.selected_hd_scale = scale;
+                    self.updates.offset = 0.;
+                    self.updates.status_note = None;
+                }
+            }
+            (Some(Pane::Detail(Kind::Expansions)), SelectExpansion(idx)) => {
+                if idx < WorkId::EXPANSIONS.len() {
+                    self.updates.selected_expansion = idx;
+                    self.updates.offset = 0.;
+                    self.updates.status_note = None;
+                }
+            }
+            (Some(Pane::Detail(Kind::Expansions)), UninstallExpansion) => {
+                let work = self.updates.active_expansion_work();
+                if self
+                    .expansion_panel(&work)
+                    .actions
+                    .iter()
+                    .any(|(a, _)| *a == UninstallExpansion)
+                {
+                    self.updates.pane =
+                        Some(Pane::RemoveExpansion(self.updates.selected_expansion));
+                    self.updates.focus = Some(Back);
+                    self.updates.dragging = false;
+                    self.updates.offset = 0.;
+                }
+            }
+            (Some(Pane::RemoveExpansion(index)), Back | Close | ConfirmRemoval) => {
+                self.updates.pane = Some(Pane::Detail(Kind::Expansions));
+                self.updates.focus = Some(Close);
+                self.updates.offset = 0.;
+                if control == ConfirmRemoval && index == self.updates.selected_expansion {
+                    let work = self.updates.active_expansion_work();
+                    match updates::uninstall_expansion(&work) {
+                        Ok(()) => {
+                            self.updates.status_note = None;
+                            self.notify(format!(
+                                "已移除《{}》扩展包，游玩进度已保留。",
+                                work.title()
+                            ));
+                        }
+                        Err(e) => self.updates.status_note = Some(format!("移除失败：{e:#}")),
+                    }
+                }
+            }
+            (Some(Pane::Detail(Kind::Game)), InstallNow) => {
+                if let Some(ver) = self.staged_game_version()
+                    && let Some(digest) = self
+                        .updates
+                        .catalogue
+                        .game_v2
+                        .as_ref()
+                        .and_then(|(_, a)| a.payload_sha256.as_deref())
+                {
+                    match updates::prepare_desktop_install(&ver, digest) {
+                        Ok(plan_path) => {
+                            self.buttons.clear();
+                            return Signal::InstallGameUpdate(plan_path);
+                        }
+                        Err(e) => {
+                            self.updates.status_note = Some(format!("{e:#}"));
+                        }
+                    }
+                }
+            }
+            (Some(Pane::Detail(Kind::Game)), InstallLater) => {
+                self.updates.status_note =
+                    Some("已保留安装包，下次点「立即安装」前会重新校验，无需重复下载。".into());
+                self.close_update();
+                return Signal::None;
+            }
+            (Some(Pane::Detail(kind)), Download) => self.start_unified_download(kind),
+            (Some(Pane::Detail(kind)), PauseResume) => {
+                if let Some(id) = self.active_task_id(kind) {
+                    if let Some(snap) = updates::downloader().snapshot(&id) {
+                        if snap.is_active() {
+                            updates::downloader().pause(&id);
+                        } else if matches!(snap.status, TaskStatus::Paused | TaskStatus::Failed(_))
+                        {
+                            self.start_unified_download(kind);
+                        }
+                    }
+                }
+            }
+            (Some(Pane::Detail(kind)), CancelTask) => {
+                if kind == Kind::Content
+                    && let Some(job) = &self.updates.patch_job
+                {
                     job.progress
                         .cancel
                         .store(true, std::sync::atomic::Ordering::Relaxed);
+                } else if let Some(id) = self.active_task_id(kind) {
+                    updates::downloader().cancel(&id, true);
+                }
+            }
+            (Some(Pane::Detail(kind)), CycleRoute) => {
+                let has_p2p = match kind {
+                    Kind::Game => self
+                        .updates
+                        .catalogue
+                        .game_v2
+                        .as_ref()
+                        .is_some_and(|(_, a)| a.p2p.is_some()),
+                    Kind::HdArt => {
+                        let work = clannad_remake::content::active_work();
+                        self.updates
+                            .catalogue
+                            .hd_v2
+                            .get(&work)
+                            .and_then(|m| m.get(&self.updates.selected_hd_scale))
+                            .is_some_and(|p| p.p2p.is_some())
+                    }
+                    _ => true,
+                };
+                self.settings.update_route = self.settings.update_route.cycle(has_p2p);
+                self.save_settings();
+                if let Some(id) = self.active_task_id(kind) {
+                    updates::downloader().set_route_policy(&id, self.settings.update_route);
                 }
             }
             (Some(Pane::Detail(kind)), Back) => {
@@ -359,72 +865,110 @@ impl Ui {
                 self.updates.focus = Some(Details(kind));
                 self.updates.dragging = false;
             }
-            (Some(Pane::Detail(kind)), Download) if self.can_download(kind) => {
-                self.open_release(kind)
-            }
             (Some(_), Close) => self.close_update(),
-            _ => return,
+            _ => return Signal::None,
         }
         self.buttons.clear();
+        Signal::None
     }
 
     // Keep focus inside the floating menu/dialog even on the first frame,
     // before button rectangles have been repainted.
-    pub(super) fn update_key(&mut self, key: &Key) -> bool {
+    pub(super) fn update_key(&mut self, key: &Key) -> Option<Signal> {
         use Control::*;
         use NamedKey::{
             ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Enter, Escape, PageDown, PageUp, Space, Tab,
         };
-        let Some(pane) = self.updates.pane else {
-            return false;
-        };
+        let pane = self.updates.pane?;
         self.menu.keyboard = true;
         let mut actions = Vec::new();
         match pane {
+            Pane::RemoveExpansion(_) => actions.extend([Back, ConfirmRemoval]),
             Pane::Menu => {
                 actions.extend(
                     Kind::ALL
                         .into_iter()
-                        .filter(|k| *k == Kind::Patch || self.updates.catalogue.contains_key(k))
+                        .filter(|k| self.updates.catalogue.has_entry(*k))
                         .map(Details),
                 );
                 if self.updates.failed {
                     actions.push(Check)
                 }
             }
-            Pane::Detail(Kind::Patch) => {
-                if self.updates.patch_job.is_some() {
-                    actions.extend([CancelPatch, Close]);
-                } else if self.updates.patch_fallback() {
-                    if self.updates.catalogue.contains_key(&Kind::Patch) {
-                        actions.push(Download);
-                    }
-                    actions.extend([ImportPatch, PatchRelease, Close]);
-                } else if self
-                    .updates
-                    .catalogue
-                    .get(&Kind::Patch)
-                    .is_some_and(|r| newer(Kind::Patch, r))
-                {
-                    actions.extend([ImportPatch, Download, Close]);
-                } else {
-                    actions.extend([ImportPatch, Close]);
-                }
-            }
             Pane::Detail(kind) => {
-                if self.can_download(kind) {
-                    actions.extend([Back, Download]);
+                let active_snap = self.task_snapshot(kind);
+                let running = active_snap.as_ref().is_some_and(|s| {
+                    matches!(
+                        s.status,
+                        TaskStatus::Running | TaskStatus::Paused | TaskStatus::Failed(_)
+                    )
+                });
+                if kind == Kind::Content && self.updates.patch_job.is_some() {
+                    actions.extend([CancelTask, Close]);
+                } else if active_snap.is_some_and(|s| s.status == TaskStatus::Installing) {
+                    actions.push(Close);
+                } else if running {
+                    actions.extend([PauseResume, CycleRoute, CancelTask, Close]);
+                } else {
+                    match kind {
+                        Kind::Game => {
+                            if self.staged_game_version().is_some() {
+                                actions.extend([InstallLater, InstallNow, Close]);
+                            } else if self.can_download_game() {
+                                actions.extend([Back, CycleRoute, Download, Close]);
+                            } else {
+                                actions.push(Close);
+                            }
+                        }
+                        Kind::Content => {
+                            if self.updates.patch_fallback() {
+                                if self.updates.catalogue.legacy_patch.is_some() {
+                                    actions.push(Download);
+                                }
+                                actions.extend([ImportLocal, PatchRelease, Close]);
+                            } else if self.has_content_updates() {
+                                actions.extend([ImportLocal, CycleRoute, Download, Close]);
+                            } else {
+                                actions.extend([ImportLocal, Close]);
+                            }
+                        }
+                        Kind::HdArt => {
+                            actions.extend([
+                                SelectHdScale(2),
+                                SelectHdScale(4),
+                                ImportLocal,
+                                CycleRoute,
+                                Download,
+                                Close,
+                            ]);
+                        }
+                        Kind::Expansions => {
+                            let work = self.updates.active_expansion_work();
+                            actions.extend([SelectExpansion(0), SelectExpansion(1)]);
+                            actions.extend(
+                                self.expansion_panel(&work)
+                                    .actions
+                                    .into_iter()
+                                    .map(|(action, _)| action),
+                            );
+                            if !actions.contains(&Close) {
+                                actions.push(Close);
+                            }
+                        }
+                    }
                 }
-                actions.push(Close);
             }
+        }
+        if actions.is_empty() {
+            actions.push(Close);
         }
         let i = actions
             .iter()
             .position(|a| Some(*a) == self.updates.focus)
             .unwrap_or(0);
         match key {
-            Key::Named(Escape) => self.close_update(),
-            Key::Named(Enter | Space) => self.update_control(actions[i]),
+            Key::Named(Escape) => return Some(self.update_control(Close)),
+            Key::Named(Enter | Space) => return Some(self.update_control(actions[i])),
             Key::Named(PageDown) => self.updates.scroll(135.),
             Key::Named(PageUp) => self.updates.scroll(-135.),
             Key::Named(ArrowUp | ArrowDown) if matches!(pane, Pane::Detail(_)) => {
@@ -442,7 +986,19 @@ impl Ui {
             }
             _ => {}
         }
-        true
+        Some(Signal::None)
+    }
+
+    pub(super) fn has_content_updates(&self) -> bool {
+        let work = clannad_remake::content::active_work();
+        !self.updates.catalogue.pending_content_for(&work).is_empty()
+            || work == WorkId::Main
+                && self
+                    .updates
+                    .catalogue
+                    .legacy_patch
+                    .as_ref()
+                    .is_some_and(newer_legacy_patch)
     }
 
     fn update_pointer(&self, point: (f32, f32)) -> (f32, f32) {
@@ -481,20 +1037,72 @@ mod tests {
     use crate::ui::{Action, tests::temporary_ui};
 
     fn example() -> Catalogue {
-        Catalogue::from([(
-            Kind::Game,
-            Release {
+        Catalogue {
+            game: Some(Release {
                 tag: "v99.5.0".into(),
                 published_at: "2026.12.18".into(),
                 notes: vec!["示例内容".repeat(12); 8],
-                parts: 0,
+                parts: 1,
                 sha256: String::new(),
                 paths: vec![],
                 pending: vec![],
                 delta: false,
                 bytes: 0,
-            },
-        )])
+            }),
+            expansions: Catalogue::default_expansions(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn updates_validate_catalogs_before_swapping_groups() {
+        use clannad_update::content_pack::AssetKind::*;
+        for (kind, data) in [
+            (
+                AchievementCatalog,
+                include_bytes!("../../assets/ui/achievements/catalog.json").as_slice(),
+            ),
+            (
+                CgGalleryCatalog,
+                include_bytes!("../../assets/cg-gallery/catalog.json").as_slice(),
+            ),
+            (
+                CgGalleryPeople,
+                include_bytes!("../../assets/cg-gallery/people.json").as_slice(),
+            ),
+            (
+                MusicRoomCatalog,
+                include_bytes!("../../assets/audio/music-room.json").as_slice(),
+            ),
+            (
+                Checkpoints,
+                include_bytes!("../../assets/story/checkpoints.json").as_slice(),
+            ),
+            (
+                TimelineLayout,
+                include_bytes!(concat!(env!("OUT_DIR"), "/timeline-layout.json")).as_slice(),
+            ),
+        ] {
+            validate_update_asset(kind, "", data).unwrap();
+            assert!(validate_update_asset(kind, "", b"[]").is_err());
+        }
+        assert!(validate_update_asset(UiAsset, "assets/ui/icons/controls.png", &[]).is_ok());
+        assert!(validate_update_asset(UiAsset, "assets/ui/unknown.png", &[]).is_err());
+    }
+
+    #[test]
+    fn updates_install_requires_durable_settings() {
+        let (mut ui, path) = temporary_ui("updates-save");
+        std::fs::create_dir_all(&path).unwrap();
+        let blocked = path.join("not-a-directory");
+        std::fs::write(&blocked, b"keep").unwrap();
+        ui.settings_path = blocked.join("settings.json");
+        assert!(ui.save_before_update().is_err());
+        assert_eq!(std::fs::read(&blocked).unwrap(), b"keep");
+        ui.settings_path = path.join("settings.json");
+        ui.save_before_update().unwrap();
+        assert!(ui.settings_path.is_file());
+        let _ = std::fs::remove_dir_all(path);
     }
 
     #[test]
@@ -509,21 +1117,21 @@ mod tests {
         let has = |ui: &Ui, control| {
             ui.buttons
                 .iter()
-                .any(|b| matches!(b.action,Action::Update(c) if c == control))
+                .any(|b| matches!(b.action, Action::Update(c) if c == control))
         };
         ui.frame();
-        assert!(has(&ui, Control::Details(Kind::Patch)));
-        ui.perform(Action::Update(Control::Details(Kind::Patch)));
+        assert!(has(&ui, Control::Details(Kind::Content)));
+        ui.perform(Action::Update(Control::Details(Kind::Content)));
         ui.frame();
-        assert!(has(&ui, Control::ImportPatch));
+        assert!(has(&ui, Control::ImportLocal));
         assert!(!has(&ui, Control::Download));
         assert!(has(&ui, Control::PatchRelease));
         ui.updates.failed = false;
-        let mut item = example().remove(&Kind::Game).unwrap();
+        let mut item = example().game.unwrap();
         item.tag = format!("patch-v{}-4294967295", updates::VERSION);
-        ui.updates.catalogue.insert(Kind::Patch, item);
+        ui.updates.catalogue.legacy_patch = Some(item);
         ui.frame();
-        assert!(has(&ui, Control::ImportPatch));
+        assert!(has(&ui, Control::ImportLocal));
         assert!(has(&ui, Control::Download));
         assert!(!has(&ui, Control::PatchRelease));
         let (tx, result) = mpsc::channel();
@@ -540,14 +1148,14 @@ mod tests {
         ui.frame();
         assert!(has(&ui, Control::PatchRelease));
         assert!(has(&ui, Control::Download));
-        assert!(has(&ui, Control::ImportPatch));
+        assert!(has(&ui, Control::ImportLocal));
         assert!(ui.updates.browser.is_none());
         ui.perform(Action::Update(Control::Close));
         ui.updates.pane = Some(Pane::Menu);
-        ui.perform(Action::Update(Control::Details(Kind::Patch)));
+        ui.perform(Action::Update(Control::Details(Kind::Content)));
         ui.frame();
         assert!(has(&ui, Control::PatchRelease));
-        ui.updates.catalogue.get_mut(&Kind::Patch).unwrap().tag =
+        ui.updates.catalogue.legacy_patch.as_mut().unwrap().tag =
             format!("patch-v{}-3", updates::VERSION);
         ui.frame();
         assert!(!has(&ui, Control::PatchRelease));
@@ -594,7 +1202,6 @@ mod tests {
         ui.perform(Action::Open(View::Settings));
         ui.menu.tick(1000, false);
         ui.perform(Action::SettingsTab(4));
-        // Supply the worker results locally so this test never needs a network.
         let (tx, rx) = mpsc::channel();
         ui.updates.request = Some(rx);
         ui.perform(Action::Update(Control::Check));
@@ -610,7 +1217,7 @@ mod tests {
         ui.updates.request = Some(rx);
         ui.key_pressed(&Key::Named(NamedKey::Enter));
         let mut data = example();
-        data.get_mut(&Kind::Game).unwrap().tag = format!("v{}", updates::VERSION);
+        data.game.as_mut().unwrap().tag = format!("v{}", updates::VERSION);
         tx.send(Ok(data)).unwrap();
         ui.poll_updates();
         assert!(!ui.updates.failed);
@@ -642,6 +1249,191 @@ mod tests {
         ui.perform(Action::Update(Control::Back));
         assert!(matches!(ui.updates.pane, Some(Pane::Menu)));
         assert_eq!(ui.updates.focus, Some(Control::Details(Kind::Game)));
+        let _ = std::fs::remove_dir_all(path);
+    }
+
+    #[test]
+    fn updates_tomoyo_install_prompt_links_to_offline_import() {
+        let (mut ui, path) = temporary_ui("tomoyo-updates");
+        ui.settings.no_window_animation = true;
+        ui.updates.catalogue = example();
+        // Simulate a check in progress without contacting a release server.
+        let (_sender, rx) = mpsc::channel();
+        ui.updates.request = Some(rx);
+        ui.prompt_after_install();
+        ui.bridge_key(&Key::Named(NamedKey::Enter));
+        assert!(ui.bridge.is_none() && ui.view == View::Settings);
+        assert_eq!(ui.settings_tab, 4);
+        assert!(matches!(
+            ui.updates.pane,
+            Some(Pane::Detail(Kind::Expansions))
+        ));
+        ui.frame();
+        assert!(
+            ui.buttons
+                .iter()
+                .any(|b| matches!(b.action, Action::Update(Control::ImportLocal)))
+        );
+        let _ = std::fs::remove_dir_all(path);
+    }
+
+    #[test]
+    fn updates_expansion_uses_distinct_labels_and_defaults_to_cancel() {
+        use clannad_update::expansion::InstalledExpansion;
+        let (mut ui, path) = temporary_ui("expansion-actions");
+        ui.settings.no_window_animation = true;
+        ui.updates.catalogue = example();
+        let work = WorkId::TomoyoAfter;
+        let status = ExpansionStatus::InstalledManaged(InstalledExpansion {
+            work: work.clone(),
+            revision: 1,
+            installed_at: String::new(),
+            source_tag: String::new(),
+        });
+        for available in [false, true] {
+            let mut f = crate::render::Frame::default();
+            let panel =
+                ExpansionPanel::for_state(&work, status.clone(), 1, available, false, false);
+            ui.draw_expansion_panel(&mut f, &work, panel);
+            let labels: Vec<_> = f
+                .text
+                .iter()
+                .filter(|t| t.id.starts_with("update_action_"))
+                .collect();
+            assert_eq!(
+                labels.iter().map(|t| t.value.as_str()).collect::<Vec<_>>(),
+                [
+                    "移除扩展包",
+                    "导入更新包",
+                    if available { "在线更新" } else { "完成" }
+                ]
+            );
+            assert_eq!(
+                labels
+                    .iter()
+                    .map(|t| &t.id)
+                    .collect::<std::collections::HashSet<_>>()
+                    .len(),
+                3
+            );
+            assert!(
+                !f.text
+                    .iter()
+                    .any(|t| t.value.contains("本地导入") || t.value.contains("SEEN.TXT"))
+            );
+            assert_eq!(ui.updates.max_offset, 0.);
+        }
+        for busy in [true, false] {
+            let panel = ExpansionPanel::for_state(&work, status.clone(), 1, true, busy, !busy);
+            assert_eq!(panel.actions.len(), 1);
+            assert_eq!(panel.actions[0].0, Control::Close);
+        }
+        ui.perform(Action::Open(View::Settings));
+        ui.updates.pane = Some(Pane::RemoveExpansion(0));
+        ui.updates.focus = Some(Control::Back);
+        let f = ui.frame();
+        assert!(f.text.iter().any(|t| t.value == "确认移除"));
+        ui.update_key(&Key::Named(NamedKey::Enter));
+        assert_eq!(ui.updates.pane, Some(Pane::Detail(Kind::Expansions)));
+        let _ = std::fs::remove_dir_all(path);
+    }
+
+    #[test]
+    #[ignore = "requires a fresh isolated XDG_DATA_HOME and TOMOYO_TEST_ZIP"]
+    fn updates_expansion_local_install_and_confirmed_removal() {
+        let root = updates::data_local_dir().unwrap();
+        assert!(root.starts_with(std::env::temp_dir()) && !root.exists());
+        let zip = std::path::PathBuf::from(std::env::var_os("TOMOYO_TEST_ZIP").unwrap());
+        let (mut ui, path) = temporary_ui("expansion-removal");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Open(View::Settings));
+        ui.updates.catalogue = example();
+        ui.updates.pane = Some(Pane::Detail(Kind::Expansions));
+        assert!(ui.frame().text.iter().any(|t| t.value == "本地导入"));
+        updates::import_tomoyo_zip(zip).unwrap();
+        let until = Instant::now() + std::time::Duration::from_secs(90);
+        while ui.toast.is_none() || updates::local_installing() {
+            assert!(Instant::now() < until);
+            ui.poll_updates();
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        ui.poll_updates();
+        let f = ui.frame();
+        assert!(
+            f.text.iter().any(|t| t.value == "移除扩展包"),
+            "{:?}",
+            ui.toast
+        );
+        assert!(!f.text.iter().any(|t| t.value == "本地导入"));
+        let kept = [
+            "saves/test/slot",
+            "assets/tomoyo-after/art-upscaled/imported/sample",
+            "expansions/hikari/active/sample",
+        ];
+        for name in kept {
+            let file = root.join(name);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, b"keep").unwrap();
+        }
+        ui.perform(Action::Update(Control::UninstallExpansion));
+        assert_eq!(ui.updates.pane, Some(Pane::RemoveExpansion(0)));
+        assert_eq!(ui.updates.focus, Some(Control::Back));
+        ui.update_key(&Key::Named(NamedKey::Escape));
+        assert!(ui.frame().text.iter().any(|t| t.value == "移除扩展包"));
+        ui.perform(Action::Update(Control::UninstallExpansion));
+        ui.perform(Action::Update(Control::ConfirmRemoval));
+        let f = ui.frame();
+        assert!(f.text.iter().any(|t| t.value == "本地导入"));
+        assert!(!f.text.iter().any(|t| t.value == "移除扩展包"));
+        assert!(!root.join("expansions/tomoyo-after").exists());
+        for name in kept {
+            assert_eq!(std::fs::read(root.join(name)).unwrap(), b"keep");
+        }
+        let _ = std::fs::remove_dir_all(path);
+    }
+
+    #[test]
+    fn updates_four_categories_including_expansions_and_shared_hd_entry() {
+        let (mut ui, path) = temporary_ui("updates-v2-cats");
+        ui.settings.no_window_animation = true;
+        ui.perform(Action::Open(View::Settings));
+        ui.menu.tick(1000, false);
+        ui.perform(Action::SettingsTab(4));
+        ui.updates.catalogue = example();
+        ui.updates.catalogue.hd_4x = Some(Release {
+            tag: "art-4x-20261214".into(),
+            published_at: "2026.12.14".into(),
+            notes: vec![],
+            parts: 10,
+            bytes: 16_000_000_000,
+            sha256: String::new(),
+            paths: vec![],
+            delta: false,
+            pending: vec![],
+        });
+        ui.updates.pane = Some(Pane::Menu);
+        let f = ui.frame();
+        for label in ["游戏程序", "内容更新", "高清素材", "追加篇章"] {
+            assert!(f.text.iter().any(|t| t.value == label), "missing {label}");
+        }
+        // Switch to Expansions and inspect both Tomoyo After & Hikari.
+        ui.perform(Action::Update(Control::Details(Kind::Expansions)));
+        let f_exp = ui.frame();
+        assert!(f_exp.text.iter().any(|t| t.value.contains("智代 After")));
+        assert!(
+            ui.buttons
+                .iter()
+                .any(|b| matches!(b.action, Action::Update(Control::ImportLocal)))
+        );
+        ui.perform(Action::Update(Control::SelectExpansion(1)));
+        let f_hikari = ui.frame();
+        assert!(!f_hikari.text.iter().any(|t| t.value == "本地导入"));
+        assert!(
+            f_hikari
+                .text
+                .iter()
+                .any(|t| t.value.contains("被光守望着的坡道"))
+        );
         let _ = std::fs::remove_dir_all(path);
     }
 }

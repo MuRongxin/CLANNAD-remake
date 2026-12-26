@@ -372,7 +372,9 @@ dependencies = [
  "bytemuck",
  "chrono",
  "clannad-legacy",
+ "clannad-update",
  "directories",
+ "encoding_rs",
  "glyphon",
  "image",
  "pollster 0.4.0",
@@ -389,6 +391,33 @@ dependencies = [
  "winit",
  "x11rb",
  "zip",
+]
+
+[[package]]
+name = "clannad-update"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64",
+ "chrono",
+ "crc32fast",
+ "flate2",
+ "ring",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+ "sha2",
+ "ureq",
+ "zip",
+]
+
+[[package]]
+name = "clannad-updater"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clannad-update",
+ "serde_json",
 ]
 
 [[package]]

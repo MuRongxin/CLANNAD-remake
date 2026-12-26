@@ -7,16 +7,40 @@ use std::{collections::BTreeSet, path::Path, sync::LazyLock};
 use winit::keyboard::{Key, NamedKey};
 
 #[derive(Deserialize)]
-struct Track {
-    title: &'static str,
-    theme: &'static str,
-    cover: &'static str,
+struct TrackData<'a> {
+    title: &'a str,
+    theme: &'a str,
+    cover: &'a str,
     duration_ms: u64,
 }
-static TRACKS: LazyLock<Vec<Track>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../assets/audio/music-room.json"))
-        .expect("embedded music catalog")
-});
+type Track = TrackData<'static>;
+
+pub(super) fn validate_catalog(data: &[u8]) -> anyhow::Result<()> {
+    let tracks: Vec<TrackData<'_>> = serde_json::from_slice(data)?;
+    anyhow::ensure!(!tracks.is_empty() && tracks.iter().all(|t| !t.theme.is_empty() && t.duration_ms != 0), "音乐目录为空或曲目信息无效");
+    Ok(())
+}
+static TRACKS: clannad_remake::overlay::Reloadable<Vec<Track>> =
+    clannad_remake::overlay::Reloadable::new(|| {
+        let raw = clannad_remake::overlay::static_json_or(
+            &clannad_update::WorkId::Main,
+            "assets/audio/music-room.json",
+            include_str!("../../assets/audio/music-room.json"),
+        );
+        serde_json::from_str(raw).unwrap_or_else(|_| {
+            serde_json::from_str(include_str!("../../assets/audio/music-room.json"))
+                .expect("embedded music catalog")
+        })
+    });
+fn tracks() -> &'static [Track] {
+    static AFTER: LazyLock<Vec<Track>>=LazyLock::new(|| {
+        crate::audio::music::book_tracks().iter().map(|s| Track{
+            title:&s.resource,theme:&s.theme,cover:"BG005Y",
+            duration_ms:(s.end_frame as u64)*1000/(s.sample_rate.max(1) as u64),
+        }).collect()
+    });
+    if clannad_remake::content::active().is_some(){ &AFTER } else { TRACKS.get() }
+}
 const VISIBLE: usize = 9;
 const SEEK: Rect = [150., 543., 418., 24.];
 const VOLUME: Rect = [532., 598., 76., 24.];
@@ -80,8 +104,8 @@ impl State {
         }
     }
     fn visible_tracks(&self) -> Vec<usize> {
-        (0..TRACKS.len())
-            .filter(|i| !self.only_heard || self.heard.contains(TRACKS[*i].theme))
+        (0..tracks().len())
+            .filter(|i| !self.only_heard || self.heard.contains(tracks()[*i].theme))
             .collect()
     }
     fn reveal(&mut self) {
@@ -98,7 +122,7 @@ fn clock(ms: u64) -> String {
 
 impl Ui {
     pub(super) fn enter_music_room(&mut self) {
-        self.audio.enter_album();
+        self.audio.suspend_title();
         let s = &mut self.music_room;
         s.drag = None;
         s.pos = 0;
@@ -114,7 +138,7 @@ impl Ui {
     }
     pub(super) fn heard_music(&mut self, theme: &str) {
         let theme = if theme == clannad_remake::movies::TV_ENDING { "BGM34" } else { theme };
-        if TRACKS.iter().any(|t| t.theme == theme)
+        if tracks().iter().any(|t| t.theme == theme)
             && self.music_room.heard.insert(theme.into())
             && let Err(e) = crate::settings::write_json(
                 &self.save_dir.join("heard-music.json"),
@@ -136,16 +160,16 @@ impl Ui {
         }
         s.drag = None;
         s.reveal();
-        match self.audio.album_start(TRACKS[index].theme, s.pos) {
+        match self.audio.album_start(tracks()[index].theme, s.pos) {
             Ok(()) => {
                 s.playing = true;
                 s.started = true;
-                self.heard_music(TRACKS[index].theme);
+                self.heard_music(tracks()[index].theme);
             }
             Err(e) => {
                 s.playing = false;
                 s.started = false;
-                self.notify(format!("无法播放《{}》：{e}", TRACKS[index].title));
+                self.notify(format!("无法播放《{}》：{e}", tracks()[index].title));
             }
         }
     }
@@ -156,7 +180,7 @@ impl Ui {
         let s = &mut self.music_room;
         match control {
             Control::Track(i) if i == s.current => self.music_control(Control::Toggle),
-            Control::Track(i) if i < TRACKS.len() => self.start_track(i),
+            Control::Track(i) if i < tracks().len() => self.start_track(i),
             Control::Track(_) => {}
             Control::Toggle => {
                 if s.started {
@@ -243,7 +267,7 @@ impl Ui {
         match s.drag {
             Some(Drag::Seek) => {
                 s.pos =
-                    (fraction(SEEK) * TRACKS[s.current].duration_ms.saturating_sub(1) as f32) as u64
+                    (fraction(SEEK) * tracks()[s.current].duration_ms.saturating_sub(1) as f32) as u64
             }
             Some(Drag::Volume) => {
                 s.volume = fraction(VOLUME);
@@ -276,7 +300,7 @@ impl Ui {
         };
         if let Some((pos, playing, ended)) = self.audio.album_status() {
             if s.drag != Some(Drag::Seek) {
-                s.pos = pos.min(TRACKS[s.current].duration_ms);
+                s.pos = pos.min(tracks()[s.current].duration_ms);
             }
             s.playing = playing;
             if playing && !self.settings.no_window_animation {
@@ -290,10 +314,10 @@ impl Ui {
     }
     pub(super) fn draw_music_room(&mut self, f: &mut Frame) {
         let s = &self.music_room;
-        let current = &TRACKS[s.current];
-        let old = &TRACKS[s.previous];
+        let current = &tracks()[s.current];
+        let old = &tracks()[s.previous];
         let blend = smooth(s.change_ms as f32 / 700.);
-        cover(f, "grove", [0., 0., 1280., 720.], 0.5, 1.);
+        cover(f, if self.book.linked {"BG005Y"} else {"grove"}, [0., 0., 1280., 720.], 0.5, 1.);
         f.rect([0., 0., 1280., 720.], color([233, 240, 225], 0.9));
         label(
             f,
@@ -329,7 +353,7 @@ impl Ui {
             rect: [1065., 29., 162., 52.],
             action: Action::Back,
         });
-        cover(f, "grove", [62., 96., 593., 561.], 0.45, 1.);
+        cover(f, if self.book.linked {"BG005Y"} else {"grove"}, [62., 96., 593., 561.], 0.45, 1.);
         f.vertical_gradient(
             [62., 96., 593., 561.],
             color([35, 68, 60], 0.78),
@@ -357,14 +381,18 @@ impl Ui {
             color([17, 40, 36], 0.89),
         );
         rounded_all_corners(f, [139., 139., 283., 283.], color(CREAM, 0.55), 1., 1.);
-        f.image(
-            [160., 340., 219., 50.],
-            crate::render::TITLE_WORDMARK_TEXTURE,
-            1.,
-        );
-        let logo = f.quads.last_mut().unwrap();
-        logo.overlay_tint = color(CREAM, 1.);
-        logo.bottom_overlay_tint = logo.overlay_tint;
+        if self.book.linked {
+            label(f, "work_album", "智代 After", [163., 331., 239., 58.], 33., SERIF, CREAM, 1.);
+        } else {
+            f.image(
+                [160., 340., 219., 50.],
+                crate::render::TITLE_WORDMARK_TEXTURE,
+                1.,
+            );
+            let logo = f.quads.last_mut().unwrap();
+            logo.overlay_tint = color(CREAM, 1.);
+            logo.bottom_overlay_tint = logo.overlay_tint;
+        }
         for q in &mut f.quads[start..] {
             q.rotation = -3_f32.to_radians();
             q.pivot = [280., 280.];
@@ -382,7 +410,7 @@ impl Ui {
         label(
             f,
             "album.number",
-            &format!("Track {:02} / {}", s.current + 1, TRACKS.len()),
+            &format!("Track {:02} / {}", s.current + 1, tracks().len()),
             [111., 450., 275., 40.],
             20.,
             ROMAN,
@@ -562,7 +590,7 @@ impl Ui {
                 MUTED_GREEN,
                 1.,
             );
-            let track = &TRACKS[i];
+            let track = &tracks()[i];
             label(
                 f,
                 &format!("album.row.t{row}"),

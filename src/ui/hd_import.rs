@@ -19,7 +19,9 @@ pub enum Control {
     Open,
     Quality(bool),
     Pick,
+    OnlineDownload,
     Cancel,
+    CancelOnline,
     Page(i32),
 }
 
@@ -63,8 +65,30 @@ impl Drop for Job {
 }
 
 impl State {
+    pub fn active_online_task(&self) -> Option<clannad_update::download::TaskSnapshot> {
+        let work = clannad_remake::content::active_work();
+        for scale in [4u32, 2u32] {
+            let id = crate::updates::hd_task_id(&work, scale);
+            if let Some(snap) = crate::updates::downloader().snapshot(&id)
+                && matches!(
+                    snap.status,
+                    clannad_update::download::TaskStatus::Running
+                        | clannad_update::download::TaskStatus::Installing
+                        | clannad_update::download::TaskStatus::Paused
+                        | clannad_update::download::TaskStatus::Failed(_)
+                )
+            {
+                return Some(snap);
+            }
+        }
+        None
+    }
+
     pub fn busy(&self) -> bool {
         self.job.is_some()
+            || self
+                .active_online_task()
+                .is_some_and(|s| s.is_active())
     }
 }
 
@@ -142,6 +166,18 @@ impl Ui {
     // Use the story's actual references, not ZIP filenames or part numbers.
     // A shared background may appear on several dates or routes.
     fn missing_sections(&self, pack: &hd_art::Pack) -> Vec<String> {
+        if self.book.linked {
+            let mut counts = [0usize; 3];
+            for path in pack.missing_paths() {
+                let id = path.rsplit('/').next().unwrap_or_default();
+                let index = if id.starts_with("BG") { 0 }
+                    else if id.as_bytes().get(2).is_some_and(u8::is_ascii_digit) { 2 }
+                    else { 1 };
+                counts[index] += 1;
+            }
+            return ["场景背景", "人物立绘", "事件 CG"].into_iter().zip(counts)
+                .filter(|(_, n)| *n > 0).map(|(kind, n)| format!("{kind} · {n} 张")).collect();
+        }
         let mut resources = HashSet::new();
         let mut extra = BTreeSet::new();
         let mut days = BTreeSet::new();
@@ -232,12 +268,33 @@ impl Ui {
         let mut sections = Vec::new();
         let status = Status::from_coverage(c);
         let detail = match status {
+            Status::Empty if self.book.linked => {
+                "当前使用标准素材。\n可导入《智代 After》专用的 2× 或 4× 高清包。".into()
+            }
             Status::Empty => {
                 "当前使用标准素材。\n可一次导入多个 2× 或 4× 高清素材包。".into()
             }
             Status::Partial(_) => {
                 sections = self.missing_sections(&pack);
-                format!("缺少 {} 张高清图，涉及以下章节或场景", c.missing())
+                if self.book.linked {
+                    if c.outdated > 0 {
+                        format!(
+                            "《智代 After》缺少 {} 张、过期 {} 张高清图",
+                            c.truly_missing(),
+                            c.outdated
+                        )
+                    } else {
+                        format!("《智代 After》还有 {} 张缺少高清图", c.missing())
+                    }
+                } else if c.outdated > 0 {
+                    format!(
+                        "缺少 {} 张、过期 {} 张高清图，涉及以下章节或场景",
+                        c.truly_missing(),
+                        c.outdated
+                    )
+                } else {
+                    format!("缺少 {} 张高清图，涉及以下章节或场景", c.missing())
+                }
             }
             Status::Complete(Tier::Double) => {
                 "已安装完整的 2× 高清素材。\n导入 4× 素材包后，对应图片会优先使用 4×。".into()
@@ -282,6 +339,14 @@ impl Ui {
                     }
                 }
             }
+            Control::OnlineDownload => {
+                self.open_hd_updates_from_settings();
+            }
+            Control::CancelOnline => {
+                if let Some(snap) = self.hd_import.active_online_task() {
+                    crate::updates::downloader().cancel(&snap.task_id, true);
+                }
+            }
             Control::Cancel => {
                 if self.hd_import.prompt.take().is_some() {
                     self.panel.focus = None;
@@ -297,7 +362,7 @@ impl Ui {
                 self.panel.focus = None;
                 self.buttons.clear();
                 let Some(paths) = rfd::FileDialog::new()
-                    .set_title("选择一个或多个高清素材 ZIP")
+                    .set_title(if self.book.linked { "选择《智代 After》高清素材 ZIP" } else { "选择一个或多个高清素材 ZIP" })
                     .add_filter("高清素材包", &["zip"])
                     .pick_files()
                 else {
@@ -313,7 +378,7 @@ impl Ui {
                 };
                 let task = std::thread::Builder::new()
                     .name("hd-import".into())
-                    .spawn(move || {
+                    .spawn(crate::render::hd_art::for_current_work(move || {
                         let outcome = hd_art::import_zips(&paths, &stop, &tx).map(|report| {
                             if report.outdated > 0 {
                                 format!(
@@ -327,7 +392,7 @@ impl Ui {
                             }
                         });
                         let _ = done.send(outcome);
-                    });
+                    }));
                 match task {
                     Ok(_) => {
                         self.hd_import.job = Some(Job {
@@ -366,6 +431,10 @@ impl Ui {
     }
 
     pub(super) fn draw_hd_controls(&mut self, f: &mut Frame, y: f32) {
+        if let Some(snap) = self.hd_import.active_online_task() {
+            self.draw_hd_online_progress(f, y, &snap);
+            return;
+        }
         if let Some(job) = &self.hd_import.job {
             let cancelling = job.cancel.load(Ordering::Relaxed);
             self.draw_hd_progress(f, y, self.hd_import.progress, cancelling);
@@ -373,6 +442,75 @@ impl Ui {
         }
         let status = Status::from_coverage(hd_art::installed().coverage());
         self.draw_hd_entry(f, y, status);
+    }
+
+    fn draw_hd_online_progress(
+        &mut self,
+        f: &mut Frame,
+        y: f32,
+        snap: &clannad_update::download::TaskSnapshot,
+    ) {
+        let track = [378., y + 17.5, 216., 5.];
+        let pct = snap.percent();
+        rounded_all_corners(f, track, color([71, 108, 95], 0.22), 2.5, 0.);
+        if pct > 0 {
+            let width = track[2] * (pct as f32 / 100.);
+            rounded_all_corners(
+                f,
+                [track[0], track[1], width, track[3]],
+                color([11, 101, 78], 1.),
+                (width * 0.5).min(2.5),
+                0.,
+            );
+        }
+        f.styled_text(
+            "hd_progress",
+            format!("{pct}%"),
+            [594., y + 9., 69., 28.],
+            17.,
+            ACCENT,
+            TextStyle {
+                weight: Weight::MEDIUM,
+                centered: true,
+                ..Default::default()
+            },
+        );
+        let route_str = if matches!(snap.status, clannad_update::download::TaskStatus::Failed(_)) {
+            "更新失败"
+        } else if matches!(snap.status, clannad_update::download::TaskStatus::Installing) {
+            "正在安装"
+        } else { snap
+            .route
+            .map(|r| r.label())
+            .unwrap_or("准备中") };
+        f.text(
+            "hd_space",
+            format!(
+                "{route_str} · {}/s · 查看详情",
+                crate::updates::format_bytes(snap.download_bps)
+            ),
+            [835., 470., 340., 28.],
+            14.,
+            MUTED,
+        );
+        self.buttons.push(Button {
+            rect: [378., y, 285., 40.],
+            action: Action::Hd(Control::OnlineDownload),
+        });
+        f.rect([663., y + 12., 1., 16.], color([51, 101, 76], 0.29));
+        let rect = [664., y, 64., 40.];
+        self.buttons.push(Button {
+            rect,
+            action: Action::Hd(Control::CancelOnline),
+        });
+        let (ink, _, lift) = self.settings_hover_style(rect);
+        f.text(
+            "hd_cancel",
+            "取消",
+            [678., y + 9. - lift, 116., 28.],
+            16.,
+            ink,
+        );
     }
 
     fn draw_hd_progress(&mut self, f: &mut Frame, y: f32, p: Progress, cancelling: bool) {
@@ -469,6 +607,7 @@ mod tests {
                 total: 10,
                 double,
                 quad,
+                outdated: 0,
             });
             assert_eq!(status.label(true), label);
             assert_eq!(status.label(false), "标准");
@@ -598,9 +737,10 @@ mod tests {
         });
         let frame = ui.frame();
         assert!(frame.text.iter().any(|t| t.value == "导入高清素材"));
+        assert!(frame.text.iter().any(|t| t.value == "在线下载"));
         assert!(ui.buttons.iter().all(|b| matches!(
             b.action,
-            Action::Hd(Control::Pick | Control::Cancel)
+            Action::Hd(Control::Pick | Control::OnlineDownload | Control::Cancel)
         )));
         ui.perform(Action::Hd(Control::Quality(true)));
         assert!(!ui.settings.hd_art);

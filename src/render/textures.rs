@@ -14,6 +14,15 @@ use wgpu::util::DeviceExt;
 mod scene;
 mod thumbnails;
 
+// Preserve the other layers and input on this frame. Cache a transparent
+// pixel like any other image so a broken layer cannot stall every redraw.
+fn artwork_or_placeholder(index: usize, result: Result<RgbaImage>) -> RgbaImage {
+    result.unwrap_or_else(|error| {
+        eprintln!("无法显示图片 {index}，已跳过该图层：{error:#}");
+        RgbaImage::new(1, 1)
+    })
+}
+
 // Keep one decode in flight per worker. A jump replaces all future requests.
 const HD_PENDING_LIMIT: usize = 1;
 
@@ -134,7 +143,9 @@ pub(super) struct TextureCache {
     groups: HashMap<usize, (wgpu::BindGroup, u64)>,
     frame: u64,
     hd: Option<HdCache>,
+    after: bool,
     patch: Option<Arc<hd_art::patch::Layer>>,
+    overlay_art_gen: u64,
     thumbnails: thumbnails::Cache,
 }
 
@@ -158,7 +169,11 @@ impl TextureCache {
             sampler,
             bytes,
             hd: HdCache::new(hd_art::installed(), &sources),
+            after: clannad_remake::content::active().is_some(),
             patch: hd_art::patch::active(),
+            overlay_art_gen: clannad_remake::overlay::art_generation(
+                &clannad_remake::content::active_work(),
+            ),
             artwork_paths: sources,
             scene: scene::Cache::new(if low_memory() { 48 << 20 } else { 128 << 20 })?,
             groups: HashMap::new(),
@@ -173,6 +188,20 @@ impl TextureCache {
         frame: &Frame,
         scale: f32,
     ) -> Result<bool> {
+        if let Some(content) = clannad_remake::content::active()
+            && content.art.first().is_some_and(|art|art.texture==self.bytes.len()) {
+            // The external work uses its own range following all built-in textures.
+            self.artwork_paths.resize(self.bytes.len(),None);
+            for a in &content.art {
+                debug_assert_eq!(a.texture,self.bytes.len());
+                self.bytes.push(a.bytes);
+                self.artwork_paths.push(Some(a.path));
+            }
+            for &(i,bytes) in &content.opening {
+                debug_assert_eq!(i,self.bytes.len());
+                self.bytes.push(Some(bytes));
+            }
+        }
         self.frame += 1;
         let quads = &frame.quads;
         let preview = frame.edit_preview.as_ref().map(Arc::downgrade).unwrap_or_default();
@@ -182,11 +211,20 @@ impl TextureCache {
         }
         let hd_enabled = frame.hd_art;
         let patch = hd_art::patch::active();
-        if self.patch.as_ref().map(Arc::as_ptr) != patch.as_ref().map(Arc::as_ptr) {
+        let after = clannad_remake::content::active().is_some();
+        let work = clannad_remake::content::active_work();
+        let overlay_gen = clannad_remake::overlay::art_generation(&work);
+        let art_changed = self.patch.as_ref().map(Arc::as_ptr) != patch.as_ref().map(Arc::as_ptr)
+            || self.overlay_art_gen != overlay_gen;
+        // Effective timing rule: if a scene transition is actively playing, defer
+        // hot-updated artwork/Q98/thumbnail swaps until the transition finishes.
+        if self.after != after || (art_changed && !frame.in_transition) {
+            self.after = after;
             self.scene = scene::Cache::new(if low_memory() { 48 << 20 } else { 128 << 20 })?;
             self.thumbnails = thumbnails::Cache::new()?;
             self.groups.clear();
             self.patch = patch;
+            self.overlay_art_gen = overlay_gen;
         }
         self.thumbnails.prepare(device, queue, &self.layout, &self.sampler, quads, &self.bytes, self.frame);
         let current = hd_art::installed();
@@ -380,10 +418,10 @@ impl TextureCache {
                 ..clannad_remake::credits::texture_start() + clannad_remake::credits::PHOTO_COUNT)
                 .contains(&index)
             {
-                Cow::Owned(clannad_remake::credits::photo_image_with(
+                Cow::Owned(artwork_or_placeholder(index, clannad_remake::credits::photo_image_with(
                     index - clannad_remake::credits::texture_start(),
                     hd_art::patch::image,
-                )?)
+                )))
             } else if let Some(picture) = super::original_art::required::picture(index) {
                 if picture_source.original_path.is_none() {
                     Cow::Owned(image::RgbaImage::new(1, 1))
@@ -394,6 +432,13 @@ impl TextureCache {
                             image::RgbaImage::new(1, 1)
                         }))
                 }
+            } else if let Some(overlay_bytes) = hd_art::patch::overlay_ui_texture(index) {
+                Cow::Owned(artwork_or_placeholder(
+                    index,
+                    image::load_from_memory(&overlay_bytes)
+                        .map(image::DynamicImage::into_rgba8)
+                        .map_err(Into::into),
+                ))
             } else if let Some(bytes) = self.bytes[index] {
                 if index >= super::TV_ENDING_TEXTURE {
                     Cow::Owned(clannad_remake::movies::decode_tv_frame(bytes).unwrap_or_else(|error| {
@@ -401,7 +446,8 @@ impl TextureCache {
                         RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255]))
                     }))
                 } else {
-                    Cow::Owned(image::load_from_memory(bytes)?.into_rgba8())
+                    Cow::Owned(artwork_or_placeholder(index, image::load_from_memory(bytes)
+                        .map(image::DynamicImage::into_rgba8).map_err(Into::into)))
                 }
             } else {
                 Cow::Owned(image::RgbaImage::from_pixel(
@@ -492,6 +538,20 @@ fn upload(
     sampler: &wgpu::Sampler,
     image: &RgbaImage,
 ) -> wgpu::BindGroup {
+    let (width, height) = super::fit_gpu(
+        image.width(), image.height(), device.limits().max_texture_dimension_2d,
+    );
+    let resized;
+    let image = if image.dimensions() == (width, height) {
+        image
+    } else {
+        resized = if image.is_empty() {
+            RgbaImage::new(1, 1)
+        } else {
+            image::imageops::thumbnail(image, width, height)
+        };
+        &resized
+    };
     let (width, height) = image.dimensions();
     let texture = device.create_texture_with_data(
         queue,

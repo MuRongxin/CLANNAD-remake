@@ -326,14 +326,24 @@ impl Ui {
             20.,
             INK,
         );
-        self.draw_segmented_choices(
-            frame,
-            "text_mode",
-            [230., 232. - 6. * slide, 934., 41.],
-            TextMode::ALL.map(|mode| (mode.label(), Action::TextMode(mode))),
-            selected,
-            position,
-        );
+        if TextMode::chinese_only() {
+            frame.text(
+                "text_mode_chinese_only",
+                "仅中文 · 当前导入的《智代 After》版本不含日文原文",
+                [240., 242. - 6. * slide, 908., 30.],
+                19.,
+                INK,
+            );
+        } else {
+            self.draw_segmented_choices(
+                frame,
+                "text_mode",
+                [230., 232. - 6. * slide, 934., 41.],
+                TextMode::ALL.map(|mode| (mode.label(), Action::TextMode(mode))),
+                selected,
+                position,
+            );
+        }
 
         rounded_all_corners(frame, editor, color([247, 254, 240], 0.22), 14., 0.);
         rounded_all_corners(frame, editor, color([64, 122, 91], 0.20), 14., 1.);

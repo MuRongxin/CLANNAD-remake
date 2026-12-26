@@ -12,7 +12,9 @@ from urllib.request import Request, urlopen
 
 REPO = "MuRongxin/CLANNAD-remake"
 ORIGIN = f"https://raw.githubusercontent.com/{REPO}/updates/updates.json"
+ORIGIN_V2 = f"https://raw.githubusercontent.com/{REPO}/updates/v2/index.json"
 MAX_BYTES = 65536
+MAX_V2_BYTES = 512 * 1024
 
 
 def check_paths(paths):
@@ -103,9 +105,48 @@ def refresh(output):
     return True
 
 
+def validate_v2_envelope(data):
+    import base64
+    if not 0 < len(data) <= MAX_V2_BYTES:
+        raise ValueError("invalid v2 envelope size")
+    env = json.loads(data.decode("utf-8"))
+    if env.get("envelope_version") != 1 or not isinstance(env.get("key_id"), str) or not env["key_id"]:
+        raise ValueError("invalid v2 envelope metadata")
+    sig = base64.b64decode(env["signature"], validate=True)
+    if len(sig) != 64:
+        raise ValueError("invalid Ed25519 signature length")
+    feed = json.loads(env["payload"])
+    if feed.get("schema") != 2 or feed.get("repository") != REPO:
+        raise ValueError("wrong v2 schema or repository")
+    datetime.strptime(feed["generated_at"], "%Y-%m-%dT%H:%M:%SZ")
+    if not isinstance(feed.get("platforms"), dict) or not feed["platforms"]:
+        raise ValueError("missing v2 platforms")
+    if not set(feed["platforms"].values()).issubset(set(feed.get("releases", {}))):
+        raise ValueError("inconsistent v2 platform release map")
+
+
+def refresh_v2(output):
+    request = Request(ORIGIN_V2, headers={"User-Agent": "CLANNAD-update-mirror/2"})
+    with urlopen(request, timeout=20) as response:
+        if response.status != 200 or response.geturl() != ORIGIN_V2:
+            raise ValueError("unexpected origin response")
+        data = response.read(MAX_V2_BYTES + 1)
+    validate_v2_envelope(data)
+    if output.is_file() and output.read_bytes() == data:
+        return False
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent.parent) as staging:
+        temporary = Path(staging) / "index.json"
+        temporary.write_bytes(data)
+        temporary.chmod(0o644)
+        os.replace(temporary, output)
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--v2-output", type=Path, help="optional mirror destination for signed v2/index.json")
     parser.add_argument("--interval", type=int, default=0, help="seconds between checks, 0 for one refresh")
     args = parser.parse_args()
     if args.interval and args.interval < 60:
@@ -114,6 +155,8 @@ def main():
         try:
             if refresh(args.output):
                 print("Published verified updates.json", flush=True)
+            if args.v2_output and refresh_v2(args.v2_output):
+                print("Published verified v2/index.json", flush=True)
         except (OSError, HTTPException, ValueError, KeyError, TypeError, RecursionError) as exc:
             if not args.interval:
                 raise

@@ -1,7 +1,7 @@
 //! Select packages newest first. A package is useful if at least one of
 //! its images is missing or older, regardless of the highest local revision.
 use super::*;
-use crate::updates::{Catalogue, Kind, Release, version};
+use crate::updates::{Catalogue, Release, version};
 use std::collections::HashSet;
 
 // The official builder writes single-disk ZIP32 with no archive comment.
@@ -146,14 +146,14 @@ fn update_summary(catalogue: &mut Catalogue, pending: Vec<Release>) {
         let mut summary = first.clone();
         summary.bytes = pending.iter().map(|p| p.bytes).sum();
         summary.pending = pending;
-        catalogue.insert(Kind::Patch, summary);
+        catalogue.legacy_patch = Some(summary);
     } else {
-        catalogue.remove(&Kind::Patch);
+        catalogue.legacy_patch = None;
     }
 }
 
 pub(crate) fn filter_updates(mut catalogue: Catalogue) -> Catalogue {
-    if let Some(patch) = catalogue.get(&Kind::Patch)
+    if let Some(patch) = catalogue.legacy_patch.as_ref()
         && let Ok(root) = location()
         && let Ok(local) = package_at(&root)
         && let Ok(pending) = plan(&root, &local, patch.pending.clone())
@@ -165,7 +165,7 @@ pub(crate) fn filter_updates(mut catalogue: Catalogue) -> Catalogue {
 
 // A manual import must not trigger a network request.
 pub(crate) fn refresh(catalogue: &mut Catalogue) {
-    if let Some(summary) = catalogue.get_mut(&Kind::Patch)
+    if let Some(summary) = catalogue.legacy_patch.as_mut()
         && let Some(local) = active()
     {
         let mut pending = std::mem::take(&mut summary.pending);

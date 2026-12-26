@@ -100,6 +100,7 @@ impl Loader {
                     for (req, token, output) in rx {
                         let cancelled = || token.strong_count() == 0;
                         if !cancelled() {
+                            clannad_remake::content::select(req.story==clannad_remake::content::WORK_ID);
                             let _ = output.send(req.prepare(cancelled));
                         }
                     }

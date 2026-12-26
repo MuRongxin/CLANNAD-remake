@@ -149,6 +149,7 @@ impl Ui {
         }
     }
     pub fn clear_held_inputs(&mut self) {
+        self.book.map.release();
         self.cg_gallery.clear_compare();
         self.inputs.held.clear();
         self.set_skip_held(false);

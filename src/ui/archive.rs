@@ -86,12 +86,20 @@ pub(super) struct Archive {
 
 impl Archive {
     pub(super) fn new(engine: &Engine) -> anyhow::Result<Self> {
+        if let Some(content) = clannad_remake::content::active() {
+            return Self::from_scenes(engine, &content.timeline_scenes);
+        }
+        let raw = clannad_remake::overlay::text_or(&clannad_update::WorkId::Main,
+            "assets/story/timeline-scenes.json", include_str!("../../assets/story/timeline-scenes.json"));
+        Self::from_scenes(engine, &raw)
+    }
+
+    pub(super) fn from_scenes(engine: &Engine, raw: &str) -> anyhow::Result<Self> {
         #[derive(Deserialize)]
         struct Catalog {
             scenes: Vec<Section>,
         }
-        let catalog: Catalog =
-            serde_json::from_str(include_str!("../../assets/story/timeline-scenes.json"))?;
+        let catalog: Catalog = serde_json::from_str(raw)?;
         let mut archive = Self::default();
         for mut section in catalog.scenes {
             section.title = clannad_remake::local_content::title(&section.title);

@@ -88,7 +88,7 @@ impl Images {
         let result = (|| {
             let bytes = read_file(&self.dir.join(hash))?;
             ensure!(digest(&bytes) == hash, "本地图片校验失败");
-            decode(&bytes, TARGETS[path].size, None)
+            decode(&bytes, targets()[path].size, None)
         })();
         result
             .inspect_err(|err| eprintln!("无法读取本地图片 {path}：{err}"))
@@ -133,7 +133,7 @@ pub(super) fn load(root: &Path, package: &Layer) -> Result<Images> {
         if !valid_hash(&record.sha256) {
             continue;
         }
-        if let Some((key, target)) = TARGETS.get_key_value(&path)
+        if let Some((key, target)) = targets().get_key_value(&path)
             && underlying(package, key, target) == record.replaces
             && images.dir.join(&record.sha256).is_file()
         {
@@ -163,7 +163,7 @@ fn identify(file: &Path) -> Result<Option<(&'static str, &'static Target)>> {
     let Some(id) = file.file_stem().and_then(|s| s.to_str()) else {
         return Ok(None);
     };
-    let mut matches = TARGETS
+    let mut matches = targets()
         .iter()
         .filter(|(_, t)| t.art.resource.eq_ignore_ascii_case(id));
     let first = matches.next();
@@ -241,7 +241,7 @@ pub(super) fn import(
                     custom::Edit::Reset(keys) => (keys[i], None),
                 };
                 let art = custom::asset(index).context("不能修改此素材")?;
-                let (key, target) = TARGETS
+                let (key, target) = targets()
                     .get_key_value(&art.path.replace('\\', "/"))
                     .context("未找到对应的重制素材")?;
                 (key.as_str(), target, bytes)

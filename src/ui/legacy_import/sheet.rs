@@ -113,7 +113,10 @@ struct Sheet<'a> {
 
 impl Ui {
     pub(in crate::ui) fn draw_legacy_import(&mut self, f: &mut Frame) {
-        if self.navigation.last() == Some(&View::Extras) {
+        let after = self.book.linked;
+        if after {
+            self.draw_book(f);
+        } else if self.navigation.last() == Some(&View::Extras) {
             self.draw_extras(f);
         } else {
             self.draw_title_background(f);
@@ -121,7 +124,14 @@ impl Ui {
         }
         self.buttons.clear();
         let state = &mut self.legacy_import;
-        let (heading, size) = state.layout();
+        let (heading, size) = if state.backup.preview.is_some() {
+            ("导入存档备份", [494., 276.])
+        } else if state.backup.job.is_some() {
+            ("存档管理", [448.,192.])
+        } else if matches!(state.stage, Stage::Home) {
+            if after { ("智代 After · 存档管理", [484., 306.]) }
+            else { ("存档管理", [484., 358.]) }
+        } else { state.layout() };
         let (paper, alpha, ink) = state
             .motion
             .sample(size, !self.settings.no_window_animation);
@@ -139,11 +149,20 @@ impl Ui {
         let text = p.f.text.len();
         let home = matches!(state.stage, Stage::Home);
         p.header(heading, home, !state.first_run, !state.running());
-        if state.analysis.is_some() {
+        if let Some(preview) = &state.backup.preview {
+            let [x,y,w,_] = p.card;
+            let work=if after {"智代 After"}else{"CLANNAD 本篇"};
+            p.text([x+22.,y+82.,w-44.,36.],format!("《{work}》 · {} 项数据", preview.count),20.,INK,true);
+            p.text([x+22.,y+128.,w-44.,31.],"将替换本作品的全部进度，原进度会另存备份。",16.,MUTED,true);
+            p.pill([x+65.,y+193.,164.,48.],"取消",Some(Action::LegacyImport(Control::CancelBackup)),false);
+            p.pill([x+265.,y+193.,164.,48.],"确认导入",Some(Action::LegacyImport(Control::RestoreBackup)),true);
+        } else if state.backup.job.is_some() {
+            p.waiting("请选择文件或保存位置…",None);
+        } else if state.analysis.is_some() {
             p.waiting("正在核对存档与剧情位置…", None);
         } else {
             match &state.stage {
-                Stage::Home => p.home(state.home_focus),
+                Stage::Home => p.home(state.home_focus, after, &state.backup.message),
                 Stage::Editing | Stage::Installation => p.source(state),
                 Stage::Preparing(_) => p.waiting("正在核对存档与剧情位置…", None),
                 Stage::Writing(_) => p.waiting("正在导出并回读检查…", None),
@@ -257,7 +276,10 @@ impl Sheet<'_> {
         } else {
             x + 28.
         };
-        let tw = title.chars().count() as f32 * 26.;
+        let tw = title.chars()
+            .map(|c| if c.is_ascii() { 12. } else { 26. })
+            .sum::<f32>()
+            .min(x + w - tx - 92.);
         self.text([tx, y + 15., tw + 8., 46.], title, 23., INK, false);
         let dx = tx + tw + 17.;
         self.f.horizontal_gradient(
@@ -284,12 +306,15 @@ impl Sheet<'_> {
         }
     }
 
-    fn home(&mut self, focus: Option<bool>) {
+    fn home(&mut self, focus: Option<bool>, after: bool, note:&str) {
         let [x, y, w, _] = self.card;
-        let rows = [
-            ("导入存档", "从原版游戏或其他设备继续", Control::Import),
-            ("导出存档", "将本机进度保存为原版存档", Control::Export),
-        ];
+        let rows = if after {
+            [("导入存档", "选择智代 After 的 remake 备份", Control::Import),
+             ("导出存档", "保存智代 After 的进度与时间线", Control::Export)]
+        } else {
+            [("导入存档", "从《CLANNAD》原版读入本篇进度", Control::Import),
+             ("导出存档", "将本篇进度保存为原版存档", Control::Export)]
+        };
         let hover = contains([x + 22., y + 75., w - 44., 172.], self.cursor);
         for (i, (title, hint, control)) in rows.into_iter().enumerate() {
             let top = y + 75. + 86. * i as f32;
@@ -319,6 +344,13 @@ impl Sheet<'_> {
             q.pivot = [cx, cy];
         }
         self.rule(y + 161.);
+        if !after {
+            self.rule(y+247.);
+            self.pill([x+30.,y+261.,201.,42.],"导入本篇备份",Some(Action::LegacyImport(Control::Backup(false))),false);
+            self.pill([x+w-231.,y+261.,201.,42.],"导出本篇备份",Some(Action::LegacyImport(Control::Backup(true))),false);
+        }
+        let desc=if !note.is_empty(){note}else if after{"仅处理智代 After 的 remake 存档包"}else{"remake 备份仅包含 CLANNAD 本篇进度"};
+        self.text([x+16.,y+if after {253.}else{310.},w-32.,32.],fit(desc,52,false),15.,PINE,true);
     }
 
     fn link(&mut self, r: Rect, s: &str, action: Control) {

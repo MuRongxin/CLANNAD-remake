@@ -6,8 +6,14 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 
 pub(crate) type Asset = &'static Art;
 
+pub(crate) fn portrait(art: Asset) -> bool {
+    // Numbered CG01…CG19 are opaque event pictures in Tomoyo After.
+    art.resource.starts_with("CG") && !(art.path.starts_with("assets/tomoyo-after/art/")
+        && art.resource.as_bytes().get(2).is_some_and(u8::is_ascii_digit))
+}
+
 pub(crate) fn asset(texture: usize) -> Option<Asset> {
-    TARGETS
+    targets()
         .values()
         .find(|t| t.art.texture == texture)
         .map(|t| t.art)
@@ -186,7 +192,7 @@ fn review_inputs(paths: &[PathBuf], allow_zip: bool) -> Result<Review> {
             total += bytes.len() as u64;
             ensure!(total <= PATCH_LIMIT, "一次导入不能超过 512 MiB");
             let image = decode(&bytes, target.size, Some(format(file)?))?;
-            if art.resource.starts_with("CG") {
+            if portrait(art) {
                 let rgba = image.to_rgba8();
                 ensure!(rgba.pixels().any(|p| p[3] != 0), "立绘不能完全透明");
                 ensure!(rgba.pixels().any(|p| p[3] == 0), "立绘需要保留透明背景");
@@ -205,16 +211,20 @@ fn review_inputs(paths: &[PathBuf], allow_zip: bool) -> Result<Review> {
 
 fn png(texture: usize) -> Result<Vec<u8>> {
     let art = asset(texture).context("只能导出重制素材")?;
-    let [w, h] = TARGETS[&art.path.replace('\\', "/")].size;
+    let [w, h] = targets()[&art.path.replace('\\', "/")].size;
     let mut image = match super::super::image(texture) {
         Some(image) => image,
         None => {
             let data = art.bytes.context("缺少重制素材")?;
             // Preserve standard PNGs exactly, including the hash used for resets.
-            if data.starts_with(b"\x89PNG\r\n\x1a\n") {
+            if after() && portrait(art) {
+                // Export exactly the composited expression shown in that scene.
+                clannad_remake::content::decode_texture(texture, data)?
+            } else if data.starts_with(b"\x89PNG\r\n\x1a\n") {
                 return Ok(data.to_vec());
+            } else {
+                image::load_from_memory(data)?
             }
-            image::load_from_memory(data)?
         }
     };
     // Q98 is a 2x display payload. The edit canvas is the canonical patch size.

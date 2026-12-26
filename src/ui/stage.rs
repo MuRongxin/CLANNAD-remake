@@ -406,32 +406,7 @@ pub(super) fn overlays(
         }
         f.rect([0., 0., 1280., 720.], [1., 1., 1., white]);
         let roll = clannad_remake::credits::SchoolRoll::from_flags(flags);
-        let (y, fade) = roll.scroll(elapsed);
-        for (i, sheet) in roll.sheets.iter().enumerate() {
-            if let Some(art) = clannad_remake::assets::art(sheet) {
-                let (x, w) = if f.original_pack.is_some() {
-                    (0., 1280.)
-                } else {
-                    (160., 960.)
-                };
-                f.image([x, y + i as f32 * 1500., w, 1500.], art.texture, 1.);
-            }
-        }
-        f.rect([0., 0., 1280., 720.], [1., 1., 1., fade]);
-        if elapsed >= 137000 {
-            let opacity = if elapsed < 142000 {
-                (elapsed - 137000) as f32 / 5000.
-            } else {
-                1. - elapsed.saturating_sub(144000) as f32 / 5000.
-            };
-            f.game_text(
-                "route-credits.copyright",
-                "© VisualArt's / Key",
-                [860., 660., 360., 40.],
-                18.,
-                [75, 75, 75, (255. * opacity.clamp(0., 1.)) as u8],
-            );
-        }
+        draw_school_roll(f, roll, elapsed);
     }
     for c in &effects.graphic_captions {
         if matches!(c.resource.as_str(), "NAGISA_EC" | "NAGISA_EC_INTRO") {
@@ -759,6 +734,37 @@ pub(super) fn overlays(
     }
     if f.quads.len() != start_layers.0 || f.text.len() != start_layers.1 {
         f.pillarbox_stage(start_layers);
+    }
+}
+
+// These sheets always come from the player's CLANNAD installation, even
+// when the active story and its resource lookup belong to Tomoyo After.
+pub(super) fn draw_school_roll(f: &mut Frame, roll: &clannad_remake::credits::SchoolRoll, elapsed: u64) {
+    let (y, fade) = roll.scroll(elapsed);
+    for (i, sheet) in roll.sheets.iter().enumerate() {
+        if let Some(art) = clannad_remake::assets::CHAPTER_ART.iter().find(|a| a.resource == *sheet) {
+            let (x, w) = if f.original_pack.is_some() {
+                (0., 1280.)
+            } else {
+                (160., 960.)
+            };
+            f.image([x, y + i as f32 * 1500., w, 1500.], art.texture, 1.);
+        }
+    }
+    f.rect([0., 0., 1280., 720.], [1., 1., 1., fade]);
+    if elapsed >= 137000 {
+        let opacity = if elapsed < 142000 {
+            (elapsed - 137000) as f32 / 5000.
+        } else {
+            1. - elapsed.saturating_sub(144000) as f32 / 5000.
+        };
+        f.game_text(
+            "route-credits.copyright",
+            "© VisualArt's / Key",
+            [860., 660., 360., 40.],
+            18.,
+            [75, 75, 75, (255. * opacity.clamp(0., 1.)) as u8],
+        );
     }
 }
 

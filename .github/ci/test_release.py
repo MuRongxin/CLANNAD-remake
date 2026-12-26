@@ -446,6 +446,32 @@ class ReleaseTests(unittest.TestCase):
                     release.finish()
                     self.assertTrue(all(c.args[0] == "download" for c in calls.call_args_list))
 
+    def test_desktop_payload_digest_matches_installed_tree_for_tar_and_zip(self):
+        import tarfile
+        import zipfile
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            wrapper = root / "remake"
+            (wrapper / "assets").mkdir(parents=True)
+            (wrapper / "game").write_bytes(b"program")
+            (wrapper / "assets" / "art.webp").write_bytes(b"art")
+            inventory = (sha256(b"art").hexdigest() + "  assets/art.webp\n"
+                         + sha256(b"program").hexdigest() + "  game\n")
+            tar, zip_path = root / "linux.tar.gz", root / "windows.zip"
+            with tarfile.open(tar, "w:gz") as archive:
+                archive.add(wrapper, arcname=wrapper.name)
+            with zipfile.ZipFile(zip_path, "w") as archive:
+                archive.write(wrapper / "game", "remake/game")
+                archive.write(wrapper / "assets/art.webp", "remake/assets/art.webp")
+            expected = sha256(inventory.encode()).hexdigest()
+            for archive in (tar, zip_path):
+                self.assertEqual(release.payload_digest(archive), expected)
+                line = f"# payload {expected}  {archive.name}\n"
+                self.assertEqual(release.original_payloads(line), {archive.name: expected})
+                with self.assertRaises(ValueError):
+                    release.original_payloads(line * 2)
+
     @unittest.skipUnless(shutil.which("7z") or shutil.which("7zz"), "7-Zip is unavailable")
     def test_volumes_reconstruct_the_original_and_both_hash_lists(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -455,7 +481,9 @@ class ReleaseTests(unittest.TestCase):
             output = root / "parts"
             release.split_archive(original, output, "v2.0.0", "linux-x86_64", volume_mib=1)
             part_hashes = release.parse_checksums((output / "SHA256SUMS-linux-x86_64.txt").read_text())
-            original_hashes = release.parse_checksums((output / "ORIGINAL-SHA256SUMS-linux-x86_64.txt").read_text())
+            metadata = (output / "ORIGINAL-SHA256SUMS-linux-x86_64.txt").read_text()
+            original_hashes = release.parse_checksums(metadata)
+            self.assertEqual(release.original_sizes(metadata), {original.name: original.stat().st_size})
             self.assertEqual(len(part_hashes), 3)
             self.assertEqual(original_hashes[original.name], release.digest(original))
             for name, value in part_hashes.items():

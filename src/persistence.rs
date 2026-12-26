@@ -65,6 +65,8 @@ pub struct SavePreview {
     #[serde(default)]
     pub review: bool,
     #[serde(default)]
+    pub timeline_visit: Option<(u64, Option<usize>)>,
+    #[serde(default)]
     pub direction: Option<crate::direction::PlaybackSnapshot>,
 }
 

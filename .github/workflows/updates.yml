@@ -3,6 +3,9 @@ name: Publish update index
 on:
   workflow_dispatch:
   workflow_call:
+    secrets:
+      CLANNAD_MANIFEST_ED25519_PEM:
+        required: false
   push:
     branches: [main]
     paths:
@@ -46,9 +49,23 @@ jobs:
       - name: Verify published releases and update the standalone feed
         env:
           GH_TOKEN: ${{ github.token }}
+          MAGNETS: ${{ vars.CLANNAD_UPDATE_MAGNETS }}
+          MANIFEST_KEY_PEM: ${{ secrets.CLANNAD_MANIFEST_ED25519_PEM }}
         run: |
           set -euo pipefail
-          python3 .github/ci/update_feed.py "$RUNNER_TEMP/updates.json"
+          v2_args=()
+          umask 077
+          if [[ -n "$MAGNETS" ]]; then
+            printf '%s\n' "$MAGNETS" > "$RUNNER_TEMP/magnets.json"
+            v2_args+=(--magnets "$RUNNER_TEMP/magnets.json")
+          fi
+          if [[ -n "${MANIFEST_KEY_PEM:-}" ]]; then
+            printf '%s\n' "$MANIFEST_KEY_PEM" > "$RUNNER_TEMP/manifest-ed25519.pem"
+            chmod 600 "$RUNNER_TEMP/manifest-ed25519.pem"
+            v2_args+=(--v2-output "$RUNNER_TEMP/v2-index.json" --signing-key "$RUNNER_TEMP/manifest-ed25519.pem")
+          fi
+          python3 .github/ci/update_feed.py "$RUNNER_TEMP/updates.json" "${v2_args[@]}"
+          rm -f "$RUNNER_TEMP/manifest-ed25519.pem"
           git init --quiet -b updates "$RUNNER_TEMP/feed"
           cd "$RUNNER_TEMP/feed"
           git config credential.helper '!gh auth git-credential'
@@ -59,10 +76,14 @@ jobs:
           if [[ -n "$current" ]]; then
             git fetch --depth=1 origin refs/heads/updates
             git checkout --detach FETCH_HEAD
-            test "$(git ls-files)" = updates.json
           fi
           cp "$RUNNER_TEMP/updates.json" updates.json
           git add -- updates.json
+          if [[ -f "$RUNNER_TEMP/v2-index.json" ]]; then
+            mkdir -p v2
+            cp "$RUNNER_TEMP/v2-index.json" v2/index.json
+            git add -- v2/index.json
+          fi
           if git diff --cached --quiet; then
             echo 'The published update index is current.'
             exit 0

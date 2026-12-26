@@ -243,6 +243,14 @@ impl Ui {
         if y == 0. {
             return Signal::None;
         }
+        if self.view == View::BookTimeline {
+            self.book.map.zoom(if y > 0. { 1 } else { -1 }, Some(self.cursor.0));
+            return Signal::None;
+        }
+        if self.view == View::BookGallery {
+            self.book.page(if y < 0. { 1 } else { -1 });
+            return Signal::None;
+        }
         if self.view == View::Timeline {
             self.timeline.wheel(y,self.cursor);
             return Signal::None;
