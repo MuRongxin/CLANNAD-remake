@@ -1,4 +1,4 @@
-"""Authenticode-sign the Windows EXE in an existing portable ZIP."""
+"""Authenticode-sign the Windows game and updater EXEs in an existing portable ZIP."""
 import argparse
 from pathlib import Path
 import re
@@ -9,29 +9,34 @@ import zipfile
 
 FOLDER = "clannad-remake-windows-x64"
 GAME = f"{FOLDER}/clannad-remake.exe"
+UPDATER = f"{FOLDER}/clannad-updater.exe"
+SIGNED = (GAME, UPDATER)
 
 
 def sign_release(archive, signtool, identity, timestamp_url):
     output = archive.with_name(f"{archive.stem}-signed.zip")
     with zipfile.ZipFile(archive) as original, tempfile.TemporaryDirectory(dir=archive.parent) as tmp:
         names = original.namelist()
-        if len(set(names)) != len(names) or GAME not in names or f"{FOLDER}/standard.pak" not in names:
-            raise ValueError("Expected a CLANNAD Windows portable ZIP with one EXE and standard.pak")
+        if len(set(names)) != len(names) or any(name not in names for name in SIGNED) or f"{FOLDER}/standard.pak" not in names:
+            raise ValueError("Expected a CLANNAD Windows portable ZIP with two EXEs and standard.pak")
 
-        game = Path(tmp) / "clannad-remake.exe"
-        with original.open(GAME) as src, game.open("wb") as dst:
-            shutil.copyfileobj(src, dst, 1024 * 1024)
-        subprocess.run([signtool, "sign", "/fd", "SHA256", "/tr", timestamp_url,
-                        "/td", "SHA256", *identity, game], check=True)
-        # /pa uses Authenticode policy. /tw makes a missing timestamp a warning.
-        # SignTool exits nonzero on both errors and warnings.
-        subprocess.run([signtool, "verify", "/pa", "/all", "/tw", "/v", game], check=True)
+        signed_files = {}
+        for name in SIGNED:
+            local = Path(tmp) / Path(name).name
+            with original.open(name) as src, local.open("wb") as dst:
+                shutil.copyfileobj(src, dst, 1024 * 1024)
+            subprocess.run([signtool, "sign", "/fd", "SHA256", "/tr", timestamp_url,
+                            "/td", "SHA256", *identity, local], check=True)
+            # /pa uses Authenticode policy. /tw makes a missing timestamp a warning.
+            # SignTool exits nonzero on both errors and warnings.
+            subprocess.run([signtool, "verify", "/pa", "/all", "/tw", "/v", local], check=True)
+            signed_files[name] = local
 
         staged = Path(tmp) / output.name
         with zipfile.ZipFile(staged, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as signed:
             for info in original.infolist():
-                if info.filename == GAME:
-                    signed.write(game, GAME)
+                if info.filename in signed_files:
+                    signed.write(signed_files[info.filename], info.filename)
                 elif info.is_dir():
                     signed.writestr(info.filename, b"", compress_type=zipfile.ZIP_STORED)
                 else:

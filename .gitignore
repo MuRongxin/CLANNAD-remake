@@ -3,6 +3,9 @@
 /dist/
 /artifacts/
 /assets/art-upscaled/
+# Build optional chapter ZIPs locally, independently of the game.
+/assets/tomoyo-after/
+/assets/hikari/
 # Original-game audio stays on the developer's machine; public builds use the player's copy.
 /assets/audio/*
 !/assets/audio/*.json
@@ -15,6 +18,7 @@
 !/docs/settings.md
 !/docs/windows.md
 !/docs/windows-signing.md
+!/docs/legacy-import.md
 
 # Local artwork review and interface prototypes
 /art-review/
@@ -36,15 +40,22 @@
 !/tools/export_timeline.py
 !/tools/chapter_dates.py
 !/tools/package.py
+!/tools/build_art_patch.py
+!/tools/build_expansion_pack.py
+!/tools/test_build_art_patch.py
 !/tools/verify_audio_policy.py
 !/tools/release_metadata.py
 !/tools/sign_windows_release.py
 !/tools/test_sign_windows_release.py
 !/tools/build_legacy_bookmarks.py
+!/tools/build_legacy_tables.py
 
 *.log
 *.tmp
 __pycache__/
+
+# Local-only reference copies of the original game and extracted scripts (never commit)
+/.legacy-ref/
 
 # Private development snapshots and local movies must never enter source releases.
 /assets/story/japanese.json

@@ -2,6 +2,10 @@
 *.json text eol=lf
 packaging/windows/build-audio-helper.sh text eol=lf
 
+# Shell scripts must keep LF even on a Windows checkout: a CRLF shebang or
+# `set -euo pipefail` line makes bash abort with "invalid option name".
+*.sh text eol=lf
+
 # Exclude web frontend files from GitHub's language statistics.
 *.html -linguist-detectable
 *.css -linguist-detectable

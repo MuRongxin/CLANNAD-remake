@@ -350,8 +350,10 @@ dependencies = [
  "bytemuck",
  "chrono",
  "clannad-legacy",
+ "clannad-update",
  "directories",
  "embed-resource",
+ "encoding_rs",
  "glyphon",
  "image",
  "memmap2",
@@ -371,6 +373,36 @@ dependencies = [
  "winit",
  "x11rb",
  "zip",
+]
+
+[[package]]
+name = "clannad-update"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64",
+ "chrono",
+ "crc32fast",
+ "flate2",
+ "ring",
+ "rustix 1.1.6",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2",
+ "ureq",
+ "windows-sys 0.61.2",
+ "zip",
+]
+
+[[package]]
+name = "clannad-updater"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clannad-update",
+ "serde_json",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

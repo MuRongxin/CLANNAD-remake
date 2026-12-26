@@ -3,7 +3,7 @@ use super::BindingAction;
 use super::settings::{SETTINGS_TABS, SettingChange, TAB_RAIL};
 use super::settings_input::{ResetScope, SLIDER_END_INSET, SliderHit, SliderTarget};
 use super::{Action, Button, Frame, Rect, Ui, View, contains};
-use crate::audio::{PreviewMix, VOICE_CHARACTERS};
+use crate::audio::{PreviewMix, cast};
 use crate::bindings::{self, Shortcut};
 use crate::render::{Quad, TITLE_WORDMARK_TEXTURE, Text, TextStyle};
 use glyphon::Weight;
@@ -533,6 +533,9 @@ impl State {
         self.shortcut = index.min(Shortcut::ALL.len() + FIXED_GUIDE.len() - 1);
     }
     pub fn scroll_voices(&mut self, delta: f32) {
+        if cast().len() <= 16 {
+            return;
+        }
         let target = (self.voice_scroll_target + delta).clamp(0., 38.);
         if target != self.voice_scroll_target {
             self.voice_scroll_target = target;
@@ -692,7 +695,11 @@ impl Ui {
             16.,
             false,
         );
-        f.image([1019., 105., 141., 33.], TITLE_WORDMARK_TEXTURE, 0.64);
+        if self.book.linked {
+            label(f, "work_settings", "智代 After", [1019., 105., 141., 33.], 20., true);
+        } else {
+            f.image([1019., 105., 141., 33.], TITLE_WORDMARK_TEXTURE, 0.64);
+        }
         let tint = color([36, 75, 64], 0.85);
         line(f, [125., 111.], [113., 123.], tint);
         line(f, [113., 123.], [125., 135.], tint);
@@ -1420,7 +1427,7 @@ impl Ui {
             self.settings_design.voice.tick(0, false);
         }
         if !self.settings_design.voice.paint_outgoing(f) {
-            let name = VOICE_CHARACTERS[i].name;
+            let name = cast()[i].name;
             rounded(
                 f,
                 [120., 279., 270., 270.],
@@ -1428,7 +1435,7 @@ impl Ui {
                 5.,
                 0.,
             );
-            if let Some((resource, crop)) = PORTRAITS.get(i) {
+            if let Some((resource, crop)) = portraits().get(i) {
                 if let Some(art) = clannad_remake::assets::art(resource) {
                     f.image([125., 284., 260., 260.], art.texture, 1.);
                     f.quads.last_mut().unwrap().uv = [
@@ -1442,7 +1449,7 @@ impl Ui {
                 label(
                     f,
                     "voice_portrait_placeholder",
-                    "暂无头像",
+                    if self.book.linked { "其他角色" } else { "暂无头像" },
                     [187., 391., 166., 35.],
                     21.,
                     false,
@@ -1578,7 +1585,7 @@ impl Ui {
             .font_preferences
             .text_color(super::FontTarget::Ui)
             .is_none_or(|rgb| luminance(color(rgb, 1.)) >= 0.3);
-        for character in &VOICE_CHARACTERS {
+        for character in cast() {
             let i = usize::from(character.code);
             let [x, y, w, h] = [
                 489. + (i % 4) as f32 * 167.,
@@ -1652,24 +1659,26 @@ impl Ui {
                 action: Action::SelectVoice(i),
             });
         }
-        f.rect([1153., 281., 3., 146.], color([32, 105, 81], 0.15));
-        f.rect(
-            [
-                1153.,
-                281. + self.settings_design.voice_scroll / 38. * 29.,
-                3.,
-                117.,
-            ],
-            color([32, 105, 81], 0.5),
-        );
-        label(
-            f,
-            "voice_scroll_hint",
-            "滚轮 / PgUp PgDn 浏览全部 20 位角色",
-            [489., 445., 660., 28.],
-            14.,
-            false,
-        );
+        if cast().len() > 16 {
+            f.rect([1153., 281., 3., 146.], color([32, 105, 81], 0.15));
+            f.rect(
+                [
+                    1153.,
+                    281. + self.settings_design.voice_scroll / 38. * 29.,
+                    3.,
+                    117.,
+                ],
+                color([32, 105, 81], 0.5),
+            );
+            label(
+                f,
+                "voice_scroll_hint",
+                "滚轮 / PgUp PgDn 浏览全部 20 位角色",
+                [489., 445., 660., 28.],
+                14.,
+                false,
+            );
+        }
         f.rect([489., 473., 656., 1.], color([32, 105, 81], 0.22));
     }
 
@@ -2255,6 +2264,20 @@ fn fixed_group(input: &str) -> Option<usize> {
     )
 }
 // Approved canonical sprites, cropped in UV space without modifying artwork.
+pub(super) fn portraits() -> &'static [(&'static str, [f32; 4])] {
+    const AFTER: [(&str, [f32; 4]); 4] = [
+        ("CGTM10", [314., 0., 820., 820.]),
+        ("CGTK10", [93., 0., 900., 900.]),
+        ("CGKN10", [120., 0., 900., 900.]),
+        ("CGTO10", [296., 208., 856., 856.]),
+    ];
+    if clannad_remake::content::active().is_some() {
+        &AFTER
+    } else {
+        &PORTRAITS
+    }
+}
+
 pub(super) const PORTRAITS: [(&str, [f32; 4]); 18] = [
     ("CGNG10", [306.0, 45.0, 850.0, 850.0]),
     ("CGKY10", [338.0, 37.0, 850.0, 850.0]),

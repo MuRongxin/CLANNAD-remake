@@ -9,11 +9,11 @@ use winit::event::MouseButton;
 #[derive(Deserialize)]
 struct Location {
     file: String,
-    line: u64,
+    line: Option<u64>,
 }
 impl Location {
     fn label(&self) -> String {
-        format!("{}:{}", self.file, self.line)
+        self.line.map_or_else(|| self.file.clone(), |line| format!("{}:{line}", self.file))
     }
 }
 #[derive(Deserialize)]
@@ -42,6 +42,7 @@ struct Group {
 #[derive(Deserialize)]
 struct Score {
     steps: Vec<Event>,
+    #[serde(default)]
     psc_definitions: Vec<Group>,
 }
 #[derive(Deserialize)]
@@ -63,9 +64,14 @@ pub(super) struct Logger {
 impl Logger {
     pub(super) fn new() -> anyhow::Result<Self> {
         let score: Score =
-            serde_json::from_str(include_str!("../../assets/direction/opening.json"))?;
-        let assets: Vec<AudioAsset> =
-            serde_json::from_str(include_str!("../../assets/audio/provenance.json"))?;
+            serde_json::from_str(clannad_remake::content::active().map_or(include_str!("../../assets/direction/opening.json"), |c|c.direction.as_str()))?;
+        let audio_sources = if let Some(c) = clannad_remake::content::active() {
+            c.audio_sources.clone()
+        } else {
+            let assets: Vec<AudioAsset> =
+                serde_json::from_str(include_str!("../../assets/audio/provenance.json"))?;
+            assets.into_iter().map(|a| (a.output, a.source_audio)).collect()
+        };
         let mut messages = HashMap::new();
         let mut voices = HashMap::new();
         for (i, event) in score.steps.iter().enumerate() {
@@ -92,10 +98,7 @@ impl Logger {
                         .map(move |layer| ((g.index, layer.object_offset), layer))
                 })
                 .collect(),
-            audio_sources: assets
-                .into_iter()
-                .map(|a| (a.output, a.source_audio))
-                .collect(),
+            audio_sources,
         })
     }
 }
@@ -106,6 +109,7 @@ impl Ui {
     }
 
     pub fn mouse_pressed(&mut self, button: MouseButton) {
+        if self.bridge.is_some() { return; }
         if let Some(editor) = &mut self.art_editor {
             if button == MouseButton::Left { editor.press(self.cursor); }
             return;
@@ -127,6 +131,10 @@ impl Ui {
         }
         if button == MouseButton::Left && self.view == View::Timeline {
             self.timeline.press(self.cursor);
+            return;
+        }
+        if button == MouseButton::Left && self.view == View::BookTimeline {
+            self.book.map.press(self.cursor);
             return;
         }
         if button == MouseButton::Left && self.gallery_compare_press() {
@@ -175,6 +183,7 @@ impl Ui {
         artwork: &[PresentedArtwork],
         output: &mut impl Write,
     ) -> Signal {
+        if self.bridge.is_some() { return self.bridge_click(button); }
         if button == MouseButton::Left && self.art_editor.as_mut().is_some_and(|editor| editor.end_drag()) {
             return Signal::None;
         }
@@ -182,6 +191,9 @@ impl Ui {
             return Signal::None;
         }
         let skip_click = self.inputs.skip_clicks.remove(&button);
+        if button == MouseButton::Left && self.view == View::BookTimeline && self.book.map.release() {
+            return Signal::None;
+        }
         if !skip_click && button == MouseButton::Left && self.view == View::Timeline && self.timeline.release() {
             return Signal::None;
         }

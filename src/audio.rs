@@ -3,7 +3,7 @@ use anyhow::Context;
 use std::{borrow::Cow, io::Cursor};
 pub(crate) mod original;
 mod decoder;
-mod music;
+pub(crate) mod music;
 mod score;
 use decoder::decode_audio;
 mod settings;
@@ -13,7 +13,7 @@ pub(crate) use sources::take_failure as take_source_failure;
 use music::MusicSource;
 use clannad_remake::movies::TV_ENDING;
 pub use settings::{
-    AudioBus, AudioSettings, VOICE_CHARACTERS, actor_group, voice_actor, voice_preview_id,
+    AudioBus, AudioSettings, VOICE_CHARACTERS, actor_group, cast, voice_actor, voice_preview_id,
 };
 include!(concat!(env!("OUT_DIR"), "/voice_assets.rs"));
 
@@ -472,7 +472,7 @@ impl Audio {
             }
         }
     }
-    pub fn enter_album(&mut self) {
+    pub fn suspend_title(&mut self) {
         self.finish_switch();
         self.pause_scene_audio();
         if let Some(player) = &self.music {
@@ -481,6 +481,9 @@ impl Audio {
     }
     pub fn leave_album(&mut self) {
         self.album = None;
+        self.resume_title();
+    }
+    pub fn resume_title(&mut self) {
         if self.theme == "title"
             && let Some(player) = &self.music
         {
@@ -1208,8 +1211,8 @@ pub(crate) fn verify_tv_ending_audio(expected_ms:u64)->anyhow::Result<()> {
     Ok(())
 }
 
-
 fn load_music(source: &sources::Sources, theme: &str) -> std::io::Result<Cow<'static, [u8]>> {
+    if let Some(bytes)=clannad_remake::content::active().and_then(|c|c.music(theme)){return Ok(Cow::Borrowed(bytes));}
     let spec = music::specification(theme);
     source.load("music", &spec.resource, std::slice::from_ref(&spec.asset), None, |provider| {
         if theme == "OP00" { provider.opening_soundtrack() } else { provider.music(&spec.resource) }
@@ -1217,6 +1220,7 @@ fn load_music(source: &sources::Sources, theme: &str) -> std::io::Result<Cow<'st
 }
 
 pub(crate) fn voice_available(id: &str) -> std::io::Result<bool> {
+    if let Some(book)=clannad_remake::content::active() {return Ok(book.has_voice(id));}
     sources::current().contains(
         "voice",
         &[format!("assets/audio/voice-{id}.ogg")],
@@ -1233,6 +1237,7 @@ fn generated_sound_data() -> Option<Cow<'static, [u8]>> {
 }
 
 fn voice_data(id: &str) -> Option<Cow<'static, [u8]>> {
+    if let Some(book)=clannad_remake::content::active() {return book.voice(id).map(Cow::Owned);}
     sources::current()
         .load(
             "voice",
@@ -1262,6 +1267,7 @@ fn effect_paths(id: &str) -> Vec<String> {
 }
 
 fn effect_data(id: &str) -> Option<Cow<'static, [u8]>> {
+    if let Some(data)=clannad_remake::content::active().and_then(|book|book.effect(id)){return Some(Cow::Borrowed(data));}
     sources::current()
         .load("effect", id, &effect_paths(id), None, |provider| provider.effect(id))
         .map_err(|error| {

@@ -7,6 +7,9 @@ pub fn start() -> usize {
 }
 
 pub fn duration_ms(resource: &str) -> Option<u64> {
+    if resource == "OP00" && let Some(content) = crate::content::active() {
+        return (!content.opening.is_empty()).then(|| (content.opening.len() as u64 * 1000 + 15) / 30);
+    }
     match resource {
         "OP00" => Some(152818),
         "SZZC" => Some(240000),
@@ -14,6 +17,9 @@ pub fn duration_ms(resource: &str) -> Option<u64> {
     }
 }
 pub fn frame_index(resource: &str, elapsed_ms: u64) -> usize {
+    if let Some(book) = crate::content::active() {
+        return ((elapsed_ms.saturating_mul(30)/1000) as usize).min(book.opening.len().saturating_sub(1));
+    }
     match resource {
         "OP00" => {
             (elapsed_ms.saturating_mul(30000) / 1001000).min(OPENING_COUNT as u64 - 1) as usize
@@ -23,6 +29,9 @@ pub fn frame_index(resource: &str, elapsed_ms: u64) -> usize {
     }
 }
 pub fn texture(resource: &str, index: usize) -> Option<usize> {
+    if let Some(book) = crate::content::active() {
+        return book.opening.get(index).filter(|_| resource=="OP00").map(|(i,_)| *i);
+    }
     match resource {
         "OP00" if index < OPENING_COUNT => Some(start() + index),
         "SZZC" if index < MEMORY_COUNT => Some(start() + OPENING_COUNT + index),

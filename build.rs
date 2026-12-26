@@ -463,7 +463,7 @@ fn main() {
     fs::write(PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("hd_sources.rs"), hd).unwrap();
     source.push_str(
         r#"];
-pub fn art(resource:&str)->Option<&'static Art>{
+pub fn embedded_art(resource:&str)->Option<&'static Art>{
     let resource=if ["FGCD02_ZH","FGCD03_ZH","FGCD04_ZH","FGCD05_ZH","FGCD06_ZH"]
         .iter().any(|alias|alias.eq_ignore_ascii_case(resource)){"FGCD01_ZH"}else{resource};
     let resource=if resource.eq_ignore_ascii_case("BG107N"){"BG007N1"}else if resource.eq_ignore_ascii_case("BG110"){"BG010"}else if resource.eq_ignore_ascii_case("BG044BN1H"){"BG044BN1"}else{resource};
@@ -509,7 +509,7 @@ pub fn art(resource:&str)->Option<&'static Art>{
     for id in ids {
         source.push_str(&format!("{id:?},\n"));
     }
-    source.push_str("];\npub fn has_music(resource: &str) -> bool { resource == \"TV_ENDING\" || MUSIC_IDS.contains(&resource) }\npub fn music_bytes(resource: &str) -> Option<&'static [u8]> { (resource == \"TV_ENDING\").then(|| TV_ENDING_AUDIO.get()) }\n");
+    source.push_str("];\npub fn embedded_has_music(resource: &str) -> bool { resource == \"TV_ENDING\" || MUSIC_IDS.contains(&resource) }\npub fn embedded_music_bytes(resource: &str) -> Option<&'static [u8]> { (resource == \"TV_ENDING\").then(|| TV_ENDING_AUDIO.get()) }\n");
     fs::write(
         PathBuf::from(env::var("OUT_DIR").unwrap()).join("chapter_assets.rs"),
         source,

@@ -12,18 +12,7 @@ use std::{
     time::Duration,
 };
 
-#[derive(Debug, Deserialize)]
-pub(super) struct MusicSpec {
-    pub theme: String,
-    pub resource: String,
-    pub asset: String,
-    pub sample_rate: u32,
-    pub channels: u16,
-    pub frame_count: usize,
-    pub start_frame: usize,
-    pub end_frame: usize,
-    pub loop_frame: usize,
-}
+pub(crate) use clannad_remake::content::MusicSpec;
 
 pub(super) fn specifications() -> &'static [MusicSpec] {
     #[derive(Deserialize)]
@@ -40,10 +29,17 @@ pub(super) fn specifications() -> &'static [MusicSpec] {
 }
 
 pub(super) fn specification(theme: &str) -> &'static MusicSpec {
+    if let Some(book)=clannad_remake::content::active() && book.music_key(theme).is_some() {
+        return book_tracks().iter().find(|s|s.theme==theme).expect("verified After music");
+    }
     specifications()
         .iter()
         .find(|s| s.theme == theme)
         .expect("bound music theme")
+}
+
+pub(crate) fn book_tracks() -> &'static [MusicSpec] {
+    clannad_remake::content::installed().map_or(&[], |book| &book.tracks)
 }
 
 #[derive(Clone)]

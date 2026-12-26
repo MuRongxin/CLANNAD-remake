@@ -11,6 +11,10 @@ FONT_NOTICES = [
     ('assets/branding/staff/OFL-Allura.txt', 'licenses/ALLURA-LICENSE.txt'),
     ('packaging/licenses/Noto-CJK-NOTICE.txt', 'licenses/NOTO-CJK-NOTICE.txt'),
 ]
+REALLIVE_NOTICES = [
+    ('packaging/licenses/RealLive-MPL-2.0.txt', 'licenses/reallive/MPL-2.0.txt'),
+    ('src/tomoyo_after/scenario_lz.rs', 'licenses/reallive/scenario_lz.rs'),
+]
 parser=argparse.ArgumentParser()
 parser.add_argument('--profile',choices=['release','debug'],default='release')
 parser.add_argument('--target', choices=['x86_64-pc-windows-msvc', 'x86_64-pc-windows-gnu'],
@@ -23,14 +27,15 @@ release=metadata()
 identity=signing_identity(args.signing_config) if args.profile=='release' else None
 system=platform.system().lower()
 if system == 'windows' or args.target:
-    # Cargo identifies the matching binary and pack even with custom target dirs
+    # Cargo identifies the matching binaries and pack even with custom target dirs
     # or multiple profiles/toolchains in the same checkout.
     target = args.target or 'x86_64-pc-windows-msvc'
-    command = ['cargo', 'build', '--locked', '--bin', 'clannad-remake', '--target', target,
+    command = ['cargo', 'build', '--locked', '--package', 'clannad-remake',
+               '--package', 'clannad-updater', '--target', target,
                '--message-format=json-render-diagnostics']
     if args.profile == 'release':
         command.append('--release')
-    binary = package_id = None
+    binary = updater_binary = package_id = None
     build_dirs = {}
     with subprocess.Popen(command, cwd=base, stdout=subprocess.PIPE, text=True,
                           encoding='utf-8') as build:
@@ -38,14 +43,20 @@ if system == 'windows' or args.target:
             message = json.loads(line)
             if message['reason'] == 'build-script-executed' and 'out_dir' in message:
                 build_dirs[message['package_id']] = Path(message['out_dir'])
-            if message['reason'] == 'compiler-artifact' and message['target']['name'] == 'clannad-remake':
-                if message.get('executable'):
-                    binary = Path(message['executable'])
-                    package_id = message['package_id']
+            if message['reason'] == 'compiler-artifact':
+                if message['target']['name'] == 'clannad-remake':
+                    if message.get('executable'):
+                        binary = Path(message['executable'])
+                        package_id = message['package_id']
+                elif message['target']['name'] == 'clannad-updater':
+                    if message.get('executable'):
+                        updater_binary = Path(message['executable'])
         if build.wait():
             raise SystemExit(build.returncode)
     if binary is None or package_id not in build_dirs:
         raise SystemExit('Cargo did not produce the Windows binary and standard.pak')
+    if updater_binary is None:
+        raise SystemExit('Cargo did not produce the Windows updater clannad-updater.exe')
     pack = build_dirs[package_id] / 'standard.pak'
     check_binary_marker(binary)
     helper = base / 'target/windows-audio-helper'
@@ -70,21 +81,26 @@ if system == 'windows' or args.target:
     with NamedTemporaryFile(dir=archive.parent, suffix='.tmp', delete=False) as temp:
         temporary = Path(temp.name)
     signed_binary = temporary.with_suffix('.exe')
+    signed_updater = temporary.with_suffix('.updater.exe')
     try:
         if identity is not None:
             sign_windows_executable(binary, signed_binary, identity)
             binary = signed_binary
+            sign_windows_executable(updater_binary, signed_updater, identity)
+            updater_binary = signed_updater
         with zipfile.ZipFile(temporary, 'w', zipfile.ZIP_DEFLATED, compresslevel=1) as bundle:
             bundle.writestr(folder + '/assets/', b'', compress_type=zipfile.ZIP_STORED)
             for source, name in [
-                (binary, 'clannad-remake.exe'), (pack, 'standard.pak'),
+                (binary, 'clannad-remake.exe'), (updater_binary, 'clannad-updater.exe'),
+                (pack, 'standard.pak'),
                 (base/'docs/windows.md', 'Windows使用说明.txt'),
-            ] + helper_files + [(base/source, name) for source, name in FONT_NOTICES]:
+            ] + helper_files + [(base/source, name) for source, name in FONT_NOTICES + REALLIVE_NOTICES]:
                 bundle.write(source, folder + '/' + name)
         temporary.replace(archive)
     finally:
         temporary.unlink(missing_ok=True)
         signed_binary.unlink(missing_ok=True)
+        signed_updater.unlink(missing_ok=True)
     if identity is not None:
         sign_archive(archive, identity)
     print('Archive:', archive)
@@ -109,16 +125,36 @@ else:binary=output/source.name
 shutil.copy2(source,binary)
 package_files.append(binary)
 if system!='windows':binary.chmod(0o755)
+updater_name = 'clannad-updater.exe' if system=='windows' else 'clannad-updater'
+updater_source = base/'target'/args.profile/updater_name
+if system == 'linux' and not updater_source.is_file():
+    raise SystemExit("Build clannad-updater alongside clannad-remake before packaging")
+if updater_source.is_file():
+    updater_dest = (output/'CLANNAD.app/Contents/MacOS'/updater_name) if system=='darwin' else (output/updater_name)
+    shutil.copy2(updater_source, updater_dest)
+    if system!='windows': updater_dest.chmod(0o755)
+    package_files.append(updater_dest)
 if system=='linux':
-    for relative in ['tools/install_linux_desktop.py',
+    recipe = base / 'packaging/linux/build-audio-helper.sh'
+    helper = base / 'target/linux-audio-helper'
+    subprocess.run(['bash', str(recipe), str(helper)], check=True)
+    archive_name = (helper / 'source.name').read_text().strip()
+    linux_files = [
+        (helper / 'ffmpeg', 'tools/ffmpeg'),
+        (helper / 'COPYING.LGPLv2.1', 'licenses/ffmpeg/COPYING.LGPLv2.1'),
+        (helper / archive_name, 'licenses/ffmpeg/' + archive_name),
+        (recipe, 'licenses/ffmpeg/build-audio-helper.sh'),
+        (base / 'packaging/linux/README.txt', 'README-Linux.txt'),
+    ]
+    for relative in ('tools/install_linux_desktop.py',
                      'packaging/linux/org.springhill.clannad-remake.desktop.in',
-                     'assets/branding/app-icon.png']:
-        destination=output/relative
-        destination.parent.mkdir(parents=True,exist_ok=True)
-        shutil.copy2(base/relative,destination)
+                     'assets/branding/app-icon.png'):
+        linux_files.append((base / relative, relative))
+    for origin, relative in linux_files:
+        destination = output / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(origin, destination)
         package_files.append(destination)
-    shutil.copy2(base/'packaging/linux/README.txt',output/'README-Linux.txt')
-    package_files.append(output/'README-Linux.txt')
 if args.profile=='debug' and system=='linux' and shutil.which('strip'):
     subprocess.run(['strip',str(binary)],check=True)
 # Ship player-facing runtime files and notices; development records stay in Git.
@@ -126,6 +162,11 @@ for relative, name_ in FONT_NOTICES:
     destination=output/name_
     destination.parent.mkdir(parents=True,exist_ok=True)
     shutil.copy2(base/relative,destination)
+    package_files.append(destination)
+for origin, relative in REALLIVE_NOTICES:
+    destination = output / relative
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(base / origin, destination)
     package_files.append(destination)
 if system=='linux':
     check_package(output)

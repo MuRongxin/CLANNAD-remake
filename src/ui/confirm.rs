@@ -1,10 +1,10 @@
 //! Shared confirmation layout and story-aware selection of the portrait beside it.
 use super::archive::Archive;
 use super::hd_import::{Control as HdControl, Prompt, Status as HdStatus};
-use super::settings_design::{PORTRAITS, color, rounded_all_corners as rounded};
+use super::settings_design::{portraits, color, rounded_all_corners as rounded};
 use super::settings_input::ResetScope;
 use super::{Action, Button, Frame, Rect, Signal, Ui, View, contains};
-use crate::audio::{VOICE_CHARACTERS, actor_group, voice_actor};
+use crate::audio::{actor_group, cast, voice_actor};
 pub(super) mod paper;
 use clannad_remake::{
     assets::{self, Art},
@@ -230,25 +230,28 @@ impl Dialog {
 }
 
 fn character_portrait(index: usize, background: &str) -> Option<&'static Art> {
-    let (resource, _) = PORTRAITS.get(index)?;
+    let (resource, _) = portraits().get(index)?;
     assets::portrait_art(resource, background)
 }
 
 fn sprite_character(resource: &str) -> Option<usize> {
     let prefix = resource.get(..4)?;
-    PORTRAITS
+    portraits()
         .iter()
         .position(|(portrait, _)| portrait.starts_with(prefix))
 }
 
 fn speaking_character(node: &Node) -> Option<usize> {
     if let Some(index) = node.voice.as_deref().map(|id| actor_group(voice_actor(id)))
-        && index < PORTRAITS.len()
+        && index < portraits().len()
     {
         return Some(index);
     }
-    if let Some(index) = VOICE_CHARACTERS.iter().position(|c| c.name == node.speaker) {
+    if let Some(index) = cast().iter().position(|c| c.name == node.speaker) {
         return Some(index);
+    }
+    if clannad_remake::content::active().is_some() {
+        return None;
     }
     // The compiled dialogue uses both full names and short names.
     match node.speaker.as_str() {
@@ -338,6 +341,7 @@ impl Ui {
                         .and_then(|id| drawn(id))
                 });
         }
+        if self.book.linked { return None; }
         cg_character(background).and_then(|index| character_portrait(index, background))
     }
 
@@ -424,7 +428,7 @@ impl Ui {
     fn reset_dialog(&self, scope: ResetScope) -> Dialog {
         let (question, detail, accept, portrait) = match scope {
             ResetScope::Character(i) => (
-                format!("恢复{}的语音设置？", VOICE_CHARACTERS[i].name),
+                format!("恢复{}的语音设置？", cast()[i].name),
                 "将开启配音，并将相对音量恢复为 100%。",
                 "恢复语音设置",
                 self.confirmation.portrait,
@@ -655,6 +659,31 @@ impl Ui {
                 hover,
                 &mut self.buttons,
             );
+        }
+        // Display -> HD Clarity offers BOTH "在线下载" (shared with Check Updates) and "本地导入".
+        if self.hd_import.prompt.is_some() {
+            let online_rect = [x + width - 134., y + 26., 104., 30.];
+            let on_focus = online_rect == focus || hover.is_some_and(|pt| contains(online_rect, pt));
+            rounded(
+                frame,
+                online_rect,
+                color(paper.accent, if on_focus { 0.22 } else { 0.11 }),
+                15.,
+                0.,
+            );
+            label_at(
+                frame,
+                "hd_online_download",
+                "在线下载",
+                [online_rect[0], online_rect[1] + 4., online_rect[2], 22.],
+                14.5,
+                paper.accent,
+                on_focus,
+            );
+            self.buttons.push(Button {
+                rect: online_rect,
+                action: Action::Hd(HdControl::OnlineDownload),
+            });
         }
         // Quality changes apply immediately. Keep pack management secondary.
         let buttons = if installed.is_some() {
