@@ -6,6 +6,31 @@ from verify_audio_policy import check_binary, check_binary_marker, check_package
 
 
 base=Path(__file__).resolve().parents[1]
+
+def build_steam(out):
+    # The original game only ships a 32-bit Steam API. Reuse the Windows
+    # toolchain and the same ID mapping as the legacy importer.
+    rows = json.loads((base/'assets/legacy/achievements.json').read_text(encoding='utf-8'))['rows']
+    rows.sort(key=lambda row: row['id'])
+    if [row['id'] for row in rows] != list(range(1, 23)):
+        raise ValueError('Unexpected Steam achievement IDs')
+    (out/'achievements.inc').write_text(',\n'.join(json.dumps(row['steam_name']) for row in rows))
+    source = base/'packaging/windows/steam.cpp'
+    binary = out/'RemakeSteam.exe'
+    if os.name == 'nt':
+        vswhere = Path(os.environ['ProgramFiles(x86)'])/'Microsoft Visual Studio/Installer/vswhere.exe'
+        vs = subprocess.check_output([vswhere, '-latest', '-products', '*', '-requires',
+            'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', '-property', 'installationPath',
+            '-utf8'], encoding='utf-8').strip()
+        setup = Path(vs)/'VC/Auxiliary/Build/vcvars32.bat'
+        subprocess.run('call "%VCVARS%" >nul && cl /nologo /O2 /MT /EHsc /I. "%STEAM_SRC%" '
+                       'crypt32.lib /Fe:RemakeSteam.exe', shell=True, cwd=out, check=True,
+                       env={**os.environ, 'VCVARS': str(setup), 'STEAM_SRC': str(source)})
+    else:
+        subprocess.run(['i686-w64-mingw32-g++', '-O2', '-static', '-s', '-municode',
+                        '-I.', source, '-lcrypt32', '-o', binary], cwd=out, check=True)
+    return binary
+
 FONT_NOTICES = [
     ('assets/fonts/OFL.txt', 'licenses/FONT-LICENSE.txt'),
     ('assets/branding/staff/OFL-Allura.txt', 'licenses/ALLURA-LICENSE.txt'),
@@ -48,6 +73,7 @@ if system == 'windows' or args.target:
         raise SystemExit('Cargo did not produce the Windows binary and standard.pak')
     pack = build_dirs[package_id] / 'standard.pak'
     check_binary_marker(binary)
+    steam = build_steam(build_dirs[package_id])
     helper = base / 'target/windows-audio-helper'
     recipe = base / 'packaging/windows/build-audio-helper.sh'
     if system == 'linux':
@@ -70,14 +96,18 @@ if system == 'windows' or args.target:
     with NamedTemporaryFile(dir=archive.parent, suffix='.tmp', delete=False) as temp:
         temporary = Path(temp.name)
     signed_binary = temporary.with_suffix('.exe')
+    signed_steam = temporary.with_suffix('.steam.exe')
     try:
         if identity is not None:
             sign_windows_executable(binary, signed_binary, identity)
+            sign_windows_executable(steam, signed_steam, identity)
             binary = signed_binary
+            steam = signed_steam
         with zipfile.ZipFile(temporary, 'w', zipfile.ZIP_DEFLATED, compresslevel=1) as bundle:
             bundle.writestr(folder + '/assets/', b'', compress_type=zipfile.ZIP_STORED)
             for source, name in [
                 (binary, 'clannad-remake.exe'), (pack, 'standard.pak'),
+                (steam, 'tools/RemakeSteam.exe'),
                 (base/'docs/windows.md', 'Windows使用说明.txt'),
             ] + helper_files + [(base/source, name) for source, name in FONT_NOTICES]:
                 bundle.write(source, folder + '/' + name)
@@ -85,6 +115,7 @@ if system == 'windows' or args.target:
     finally:
         temporary.unlink(missing_ok=True)
         signed_binary.unlink(missing_ok=True)
+        signed_steam.unlink(missing_ok=True)
     if identity is not None:
         sign_archive(archive, identity)
     print('Archive:', archive)

@@ -1,5 +1,7 @@
 mod layout;
 mod records;
+#[cfg(windows)]
+mod steam;
 pub(super) use layout::icon;
 
 use super::*;
@@ -329,6 +331,14 @@ impl State {
 
 impl Ui {
     pub(super) fn save_achievements(&mut self) {
+        self.flush_achievements();
+        #[cfg(windows)]
+        if let Some(message) = steam::update(self) {
+            self.notify(message);
+        }
+    }
+
+    fn flush_achievements(&mut self) {
         let state = &mut self.achievements;
         let now = Instant::now();
         if (state.pending.is_empty() && !state.repair) || state.retry_at.is_some_and(|at| now < at) {
