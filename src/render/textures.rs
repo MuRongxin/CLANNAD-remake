@@ -16,6 +16,28 @@ mod hd_request;
 mod scene;
 mod thumbnails;
 
+// These workers can each hold a full RGBA image while decoding. On phones
+// with a reduced artwork budget, stagger their peak allocations. No render
+// thread, ZIP I/O or channel send should wait while holding this guard.
+pub(super) fn background_decode<T>(decode: impl FnOnce() -> T) -> T {
+    #[cfg(target_os = "android")]
+    let _slot = {
+        static SLOT: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        (hd_art::android::budget_bytes() <= 128 * 1024 * 1024)
+            .then(|| SLOT.lock().unwrap_or_else(|error| error.into_inner()))
+    };
+    decode()
+}
+
+// Preserve the other layers and input on this frame. Cache a transparent
+// pixel like any other image so a broken layer cannot stall every redraw.
+fn artwork_or_placeholder(index: usize, result: Result<RgbaImage>) -> RgbaImage {
+    result.unwrap_or_else(|error| {
+        eprintln!("无法显示图片 {index}，已跳过该图层：{error:#}");
+        RgbaImage::new(1, 1)
+    })
+}
+
 use hd::{HdCache, HdTexture};
 
 /// 场景色相指纹：资源名（`BG031`）→ 主色相 + 平均亮度。
@@ -400,10 +422,10 @@ impl TextureCache {
                 ..clannad_remake::credits::texture_start() + clannad_remake::credits::PHOTO_COUNT)
                 .contains(&index)
             {
-                Cow::Owned(clannad_remake::credits::photo_image_with(
+                Cow::Owned(artwork_or_placeholder(index, clannad_remake::credits::photo_image_with(
                     index - clannad_remake::credits::texture_start(),
                     hd_art::patch::image,
-                )?)
+                )))
             } else if let Some(picture) = super::original_art::required::picture(index) {
                 if picture_source.original_path.is_none() {
                     Cow::Owned(image::RgbaImage::new(1, 1))
@@ -421,7 +443,8 @@ impl TextureCache {
                         RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255]))
                     }))
                 } else {
-                    Cow::Owned(image::load_from_memory(bytes)?.into_rgba8())
+                    Cow::Owned(artwork_or_placeholder(index, image::load_from_memory(bytes)
+                        .map(image::DynamicImage::into_rgba8).map_err(Into::into)))
                 }
             } else {
                 Cow::Owned(image::RgbaImage::from_pixel(
@@ -537,6 +560,20 @@ fn upload(
     sampler: &wgpu::Sampler,
     image: &RgbaImage,
 ) -> wgpu::BindGroup {
+    let (width, height) = super::fit_gpu(
+        image.width(), image.height(), device.limits().max_texture_dimension_2d,
+    );
+    let resized;
+    let image = if image.dimensions() == (width, height) {
+        image
+    } else {
+        resized = if image.is_empty() {
+            RgbaImage::new(1, 1)
+        } else {
+            image::imageops::thumbnail(image, width, height)
+        };
+        &resized
+    };
     let (width, height) = image.dimensions();
     let texture = device.create_texture_with_data(
         queue,

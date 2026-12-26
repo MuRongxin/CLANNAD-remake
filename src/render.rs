@@ -30,6 +30,26 @@ fn mouse_shell(uv: vec2<f32>, size: vec2<f32>, part: f32, tint: vec4<f32>, strok
 
 pub use layout::{H, W};
 use layout::{Layout, Placement};
+
+// Keep the aspect ratio even when a scaled desktop spans multiple monitors.
+fn fit_gpu(width: u32, height: u32, limit: u32) -> (u32, u32) {
+    let edge = width.max(height);
+    if edge <= limit {
+        return (width.max(1), height.max(1));
+    }
+    let fit = |n: u32| (u64::from(n) * u64::from(limit) / u64::from(edge)).max(1) as u32;
+    (fit(width), fit(height))
+}
+
+#[test]
+fn oversized_surface_preserves_aspect_and_never_exceeds_device_limit() {
+    assert_eq!(fit_gpu(1920, 1080, 8192), (1920, 1080));
+    assert_eq!(fit_gpu(8208, 720, 8192), (8192, 718));
+    assert_eq!(fit_gpu(4608, 8192, 4096), (2304, 4096));
+    assert_eq!(fit_gpu(u32::MAX, 1, 8192), (8192, 1));
+    assert_eq!(fit_gpu(0, 0, 8192), (1, 1));
+}
+
 pub const KEY_PRESENTED_TEXTURE: usize = 10;
 pub const KEY_PRESENTED_ASSET: &str = "g00/SPSCKEY10.g00";
 pub const KEY_PRESENTED_SIZE: [f32; 2] = [480., 141.];
@@ -539,6 +559,7 @@ pub struct Renderer {
     device: wgpu::Device,
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
+    window_pixels: (u32, u32),
     pipeline: wgpu::RenderPipeline,
     additive_pipeline: wgpu::RenderPipeline,
     tone_group: wgpu::BindGroup,
@@ -611,8 +632,10 @@ impl Renderer {
         #[cfg(target_os = "android")]
         let driver_errors = device.push_error_scope(wgpu::ErrorFilter::Internal);
         let size = window.inner_size();
+        let window_pixels = (size.width.max(1), size.height.max(1));
+        let (width, height) = fit_gpu(size.width, size.height, device.limits().max_texture_dimension_2d);
         let config = surface
-            .get_default_config(&adapter, size.width.max(1), size.height.max(1))
+            .get_default_config(&adapter, width, height)
             .context("显示器不支持此图形配置")?;
         surface.configure(&device, &config);
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -825,6 +848,7 @@ impl Renderer {
             device,
             queue,
             config,
+            window_pixels,
             pipeline,
             additive_pipeline,
             tone_group,
@@ -858,6 +882,8 @@ impl Renderer {
         if width == 0 || height == 0 {
             return;
         }
+        self.window_pixels = (width, height);
+        let (width, height) = fit_gpu(width, height, self.device.limits().max_texture_dimension_2d);
         if (width, height) != (self.config.width, self.config.height) {
             self.collection = Default::default();
         }
@@ -887,7 +913,7 @@ impl Renderer {
         self.screen_layout(ignore_safe_area).contains([x, y])
     }
     fn screen_layout(&self, ignore_safe_area: bool) -> Layout {
-        let (width, height) = (self.config.width as f32, self.config.height as f32);
+        let (width, height) = (self.window_pixels.0 as f32, self.window_pixels.1 as f32);
         let bounds = [0., 0., width, height];
         #[cfg(target_os = "android")]
         let bounds = {
@@ -915,6 +941,16 @@ impl Renderer {
         dissolve: Option<&collection::Snapshot>,
     ) -> Result<bool> {
         let layout = self.screen_layout(frame.ignore_safe_area);
+        // Convert the physical safe area only for a downscaled render target.
+        let layout = if self.window_pixels != (self.config.width, self.config.height) {
+            let surface = [self.config.width as f32, self.config.height as f32];
+            let safe = std::array::from_fn(|i| {
+                layout.safe[i] * surface[i % 2] / layout.surface[i % 2]
+            });
+            Layout::new(surface, safe, cfg!(any(target_os = "android", target_os = "ios")))
+        } else {
+            layout
+        };
         let scale = layout.ui.scale;
         let (scene_quad, scene_text, frost_amount) = frame.frost.unwrap_or((0, 0, 0.));
         let (underlay_quad, underlay_text) = frame.menu_underlay_end.unwrap_or((scene_quad, scene_text));

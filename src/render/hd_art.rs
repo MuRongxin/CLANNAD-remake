@@ -282,7 +282,7 @@ impl Pack {
             format!("{:x}", digest.finalize()) == entry.sha256,
             "HD artwork hash mismatch"
         );
-        webp::decode(bytes, entry.size, edge, &cancelled)
+        super::textures::background_decode(|| webp::decode(bytes, entry.size, edge, &cancelled))
     }
 }
 
