@@ -1,3 +1,4 @@
+mod detail;
 use super::{Control, Installed, Kind, Pane, Ui, installed, newer, patch, updates};
 use crate::fonts::FontTarget;
 use crate::ui::{
@@ -108,7 +109,8 @@ impl Ui {
     fn draw_update_menu(&mut self, f: &mut Frame) {
         let busy = self.updates.request.is_some();
         let failed = self.updates.failed;
-        let rows = self.updates.catalogue.len()
+        let rows = usize::from(cfg!(windows))
+            + self.updates.catalogue.len()
             + usize::from(!self.updates.catalogue.contains_key(&Kind::Patch))
             + usize::from(busy || failed);
         let h = 12. + 45. * rows as f32;
@@ -156,7 +158,11 @@ impl Ui {
                     continue;
                 };
                 let need = newer(kind, item);
-                let status = if need {
+                let status = if kind == Kind::Game && self.updates.game.job.is_some() {
+                    "正在更新…".to_owned()
+                } else if matches!(item.package, Some(updates::game::Package::Installed)) {
+                    format!("已安装 {}", item.tag)
+                } else if need {
                     format!(
                         "可更新至 {}",
                         item.pack_date()
@@ -250,7 +256,46 @@ impl Ui {
                 );
                 self.update_button(rect, Control::Check);
             }
+            top += 45.;
         }
+        if !cfg!(windows) {
+            return;
+        }
+        let toggle = [621., top, 338., 45.];
+        f.rect([621., top, 338., 1.], color([40, 108, 83], 0.16));
+        if self.update_selected(toggle, Control::AutoCheck) {
+            rounded(f, toggle, color([60, 145, 103], 0.1), 5., 0.);
+        }
+        let on = self.settings.check_updates_on_start;
+        f.text(
+            "update_auto",
+            "启动时检查游戏更新",
+            [627., top + 11., 221., 25.],
+            15.,
+            INK,
+        );
+        f.text(
+            "update_auto_state",
+            if on { "已开启" } else { "已关闭" },
+            [857., top + 12., 54., 22.],
+            14.,
+            if on { ACCENT } else { MUTED },
+        );
+        rounded(
+            f,
+            [916., top + 13., 36., 19.],
+            color(if on { [68, 149, 106] } else { [159, 175, 167] }, 1.),
+            9.5,
+            0.,
+        );
+        rounded(
+            f,
+            [if on { 935. } else { 918. }, top + 15., 15., 15.],
+            color([255, 255, 255], 1.),
+            7.5,
+            0.,
+        );
+        self.update_button(toggle, Control::AutoCheck);
     }
 
     fn update_card(
@@ -476,132 +521,6 @@ impl Ui {
                 self.update_selected(rect, action),
             );
             self.update_button(rect, action);
-        }
-    }
-
-    fn draw_update_detail(&mut self, f: &mut Frame, kind: Kind) {
-        if kind == Kind::Patch {
-            return self.draw_patch_detail(f);
-        }
-        let item = &self.updates.catalogue[&kind];
-        let need = newer(kind, item);
-        let title = if kind == Kind::Game {
-            format!(
-                "{} {}",
-                if need {
-                    "发现新版本"
-                } else {
-                    "更新记录"
-                },
-                item.tag
-            )
-        } else {
-            kind.label().into()
-        };
-        let current = if kind == Kind::Game {
-            format!("当前版本 v{}　·　", updates::VERSION)
-        } else {
-            match installed(kind) {
-                Installed::Dated(date) => format!("当前版本 {}　·　", stamp(date)),
-                Installed::Undated => "已安装 · 版本未知　·　".into(),
-                Installed::Missing => String::new(),
-            }
-        };
-        let info = format!("{current}{} 发布", item.published_at);
-        let notes = if kind != Kind::Game {
-            vec![format!("本版共 {} 个 ZIP 文件，合计约 {:.1} GB。",item.parts,item.bytes as f64/1e9),
-              "下载同一倍率、同一版本的全部分包，然后在「环境设置 → 显示与画面 → 素材清晰度」中一起选择并导入。".into(),
-              "高清素材为可选内容，使用标准画质即可正常游玩。".into()]
-        } else if item.notes.is_empty() && !need {
-            vec!["当前游戏无需更新。".into()]
-        } else if item.notes.is_empty() {
-            vec!["完整更新内容请查看发布页。".into()]
-        } else {
-            item.notes.clone()
-        };
-        let downloadable = self.can_download(kind);
-        let footer = if downloadable {
-            Footer::Pair
-        } else {
-            Footer::None
-        };
-        let (paper, layout) = self.update_card(f, title, info, footer);
-        self.draw_update_notes(f, &notes, layout.card[1]);
-        if !downloadable {
-            return;
-        }
-        for (rect, action, caption) in [
-            (layout.cancel, Control::Back, "返回"),
-            (layout.accept, Control::Download, "前往下载"),
-        ] {
-            paper.button(
-                f,
-                rect,
-                caption,
-                action == Control::Download,
-                false,
-                self.update_selected(rect, action),
-            );
-            self.update_button(rect, action);
-        }
-    }
-
-    fn draw_update_notes(&mut self, f: &mut Frame, notes: &[String], card_top: f32) {
-        let track = [873., card_top + 112., 20., 158.];
-        self.updates.track = track;
-        let size = 16. * f.fonts.size_scale(FontTarget::Ui);
-        let clip = [400., track[1], 472., track[3]];
-        let heights: Vec<_> = notes
-            .iter()
-            .map(|s| crate::ui::text::lines(s, 444., size) as f32 * size * 1.5)
-            .collect();
-        let height = heights.iter().sum::<f32>() + 9. * notes.len().saturating_sub(1) as f32;
-        let max = (height - clip[3]).max(0.);
-        self.updates.max_offset = max;
-        self.updates.offset = self.updates.offset.min(max);
-        let mut y = clip[1] - self.updates.offset;
-        for (i, (note, h)) in notes.iter().zip(heights).enumerate() {
-            if y + h > clip[1] && y < clip[1] + clip[3] {
-                if y + 9. >= clip[1] && y + 16. < clip[1] + clip[3] {
-                    f.rect([406., y + 9., 6., 6.], color([90, 155, 137], 1.));
-                    let q = f.quads.last_mut().unwrap();
-                    q.pivot = [409., y + 12.];
-                    q.rotation = std::f32::consts::FRAC_PI_4;
-                }
-                f.text(
-                    format!("update_note_{i}"),
-                    note,
-                    [423., y, 444., h + 1.],
-                    size,
-                    [48, 77, 76, 255],
-                );
-                let text = f.text.last_mut().unwrap();
-                text.clip = Some(clip);
-                text.font_size_is_final = true;
-            }
-            y += h + 9.;
-        }
-        if max > 0. {
-            let thumb = (clip[3] * clip[3] / height).max(15.);
-            rounded(
-                f,
-                [881., clip[1], 5., clip[3]],
-                color([39, 100, 86], 0.09),
-                2.5,
-                0.,
-            );
-            rounded(
-                f,
-                [
-                    881.,
-                    clip[1] + (clip[3] - thumb) * self.updates.offset / max,
-                    5.,
-                    thumb,
-                ],
-                color([118, 173, 159], 1.),
-                2.5,
-                0.,
-            );
         }
     }
 }

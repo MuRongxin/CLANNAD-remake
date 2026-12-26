@@ -16,6 +16,12 @@ CLANNAD 重制版 · Windows 便携版
 
 **手动安装**仍可使用。把下载的高清 ZIP 解压到可执行文件旁的 `assets/`（源码开发版为仓库根目录下的 `assets/`），合并同名目录后重启游戏。例如 4× 清单应位于 `assets/art-upscaled/4x/manifest.json`。
 
+检查游戏更新
+
+默认启动不联网。可在「环境设置 → 系统 → 检查更新」开启「启动时检查游戏更新」。开启后，每次启动会在标题画面后台检查 GitHub 上的 Windows 正式版，发现新版才提示。使用 --no-update-check 可跳过本次检查。
+
+点击「立即更新」后才会下载。支持暂停和断点续传。程序按分卷校验 SHA-256，使用 Windows 自带的 tar.exe 读取 7z 中的 ZIP，再解压到 versions/版本号。安装完成后可在标题画面点击「启动新版」，原版本和存档保留。无法自动安装时可前往发布页手动下载。
+
 回车或单击推进，右键或 Esc 打开菜单，F5 快速存档，F9 快速读档，F11 切换全屏。存档和设置保存在 %LOCALAPPDATA%\springhill\clannad-remake\data\saves。
 
 Windows  11 的智能应用控制（Smart App Control）大概率会阻止程序运行，可以这样解决：

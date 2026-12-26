@@ -1,5 +1,6 @@
-//! Manual version checks from the System settings footer.
+//! One shared update overlay for title-screen notifications and System settings.
 mod draw;
+mod game;
 use super::{Ui, View, contains};
 use crate::render::hd_art::{self, Installed, patch};
 use crate::updates::{self, Catalogue, Kind, Release};
@@ -12,6 +13,9 @@ use winit::keyboard::{Key, NamedKey};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Control {
     Check,
+    AutoCheck,
+    PauseGame,
+    GameRelease,
     Details(Kind),
     Back,
     Download,
@@ -35,6 +39,7 @@ struct PatchJob {
 
 #[derive(Default)]
 pub(super) struct State {
+    game: game::State,
     patch_job: Option<PatchJob>,
     patch_message: Option<String>,
     failed_download: Option<u32>,
@@ -235,17 +240,23 @@ impl Ui {
         }
     }
 
-    fn request_updates(&mut self) {
-        if self.updates.request.is_some() {
+    fn request_updates(&mut self, automatic: bool) {
+        if self.updates.request.is_some() || self.updates.game.job.is_some() {
             return;
         }
         self.updates.catalogue.clear();
+        self.updates.game.message = None;
         self.updates.failed = false;
         let (tx, rx) = mpsc::channel();
         if std::thread::Builder::new()
             .name("version-check".into())
             .spawn(move || {
-                let _ = tx.send(updates::check().map(patch::filter_updates));
+                let index = updates::check();
+                let _ = tx.send(if automatic {
+                    index
+                } else {
+                    index.map(patch::filter_updates)
+                });
             })
             .is_ok()
         {
@@ -257,6 +268,7 @@ impl Ui {
 
     pub(super) fn poll_updates(&mut self) {
         self.poll_patch();
+        self.poll_game_update();
         if let Some(rx) = &self.updates.request {
             match rx.try_recv() {
                 Err(TryRecvError::Empty) => {}
@@ -354,12 +366,24 @@ impl Ui {
                 self.panel.focus = None;
                 self.updates.focus = None;
                 self.updates.opened = Some(Instant::now());
-                self.request_updates();
+                // A manual request also checks which art patches are needed.
+                if matches!(self.updates.game.startup, game::Startup::Checking) {
+                    self.updates.request = None;
+                }
+                self.updates.game.startup = game::Startup::Done;
+                self.request_updates(false);
+            }
+            (Some(Pane::Menu), AutoCheck) if cfg!(windows) => {
+                self.settings.check_updates_on_start = !self.settings.check_updates_on_start;
+                self.save_settings();
             }
             (Some(Pane::Menu), Details(kind))
                 if kind == Kind::Patch || self.updates.catalogue.contains_key(&kind) =>
             {
                 self.updates.pane = Some(Pane::Detail(kind));
+                if kind == Kind::Game {
+                    self.updates.game.startup = game::Startup::Done;
+                }
                 self.updates.offset = 0.;
                 self.updates.max_offset = 0.;
                 self.updates.opened = Some(Instant::now());
@@ -368,6 +392,19 @@ impl Ui {
             }
             (Some(Pane::Detail(Kind::Patch)), ImportPatch) => self.start_patch(false),
             (Some(Pane::Detail(Kind::Patch)), Download) => self.start_patch(true),
+            (Some(Pane::Detail(Kind::Game)), Download)
+                if cfg!(windows) && self.can_download(Kind::Game) =>
+            {
+                self.install_or_launch_game();
+            }
+            (Some(Pane::Detail(Kind::Game)), PauseGame) => {
+                if let Some(job) = &self.updates.game.job {
+                    job.progress
+                        .cancel
+                        .store(true, std::sync::atomic::Ordering::Relaxed);
+                }
+            }
+            (Some(Pane::Detail(Kind::Game)), GameRelease) => self.open_release(Kind::Game),
             (Some(Pane::Detail(Kind::Patch)), PatchRelease) if self.updates.patch_fallback() => {
                 self.open_release(Kind::Patch);
             }
@@ -378,6 +415,7 @@ impl Ui {
                         .store(true, std::sync::atomic::Ordering::Relaxed);
                 }
             }
+            (Some(Pane::Detail(_)), Back) if self.view == View::Title => self.close_update(),
             (Some(Pane::Detail(kind)), Back) => {
                 self.updates.pane = Some(Pane::Menu);
                 self.updates.focus = Some(Details(kind));
@@ -414,6 +452,15 @@ impl Ui {
                 );
                 if self.updates.failed {
                     actions.push(Check)
+                }
+                if cfg!(windows) {
+                    actions.push(AutoCheck);
+                }
+            }
+            Pane::Detail(Kind::Game) if cfg!(windows) && self.can_download(Kind::Game) => {
+                actions.extend(self.game_actions().map(|(action, _)| action));
+                if !actions.contains(&Close) {
+                    actions.push(Close);
                 }
             }
             Pane::Detail(Kind::Patch) => {
@@ -500,172 +547,4 @@ impl Ui {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::ui::{Action, tests::temporary_ui};
-
-    fn example() -> Catalogue {
-        Catalogue::from([(
-            Kind::Game,
-            Release {
-                tag: "v99.5.0".into(),
-                published_at: "2026.12.18".into(),
-                notes: vec!["示例内容".repeat(12); 8],
-                parts: 0,
-                sha256: String::new(),
-                paths: vec![],
-                pending: vec![],
-                delta: false,
-                bytes: 0,
-            },
-        )])
-    }
-
-    #[test]
-    fn updates_patch_offline_import_and_online_action() {
-        let (mut ui, path) = temporary_ui("updates-art");
-        ui.settings.no_window_animation = true;
-        ui.perform(Action::Open(View::Settings));
-        ui.menu.tick(1000, false);
-        ui.perform(Action::SettingsTab(4));
-        ui.updates.failed = true;
-        ui.updates.pane = Some(Pane::Menu);
-        let has = |ui: &Ui, control| {
-            ui.buttons
-                .iter()
-                .any(|b| matches!(b.action,Action::Update(c) if c == control))
-        };
-        ui.frame();
-        assert!(has(&ui, Control::Details(Kind::Patch)));
-        ui.perform(Action::Update(Control::Details(Kind::Patch)));
-        ui.frame();
-        assert!(has(&ui, Control::ImportPatch));
-        assert!(!has(&ui, Control::Download));
-        assert!(has(&ui, Control::PatchRelease));
-        ui.updates.failed = false;
-        let mut item = example().remove(&Kind::Game).unwrap();
-        item.tag = format!("patch-v{}-4294967295", updates::VERSION);
-        ui.updates.catalogue.insert(Kind::Patch, item);
-        ui.frame();
-        assert!(has(&ui, Control::ImportPatch));
-        assert!(has(&ui, Control::Download));
-        assert!(!has(&ui, Control::PatchRelease));
-        let (tx, result) = mpsc::channel();
-        ui.updates.patch_job = Some(PatchJob {
-            online: true,
-            progress: Default::default(),
-            result,
-        });
-        tx.send(Err(
-            anyhow::anyhow!("offline").context(patch::DownloadFailed(u32::MAX))
-        ))
-        .unwrap();
-        ui.poll_updates();
-        ui.frame();
-        assert!(has(&ui, Control::PatchRelease));
-        assert!(has(&ui, Control::Download));
-        assert!(has(&ui, Control::ImportPatch));
-        assert!(ui.updates.browser.is_none());
-        ui.perform(Action::Update(Control::Close));
-        ui.updates.pane = Some(Pane::Menu);
-        ui.perform(Action::Update(Control::Details(Kind::Patch)));
-        ui.frame();
-        assert!(has(&ui, Control::PatchRelease));
-        ui.updates.catalogue.get_mut(&Kind::Patch).unwrap().tag =
-            format!("patch-v{}-3", updates::VERSION);
-        ui.frame();
-        assert!(!has(&ui, Control::PatchRelease));
-        let _ = std::fs::remove_dir_all(path);
-    }
-
-    #[test]
-    fn updates_legacy_auto_setting_never_starts_a_check() {
-        let (mut ui, path) = temporary_ui("updates-title");
-        ui.settings = serde_json::from_value(serde_json::json!({
-            "updates": {"auto": true, "dismissals": {}},
-            "no_window_animation": true
-        }))
-        .unwrap();
-        assert!(ui.settings.no_window_animation);
-        assert!(
-            serde_json::to_value(&ui.settings)
-                .unwrap()
-                .get("updates")
-                .is_none()
-        );
-        ui.title.finish();
-        ui.poll_updates();
-        assert!(ui.updates.request.is_none() && !ui.updates.failed);
-        ui.updates.catalogue = example();
-        assert!(!ui.frame().text.iter().any(|t| t.id == "update_hint"));
-        ui.perform(Action::Update(Control::Check));
-        assert!(!ui.updates.open());
-        ui.perform(Action::Open(View::Settings));
-        ui.menu.tick(1000, false);
-        ui.perform(Action::SettingsTab(0));
-        assert!(!ui.frame().text.iter().any(|t| t.id == "check_updates"));
-        ui.perform(Action::SettingsTab(4));
-        ui.poll_updates();
-        assert!(ui.frame().text.iter().any(|t| t.id == "check_updates"));
-        assert!(ui.updates.request.is_none() && !ui.updates.failed);
-        let _ = std::fs::remove_dir_all(path);
-    }
-
-    #[test]
-    fn updates_manual_retry_and_current_version_read_only() {
-        let (mut ui, path) = temporary_ui("updates-system");
-        ui.settings.no_window_animation = true;
-        ui.perform(Action::Open(View::Settings));
-        ui.menu.tick(1000, false);
-        ui.perform(Action::SettingsTab(4));
-        // Supply the worker results locally so this test never needs a network.
-        let (tx, rx) = mpsc::channel();
-        ui.updates.request = Some(rx);
-        ui.perform(Action::Update(Control::Check));
-        tx.send(Err(anyhow::anyhow!("offline"))).unwrap();
-        ui.poll_updates();
-        assert!(ui.frame().text.iter().any(|t| t.id == "update_retry"));
-        assert_eq!(ui.updates.focus, Some(Control::Check));
-        ui.poll_updates();
-        assert!(ui.updates.request.is_none());
-        ui.perform(Action::SettingsTab(2));
-        assert_eq!(ui.settings_tab, 4);
-        let (tx, rx) = mpsc::channel();
-        ui.updates.request = Some(rx);
-        ui.key_pressed(&Key::Named(NamedKey::Enter));
-        let mut data = example();
-        data.get_mut(&Kind::Game).unwrap().tag = format!("v{}", updates::VERSION);
-        tx.send(Ok(data)).unwrap();
-        ui.poll_updates();
-        assert!(!ui.updates.failed);
-        assert_eq!(ui.updates.focus, Some(Control::Details(Kind::Game)));
-        ui.key_pressed(&Key::Named(NamedKey::Enter));
-        assert!(ui.frame().text.iter().any(|t| t.id == "update_subject"));
-        assert!(ui.buttons.iter().all(|b| match b.action {
-            Action::Update(control) => control == Control::Close,
-            _ => true,
-        }));
-        ui.wheel(-1.);
-        assert!(ui.updates.offset > 0.);
-        ui.key_pressed(&Key::Named(NamedKey::PageUp));
-        assert_eq!(ui.updates.offset, 0.);
-        ui.gamepad(clannad_remake::gamepad::Event::Scroll(0., -1.));
-        assert!(ui.updates.offset > 0.);
-        ui.key_pressed(&Key::Named(NamedKey::Enter));
-        assert!(!ui.updates.open());
-        assert!(ui.updates.browser.is_none());
-        ui.updates.catalogue = example();
-        ui.updates.pane = Some(Pane::Menu);
-        ui.perform(Action::Update(Control::Details(Kind::Game)));
-        ui.frame();
-        assert!(
-            ui.buttons
-                .iter()
-                .any(|b| matches!(b.action, Action::Update(Control::Download)))
-        );
-        ui.perform(Action::Update(Control::Back));
-        assert!(matches!(ui.updates.pane, Some(Pane::Menu)));
-        assert_eq!(ui.updates.focus, Some(Control::Details(Kind::Game)));
-        let _ = std::fs::remove_dir_all(path);
-    }
-}
+mod tests;

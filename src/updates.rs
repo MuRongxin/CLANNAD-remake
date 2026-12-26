@@ -1,4 +1,5 @@
 //! Public release catalogue. Neither local paths nor player data leave the machine.
+pub mod game;
 use anyhow::{Context, Result, ensure};
 use chrono::{Local, NaiveDate};
 use serde::Deserialize;
@@ -74,6 +75,8 @@ pub struct Release {
     pub delta: bool,
     #[serde(skip)]
     pub pending: Vec<Release>,
+    #[serde(skip)]
+    pub package: Option<game::Package>,
 }
 impl Release {
     pub fn revision(&self) -> Option<u32> {
@@ -220,7 +223,7 @@ pub fn check() -> Result<Catalogue> {
         .timeout_global(Some(Duration::from_secs(5)))
         .build();
     let agent = ureq::Agent::new_with_config(config);
-    fetch_index(|url| {
+    let read = |url: &str| {
         let request = agent.get(url).header(
             "User-Agent",
             concat!("clannad-remake/", env!("CARGO_PKG_VERSION")),
@@ -239,7 +242,18 @@ pub fn check() -> Result<Catalogue> {
                 .limit(LIMIT)
                 .read_to_vec()?,
         )?)
-    })
+    };
+    let mut catalogue = fetch_index(read).or_else(|_| fetch_index(read))?;
+    if cfg!(windows)
+        && let Some(game) = catalogue.get_mut(&Kind::Game)
+        && game.newer_game(VERSION)
+    {
+        match game::package(&game.tag).or_else(|_| game::package(&game.tag)) {
+            Ok(package) => game.package = Some(package),
+            Err(e) => eprintln!("无法确认 Windows 安装包：{e:#}"),
+        }
+    }
+    Ok(catalogue)
 }
 
 #[cfg(test)]
