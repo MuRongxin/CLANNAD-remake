@@ -1,6 +1,6 @@
 //! Bounded decoding: at most one speculative image. On larger devices
 //! a second lane can serve a visible miss immediately after a jump.
-use super::{AssetSlice, Pack, artwork_or_placeholder, upload};
+use super::{AssetSlice, Pack, upload};
 use crate::render::ArtKey;
 use anyhow::{Result, ensure};
 use image::RgbaImage;
@@ -33,6 +33,15 @@ struct Entry {
     group: wgpu::BindGroup,
     bytes: usize,
     used: u64,
+}
+
+fn visible_image(key: ArtKey, image: Result<RgbaImage>, visible: bool) -> Result<RgbaImage> {
+    // Keep prefetch failures retryable and route original-art errors back
+    // through the existing UI that switches the player to the remake.
+    match key {
+        ArtKey::Bundled(index) if visible => Ok(super::artwork_or_placeholder(index, image)),
+        _ => image,
+    }
 }
 
 struct Lane {
@@ -148,20 +157,10 @@ impl Cache {
                     };
                     if same_pack && (active.contains(&key) || hints.contains(&key)) {
                         let image = image.and_then(|image| {
-                            ensure!(
-                                image.width().max(image.height())
-                                    <= device.limits().max_texture_dimension_2d,
-                                "原图超过此设备的纹理尺寸上限"
-                            );
+                            ensure!(!image.is_empty(), "图片尺寸为空");
                             Ok(image)
                         });
-                        // Only report damaged pack slots when the scene is visible.
-                        let image = if matches!(key, ArtKey::Bundled(_)) && active.contains(&key) {
-                            artwork_or_placeholder(image)
-                        } else {
-                            image
-                        };
-                        match image {
+                        match visible_image(key, image, active.contains(&key)) {
                             Ok(image) => {
                                 // G00 dimensions are learned on decode. Recompose before presenting.
                                 relayout =
@@ -260,6 +259,20 @@ impl Cache {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn broken_scene_layer_only_falls_back_when_visible() {
+        let key = ArtKey::Bundled(6);
+        let broken = || -> Result<RgbaImage> {
+            Ok(image::load_from_memory(b"truncated image")?.into_rgba8())
+        };
+        assert!(visible_image(key, broken(), false).is_err());
+        let placeholder = visible_image(key, broken(), true).unwrap();
+        assert_eq!(placeholder.dimensions(), (1, 1));
+        assert_eq!(placeholder.get_pixel(0, 0)[3], 0);
+        let good = RgbaImage::from_pixel(2, 3, image::Rgba([1, 2, 3, 255]));
+        assert_eq!(visible_image(key, Ok(good.clone()), true).unwrap(), good);
+    }
+
     #[test]
     fn visible_first_and_no_stale_prefetch_after_a_jump() {
         let [a, b, c] = [3, 4, 5].map(ArtKey::Bundled);

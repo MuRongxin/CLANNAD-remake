@@ -15,15 +15,15 @@ use wgpu::util::DeviceExt;
 mod thumbnails;
 mod scene;
 
-// A damaged slot may only be discovered after the setup wizard's spot check.
-// Keep the rest of the scene usable, including save and return controls.
-fn artwork_or_placeholder(result: Result<RgbaImage>) -> Result<RgbaImage> {
-    #[cfg(target_os = "ios")]
-    if let Err(error) = &result {
-        crate::ios_resources::report_pack_error(error);
-        return Ok(RgbaImage::new(1, 1));
-    }
-    result
+// Preserve the other layers and input on this frame. Cache a transparent
+// pixel like any other image so a broken layer cannot stall every redraw.
+fn artwork_or_placeholder(index: usize, result: Result<RgbaImage>) -> RgbaImage {
+    result.unwrap_or_else(|error| {
+        #[cfg(target_os = "ios")]
+        crate::ios_resources::report_pack_error(&error);
+        eprintln!("无法显示图片 {index}，已跳过该图层：{error:#}");
+        RgbaImage::new(1, 1)
+    })
 }
 
 const HD_CACHE_BYTES: u64 = 256 * 1024 * 1024;
@@ -415,10 +415,10 @@ impl TextureCache {
                 ..clannad_remake::credits::texture_start() + clannad_remake::credits::PHOTO_COUNT)
                 .contains(&index)
             {
-                Cow::Owned(artwork_or_placeholder(clannad_remake::credits::photo_image_with(
+                Cow::Owned(artwork_or_placeholder(index, clannad_remake::credits::photo_image_with(
                     index - clannad_remake::credits::texture_start(),
                     hd_art::patch::image,
-                ))?)
+                )))
             } else if let Some(picture) = super::original_art::required::picture(index) {
                 if picture_source.original_path.is_none() {
                     Cow::Owned(image::RgbaImage::new(1, 1))
@@ -430,13 +430,13 @@ impl TextureCache {
                         }))
                 }
             } else if let Some(bytes) = self.bytes[index] {
-                Cow::Owned(artwork_or_placeholder(bytes.load().and_then(|data| {
+                Cow::Owned(artwork_or_placeholder(index, bytes.load().and_then(|data| {
                     if index >= super::TV_ENDING_TEXTURE {
                         clannad_remake::movies::decode_tv_frame(&data)
                     } else {
                         Ok(image::load_from_memory(&data)?.to_rgba8())
                     }
-                }))?)
+                })))
             } else {
                 Cow::Owned(image::RgbaImage::from_pixel(
                     1,
@@ -531,6 +531,20 @@ fn upload(
     sampler: &wgpu::Sampler,
     image: &RgbaImage,
 ) -> wgpu::BindGroup {
+    let (width, height) = super::fit_gpu(
+        image.width(), image.height(), device.limits().max_texture_dimension_2d,
+    );
+    let resized;
+    let image = if image.dimensions() == (width, height) {
+        image
+    } else {
+        resized = if image.is_empty() {
+            RgbaImage::new(1, 1)
+        } else {
+            image::imageops::thumbnail(image, width, height)
+        };
+        &resized
+    };
     let (width, height) = image.dimensions();
     let texture = device.create_texture_with_data(
         queue,
