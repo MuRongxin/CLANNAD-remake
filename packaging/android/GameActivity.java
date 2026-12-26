@@ -168,12 +168,14 @@ public final class GameActivity extends NativeActivity {
             Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             pick.addCategory(Intent.CATEGORY_OPENABLE);
             // Mode 4 accepts multiple patch ZIPs. Mode 0 is the settings editor.
-            boolean patchBatch = mode == 4;
-            boolean allowZip = mode == 0 || patchBatch;
+            boolean batchZip = mode == 6;
+            boolean zipOnly = mode == 5 || batchZip;
+            boolean patchBatch = mode == 4 || batchZip;
+            boolean allowZip = mode == 0 || patchBatch || zipOnly;
             pick.setType(allowZip ? "*/*" : "image/*");
             if (!allowZip) pick.putExtra(Intent.EXTRA_MIME_TYPES,
                     new String[]{"image/png", "image/webp"});
-            pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, mode != 1);
+            pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, mode != 1 && mode != 5);
             pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             Intent data = awaitArtDocument(pick);
             if (data == PATCH_CANCEL) return 0;
@@ -198,6 +200,7 @@ public final class GameActivity extends NativeActivity {
                         || name.indexOf(0) >= 0 || name.length() > 255) return -2;
                 String lower = name.toLowerCase(java.util.Locale.ROOT);
                 boolean zip = lower.endsWith(".zip");
+                if (zipOnly && !zip) return -2;
                 if (i == 0) archives = zip;
                 if (zip != archives) return -2;
                 if (zip ? !allowZip || (!patchBatch && count != 1)
@@ -212,8 +215,8 @@ public final class GameActivity extends NativeActivity {
                     while ((n = in.read(buf)) != -1) {
                         length += n;
                         total += n;
-                        if (length > (zip ? 512L : 64L) << 20
-                                || total > (zip ? 16L << 30 : 512L << 20)) return -3;
+                        if (length > (zipOnly ? 2048L : zip ? 512L : 64L) << 20
+                                || total > (batchZip ? 32L << 30 : zip ? 16L << 30 : 512L << 20)) return -3;
                         out.write(buf, 0, n);
                     }
                 }
@@ -253,6 +256,33 @@ public final class GameActivity extends NativeActivity {
     private final HdArtwork hdArtwork = new HdArtwork(this);
 
     // Called from the version-check worker. Keep intent handling on the UI thread.
+    public String pickChapterTree() throws InterruptedException {
+        Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        Intent result = awaitArtDocument(pick);
+        if (result == PATCH_CANCEL) return "";
+        return result == PATCH_ERROR || result.getData() == null ? null : result.getData().toString();
+    }
+
+    public String listChapterFiles(String uri) throws Exception { return originalAudio.listChapter(uri); }
+
+    public boolean installVerifiedApk(String path) {
+        try {
+            java.io.File apk = new java.io.File(path).getCanonicalFile();
+            android.net.Uri uri = new android.net.Uri.Builder().scheme("content")
+                    .authority(UpdateApkProvider.AUTHORITY)
+                    .appendPath(apk.getParentFile().getName()).appendPath(apk.getName()).build();
+            if (!apk.equals(UpdateApkProvider.resolve(this, uri))) return false;
+            android.content.pm.PackageInfo info = getPackageManager().getPackageArchiveInfo(path, 0);
+            if (info == null || !getPackageName().equals(info.packageName)) return false;
+            startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(uri, UpdateApkProvider.TYPE)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+            return true;
+        } catch (java.io.IOException | RuntimeException error) {
+            return false;
+        }
+    }
+
     public boolean openRelease(String url) {
         if (!url.equals("https://github.com/MuRongxin/CLANNAD-remake/releases")
                 && !url.startsWith("https://github.com/MuRongxin/CLANNAD-remake/releases/tag/")) return false;

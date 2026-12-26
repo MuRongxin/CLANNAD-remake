@@ -1,7 +1,7 @@
 //! SAF owns the ZIP descriptors; only the archive ID crosses JNI when loading a picture.
-use crate::android_bridge::with_env;
+use super::MAX_FILE_BYTES;
 use super::zip_reader::Archive;
-use super::{INSTALLED, MAX_FILE_BYTES, Pack};
+use crate::android_bridge::with_env;
 use anyhow::{Context, Result, ensure};
 use jni::{
     JNIEnv,
@@ -145,6 +145,7 @@ static NOTICE: Mutex<Option<Notice>> = Mutex::new(None);
 
 pub(crate) struct Notice {
     pub enable: bool,
+    pub after: bool,
     pub text: String,
 }
 
@@ -160,7 +161,11 @@ fn notice(enable: bool, text: String) {
     BUSY.store(false, Ordering::Release);
     if enable || !text.is_empty() {
         if let Ok(mut slot) = NOTICE.lock() {
-            *slot = Some(Notice { enable, text });
+            *slot = Some(Notice {
+                enable,
+                text,
+                after: super::after(),
+            });
         }
     }
     crate::runtime::wake_android();
@@ -179,6 +184,36 @@ pub(crate) fn restore() -> Result<()> {
 
 pub(crate) fn request_import(supplement: bool) -> Result<()> {
     if BUSY.swap(true, Ordering::AcqRel) {
+        return Ok(());
+    }
+    if super::after() {
+        let worker =
+            std::thread::Builder::new()
+                .name("after-hd".into())
+                .spawn(super::for_current_work(|| {
+                    let result = (|| -> Result<Option<String>> {
+                        let Some(batch) = crate::android_updates::pick_zip("after-hd", true)?
+                        else {
+                            return Ok(None);
+                        };
+                        let (tx, _rx) = std::sync::mpsc::channel();
+                        let report =
+                            super::import_zips(&batch.paths, &AtomicBool::new(false), &tx)?;
+                        Ok(Some(format!(
+                            "已导入 {} 张，跳过 {} 张，过期 {} 张",
+                            report.added, report.skipped, report.outdated
+                        )))
+                    })();
+                    match result {
+                        Ok(Some(text)) => notice(true, text),
+                        Ok(None) => notice(false, String::new()),
+                        Err(err) => notice(false, format!("高清素材导入失败：{err}")),
+                    }
+                }));
+        if worker.is_err() {
+            BUSY.store(false, Ordering::Release);
+        }
+        worker?;
         return Ok(());
     }
     with_env(|env, activity| {
@@ -242,12 +277,18 @@ extern "system" fn Java_org_springhill_clannadremake_GameActivity_mountHdPack(
             generation > 0 && env.get_array_length(&bytes)? <= 16 * 1024 * 1024,
             "Invalid HD import"
         );
-        let mut pack = Pack::from_manifest(Default::default(), &env.convert_byte_array(bytes)?)?;
-        pack.generation = generation;
-        let summary = (pack.scale, pack.entries.len());
-        *INSTALLED
-            .write()
-            .map_err(|_| anyhow::anyhow!("HD pack lock poisoned"))? = Some(Arc::new(pack));
+        let m: super::Manifest = serde_json::from_slice(&env.convert_byte_array(bytes)?)?;
+        ensure!(
+            m.format_version == 1
+                && matches!(m.scale, 2 | 4)
+                && m.pack_id == format!("clannad-art-animesharp-{}x", m.scale),
+            "高清包格式不匹配"
+        );
+        let count = m.results.values().filter(|e| e.usable(m.scale)).count();
+        ensure!(count > 0, "高清包中没有可用图片");
+        let summary = (m.scale, count);
+        *super::LINKED.write().unwrap() = Some((generation, m));
+        super::reload_after_overlay();
         Ok(summary)
     })();
     match result {

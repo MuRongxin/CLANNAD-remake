@@ -63,10 +63,15 @@ impl TextMode {
             Self::BilingualJapanese => "双语·日文主体",
         }
     }
+    pub fn chinese_only() -> bool {
+        clannad_remake::content::active().is_some_and(|c| !c.japanese)
+    }
     pub fn bilingual(self) -> bool {
+        if Self::chinese_only() { return false; }
         matches!(self, Self::BilingualChinese | Self::BilingualJapanese)
     }
     pub fn primary(self) -> FontTarget {
+        if Self::chinese_only() { return FontTarget::Game; }
         if matches!(self, Self::Japanese | Self::BilingualJapanese) {
             FontTarget::Japanese
         } else {
@@ -74,6 +79,7 @@ impl TextMode {
         }
     }
     pub fn languages(self) -> &'static [FontTarget] {
+        if Self::chinese_only() { return &[FontTarget::Game]; }
         match self {
             Self::Chinese => &[FontTarget::Game],
             Self::Japanese => &[FontTarget::Japanese],

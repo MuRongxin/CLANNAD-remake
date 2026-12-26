@@ -18,10 +18,11 @@ impl Source {
     fn decode(&self, key: ArtKey) -> Result<RgbaImage> {
         match (self, key) {
             (Self::Bundled(bytes), ArtKey::Bundled(index)) => {
-                if let Some(image) = super::hd_art::patch::image(index) {
-                    return Ok(image.into_rgba8());
-                }
-                Ok(image::load_from_memory(bytes)?.into_rgba8())
+                let image = match super::hd_art::patch::image(index) {
+                    Some(image) => image,
+                    None => clannad_remake::content::decode_texture(index,bytes)?,
+                };
+                Ok(image.into_rgba8())
             }
             (Self::Original(pack), ArtKey::Original(key)) => pack.decode(key),
             _ => anyhow::bail!("图片来源不匹配"),
@@ -56,14 +57,14 @@ impl Lane {
         let (send, result) = mpsc::sync_channel(1);
         std::thread::Builder::new()
             .name("scene-decode".into())
-            .spawn(move || {
+            .spawn(crate::render::hd_art::for_current_work(move || {
                 while let Ok((key, source)) = work.recv() {
                     let image = super::background_decode(|| source.decode(key));
                     if send.send((key, source, image)).is_err() {
                         break;
                     }
                 }
-            })?;
+            }))?;
         Ok(Self {
             request,
             result,

@@ -28,8 +28,8 @@ cd "$build/ffmpeg-$version"
     --ranlib=llvm-ranlib --strip=llvm-strip --extra-ldflags=-Wl,-z,max-page-size=16384 \
     --disable-autodetect --disable-network --disable-doc --disable-debug --disable-everything \
     --disable-programs --enable-ffmpeg --disable-shared --enable-static \
-    --enable-protocol=file,pipe,fd --enable-demuxer=asf,ogg --enable-muxer=wav,asf,null,rawvideo \
-    --enable-decoder=wmav2,wmv3,theora,pcm_s16le --enable-encoder=pcm_s16le,rawvideo \
+    --enable-protocol=file,pipe,fd --enable-demuxer=asf,ogg,mpegps --enable-muxer=wav,asf,null,rawvideo,mjpeg \
+    --enable-decoder=wmav2,wmv3,theora,pcm_s16le,mpeg1video,mpeg2video,mp2 --enable-encoder=pcm_s16le,rawvideo,mjpeg --enable-parser=mpegaudio,mpegvideo \
     --enable-filter=aresample,aformat,anull,atrim,scale,format,fps,trim,null,tpad
 make -j"${CLANNAD_BUILD_JOBS:-4}" ffmpeg
 cp ffmpeg "$out/libclannad_op_audio.so.tmp"

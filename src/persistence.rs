@@ -7,6 +7,15 @@ use std::path::{Path, PathBuf};
 /// Full stage snapshots and rollback history span both completed days.
 pub const MAX_SAVE_BYTES: u64 = 16 * 1024 * 1024;
 
+#[cfg(target_os = "android")]
+pub(crate) static APP_FILES: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+#[cfg(target_os = "android")]
+pub fn save_directory() -> Result<PathBuf> {
+    Ok(APP_FILES.get().context("无法定位应用目录")?.join("saves"))
+}
+
+#[cfg(not(target_os = "android"))]
 pub fn save_directory() -> Result<PathBuf> {
     let dirs = directories::ProjectDirs::from("org", "springhill", "clannad-remake")
         .context("无法定位用户存档目录")?;
@@ -64,6 +73,8 @@ pub struct SavePreview {
     _history: Vec<serde::de::IgnoredAny>,
     #[serde(default)]
     pub review: bool,
+    #[serde(default)]
+    pub timeline_visit: Option<(u64, Option<usize>)>,
     #[serde(default)]
     pub direction: Option<crate::direction::PlaybackSnapshot>,
 }

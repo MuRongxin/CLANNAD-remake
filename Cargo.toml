@@ -1,5 +1,5 @@
 [workspace]
-members = ["src/legacy"]
+members = ["src/legacy", "src/update"]
 default-members = ["."]
 resolver = "2"
 
@@ -12,6 +12,8 @@ rust-version = "1.94"
 description = "A new cross-platform visual novel runtime and reimagined CLANNAD opening"
 
 [dependencies]
+clannad-update = { path = "src/update" }
+encoding_rs = "0.8"
 anyhow = "1"
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }

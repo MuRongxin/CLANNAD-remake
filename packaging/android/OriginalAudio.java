@@ -44,6 +44,12 @@ final class OriginalAudio {
         return list(location, false, true);
     }
     private String list(String location, boolean artwork, boolean saves) throws Exception {
+        return list(location, artwork, saves, false);
+    }
+    String listChapter(String location) throws Exception {
+        return list(location, false, true, true);
+    }
+    private String list(String location, boolean artwork, boolean saves, boolean chapter) throws Exception {
         Uri uri = Uri.parse(location);
         String id = DocumentsContract.isDocumentUri(activity, uri)
             ? DocumentsContract.getDocumentId(uri)
@@ -64,14 +70,14 @@ final class OriginalAudio {
                     continue;
                 boolean folder = Document.MIME_TYPE_DIR.equals(cursor.getString(2));
                 String lower = name.toLowerCase(Locale.ROOT);
-                boolean matches = saves ? lower.endsWith(".sav")
+                boolean matches = chapter || (saves ? lower.endsWith(".sav")
                         || lower.equals("siglusengine_steam.exe") || lower.equals("mode.cgm") || lower.equals("scenezh.pck")
                     : artwork ? lower.endsWith(".g00")
                     : lower.endsWith(".nwa") || lower.endsWith(".ovk")
                         || lower.endsWith(".wmv") || lower.endsWith(".omv") || lower.endsWith(".dbs")
                         || (lower.endsWith(".g00") && (lower.startsWith("ktc")
                             || lower.startsWith("sr_name") || lower.startsWith("sr_als")
-                            || lower.startsWith("stt_lb") || lower.equals("spsckey10.g00")));
+                            || lower.startsWith("stt_lb") || lower.equals("spsckey10.g00"))));
                 if (!folder && !matches)
                     continue;
                 Uri child = DocumentsContract.buildDocumentUriUsingTree(uri, cursor.getString(0));

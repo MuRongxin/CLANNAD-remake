@@ -17,6 +17,9 @@ pub(in crate::ui) struct Paper {
 }
 
 impl Paper {
+    pub fn rule(&self, f:&mut Frame, rect:Rect) {
+        f.rect(rect,color(self.line,0.52));
+    }
     pub fn new(dark: bool) -> Self {
         if dark {
             Self {

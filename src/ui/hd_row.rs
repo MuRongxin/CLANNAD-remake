@@ -31,7 +31,6 @@ impl Prompt {
         }
     }
 
-
     #[cfg(target_os = "android")]
     pub(super) fn current() -> Self {
         use crate::render::hd_art;
@@ -47,7 +46,6 @@ impl Prompt {
 impl Ui {
     pub(super) fn open_hd_prompt(&mut self, prompt: Prompt) {
         if self.view != super::View::Settings
-            || self.settings_tab != 0
             || self.settings.original_art
             || self.artwork.busy()
             || busy()
@@ -69,8 +67,10 @@ impl Ui {
         self.buttons.clear();
         #[cfg(target_os = "android")]
         if pick
-            && let Err(error) =
-                crate::render::hd_art::android::request_import(matches!(prompt, Prompt::Supplement(_)))
+            && let Err(error) = crate::render::hd_art::android::request_import(matches!(
+                prompt,
+                Prompt::Supplement(_)
+            ))
         {
             self.notify(format!("无法打开文件选择器：{error}"));
         }
@@ -82,7 +82,11 @@ impl Ui {
     pub(super) fn draw_hd_entry(&mut self, f: &mut Frame, y: f32, status: Prompt, action: Action) {
         let enabled = self.settings.hd_art;
         // Fit the hit area to the current value and arrow. The title and note are passive.
-        let width = if enabled && status != Prompt::Install { 96. } else { 44. };
+        let width = if enabled && status != Prompt::Install {
+            96.
+        } else {
+            44.
+        };
         let left = 375.;
         let text_x = left + 15.;
         let x = text_x + width + 6.;
@@ -111,9 +115,25 @@ impl Ui {
         let tint = color([46, 80, 66], 0.65 + 0.30 * hover);
         line(f, [x, middle - 5.5], [x + 5.5, middle], tint);
         line(f, [x + 5.5, middle], [x, middle + 5.5], tint);
+        self.buttons.push(Button { rect, action });
+        let online = [607., y, 116., 40.];
+        f.text(
+            "hd_online",
+            "在线下载",
+            [626., y + 8., 90., 28.],
+            17.5,
+            [
+                40,
+                107,
+                80,
+                (205. + 50. * self.settings_hover_amount(online)) as u8,
+            ],
+        );
         self.buttons.push(Button {
-            rect,
-            action,
+            rect: online,
+            action: Action::Update(super::updates::Control::Details(
+                crate::updates::Kind::HdArt,
+            )),
         });
     }
 }
@@ -141,7 +161,10 @@ mod tests {
         ] {
             ui.open_hd_prompt(prompt);
             let frame = ui.frame();
-            assert_eq!(ui.buttons.len(), if prompt == Prompt::Install { 2 } else { 4 });
+            assert_eq!(
+                ui.buttons.len(),
+                if prompt == Prompt::Install { 2 } else { 4 }
+            );
             assert!(
                 ui.buttons
                     .iter()

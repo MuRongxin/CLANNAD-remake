@@ -7,6 +7,8 @@ mod fonts;
 mod render;
 mod settings;
 mod updates;
+mod expansion_ui;
+mod tomoyo_after;
 mod ui;
 mod title_lettering;
 mod window_size;
@@ -16,3 +18,5 @@ mod touch;
 
 #[cfg(target_os = "android")]
 mod android_bridge;
+#[cfg(target_os = "android")]
+mod android_updates;

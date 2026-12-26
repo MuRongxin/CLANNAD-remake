@@ -83,6 +83,8 @@ struct TouchPress {
 }
 
 struct App {
+    works: crate::tomoyo_after::Works,
+    work_config: std::path::PathBuf,
     #[cfg(target_os = "android")]
     pad: clannad_remake::gamepad::Mobile,
     renderer: Option<render::Renderer>,
@@ -115,6 +117,8 @@ struct App {
 impl App {
     fn new(ui: Ui, smoke: bool) -> Self {
         Self {
+            works: Default::default(),
+            work_config: clannad_remake::persistence::save_directory().expect("app storage").join("settings.json"),
             #[cfg(target_os = "android")]
             pad: Default::default(),
             renderer: None,
@@ -146,7 +150,9 @@ impl App {
     }
     fn signal(&mut self, signal: Signal, events: &ActiveEventLoop) {
         match signal {
-            Signal::Quit => events.exit(),
+            Signal::Quit => { crate::updates::shutdown(); events.exit(); }
+            Signal::TomoyoAfter => self.works.begin(&mut self.ui, &self.work_config, false),
+            Signal::ReturnToMain => self.works.leave(&mut self.ui),
             Signal::Fullscreen if cfg!(target_os = "android") => {}
             Signal::Fullscreen => {
                 self.ui.settings.fullscreen = !self.ui.settings.fullscreen;
@@ -349,6 +355,8 @@ impl ApplicationHandler for App {
     }
 
     fn window_event(&mut self, events: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        if self.works.loading() && matches!(&event, WindowEvent::Touch(_) | WindowEvent::MouseInput {..}
+            | WindowEvent::KeyboardInput {..} | WindowEvent::MouseWheel {..}) {return;}
         #[cfg(target_os = "android")]
         if !self.original_audio.ready && matches!(&event, WindowEvent::Touch(_) | WindowEvent::MouseInput{..} | WindowEvent::MouseWheel{..} | WindowEvent::KeyboardInput{..} | WindowEvent::Ime(_)) { return; }
         if matches!(&event, WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. }) {
@@ -578,7 +586,7 @@ impl ApplicationHandler for App {
                 let advance = self.original_audio.ready || self.ui.view == View::Title;
                 #[cfg(not(target_os = "android"))]
                 let advance = true;
-                if advance { self.ui.update(); }
+                if advance && !self.works.loading() { self.ui.update(); }
                 let ignore_safe_area = self.ui.ignores_safe_area();
                 if let Some(renderer) = &self.renderer {
                     self.ui.set_display_bounds(
@@ -586,7 +594,16 @@ impl ApplicationHandler for App {
                         renderer.canvas_bounds(ignore_safe_area),
                     );
                 }
-                let frame = self.ui.frame();
+                let work = clannad_remake::content::active_work();
+                let presenting = !self.works.loading();
+                if presenting {
+                    if let Err(e)=clannad_remake::overlay::begin_work_frame(&work){eprintln!("准备内容更新失败：{e}");}
+                    if self.works.in_after() && matches!(self.ui.view, View::Title | View::BookTimeline)
+                        && let Some(renderer)=&self.renderer {
+                        self.ui.book_viewport(renderer.ui_bounds(ignore_safe_area),renderer.geometry(ignore_safe_area).0);
+                    }
+                }
+                let frame = if presenting {self.ui.frame()} else {self.ui.tomoyo_loading_frame(self.works.message())};
                 #[cfg(target_os = "android")]
                 self.publish_dualscreen();
                 if let Some(renderer) = &mut self.renderer {
@@ -610,7 +627,10 @@ impl ApplicationHandler for App {
                     renderer.window.set_cursor_visible(self.ui.cursor_visible());
                     let drawn = renderer.draw(frame);
                     #[cfg(target_os = "android")]
-                    if matches!(&drawn, Ok(true)) { self.original_audio.after_present(&mut self.ui); }
+                    if matches!(&drawn, Ok(true)) && presenting {
+                        clannad_remake::overlay::confirm_healthy(&work);
+                        if !self.works.in_after(){self.original_audio.after_present(&mut self.ui);}
+                    }
                     if let Err(error) = drawn {
                         self.error = Some(format!("{error:#}"));
                         events.exit();
@@ -625,7 +645,7 @@ impl ApplicationHandler for App {
     }
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
         #[cfg(target_os = "android")]
-        if let Err(error)=self.original_audio.poll(&mut self.ui,self.active) {
+        if !self.works.in_after() && !self.works.loading() && let Err(error)=self.original_audio.poll(&mut self.ui,self.active) {
             self.error=Some(error.to_string());events.exit();return;
         }
         #[cfg(target_os = "android")]
@@ -636,6 +656,9 @@ impl ApplicationHandler for App {
         #[cfg(target_os = "android")]
         if let Some(event) = self.pad.disconnected() {
             self.ui.gamepad(event);
+        }
+        if self.works.tick(&mut self.ui, &self.work_config) {
+            self.next_frame = Instant::now();
         }
         if self.occluded || self.renderer.is_none() {
             events.set_control_flow(ControlFlow::Wait);
@@ -1161,7 +1184,10 @@ fn android_main(app: android_activity::AndroidApp) {
         crate::android_bridge::init(&app)?;
         crate::asset_data::mount(&app)?;
         eprintln!("CLANNAD_AUDIO_POLICY_EXTERNAL_ORIGINAL_V1 CLANNAD_EXTERNAL_CONTENT_V1");
-        render::hd_art::patch::set_app_dir(app.internal_data_path().context("Missing application files directory")?);
+        let _ = crate::persistence::APP_FILES.set(app.internal_data_path().context("Missing application files directory")?);
+        for work in [clannad_update::WorkId::Main, clannad_update::WorkId::TomoyoAfter, clannad_update::WorkId::Hikari] {
+            if let Err(e) = crate::overlay::init_work(work, None) {eprintln!("初始化内容更新失败：{e}");}
+        }
         if let Err(error) = render::hd_art::android::restore() {
             eprintln!("Android HD initialization: {error:#}; using bundled artwork");
         }
@@ -1189,7 +1215,10 @@ fn android_main(app: android_activity::AndroidApp) {
             surface_ready: false,
             game: None,
         };
-        events.run_app(&mut startup)?;
+        let result = events.run_app(&mut startup);
+        // Android can destroy the activity without going through Signal::Quit.
+        crate::updates::shutdown();
+        result?;
         if let Some(error) = startup.game.and_then(|game| game.error) {
             anyhow::bail!(error);
         }

@@ -78,7 +78,8 @@ pub const CONFIRM_TEXTURE: usize = GAMEPAD_TEXTURE + 1;
 pub const HILL_ENVIRONMENT_TEXTURE: usize = CONFIRM_TEXTURE + 1;
 pub(crate) const EDIT_PREVIEW_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
 pub(crate) const SAVE_BOOKS_TEXTURE: usize = EDIT_PREVIEW_TEXTURE + 1;
-pub const TV_ENDING_TEXTURE: usize = SAVE_BOOKS_TEXTURE + 1;
+pub(crate) const BOOK_TITLE_TEXTURE: usize = SAVE_BOOKS_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = BOOK_TITLE_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon { Reset, Selected, ChevronDown, Folder, Spinner, ImportSaves,
     Search, Fork, Star, StarFill, Book, Ribbon, Forward, Close, Listen, Stop,
@@ -277,8 +278,13 @@ pub(crate) enum ArtKey {
 
 #[derive(Clone, Default)]
 pub struct Frame {
+    /// A responsive surface can use the margins outside the normal 1280 × 720 stage.
+    pub(crate) full_bleed: bool,
     pub(crate) collection_page: Option<CollectionPage>,
-    pub(crate) edit_preview: Option<std::sync::Arc<image::RgbaImage>>,
+    pub(crate) edit_preview: Option<Arc<image::RgbaImage>>,
+    pub(crate) book_atlas: Option<Arc<image::RgbaImage>>,
+    /// True while a scene transition is actively playing; defers hot-updated art swaps until complete.
+    pub(crate) in_transition: bool,
     pub(crate) upcoming: Vec<ArtKey>,
     // Only story lookahead is eligible for HD. Archive and timeline previews also use upcoming.
     pub(crate) story_hints: usize,
@@ -800,6 +806,7 @@ impl Renderer {
             Some(include_bytes!("../assets/cinematics/hill/environment.png").as_slice()),
             None, // Local art preview, never installed until confirmed.
             Some(include_bytes!("../assets/ui/saves/books.png").as_slice()),
+            None, // Each expansion supplies its own title and navigation atlas.
         ]);
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         texture_bytes.extend(
@@ -955,7 +962,7 @@ impl Renderer {
         let (scene_quad, scene_text, frost_amount) = frame.frost.unwrap_or((0, 0, 0.));
         let (underlay_quad, underlay_text) = frame.menu_underlay_end.unwrap_or((scene_quad, scene_text));
         if !self.textures.prepare(
-            &self.device, &self.queue, &frame.edit_preview, &frame.quads, frame.dialog_portrait, &frame.upcoming, frame.story_hints, frame.fast_forward, frame.refine_thumbnails, &frame.original_pack,
+            &self.device, &self.queue, &frame, &frame.quads, frame.dialog_portrait, &frame.upcoming, frame.story_hints, frame.fast_forward, frame.refine_thumbnails, &frame.original_pack,
             frame.hd_art, layout.background.scale.max(scale),
         )? {
             return Ok(false);

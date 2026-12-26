@@ -307,7 +307,7 @@ impl HdCache {
                                     self.cold.insert(key);
                                 } else {
                                     #[cfg(target_os = "android")]
-                                    self.pack.mark_incomplete();
+                                    // Failed layers are excluded by Pack::coverage.
                                     self.unavailable.insert(key.entry);
                                 }
                                 return;

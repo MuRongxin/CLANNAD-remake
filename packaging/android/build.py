@@ -114,6 +114,8 @@ def native_library(sdk):
 
 def check_asset_paths(paths):
     for path in paths:
+        if any((ROOT / "assets" / work) in path.resolve().parents for work in ("tomoyo-after", "hikari")):
+            raise RuntimeError(f"Expansion resources must be installed separately: {path}")
         if (ROOT / "assets/audio") in path.resolve().parents:
             raise RuntimeError(f"Original audio entered an APK asset bank: {path}")
         if path.suffix.lower() == ".g00" or (
@@ -210,6 +212,7 @@ def main():
                 apk.write(helper / item, "assets/licenses/ffmpeg/" + item)
             apk.write(ROOT / "packaging/android/build-audio-helper.sh", "assets/licenses/ffmpeg/build-audio-helper.sh")
             apk.write(ROOT / "assets/fonts/OFL.txt", "assets/licenses/OFL.txt", zipfile.ZIP_DEFLATED)
+            apk.write(ROOT / "packaging/licenses/RealLive-MPL-2.0.txt", "assets/licenses/RealLive-MPL-2.0.txt", zipfile.ZIP_DEFLATED)
             apk.write(ROOT / "vendor/glyphon/LICENSE-MIT", "assets/licenses/glyphon-MIT.txt", zipfile.ZIP_DEFLATED)
             apk.write(ROOT / "packaging/android/libwebp-COPYING.txt", "assets/licenses/libwebp-COPYING.txt", zipfile.ZIP_DEFLATED)
             for path in RUNTIME_TEXT:
