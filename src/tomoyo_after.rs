@@ -1,5 +1,6 @@
 //! Switching works never replaces the window, event loop, renderer, or input devices.
 use crate::{
+    expansion_ui::Presentation,
     render,
     ui::{Ui, View},
 };
@@ -18,6 +19,19 @@ mod script;
 #[cfg(test)]
 mod tests;
 
+// The main story can finish before an expansion has even been installed.
+pub(crate) fn bridge_style() -> crate::expansion_ui::Bridge {
+    import::edition()
+        .and_then(|dir| Presentation::read_config(&dir))
+        .map(|p| p.bridge)
+        .unwrap_or_default()
+}
+
+struct Prepared {
+    dir: PathBuf,
+    presentation: Presentation,
+}
+
 pub(crate) const CLEARED: &str = "@智代シナリオをクリアした";
 
 #[derive(Default)]
@@ -26,7 +40,7 @@ pub(crate) struct Works {
     status: Option<mpsc::Receiver<&'static str>>,
     message: Option<&'static str>,
     retry: bool,
-    pending: Option<mpsc::Receiver<Result<Option<PathBuf>>>>,
+    pending: Option<mpsc::Receiver<Result<Option<Prepared>>>>,
 }
 
 fn locate(saved: &Path, retry: bool) -> Option<PathBuf> {
@@ -49,19 +63,24 @@ fn locate(saved: &Path, retry: bool) -> Option<PathBuf> {
         })
 }
 
-fn prepare(saved: &Path, retry: bool, progress: import::Progress) -> Result<Option<PathBuf>> {
+fn prepare(saved: &Path, retry: bool, progress: import::Progress) -> Result<Option<Prepared>> {
     let _guard = bundle::lock()?;
-    import::edition()?;
+    let edition = import::edition()?;
     anyhow::ensure!(
         !bundle::restart_required(),
         "《智代 After》已更新，请重启游戏后进入"
     );
+    let presentation = Presentation::read(&edition)?;
     if let Some(loaded) = content::installed() {
         anyhow::ensure!(
             loaded.root.is_dir(),
             "《智代 After》原版目录已移走，请恢复目录或重启后重新选择"
         );
-        return Ok(Some(loaded.root.clone()));
+        loaded.reload_scenes(&edition)?;
+        return Ok(Some(Prepared {
+            dir: loaded.root.clone(),
+            presentation,
+        }));
     }
     let dir = match locate(saved, retry) {
         Some(p) => p,
@@ -91,7 +110,10 @@ fn prepare(saved: &Path, retry: bool, progress: import::Progress) -> Result<Opti
     progress("正在检查《智代 After》自定义美术和高清素材…");
     content::select(true);
     let _ = render::hd_art::installed();
-    Ok(Some(root))
+    Ok(Some(Prepared {
+        dir: root,
+        presentation,
+    }))
 }
 
 impl Works {
@@ -177,7 +199,7 @@ impl Works {
         };
         self.pending = None;
         self.status = None;
-        let dir = match result {
+        let Prepared { dir, presentation } = match result {
             Ok(None) => {
                 if ui.at_after_prompt() {
                     ui.prompt_after_import(None);
@@ -217,7 +239,7 @@ impl Works {
         {
             eprintln!("外传资源目录未能保存：{e}");
         }
-        after.open_book();
+        after.initialize_book(presentation);
         ui.audio.suspend_title();
         after.start_audio();
         if ui.at_after_prompt() {

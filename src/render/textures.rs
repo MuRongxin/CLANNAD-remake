@@ -130,6 +130,7 @@ impl HdCache {
 
 pub(super) struct TextureCache {
     edit_preview: std::sync::Weak<RgbaImage>,
+    book_atlas: std::sync::Weak<RgbaImage>,
     picture_source: std::sync::Weak<crate::audio::sources::Sources>,
     movie: Option<crate::movie_stream::Playback>,
     movie_frame: Option<wgpu::BindGroup>,
@@ -162,6 +163,7 @@ impl TextureCache {
     ) -> Result<Self> {
         Ok(Self {
             edit_preview: Default::default(),
+            book_atlas: Default::default(),
             picture_source: Default::default(),
             movie: None,
             movie_frame: None,
@@ -208,6 +210,13 @@ impl TextureCache {
         if !self.edit_preview.ptr_eq(&preview) {
             self.groups.remove(&super::EDIT_PREVIEW_TEXTURE);
             self.edit_preview = preview;
+        }
+        if let Some(atlas) = frame.book_atlas.as_ref() {
+            let atlas = Arc::downgrade(atlas);
+            if !self.book_atlas.ptr_eq(&atlas) {
+                self.groups.remove(&super::BOOK_TITLE_TEXTURE);
+                self.book_atlas = atlas;
+            }
         }
         let hd_enabled = frame.hd_art;
         let patch = hd_art::patch::active();
@@ -410,6 +419,8 @@ impl TextureCache {
             }
             let image = if index == super::EDIT_PREVIEW_TEXTURE {
                 Cow::Borrowed(frame.edit_preview.as_deref().context("缺少美术预览")?)
+            } else if index == super::BOOK_TITLE_TEXTURE {
+                Cow::Borrowed(frame.book_atlas.as_deref().context("缺少篇章标题图集")?)
             } else if index == super::TITLE_LETTERS_TEXTURE {
                 Cow::Borrowed(&crate::title_lettering::ATLAS.image)
             } else if (super::TIMELINE_NAV_TEXTURE..super::TIMELINE_NAV_TEXTURE+3).contains(&index) {

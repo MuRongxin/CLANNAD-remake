@@ -38,6 +38,8 @@ impl FileTarget {
 pub struct RoutePlan {
     pub http_files: Vec<FileTarget>,
     pub p2p: Option<P2pSource>,
+    /// Distinct single-file torrents for an atomic chain of expansion ZIPs.
+    pub file_magnets: std::collections::BTreeMap<String, P2pSource>,
     /// When `p2p.layout == P2pLayout::Inner`, holds the single complete inner archive file.
     pub inner: Option<ArtifactFile>,
     /// If true, invokes `on_file_ready` after each file completes (for HD ZIP pipelining)
@@ -46,6 +48,15 @@ pub struct RoutePlan {
 }
 
 impl RoutePlan {
+    pub fn has_complete_p2p(&self) -> bool {
+        self.p2p.is_some()
+            || (!self.http_files.is_empty()
+                && self
+                    .http_files
+                    .iter()
+                    .all(|t| self.file_magnets.contains_key(&t.artifact.name)))
+    }
+
     pub fn p2p_files(&self) -> Option<Vec<ArtifactFile>> {
         let p2p = self.p2p.as_ref()?;
         match p2p.layout {
@@ -130,6 +141,99 @@ pub fn execute_plan(
     p2p_cfg: &P2pConfig,
     mut on_file_ready: impl FnMut(&ArtifactFile, &Path) -> Result<()>,
 ) -> Result<ExecutionResult> {
+    let mut run = |part: &RoutePlan, offset| {
+        execute_set(
+            task_dir,
+            part,
+            persisted,
+            policy_slot.clone(),
+            counters.clone(),
+            pause.clone(),
+            cancel.clone(),
+            route_abort.clone(),
+            http_cfg,
+            p2p_cfg,
+            offset,
+            &mut on_file_ready,
+        )
+    };
+    if plan.file_magnets.is_empty() {
+        return run(plan, None);
+    }
+
+    // Never share the torrent metadata or piece bitmap of two releases. A
+    // fallback applies to this ZIP only. Publish the complete chain once.
+    anyhow::ensure!(
+        plan.p2p.is_none() && plan.inner.is_none() && !plan.stream_each_file,
+        "独立种子不能与整包或流式安装混用"
+    );
+    let files = plan.http_artifacts();
+    let output_dir = persist::artifact_set_dir(task_dir, &files);
+    std::fs::create_dir_all(&output_dir)?;
+    let mut route = None;
+    let mut bytes = 0;
+    for (i, target) in plan.http_files.iter().enumerate() {
+        if cancel.load(Ordering::Relaxed) {
+            return Ok(ExecutionResult::Cancelled);
+        }
+        if pause.load(Ordering::Relaxed) {
+            return Ok(ExecutionResult::Paused);
+        }
+        let file = &target.artifact;
+        let dest = output_dir.join(&file.name);
+        *counters.current_file.lock().unwrap() = Some(file.name.clone());
+        if verify_artifact_file(&dest, file).is_err() {
+            let part = RoutePlan {
+                http_files: vec![target.clone()],
+                p2p: plan.file_magnets.get(&file.name).cloned(),
+                file_magnets: Default::default(),
+                inner: None,
+                stream_each_file: false,
+            };
+            let done = match run(&part, Some((bytes, i as u64)))? {
+                ExecutionResult::Completed(done) => done,
+                interrupted => return Ok(interrupted),
+            };
+            route = Some(done.route);
+            let source = done.output_dir.join(&file.name);
+            if source != dest {
+                if dest.exists() {
+                    std::fs::remove_file(&dest)?;
+                }
+                std::fs::rename(source, dest)?;
+            }
+        }
+        bytes += file.bytes;
+        counters.bytes_done.store(bytes, Ordering::Relaxed);
+        counters
+            .completed_files
+            .store(i as u64 + 1, Ordering::Relaxed);
+    }
+    Ok(ExecutionResult::Completed(CompletedDownload {
+        route: route
+            .or(persisted.last_route)
+            .unwrap_or(Route::GitHubDirect),
+        used_inner_layout: false,
+        output_dir,
+        files,
+    }))
+}
+
+fn execute_set(
+    task_dir: &Path,
+    plan: &RoutePlan,
+    persisted: &mut PersistedTask,
+    policy_slot: Arc<Mutex<RoutePolicy>>,
+    counters: Arc<LiveCounters>,
+    pause: Arc<AtomicBool>,
+    cancel: Arc<AtomicBool>,
+    route_abort: Arc<AtomicBool>,
+    http_cfg: &HttpConfig,
+    p2p_cfg: &P2pConfig,
+    offset: Option<(u64, u64)>,
+    on_file_ready: &mut impl FnMut(&ArtifactFile, &Path) -> Result<()>,
+) -> Result<ExecutionResult> {
+    let (bytes_before, files_before) = offset.unwrap_or_default();
     let mut last_errors: Vec<String> = Vec::new();
 
     'outer: loop {
@@ -170,10 +274,12 @@ pub fn execute_plan(
                     // Artifact-set directory guarantees full-archive P2P data NEVER collides with HTTP volumes!
                     let set_dir = persist::artifact_set_dir(task_dir, &p2p_files);
                     let total_p2p: u64 = p2p_files.iter().map(|f| f.bytes).sum();
-                    counters.bytes_total.store(total_p2p, Ordering::Relaxed);
-                    counters
-                        .total_files
-                        .store(p2p_files.len() as u64, Ordering::Relaxed);
+                    if offset.is_none() {
+                        counters.bytes_total.store(total_p2p, Ordering::Relaxed);
+                        counters
+                            .total_files
+                            .store(p2p_files.len() as u64, Ordering::Relaxed);
+                    }
                     *counters.message.lock().unwrap() = "正在连接 P2P 磁力节点…".into();
 
                     let p2p_prog = Arc::new(P2pProgress::default());
@@ -188,12 +294,16 @@ pub fn execute_plan(
                             let mut prev_ul = 0u64;
                             while !mirror_stop.load(Ordering::Relaxed) {
                                 mirror_counters.bytes_done.store(
-                                    mirror_prog.bytes_done.load(Ordering::Relaxed),
+                                    bytes_before + mirror_prog.bytes_done.load(Ordering::Relaxed),
                                     Ordering::Relaxed,
                                 );
                                 let dl = mirror_prog.downloaded_bytes_live.load(Ordering::Relaxed);
                                 let ul = mirror_prog.uploaded_bytes_live.load(Ordering::Relaxed);
                                 if dl > prev_dl {
+                                    if prev_dl == 0 {
+                                        *mirror_counters.message.lock().unwrap() =
+                                            "正在通过 P2P 下载…".into();
+                                    }
                                     mirror_counters
                                         .live_dl_bytes
                                         .fetch_add(dl - prev_dl, Ordering::Relaxed);
@@ -204,6 +314,10 @@ pub fn execute_plan(
                                         .live_ul_bytes
                                         .fetch_add(ul - prev_ul, Ordering::Relaxed);
                                     prev_ul = ul;
+                                }
+                                if mirror_prog.bytes_done.load(Ordering::Relaxed) == total_p2p {
+                                    *mirror_counters.message.lock().unwrap() =
+                                        "正在校验下载文件…".into();
                                 }
                                 std::thread::sleep(std::time::Duration::from_millis(120));
                             }
@@ -249,10 +363,12 @@ pub fn execute_plan(
                                     let _ = persisted.save(task_dir);
                                 }
                             }
-                            counters.bytes_done.store(total_p2p, Ordering::Relaxed);
+                            counters
+                                .bytes_done
+                                .store(bytes_before + total_p2p, Ordering::Relaxed);
                             counters
                                 .completed_files
-                                .store(p2p_files.len() as u64, Ordering::Relaxed);
+                                .store(files_before + p2p_files.len() as u64, Ordering::Relaxed);
                             persisted.completed = false; // Installation has not committed yet.
                             persisted.paused = false;
                             persisted.last_error = None;
@@ -294,18 +410,20 @@ pub fn execute_plan(
                     let artifacts = plan.http_artifacts();
                     let set_dir = persist::artifact_set_dir(task_dir, &artifacts);
                     let total_http: u64 = artifacts.iter().map(|f| f.bytes).sum();
-                    counters.bytes_total.store(total_http, Ordering::Relaxed);
-                    counters
-                        .total_files
-                        .store(artifacts.len() as u64, Ordering::Relaxed);
+                    if offset.is_none() {
+                        counters.bytes_total.store(total_http, Ordering::Relaxed);
+                        counters
+                            .total_files
+                            .store(artifacts.len() as u64, Ordering::Relaxed);
+                    }
                     *counters.message.lock().unwrap() = if use_proxy {
                         "正在通过 GH-Proxy 下载…".into()
                     } else {
                         "正在通过 GitHub Release 直连下载…".into()
                     };
 
-                    let mut completed_bytes_base = 0u64;
-                    let mut completed_count = 0u64;
+                    let mut completed_bytes_base = bytes_before;
+                    let mut completed_count = files_before;
                     let mut route_failed: Option<String> = None;
 
                     // Pre-account for files already committed (HD pipeline) or verified in this exact set_dir.

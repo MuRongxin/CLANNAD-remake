@@ -1764,7 +1764,7 @@ impl Ui {
         in_play: bool,
     ) {
         if self.book.linked && state.music.resource.as_deref() == Some("BGM14") && state.resource == "SIRO" {
-            tomoyo_credits::draw(f, now.saturating_sub(state.music.started_ms));
+            tomoyo_credits::draw(f, now.saturating_sub(state.music.started_ms), &self.book.presentation.credits);
             return;
         }
         let start = (f.quads.len(), f.text.len());

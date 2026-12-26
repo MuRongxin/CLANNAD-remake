@@ -8,7 +8,7 @@ pub mod wire;
 pub use session::{P2pConfig, P2pOutcome, P2pProgress, TorrentMeta, run_p2p_download};
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::{
         manifest::{ArtifactFile, P2pLayout, P2pSource},
@@ -29,7 +29,7 @@ mod tests {
     };
 
     /// Spawns an in-process BitTorrent seeder speaking BEP 3 + BEP 10 + BEP 9 ut_metadata.
-    fn spawn_test_seeder(
+    pub(in crate::download) fn spawn_test_seeder(
         filename: &str,
         payload: Vec<u8>,
         piece_length: usize,
@@ -47,7 +47,10 @@ mod tests {
         }
         let mut info = BTreeMap::new();
         info.insert(b"length".to_vec(), BValue::Int(payload.len() as i64));
-        info.insert(b"name".to_vec(), BValue::Bytes(filename.as_bytes().to_vec()));
+        info.insert(
+            b"name".to_vec(),
+            BValue::Bytes(filename.as_bytes().to_vec()),
+        );
         info.insert(b"piece length".to_vec(), BValue::Int(piece_length as i64));
         info.insert(b"pieces".to_vec(), BValue::Bytes(pieces));
         let info_bytes = BValue::Dict(info).encode();
@@ -67,6 +70,11 @@ mod tests {
             while !stop_clone.load(Ordering::Relaxed) {
                 match listener.accept() {
                     Ok((mut stream, _)) => {
+                        // The same connection must serve metadata and data. Real
+                        // seeders can reject an immediate duplicate peer id.
+                        if !conns.is_empty() {
+                            continue;
+                        }
                         let data = payload.clone();
                         let info_b = info_bytes.clone();
                         let stop_c = stop_clone.clone();

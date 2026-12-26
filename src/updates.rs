@@ -620,6 +620,7 @@ pub fn start_game_download(
             .collect(),
         p2p: artifact.p2p.clone(),
         inner: artifact.inner.clone(),
+        file_magnets: Default::default(),
         stream_each_file: false,
     };
     ensure!(release.newer_than(VERSION), "当前游戏已是最新版本");
@@ -764,6 +765,7 @@ pub fn start_hd_download(pack: &HdPackRelease, route_policy: RoutePolicy) -> Res
             .collect(),
         p2p: pack.p2p.clone().filter(|_| torrent),
         inner: None,
+        file_magnets: Default::default(),
         stream_each_file: true,
     };
 
@@ -829,6 +831,17 @@ pub fn content_space(patches: &[ContentPatchRelease]) -> u64 {
     })
 }
 
+// Each release has its own infohash. A missing magnet only affects that ZIP
+// in automatic mode. Never apply one torrent to an entire revision chain.
+fn patch_magnets(
+    patches: &[ContentPatchRelease],
+) -> BTreeMap<String, clannad_update::manifest::P2pSource> {
+    patches.iter().filter_map(|patch| {
+        let [file] = patch.files.as_slice() else { return None };
+        Some((file.name.clone(), patch.p2p.clone()?))
+    }).collect()
+}
+
 pub fn start_content_download(
     work: WorkId,
     patches: Vec<ContentPatchRelease>,
@@ -877,11 +890,16 @@ pub fn start_content_download(
             None
         },
         inner: None,
+        file_magnets: if patches.len() > 1 {
+            patch_magnets(&patches)
+        } else {
+            Default::default()
+        },
         stream_each_file: false,
     };
     ensure!(
-        plan.p2p.is_some() || route_policy != RoutePolicy::Manual(Route::P2pMagnet),
-        "此次更新没有匹配的磁力线路，请切换为自动选线"
+        plan.has_complete_p2p() || route_policy != RoutePolicy::Manual(Route::P2pMagnet),
+        "部分文件没有磁力链接，请切换为自动选线"
     );
     downloader().start_with_install(
         TaskSpec {
@@ -1138,11 +1156,6 @@ pub fn start_expansion_download(
         clannad_remake::content::active_work() != entry.work,
         "请先返回本篇再更新追加篇章"
     );
-    ensure!(
-        route_policy != RoutePolicy::Manual(Route::P2pMagnet)
-            || (full.p2p.is_some() && needed.is_empty()),
-        "此次更新没有匹配的磁力线路，请切换为自动选线"
-    );
     let mut plan = RoutePlan {
         http_files: full
             .files
@@ -1155,9 +1168,18 @@ pub fn start_expansion_download(
             .collect(),
         p2p: full.p2p.clone(),
         inner: full.inner.clone(),
+        file_magnets: Default::default(),
         stream_each_file: false,
     };
     if !needed.is_empty() {
+        if plan.inner.is_none() {
+            plan.file_magnets = patch_magnets(&needed);
+            if let ([file], Some(source)) = (full.files.as_slice(), &full.p2p)
+                && source.layout == clannad_update::manifest::P2pLayout::Files
+            {
+                plan.file_magnets.insert(file.name.clone(), source.clone());
+            }
+        }
         plan.p2p = None;
         for patch in &needed {
             ensure!(
@@ -1177,6 +1199,10 @@ pub fn start_expansion_download(
                 }));
         }
     }
+    ensure!(
+        plan.has_complete_p2p() || route_policy != RoutePolicy::Manual(Route::P2pMagnet),
+        "部分文件没有磁力链接，请切换为自动选线"
+    );
     let work = entry.work.clone();
     let title = entry.title.clone();
     let rev = entry.latest_revision;

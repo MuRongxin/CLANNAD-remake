@@ -1,25 +1,24 @@
 //! The expansion title uses the margins of the game stage. Drawing, pointer
 //! hits and spatial navigation all use this one layout in logical coordinates.
 use super::*;
+use crate::expansion_ui::Title as TitleStyle;
 use crate::render::BOOK_TITLE_TEXTURE;
 use crate::ui::settings_design::color;
 use glyphon::Weight;
 use unicode_segmentation::UnicodeSegmentation;
 use winit::keyboard::NamedKey::*;
 
-const ITEMS: [(&str, Action); 9] = [
-    ("开始故事", Action::Start(false)),
-    ("继续阅读", Action::Continue),
-    ("读取存档", Action::Open(View::Load)),
-    ("时间线", Action::Open(View::Timeline)),
-    ("CG 鉴赏", Action::Open(View::BookGallery)),
-    ("音乐鉴赏", Action::Open(View::MusicRoom)),
-    ("存档管理", Action::Open(View::LegacyImport)),
-    ("环境设置", Action::Open(View::Settings)),
-    ("返回 CLANNAD", Action::ReturnToMain),
+const ITEMS: [Action; 9] = [
+    Action::Start(false),
+    Action::Continue,
+    Action::Open(View::Load),
+    Action::Open(View::Timeline),
+    Action::Open(View::BookGallery),
+    Action::Open(View::MusicRoom),
+    Action::Open(View::LegacyImport),
+    Action::Open(View::Settings),
+    Action::ReturnToMain,
 ];
-const GOLD: [u8; 3] = [255, 231, 166];
-const IVORY: [u8; 3] = [255, 248, 233];
 
 #[derive(Default)]
 pub(super) struct Title {
@@ -31,7 +30,8 @@ pub(super) struct Title {
     emphasis: [f32; ITEMS.len()],
 }
 
-struct Layout {
+struct Layout<'a> {
+    style: &'a TitleStyle,
     bounds: Rect,
     portrait: bool,
     logo: Rect,
@@ -47,12 +47,12 @@ pub(super) fn centered(cx: f32, cy: f32, w: f32, h: f32) -> Rect {
 }
 
 impl Title {
-    fn layout(&self) -> Layout {
+    fn layout<'a>(&self, style: &'a TitleStyle) -> Layout<'a> {
         let bounds = self.viewport.unwrap_or([0., 0., 1280., 720.]);
         let [x, y, w, h] = bounds;
         let portrait = h >= w;
         let narrow = w < h * 1.25;
-        let axis = x + w * if portrait { 0.5 } else { 0.71 };
+        let axis = x + w * if portrait { 0.5 } else { style.axis };
         let (logo_y, scale, read_y, r) = if portrait {
             (0.51 * h - 177., 1.7, 0.61 * h - 3., 1.85)
         } else if narrow {
@@ -60,6 +60,9 @@ impl Title {
         } else {
             (0.48 * h - 101., 1.07, 0.52 * h + 64., 1.)
         };
+        let scale = scale * style.logo_scale;
+        let read_y = read_y + style.menu_offset_y;
+        let logo_y = (logo_y + style.logo_offset_y).min(read_y - 44. * r - 110.5 * scale - 8.);
         let logo = centered(axis, y + logo_y, 498. * scale, 221. * scale);
         let mut items = [[0.; 4]; ITEMS.len()];
         let primary = usize::from(self.resume.is_some());
@@ -98,6 +101,7 @@ impl Title {
             [right - 290. * s, cy]
         };
         Layout {
+            style,
             bounds,
             portrait,
             logo,
@@ -109,12 +113,12 @@ impl Title {
         }
     }
 
-    pub(super) fn point(&mut self, p: (f32, f32)) {
+    pub(super) fn point(&mut self, p: (f32, f32), style: &TitleStyle) {
         if p == (-1., -1.) {
             return;
         }
         if let Some(i) = self
-            .layout()
+            .layout(style)
             .items
             .iter()
             .position(|&rect| rect[2] > 0. && contains(rect, p))
@@ -123,8 +127,8 @@ impl Title {
         }
     }
 
-    fn navigate(&mut self, key: NamedKey) {
-        let layout = self.layout();
+    fn navigate(&mut self, key: NamedKey, style: &TitleStyle) {
+        let layout = self.layout(style);
         let main = &[layout.primary];
         let choices: &[usize] = if layout.primary == 1 { &[0, 2] } else { &[2] };
         let wide: &[&[usize]] = &[main, choices, &[8, 3, 4, 5, 6, 7]];
@@ -235,8 +239,10 @@ impl Ui {
 
     pub(super) fn book_title_key(&mut self, key: NamedKey) -> Option<Signal> {
         match key {
-            ArrowDown | ArrowUp | ArrowLeft | ArrowRight => self.book.cover.navigate(key),
-            Enter | Space => return Some(self.perform(ITEMS[self.book.cover.focus].1.clone())),
+            ArrowDown | ArrowUp | ArrowLeft | ArrowRight => {
+                self.book.cover.navigate(key, &self.book.presentation.title)
+            }
+            Enter | Space => return Some(self.perform(ITEMS[self.book.cover.focus].clone())),
             Escape => return Some(Signal::ReturnToMain),
             _ => return None,
         }
@@ -259,9 +265,9 @@ pub(super) fn ornament(f: &mut Frame, rect: Rect, part: Rect, tint: [f32; 4]) {
     ];
 }
 
-pub(super) fn rule(f: &mut Frame, x: f32, y: f32, width: f32, a: f32) {
-    let clear = color(GOLD, 0.);
-    let lit = color(GOLD, a);
+pub(super) fn rule(f: &mut Frame, accent: [u8; 3], x: f32, y: f32, width: f32, a: f32) {
+    let clear = color(accent, 0.);
+    let lit = color(accent, a);
     f.horizontal_gradient([x - width / 2., y, width / 2., 1.2], clear, lit);
     f.horizontal_gradient([x, y, width / 2., 1.2], lit, clear);
 }
@@ -312,7 +318,7 @@ pub(super) fn caption(
     t.font_size_is_final = true;
 }
 
-impl Layout {
+impl Layout<'_> {
     fn background(&self, f: &mut Frame, art: &clannad_remake::assets::Art, seconds: f32) {
         let [x, y, w, h] = self.bounds;
         let zoom = (w / art.size[0]).max(h / art.size[1]);
@@ -323,12 +329,12 @@ impl Layout {
         bg.uv = [(1. - u) * 0.25, (1. - v) * 0.30, u, v];
         bg.shape = -1.;
         bg.rounding = [
-            if self.portrait { 0.5 } else { 0.71 },
+            if self.portrait { 0.5 } else { self.style.axis },
             if self.portrait { 1. } else { 0. },
         ];
         bg.overlay_tint = [2.3 * u / w, 2.3 * v / h, 0., 0.];
         bg.bottom_overlay_tint = bg.overlay_tint;
-        for i in 0..37 {
+        for i in 0..self.style.particles {
             let t = (seconds / (9 + i % 8) as f32 + i as f32 * 0.391).fract();
             let px = x + w * ((i * 107 + 35) % 1271) as f32 / 1280. + 46. * t - 8.;
             let py = y + h * ((i * i * 19 + i * 3 + 115) % 625) as f32 / 720. + 38. - 94. * t;
@@ -361,7 +367,14 @@ impl Layout {
         } else {
             dy - 40.
         };
-        rule(f, x + w * 0.5, top, w - 50., 0.31 * alpha);
+        rule(
+            f,
+            self.style.accent,
+            x + w * 0.5,
+            top,
+            w - 50.,
+            0.31 * alpha,
+        );
         f.rect(
             [
                 dx,
@@ -369,7 +382,7 @@ impl Layout {
                 1.2,
                 20. * self.footer_scale,
             ],
-            color(GOLD, 0.45 * alpha),
+            color(self.style.accent, 0.45 * alpha),
         );
     }
 
@@ -379,9 +392,9 @@ impl Layout {
         let mut cy = y + h / 2.;
         let r = self.reading_scale;
         let s = self.footer_scale;
-        let value = ITEMS[i].0;
+        let value = &self.style.labels[i];
         let [red, green, blue] = std::array::from_fn(|j| {
-            (IVORY[j] as f32 * (1. - focus) + GOLD[j] as f32 * focus) as u8
+            (self.style.text[j] as f32 * (1. - focus) + self.style.accent[j] as f32 * focus) as u8
         });
         let ink = [red, green, blue, (alpha * 255.) as u8];
         let (width, size, tracking) = if i == self.primary {
@@ -392,8 +405,8 @@ impl Layout {
             for side in [-1., 1.] {
                 let sx = cx + side * 112. * r;
                 let sy = cy + 1. * r - focus * 2.;
-                let fade = color(GOLD, 0.);
-                let lit = color(GOLD, strength);
+                let fade = color(self.style.accent, 0.);
+                let lit = color(self.style.accent, strength);
                 let (start, left, right) = if side < 0. {
                     (sx - 115. * r, fade, lit)
                 } else {
@@ -417,7 +430,7 @@ impl Layout {
             if i == 2 && self.primary == 1 {
                 f.rect(
                     [x, cy - 10. * r, 1.2 * r, 20. * r],
-                    color(GOLD, 0.48 * alpha),
+                    color(self.style.accent, 0.48 * alpha),
                 );
             }
             (158. * r, if s > 1.1 { 25. } else { 22. } * r, 0.13)
@@ -433,14 +446,21 @@ impl Layout {
             (w - 37. * s, 18. * s, 0.04)
         };
         if i != self.primary && focus > 0. {
-            rule(f, cx, cy + size * 0.85, width * 0.88 * focus, alpha * focus);
+            rule(
+                f,
+                self.style.accent,
+                cx,
+                cy + size * 0.85,
+                width * 0.88 * focus,
+                alpha * focus,
+            );
         }
         caption(
             f,
             &format!("book.cover.{i}"),
             value,
             centered(cx, cy - 2. * focus, width, h),
-            size,
+            size * self.style.font_scale,
             tracking,
             ink,
         );
@@ -450,7 +470,7 @@ impl Layout {
 impl Ui {
     pub(super) fn draw_book_title(&mut self, f: &mut Frame) {
         let title = &self.book.cover;
-        let layout = title.layout();
+        let layout = title.layout(&self.book.presentation.title);
         f.full_bleed = self.view == View::Title;
         let animate = !self.settings.no_window_animation;
         let t = title.elapsed as f32 / 1000.;
@@ -485,7 +505,7 @@ impl Ui {
             layout.button(f, i, focus, if i <= 2 { reading } else { footer });
             self.buttons.push(Button {
                 rect,
-                action: ITEMS[i].1.clone(),
+                action: ITEMS[i].clone(),
             });
         }
         if let Some(hint) = title.resume.as_deref().filter(|s| !s.is_empty()) {
@@ -525,7 +545,12 @@ mod tests {
                     compact,
                     ..Default::default()
                 };
-                let layout = title.layout();
+                let style = &TitleStyle {
+                    axis: 0.71,
+                    logo_scale: 1.,
+                    ..Default::default()
+                };
+                let layout = title.layout(style);
                 let mut expected = std::collections::BTreeSet::new();
                 for (i, &[x, y, width, height]) in layout.items.iter().enumerate() {
                     if !continuing && i == 1 {
@@ -548,7 +573,7 @@ mod tests {
                                 || y + height <= t + 0.01
                         );
                     }
-                    title.point((x + width / 2., y + height / 2.));
+                    title.point((x + width / 2., y + height / 2.), style);
                     assert_eq!(title.focus, i);
                 }
                 let mut next = vec![layout.primary];
@@ -557,7 +582,7 @@ mod tests {
                     if visited.insert(i) {
                         for key in [ArrowLeft, ArrowRight, ArrowUp, ArrowDown] {
                             title.focus = i;
-                            title.navigate(key);
+                            title.navigate(key, style);
                             next.push(title.focus);
                         }
                     }

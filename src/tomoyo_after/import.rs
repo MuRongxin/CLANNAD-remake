@@ -180,7 +180,6 @@ fn valid(cache: &Path, token: &str) -> bool {
             "manifest.json",
             "edition/story.json",
             "edition/direction.json",
-            "edition/timeline-scenes.json",
             "edition/music-loops.json",
             "opening/op00.wav",
             "opening/op00.mjpg",
@@ -290,7 +289,6 @@ pub fn load(
     }
     for file in [
         "layout",
-        "scenes",
         "loops",
         "nodes",
         "stage",

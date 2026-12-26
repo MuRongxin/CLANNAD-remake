@@ -5,7 +5,6 @@ use winit::{
     keyboard::{Key, NamedKey},
 };
 
-const INTRO_MS: u64 = 9000;
 const ROLL_LEAD: u64 = 21000;
 const ROLL_END: u64 = 150000;
 const ANSWERS: [Rect; 2] = [[314., 445., 300., 82.], [666., 445., 300., 82.]];
@@ -40,6 +39,7 @@ impl Ui {
     // Only called on a live End cue, never while reopening a finished autosave.
     pub(super) fn bridge_after_ending(&mut self) {
         if self.at_tomoyo_ending() {
+            self.book.presentation.bridge = crate::tomoyo_after::bridge_style();
             self.book.unlock_notice = false;
             self.bridge = Some(Bridge::Intro(0));
         } else if self.book.linked
@@ -67,7 +67,9 @@ impl Ui {
         let delta = now.duration_since(self.last_tick).as_millis() as u64;
         self.last_tick = now;
         match &mut self.bridge {
-            Some(Bridge::Intro(ms)) => *ms = (*ms + delta).min(INTRO_MS),
+            Some(Bridge::Intro(ms)) => {
+                *ms = (*ms + delta).min(self.book.presentation.bridge.page_ms * 2)
+            }
             Some(Bridge::Staff(ms)) => {
                 *ms += delta;
                 self.audio.update_mix(delta, MusicContext::Scene);
@@ -88,7 +90,7 @@ impl Ui {
     }
 
     pub(crate) fn bridge_due(&self) -> bool {
-        matches!(self.bridge, Some(Bridge::Intro(INTRO_MS)))
+        matches!(self.bridge, Some(Bridge::Intro(ms)) if ms >= self.book.presentation.bridge.page_ms * 2)
     }
 
     pub(crate) fn at_after_prompt(&self) -> bool {
@@ -101,6 +103,7 @@ impl Ui {
     }
 
     pub(crate) fn prompt_after_import(&mut self, error: Option<String>) {
+        self.book.presentation.bridge = crate::tomoyo_after::bridge_style();
         self.bridge = Some(Bridge::Import { error, focus: 0 });
         self.reset_frame_clock();
     }
@@ -137,7 +140,7 @@ impl Ui {
     fn bridge_accept(&mut self, back: bool) -> Signal {
         match &self.bridge {
             Some(Bridge::Intro(_)) if !back => {
-                self.bridge = Some(Bridge::Intro(INTRO_MS));
+                self.bridge = Some(Bridge::Intro(self.book.presentation.bridge.page_ms * 2));
                 return Signal::None;
             }
             Some(Bridge::Install { focus: 0 }) if !back => {
@@ -214,26 +217,22 @@ impl Ui {
             line(&mut f, "progress", message, 360., 1.);
             return f;
         }
+        let config = &self.book.presentation.bridge;
         match &self.bridge {
             Some(Bridge::Intro(ms)) => {
-                let t = ms % (INTRO_MS / 2);
-                let opacity = extras::smooth(t.min(INTRO_MS / 2 - t) as f32 / 850.);
-                if *ms < INTRO_MS / 2 {
-                    line(&mut f, "timeline", "另一条时间线", 320., opacity);
-                    line(
-                        &mut f,
-                        "story",
-                        "朋也与智代的故事，仍在继续。",
-                        400.,
-                        opacity,
-                    );
+                let t = ms % config.page_ms;
+                let opacity =
+                    extras::smooth(t.min(config.page_ms - t) as f32 / config.fade_ms as f32);
+                if *ms < config.page_ms {
+                    line(&mut f, "timeline", &config.intro[0], 320., opacity);
+                    line(&mut f, "story", &config.intro[1], 400., opacity);
                 } else {
-                    line(&mut f, "work", "智代 After", 320., opacity);
-                    line(&mut f, "subtitle", "It's a Wonderful Life", 400., opacity);
+                    line(&mut f, "work", &config.title[0], 320., opacity);
+                    line(&mut f, "subtitle", &config.title[1], 400., opacity);
                 }
             }
             Some(Bridge::Install { focus }) => {
-                line(&mut f, "work", "智代 After", 235., 1.);
+                line(&mut f, "work", &config.title[0], 235., 1.);
                 line(
                     &mut f,
                     "install",
@@ -244,7 +243,7 @@ impl Ui {
                 answers(&mut f, *focus, ["安装篇章", "稍后再说"]);
             }
             Some(Bridge::Import { error, focus }) => {
-                line(&mut f, "work", "智代 After", 235., 1.);
+                line(&mut f, "work", &config.title[0], 235., 1.);
                 line(
                     &mut f,
                     "import",
@@ -257,8 +256,8 @@ impl Ui {
                 answers(&mut f, *focus, ["选择文件夹", "稍后再说"]);
             }
             Some(Bridge::Resume { focus }) => {
-                line(&mut f, "work", "智代 After", 235., 1.);
-                line(&mut f, "resume", "要从上次离开的地方继续吗？", 330., 1.);
+                line(&mut f, "work", &config.title[0], 235., 1.);
+                line(&mut f, "resume", &config.resume, 330., 1.);
                 answers(&mut f, *focus, ["继续故事", "从头开始"]);
             }
             Some(Bridge::Staff(ms)) => {

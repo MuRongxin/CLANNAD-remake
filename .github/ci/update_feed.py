@@ -8,7 +8,9 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+from urllib.parse import parse_qs
 
+import expansion_torrent
 import release
 from mirror_updates import MAX_BYTES, validate, validate_v2_envelope, check_paths
 
@@ -64,6 +66,33 @@ def packages(row, checksum_file):
         if name not in assets or assets[name]["digest"] != "sha256:" + digest:
             raise ValueError(f"{tag}: missing or mismatched {name}")
     return {name: assets[name]["size"] for name in hashes}
+
+
+def expansion_source(row, files, name, configured):
+    """Bind the signed download to the torrent shipped alongside this exact ZIP."""
+    assets = {a["name"]: a for a in row["assets"]}
+    seed = name + ".torrent"
+    if seed not in assets:
+        return configured
+    if seed not in files or files[seed] > 128 * 1024:
+        raise ValueError(f"{seed}: missing checksum or oversized torrent")
+    asset = assets[seed]
+    raw = api(f"releases/assets/{int(asset['id'])}", "-H", "Accept: application/octet-stream")
+    if len(raw) != files[seed] or asset["digest"] != "sha256:" + sha256(raw).hexdigest():
+        raise ValueError(f"{seed}: torrent changed during refresh")
+    source = expansion_torrent.source(name, files[name], assets[name]["digest"][7:], raw)
+    if configured:
+        # A release can supply just discovery hints. Never let a stale manual
+        # descriptor redirect a signed ZIP to another swarm.
+        magnet = configured.get("magnet", source["magnet"])
+        targets = parse_qs(magnet.removeprefix("magnet:?")).get("xt", [])
+        hashes = [xt[9:].lower() for xt in targets if xt.startswith("urn:btih:")]
+        if (not magnet.startswith("magnet:?") or hashes != [source["infohash_v1"]]
+                or configured.get("infohash_v1", source["infohash_v1"]).lower() != source["infohash_v1"]
+                or configured.get("layout", "files") != "files"):
+            raise ValueError(f"{seed}: configured magnet refers to a different archive")
+        source.update(configured)
+    return source
 
 
 def game_files(files, tag, platform):
@@ -375,6 +404,12 @@ def generate_v2(rows, magnets=None):
             assets = {a["name"]: a for a in row["assets"]}
             files = packages(row, "SHA256SUMS.txt")
             zip_name = f"clannad-remake-{tag}.zip"
+            ui_name = f"clannad-remake-{tag}-ui.zip"
+            ui_only = work_key == "tomoyo-after" and ui_name in files
+            if ui_only:
+                if zip_name in files:
+                    raise ValueError(f"{tag}: ambiguous expansion delta")
+                zip_name = ui_name
             if zip_name not in files:
                 raise ValueError(f"{tag}: missing content archive {zip_name}")
             content_series.setdefault(work_key, []).append(
@@ -384,14 +419,16 @@ def generate_v2(rows, magnets=None):
                     revision=number,
                     min_engine_version="2.2.1",
                     max_engine_version=None,
-                    required_capabilities=["expansion_delta_v1" if work_key == "tomoyo-after" else "art_group_v1"],
+                    required_capabilities=["expansion_delta_v2" if work_key == "tomoyo-after" else "art_group_v1"],
                     published_at=row["published_at"],
                     notes=summaries(row.get("body") or "")[:4],
                     packaging="zip",
-                    effective_timing="next_launch" if work_key == "tomoyo-after" else "next_render_after_transition",
+                    effective_timing=("next_view_open" if ui_only else
+                                      "next_launch" if work_key == "tomoyo-after" else "next_render_after_transition"),
                     disk_required_bytes=files[zip_name] * 2,
                     files=[dict(name=zip_name, bytes=files[zip_name], sha256=assets[zip_name]["digest"][7:])],
-                    p2p=magnets.get(tag),
+                    p2p=(expansion_source(row, files, zip_name, magnets.get(tag))
+                         if work_key != "main" else magnets.get(tag)),
                     groups=[],
                     legacy_art_patch=False,
                 )
@@ -483,7 +520,7 @@ def generate_v2(rows, magnets=None):
                 disk_required_bytes=files[zip_name] * 2,
                 inner=None,
                 files=[dict(name=zip_name, bytes=files[zip_name], sha256=assets[zip_name]["digest"][7:])],
-                p2p=magnets.get(tag),
+                p2p=expansion_source(row, files, zip_name, magnets.get(tag)),
             ),
             deltas=deltas,
         )

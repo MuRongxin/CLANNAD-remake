@@ -1,6 +1,5 @@
 //! Magnet URI parser (xt=urn:btih hex/base32, tr, x.pe, dn).
 use anyhow::{Context, Result, bail, ensure};
-use std::net::SocketAddr;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Magnet {
@@ -8,7 +7,7 @@ pub struct Magnet {
     pub infohash_hex: String,
     pub display_name: Option<String>,
     pub trackers: Vec<String>,
-    pub peers: Vec<SocketAddr>,
+    pub peers: Vec<String>,
 }
 
 fn percent_decode(input: &str) -> String {
@@ -118,11 +117,8 @@ impl Magnet {
                 }
                 "tr" if !val.is_empty() => trackers.push(val),
                 "dn" if !val.is_empty() => display_name = Some(val),
-                "x.pe" => {
-                    if let Ok(addr) = val.parse::<SocketAddr>() {
-                        peers.push(addr);
-                    }
-                }
+                // Resolve domain-based port mappings in the download worker, not the parser.
+                "x.pe" if peers.len() < 16 && val.len() <= 260 => peers.push(val),
                 _ => {}
             }
         }

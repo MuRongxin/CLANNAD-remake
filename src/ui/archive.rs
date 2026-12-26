@@ -87,7 +87,7 @@ pub(super) struct Archive {
 impl Archive {
     pub(super) fn new(engine: &Engine) -> anyhow::Result<Self> {
         if let Some(content) = clannad_remake::content::active() {
-            return Self::from_scenes(engine, &content.timeline_scenes);
+            return Self::from_scenes(engine, &content.scene_index().raw);
         }
         let raw = clannad_remake::overlay::text_or(&clannad_update::WorkId::Main,
             "assets/story/timeline-scenes.json", include_str!("../../assets/story/timeline-scenes.json"));

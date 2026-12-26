@@ -317,12 +317,20 @@ impl Ui {
         let current = &tracks()[s.current];
         let old = &tracks()[s.previous];
         let blend = smooth(s.change_ms as f32 / 700.);
-        cover(f, if self.book.linked {"BG005Y"} else {"grove"}, [0., 0., 1280., 720.], 0.5, 1.);
+        let style = &self.book.presentation.music;
+        let background = if self.book.linked { style.background.as_deref().unwrap_or(&self.book.presentation.title.background) } else { "grove" };
+        let title = |track: &Track| if self.book.linked {
+            style.names.get(track.theme).map_or(track.title, String::as_str)
+        } else { track.title };
+        let sleeve_art = |track: &Track| if self.book.linked {
+            style.covers.get(track.theme).map_or(background, String::as_str)
+        } else { track.cover };
+        cover(f, background, [0., 0., 1280., 720.], 0.5, 1.);
         f.rect([0., 0., 1280., 720.], color([233, 240, 225], 0.9));
         label(
             f,
             "album.header",
-            "音乐鉴赏室",
+            if self.book.linked { style.heading.as_deref().unwrap_or("音乐鉴赏室") } else { "音乐鉴赏室" },
             [64., 29., 230., 61.],
             34.,
             SERIF,
@@ -353,7 +361,7 @@ impl Ui {
             rect: [1065., 29., 162., 52.],
             action: Action::Back,
         });
-        cover(f, if self.book.linked {"BG005Y"} else {"grove"}, [62., 96., 593., 561.], 0.45, 1.);
+        cover(f, background, [62., 96., 593., 561.], 0.45, 1.);
         f.vertical_gradient(
             [62., 96., 593., 561.],
             color([35, 68, 60], 0.78),
@@ -372,9 +380,9 @@ impl Ui {
         let sleeve = [134., 134., 293., 293.];
         f.rect([137., 139., 295., 295.], color([12, 36, 31], 0.45));
         if blend < 1. {
-            cover(f, old.cover, sleeve, 0.5, 1.);
+            cover(f, sleeve_art(old), sleeve, 0.5, 1.);
         }
-        cover(f, current.cover, sleeve, 0.5, blend);
+        cover(f, sleeve_art(current), sleeve, 0.5, blend);
         f.vertical_gradient(
             [134., 250., 293., 177.],
             color([17, 40, 36], 0.),
@@ -382,7 +390,7 @@ impl Ui {
         );
         rounded_all_corners(f, [139., 139., 283., 283.], color(CREAM, 0.55), 1., 1.);
         if self.book.linked {
-            label(f, "work_album", "智代 After", [163., 331., 239., 58.], 33., SERIF, CREAM, 1.);
+            label(f, "work_album", &self.book.presentation.bridge.title[0], [163., 331., 239., 58.], 33., SERIF, CREAM, 1.);
         } else {
             f.image(
                 [160., 340., 219., 50.],
@@ -440,9 +448,9 @@ impl Ui {
             ("album.now", current, fade, 482. + 8. * (1. - fade)),
         ] {
             if alpha > 0. {
-                let size = if track.title.chars().count() > 16 {
+                let size = if title(track).chars().count() > 16 {
                     24.
-                } else if track.title.chars().count() > 9 {
+                } else if title(track).chars().count() > 9 {
                     28.
                 } else {
                     36.
@@ -450,7 +458,7 @@ impl Ui {
                 label(
                     f,
                     id,
-                    track.title,
+                    title(track),
                     [110., y, 510., 62.],
                     size,
                     SERIF,
@@ -594,9 +602,9 @@ impl Ui {
             label(
                 f,
                 &format!("album.row.t{row}"),
-                track.title,
+                title(track),
                 [742., y + 9., 378., 40.],
-                if track.title.chars().count() > 19 {
+                if title(track).chars().count() > 19 {
                     16.
                 } else {
                     18.

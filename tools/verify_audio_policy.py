@@ -50,8 +50,9 @@ def tomoyo_remake_files(root, *, folder=None):
     layout = json.loads((folder / "layout.json").read_bytes())
     files = {name + ".json" for name in (
         "layout", "scenes", "loops", "nodes", "stage", "clips",
-        "localization", "sources", "images",
+        "localization", "sources", "images", "presentation",
     )}
+    files.add("ui/title.webp")
     # PNG names in the layout are logical edit/HD keys, never packaged files.
     files.add("art-q98/manifest.json")
     pack = json.loads((folder / "art-q98/manifest.json").read_bytes())
@@ -77,7 +78,7 @@ def tomoyo_remake_files(root, *, folder=None):
         origin = folder / name
         if not origin.is_file() or origin.is_symlink() or not origin.resolve().is_relative_to(folder.resolve()):
             raise ValueError(f"Missing or unsafe Tomoyo After asset: {name}")
-        if name.endswith(".webp"):
+        if name.startswith("art-q98/") and name.endswith(".webp"):
             record = pack["results"][origin.stem]
             with origin.open("rb") as stream:
                 if (origin.stat().st_size != record["bytes"]

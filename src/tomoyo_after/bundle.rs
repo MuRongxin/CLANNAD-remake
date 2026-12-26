@@ -1,5 +1,6 @@
 //! The distribution contains authored data only. Player imports live outside
 //! this tree. A chain of ZIPs is validated and committed as one edition.
+use crate::expansion_ui::{self, Presentation};
 use anyhow::{Context, Result, ensure};
 use clannad_update::{
     WorkId,
@@ -16,7 +17,9 @@ use std::{
 };
 
 const WORK: WorkId = WorkId::TomoyoAfter;
-const INDEXES: [&str; 10] = [
+const REQUIRED: [&str; 12] = [
+    expansion_ui::ATLAS,
+    expansion_ui::FILE,
     "layout.json",
     "scenes.json",
     "loops.json",
@@ -76,7 +79,7 @@ impl Index {
     fn validate(&self, current: u32, expected: Option<(u32, bool)>) -> Result<()> {
         let full = self.base_revision == 0;
         ensure!(
-            self.schema == 1 && self.work == WORK && self.revision > 0,
+            self.schema == 2 && self.work == WORK && self.revision > 0,
             "不是支持的智代 After 篇章包"
         );
         ensure!(
@@ -94,7 +97,7 @@ impl Index {
             );
         }
         ensure!(
-            self.files.len() <= 4096 && INDEXES.iter().all(|key| self.files.contains_key(*key)),
+            self.files.len() <= 4096 && REQUIRED.iter().all(|key| self.files.contains_key(*key)),
             "智代 After 篇章清单不完整"
         );
         for (name, hash) in &self.files {
@@ -110,7 +113,7 @@ impl Index {
                 .and_then(|s| s.split_once('/'))
                 .is_some_and(|(dir, id)| atom(dir) && atom(id));
             ensure!(
-                (webp || INDEXES.contains(&name.as_str())) && valid_sha256_hex(hash),
+                (webp || REQUIRED.contains(&name.as_str())) && valid_sha256_hex(hash),
                 "篇章文件不在允许范围内或校验值无效：{name}"
             );
         }
@@ -165,7 +168,12 @@ fn validate_edition(remake: &Path, tmp: &Path, saves: &Path, count: usize) -> Re
             );
         }
     }
-    ensure!(count == INDEXES.len() + art_count, "美术文件数量与布局不符");
+    ensure!(
+        count == REQUIRED.len() + art_count,
+        "美术文件数量与布局不符"
+    );
+    Presentation::read(remake)?
+        .check_references(&layout, &serde_json::from_slice(&read("scenes.json")?)?)?;
     // Resolve all authored string references in scratch space. The actual
     // import still verifies SEEN and binds the player's language separately.
     fs::create_dir(tmp.join("edition"))?;
@@ -183,11 +191,15 @@ pub fn install(packages: &[Package]) -> Result<String> {
     let _lock = lock()?;
     let saves = clannad_remake::persistence::save_directory()?.join(WORK.story_id());
     let store = crate::updates::expansion_store()?;
-    let revision = install_into(&store, &saves, packages)?;
-    changed();
+    let (revision, presentation_only) = install_into(&store, &saves, packages)?;
+    if !presentation_only {
+        changed();
+    }
     clannad_remake::content::unload_extra(&WORK);
     let next = if restart_required() {
         "请重启游戏后进入。"
+    } else if presentation_only {
+        "下次进入篇章时应用新界面。"
     } else {
         "通关本篇智代线后可在 Extras 中导入原版游戏。"
     };
@@ -198,7 +210,7 @@ pub(super) fn install_into(
     store: &ExpansionStore,
     saves: &Path,
     packages: &[Package],
-) -> Result<u32> {
+) -> Result<(u32, bool)> {
     ensure!(!packages.is_empty(), "没有可安装的篇章包");
     let root = store.work_root(&WORK);
     fs::create_dir_all(&root)?;
@@ -217,6 +229,9 @@ pub(super) fn install_into(
     };
     let mut tag = String::new();
     let mut count = 0;
+    // Derive activation from the actual payload, never from release notes.
+    // A full edition or any non-UI file in the chain invalidates the loaded book.
+    let mut presentation_only = true;
     for (i, package) in packages.iter().enumerate() {
         let dir = tmp.join(i.to_string());
         let limits = ExtractLimits {
@@ -231,6 +246,7 @@ pub(super) fn install_into(
         index.validate(current, package.expected)?;
         let full = index.base_revision == 0;
         ensure!(!full || i == 0, "请先安装完整包，再应用差分");
+        presentation_only &= !full;
         let payload = dir.join("assets/tomoyo-after");
         let mut names = BTreeSet::new();
         for path in entries {
@@ -240,6 +256,7 @@ pub(super) fn install_into(
                     .strip_prefix("assets/tomoyo-after")?
                     .to_str()
                     .context("文件名无效")?;
+                presentation_only &= expansion_ui::is_presentation_file(name);
                 ensure!(index.files.contains_key(name), "篇章内含未声明文件：{name}");
             }
         }
@@ -276,5 +293,5 @@ pub(super) fn install_into(
     }
     validate_edition(&prior, &tmp, saves, count)?;
     store.install_verified_edition(&WORK, current, &tag, &prior)?;
-    Ok(current)
+    Ok((current, presentation_only))
 }

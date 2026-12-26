@@ -25,7 +25,7 @@ pub struct InstalledExpansion {
 pub enum ExpansionStatus {
     NotInstalled,
     InstalledManaged(InstalledExpansion),
-    /// Legacy bundled / dev directory present on disk (before independent migration).
+    /// A local authoring directory enabled by a developer build.
     BundledFallback(PathBuf),
 }
 
@@ -62,12 +62,6 @@ impl ExpansionStore {
     pub fn status(&self, work: &WorkId, fallback_dirs: &[PathBuf]) -> ExpansionStatus {
         let dir = self.active_dir(work);
         let state = dir.join(".installed.json");
-        // Older installations recorded the revision outside the edition.
-        let state = if state.exists() {
-            state
-        } else {
-            self.work_root(work).join("state.json")
-        };
         if let Ok(bytes) = fs::read(state)
             && let Ok(meta) = serde_json::from_slice::<InstalledExpansion>(&bytes)
             && &meta.work == work
@@ -111,7 +105,15 @@ impl ExpansionStore {
         ensure!(dir.is_dir(), "追加篇章目录不存在");
         match work {
             WorkId::TomoyoAfter => {
-                for req in ["layout.json", "nodes.json", "stage.json", "sources.json"] {
+                for req in [
+                    "layout.json",
+                    "scenes.json",
+                    "nodes.json",
+                    "stage.json",
+                    "sources.json",
+                    "presentation.json",
+                    "ui/title.webp",
+                ] {
                     ensure!(
                         dir.join(req).is_file(),
                         "《智代 After》资源缺少必要文件：{req}"
@@ -318,8 +320,16 @@ mod tests {
 
         // Prepare unpacked Tomoyo After remake package.
         let src = root.join("unpacked");
-        fs::create_dir_all(src.join("assets/tomoyo-after")).unwrap();
-        for f in ["layout.json", "nodes.json", "stage.json", "sources.json"] {
+        fs::create_dir_all(src.join("assets/tomoyo-after/ui")).unwrap();
+        for f in [
+            "layout.json",
+            "scenes.json",
+            "nodes.json",
+            "stage.json",
+            "sources.json",
+            "presentation.json",
+            "ui/title.webp",
+        ] {
             fs::write(src.join("assets/tomoyo-after").join(f), b"{}").unwrap();
         }
 

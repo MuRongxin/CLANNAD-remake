@@ -58,6 +58,31 @@
 
 本篇和各追加篇章独立管理存档、已读记录、时间线、成就及解锁进度。存档导入导出只操作当前作品。卸载篇章保留进度，重装后可继续游玩。原作剧本、音频和影片由玩家提供，更新包只分发 remake 自制内容和必要的资源引用。
 
+### 《智代 After》本地制作与增量发布
+
+篇章采用第 2 版清单，从新版完整包开始递增修订号。制作目录 `assets/tomoyo-after/` 留在本地。调整现有页面时修改 `presentation.json`，其中 `schema` 为 1。
+
+- `title` 控制标题背景、菜单文案、配色和位置。标识及图标来自 `ui/title.webp`，按原图集位置排版，保持宽高比 2∶1。
+- `scenes.json` 维护场景目录。`timeline.nodes` 用 `entry_message` 指定节点，可改标题、分组、间距、纵向偏移和分支堆叠。`group` 从当前节点持续至下一个分组。`timeline.order` 的每个数组只重排列出的场景，回放仍按真实选择和存档定位。
+- `gallery` 调整行列、排序和颜色，保留原解锁条件。`music` 调整曲名和封面，`bridge` 调整过场文案与时长，`credits` 调整片尾图片、出场时间和淡入淡出。
+
+例如，基于修订 1 制作修订 2 的增量包，后续将 `--base` 换为上一修订的完整包或增量包。
+
+```bash
+python3 tools/build_expansion_pack.py --work tomoyo-after --revision 2 \
+  --base dist/expansion-tomoyo-after-r1/clannad-remake-expansion-tomoyo-after-r1.zip
+```
+
+仅改 `presentation.json`、`scenes.json` 和 `ui/title.webp` 中的文件时，工具自动生成 `-ui.zip`。玩家返回本篇更新，再进入篇章即可看到变化。若还改了剧情、演出或美术数据，已运行过该篇章的玩家需重启游戏。两种情况都无需重装。安装前校验资源引用和存档，失败时继续使用上一个有效修订。
+
+**发布和做种**
+
+1. 完整包使用 `expansion-tomoyo-after-r1` 一类的标签，增量包使用 `content-tomoyo-after-r2` 一类的标签。每次把工具生成的 ZIP、同名 `.zip.torrent` 和 `SHA256SUMS.txt` 一起放进对应的 Release。保留最新完整包及之后的每个增量包。
+2. 把同一份 ZIP 放到做种目录，载入对应种子并核验到 100%。每个种子只包含一个 ZIP。发布任务校验种子后自动生成磁力链接。映射端口会变化时，可在 `CLANNAD_UPDATE_MAGNETS` 中按标签填写 `peer_hints_url`，指向提供最新节点地址的 HTTPS 服务。
+3. 在线篇章依赖 `updates` 分支的签名清单 `v2/index.json`。发布工作流使用 `CLANNAD_MANIFEST_ED25519_PEM` 签名，客户端构建时使用对应公钥 `CLANNAD_MANIFEST_PUBLIC_HEX`。
+
+首次安装需要多份 ZIP 时，自动选线对每份文件优先尝试 P2P。缺种或节点不可用时，只有该文件改走代理或 GitHub 直连。所有文件齐备并通过校验后才安装。手动指定 P2P 要求每份待下载文件都有磁力链接。
+
 ## 5. 本体安装与失败恢复
 
 - **桌面端**确认安装后先保存进度，等游戏退出再替换程序文件并重新启动。选择「稍后安装」则保留下载结果，下次安装前重新校验。

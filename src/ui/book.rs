@@ -10,6 +10,7 @@ use winit::keyboard::{Key, NamedKey};
 #[derive(Default)]
 pub(super) struct State {
     pub linked: bool,
+    pub(super) presentation: crate::expansion_ui::Presentation,
     pub unlock_notice: bool,
     pub school_roll_viewed: bool,
     cover: cover::Title,
@@ -31,13 +32,18 @@ impl State {
             self.sheet = self
                 .sheet
                 .saturating_add_signed(delta as isize)
-                .min(self.images.len().saturating_sub(1) / 9);
+                .min(self.images.len().saturating_sub(1) / self.presentation.gallery.page_size());
         }
     }
 }
 
 impl Ui {
-    pub fn open_book(&mut self) {
+    pub fn initialize_book(&mut self, presentation: crate::expansion_ui::Presentation) {
+        self.book.presentation = presentation;
+        self.open_book();
+    }
+
+    pub(super) fn open_book(&mut self) {
         if !self.book.linked {
             self.book.seen = crate::settings::read_json(&self.save_dir.join("gallery.json"))
                 .ok()
@@ -51,7 +57,7 @@ impl Ui {
 
     pub(super) fn book_pointer(&mut self, p: (f32, f32)) {
         if self.book.linked && self.view == View::Title {
-            self.book.cover.point(p);
+            self.book.cover.point(p, &self.book.presentation.title);
         } else if self.view == View::BookTimeline {
             self.book.map.motion(p);
         }
@@ -73,7 +79,8 @@ impl Ui {
                 ArrowLeft | PageUp => self.book.page(-1),
                 ArrowRight | PageDown => self.book.page(1),
                 Enter | Space if !self.book.images.is_empty() => {
-                    self.book.image = Some(self.book.sheet * 9)
+                    self.book.image =
+                        Some(self.book.sheet * self.book.presentation.gallery.page_size())
                 }
                 _ => return None,
             }
@@ -82,6 +89,7 @@ impl Ui {
     }
 
     pub(super) fn draw_book(&mut self, f: &mut Frame) {
+        f.book_atlas = Some(self.book.presentation.atlas.clone());
         match self.view {
             View::BookTimeline => self.draw_book_timeline(f),
             View::BookGallery => {
@@ -136,12 +144,23 @@ impl Ui {
             .filter(|(_, a)| self.book.seen.contains(a.resource))
             .map(|(i, _)| i)
             .collect();
+        let order = &self.book.presentation.gallery.order;
+        if !order.is_empty() {
+            self.book.images.sort_by_cached_key(|&i| {
+                order
+                    .iter()
+                    .position(|id| id == content.art[i].resource)
+                    .unwrap_or(usize::MAX)
+            });
+        }
     }
     fn draw_book_gallery(&mut self, f: &mut Frame) {
         let Some(content) = clannad_remake::content::active() else {
             return;
         };
         let b = &self.book;
+        let gallery = &b.presentation.gallery;
+        let count = gallery.page_size();
         if let Some(i) = b.image.and_then(|i| b.images.get(i)) {
             let a = &content.art[*i];
             f.rect([0., 0., 1280., 720.], [0., 0., 0., 1.]);
@@ -153,15 +172,24 @@ impl Ui {
             return;
         }
         f.rect([0., 0., 1280., 720.], [0.04, 0.12, 0.10, 0.46]);
-        f.rect([75., 32., 1130., 656.], [0.978, 0.976, 0.94, 0.98]);
+        f.rect(
+            [75., 32., 1130., 656.],
+            gallery.panel.map(|c| c as f32 / 255.),
+        );
         f.text(
             "book.gallery",
-            "智代 After　·　CG 鉴赏",
+            gallery.heading.as_str(),
             [123., 51., 670., 64.],
             31.,
-            INK,
+            gallery.ink,
         );
-        f.text("book.back", "←　返回", [1050., 58., 118., 42.], 21., INK);
+        f.text(
+            "book.back",
+            "←　返回",
+            [1050., 58., 118., 42.],
+            21.,
+            gallery.ink,
+        );
         self.buttons.push(Button {
             rect: [1040., 42., 130., 65.],
             action: Action::Back,
@@ -169,22 +197,31 @@ impl Ui {
         if b.images.is_empty() {
             f.text(
                 "book.empty",
-                "读到的 CG 会收录在这里。",
+                gallery.empty.as_str(),
                 [470., 332., 550., 50.],
                 24.,
                 MUTED,
             );
             return;
         }
-        for (i, &index) in b.images.iter().enumerate().skip(b.sheet * 9).take(9) {
-            let a = &content.art[index];
-            let rect = [
-                160. + (i % 3) as f32 * 325.,
-                111. + ((i % 9) / 3) as f32 * 174.,
-                296.,
-                166.5,
-            ];
-            f.image(rect, a.texture, 1.);
+        let step_x = 975. / gallery.columns as f32;
+        let step_y = 522. / gallery.rows as f32;
+        let width = (step_x - 29.).min((step_y - 7.5) * 16. / 9.);
+        let height = width * 9. / 16.;
+        for (i, &index) in b
+            .images
+            .iter()
+            .enumerate()
+            .skip(b.sheet * count)
+            .take(count)
+        {
+            let rect = cover::centered(
+                145.5 + (i % gallery.columns) as f32 * step_x + step_x / 2.,
+                107.25 + ((i % count) / gallery.columns) as f32 * step_y + step_y / 2.,
+                width,
+                height,
+            );
+            f.image(rect, content.art[index].texture, 1.);
             f.quads.last_mut().unwrap().thumbnail = true;
             self.buttons.push(Button {
                 rect,
@@ -193,14 +230,14 @@ impl Ui {
         }
         f.text(
             "book.pg",
-            format!("{}/{}", b.sheet + 1, b.images.len().div_ceil(9)),
+            format!("{}/{}", b.sheet + 1, b.images.len().div_ceil(count)),
             [613., 638., 120., 38.],
             19.,
-            INK,
+            gallery.ink,
         );
         for (delta, x, label, enabled) in [
             (-1, 155., "上一页", b.sheet > 0),
-            (1, 1026., "下一页", (b.sheet + 1) * 9 < b.images.len()),
+            (1, 1026., "下一页", (b.sheet + 1) * count < b.images.len()),
         ] {
             if enabled {
                 f.text(
@@ -208,7 +245,7 @@ impl Ui {
                     label,
                     [x, 638., 115., 41.],
                     19.,
-                    INK,
+                    gallery.ink,
                 );
                 self.buttons.push(Button {
                     rect: [x, 628., 115., 54.],

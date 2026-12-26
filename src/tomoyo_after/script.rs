@@ -121,7 +121,6 @@ pub fn prepare(
     {
         bind(caption, "chinese", "japanese")?;
     }
-    fs::copy(remake.join("scenes.json"), out.join("timeline-scenes.json"))?;
     fs::copy(remake.join("loops.json"), out.join("music-loops.json"))?;
     Ok(())
 }

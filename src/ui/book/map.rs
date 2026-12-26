@@ -1,6 +1,7 @@
 //! The script supplies the complete map. Only validated player snapshots unlock replay.
 mod paint;
 use super::*;
+use crate::expansion_ui::Timeline as MapStyle;
 use std::collections::{HashMap, HashSet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,10 +26,13 @@ struct Exit {
     visited: bool,
 }
 
-fn answer_y(j: usize, count: usize) -> f32 {
-    (j as f32 - (count - 1) as f32 * 0.5) * 105.
+impl MapStyle {
+    fn answer_y(&self, j: usize, count: usize) -> f32 {
+        (j as f32 - (count - 1) as f32 * 0.5) * self.choice_spacing
+    }
 }
 
+#[derive(Default)]
 struct Scene {
     message: String,
     visit: Option<usize>,
@@ -58,10 +62,12 @@ struct Card {
     x: f32,
     width: f32,
     y: f32,
+    small: bool,
 }
 
 #[derive(Default)]
 pub(in crate::ui) struct Map {
+    style: MapStyle,
     scenes: Vec<Scene>,
     shield: bool,
     days: Vec<usize>,
@@ -91,6 +97,7 @@ impl Ui {
             Some(save.timeline_visit?.0)
         });
         let mut map = Map {
+            style: self.book.presentation.timeline.clone(),
             zoom: 100,
             scale: 1.,
             shield: self.settings.hide_spoilers,
@@ -100,23 +107,20 @@ impl Ui {
             self.book.map = map;
             return;
         };
-        let outline = self.director.scene_outline(&content.scene_titles);
+        let index = content.scene_index();
+        let outline = self.director.scene_outline(&index.titles);
         let primary = self.settings.text_mode.primary();
         let japanese = primary == FontTarget::Japanese;
         let mut messages = HashMap::new();
         let mut menus = HashMap::new();
-        let mut dates = HashSet::new();
         for (i, stop) in outline.iter().enumerate() {
             messages.entry(stop.message).or_insert(i);
             if let Some(pc) = stop.gate {
                 menus.insert(pc, i);
             }
-            if dates.insert(stop.date) {
-                map.days.push(i);
-            }
             let node = self.engine.node_by_id(stop.message);
-            let title = content
-                .scene_titles
+            let title = index
+                .titles
                 .get(stop.message)
                 .map(String::as_str)
                 .or_else(|| node.and_then(|node| self.archive.scene_title(node)))
@@ -264,6 +268,7 @@ impl Ui {
                 }
             }
         }
+        map.apply_presentation();
         map.selected = map.current.unwrap_or_default();
         map.reflow();
         map.focus();
@@ -391,6 +396,69 @@ impl Ui {
 }
 
 impl Map {
+    // Reorder only the display graph, after mapping journal entries to real
+    // script gates. Never change a visit index, choice index or script PC.
+    fn apply_presentation(&mut self) {
+        if !self.style.order.is_empty() {
+            let mut first = HashMap::new();
+            for (i, scene) in self.scenes.iter().enumerate() {
+                first.entry(scene.message.as_str()).or_insert(i);
+            }
+            let mut slots: Vec<_> = (0..self.scenes.len()).collect();
+            for order in &self.style.order {
+                let requested: Vec<_> = order
+                    .iter()
+                    .filter_map(|id| first.get(id.as_str()).copied())
+                    .collect();
+                let mut positions = requested.clone();
+                positions.sort_unstable();
+                for (original, new) in requested.into_iter().zip(positions) {
+                    slots[original] = new;
+                }
+            }
+            let old = std::mem::take(&mut self.scenes);
+            let mut sorted: Vec<_> = old.into_iter().enumerate().collect();
+            sorted.sort_unstable_by_key(|(i, _)| slots[*i]);
+            self.scenes = sorted
+                .into_iter()
+                .map(|(_, mut scene)| {
+                    for exit in &mut scene.exits {
+                        exit.to = slots[exit.to];
+                    }
+                    for answer in &mut scene.answers {
+                        if let Some((child, _)) = &mut answer.child {
+                            *child = slots[*child];
+                        }
+                    }
+                    scene
+                })
+                .collect();
+            self.current = self.current.map(|i| slots[i]);
+        }
+
+        let mut dates = HashSet::new();
+        let mut group = None;
+        let mut seen = HashSet::new();
+        for (i, row) in self.scenes.iter_mut().enumerate() {
+            if let Some(node) = self.style.nodes.get(&row.message)
+                && seen.insert(row.message.as_str())
+            {
+                if let Some(title) = &node.title {
+                    row.title.clone_from(title);
+                }
+                if let Some(label) = &node.group {
+                    group = Some(label);
+                }
+            }
+            if let Some(label) = group {
+                row.date.clone_from(label);
+            }
+            if dates.insert(row.date.to_owned()) {
+                self.days.push(i);
+            }
+        }
+    }
+
     fn destination(&self) -> usize {
         self.answer
             .and_then(|j| self.scenes[self.selected].answers[j].child)
@@ -422,6 +490,15 @@ impl Map {
     fn parallel(&self, i: usize) -> usize {
         let row = &self.scenes[i];
         let n = row.answers.len();
+        if !self
+            .style
+            .nodes
+            .get(&row.message)
+            .and_then(|n| n.stack)
+            .unwrap_or(self.style.stack_branches)
+        {
+            return 0;
+        }
         if !(2..=3).contains(&n) || row.exits.len() != n || i + n + 1 >= self.scenes.len() {
             return 0;
         }
@@ -433,6 +510,11 @@ impl Map {
                 || dest.exits.len() != 1
                 || dest.exits[0].to != i + n + 1
                 || dest.date != row.date
+                || self
+                    .style
+                    .nodes
+                    .get(&dest.message)
+                    .is_some_and(|node| node.offset_y != 0. || node.gap_after.is_some())
             {
                 return 0;
             }
@@ -446,14 +528,21 @@ impl Map {
         let mut i = 0;
         while i < self.scenes.len() {
             let row = &self.scenes[i];
-            let width = if self.current == Some(i) { 224. } else { 184. };
+            let node = self.style.nodes.get(&row.message);
+            let width = if self.current == Some(i) {
+                self.style.current_width
+            } else {
+                self.style.card_width
+            };
+            let gap = node.and_then(|n| n.gap_after).unwrap_or(self.style.gap);
             self.path.push(Card {
                 scene: i,
                 x: x + width / 2.,
                 width,
-                y: 0.,
+                y: node.map_or(0., |n| n.offset_y),
+                small: false,
             });
-            x += width + if row.answers.is_empty() { 58. } else { 356. };
+            x += width + gap + if row.answers.is_empty() { 0. } else { 298. };
             let n = self.parallel(i);
             if n > 0 {
                 for j in 0..n {
@@ -461,10 +550,11 @@ impl Map {
                         scene: i + j + 1,
                         x: x + 60.,
                         width: 120.,
-                        y: answer_y(j, n) - 12.,
+                        y: self.style.answer_y(j, n) - 12.,
+                        small: true,
                     });
                 }
-                x += 188.;
+                x += 130. + self.style.gap;
             }
             i += 1 + n;
         }
@@ -584,5 +674,59 @@ impl Map {
     pub(in crate::ui) fn release(&mut self) -> bool {
         self.drag = None;
         std::mem::take(&mut self.dragged)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scene_reorder_preserves_choice_destination_and_bookmark() {
+        let mut map = Map {
+            scenes: ["a", "b", "c"]
+                .into_iter()
+                .map(|id| Scene {
+                    message: id.into(),
+                    ..Default::default()
+                })
+                .collect(),
+            current: Some(1),
+            answer: Some(0),
+            ..Default::default()
+        };
+        let source = &mut map.scenes[0];
+        source.menu_seen = true;
+        source.answers.push(Answer {
+            label: "分支".into(),
+            taken: true,
+            child: Some((1, 77)),
+        });
+        source.exits.push(Exit {
+            answer: Some(0),
+            to: 1,
+            visited: true,
+        });
+        map.style.order = vec![vec!["c".into(), "b".into()]];
+        map.style.nodes.insert(
+            "b".into(),
+            crate::expansion_ui::Node {
+                title: Some("重命名".into()),
+                group: Some("第二节".into()),
+                offset_y: -24.,
+                ..Default::default()
+            },
+        );
+        map.apply_presentation();
+        map.reflow();
+        assert_eq!(map.current, Some(2));
+        assert_eq!(map.scenes[0].exits[0].to, 2);
+        assert_eq!(map.destination(), 2);
+        assert_eq!(map.bookmark(), Some(77));
+        assert_eq!(map.scenes[2].title, "重命名");
+        assert_eq!(map.scenes[2].date, "第二节");
+        assert_eq!(map.path[2].y, -24.);
+        map.scenes[0].menu_seen = false;
+        assert_eq!(map.bookmark(), None);
     }
 }

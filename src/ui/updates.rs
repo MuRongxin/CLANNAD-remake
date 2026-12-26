@@ -120,6 +120,7 @@ impl ExpansionPanel {
                 ));
             }
             if available {
+                actions.push((CycleRoute, "切换线路"));
                 actions.push((
                     Download,
                     if installed {
@@ -852,7 +853,22 @@ impl Ui {
                             .and_then(|m| m.get(&self.updates.selected_hd_scale))
                             .is_some_and(|p| p.p2p.is_some())
                     }
-                    _ => true,
+                    Kind::Expansions => {
+                        let work = self.updates.active_expansion_work();
+                        let rev = self.expansion_panel(&work).revision;
+                        self.updates.catalogue.expansions.get(&work).is_some_and(|entry| {
+                            let pending = updates::expansion_pending(entry, rev);
+                            let full = rev < entry.latest_revision;
+                            (full || !pending.is_empty())
+                                && (!full || entry.full_package.as_ref().is_some_and(|p| p.p2p.is_some()))
+                                && pending.iter().all(|p| p.p2p.is_some())
+                        })
+                    }
+                    Kind::Content => {
+                        let work = clannad_remake::content::active_work();
+                        let pending = self.updates.catalogue.pending_content_for(&work);
+                        !pending.is_empty() && pending.iter().all(|p| p.p2p.is_some())
+                    }
                 };
                 self.settings.update_route = self.settings.update_route.cycle(has_p2p);
                 self.save_settings();
@@ -1302,11 +1318,11 @@ mod tests {
                 .collect();
             assert_eq!(
                 labels.iter().map(|t| t.value.as_str()).collect::<Vec<_>>(),
-                [
-                    "移除扩展包",
-                    "导入更新包",
-                    if available { "在线更新" } else { "完成" }
-                ]
+                if available {
+                    vec!["移除扩展包", "导入更新包", "线路 · 自动", "在线更新"]
+                } else {
+                    vec!["移除扩展包", "导入更新包", "完成"]
+                }
             );
             assert_eq!(
                 labels
@@ -1314,7 +1330,7 @@ mod tests {
                     .map(|t| &t.id)
                     .collect::<std::collections::HashSet<_>>()
                     .len(),
-                3
+                if available { 4 } else { 3 }
             );
             assert!(
                 !f.text

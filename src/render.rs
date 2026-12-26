@@ -275,6 +275,7 @@ pub struct Frame {
     pub(crate) full_bleed: bool,
     pub(crate) collection_page: Option<CollectionPage>,
     pub(crate) edit_preview: Option<Arc<image::RgbaImage>>,
+    pub(crate) book_atlas: Option<Arc<image::RgbaImage>>,
     pub original_pack: Option<std::sync::Arc<original_art::Pack>>,
     pub quads: Vec<Quad>,
     pub hd_art: bool,
@@ -660,7 +661,7 @@ impl Renderer {
             Some(include_bytes!("../assets/cinematics/hill/environment.png").as_slice()),
             None, // Local art preview, never installed until confirmed.
             Some(include_bytes!("../assets/ui/saves/books.png").as_slice()),
-            Some(include_bytes!("../assets/ui/tomoyo-after/title.webp").as_slice()),
+            None, // Each expansion supplies its own title and navigation atlas.
         ]);
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));

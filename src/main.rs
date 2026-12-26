@@ -12,6 +12,7 @@ mod updates;
 mod ui;
 mod title_lettering;
 mod tomoyo_after;
+mod expansion_ui;
 mod window_size;
 use anyhow::{Context, Result};
 use clannad_remake::story::{OPENING_SHOTS, Scene};

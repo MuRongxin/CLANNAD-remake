@@ -665,7 +665,18 @@ impl Ui {
                 updates::format_bytes(total_bytes),
                 updates::format_bytes(disk_req)
             ));
-            notes.push(format!("生效时机：{}", timing.label()));
+            let activation = if work == WorkId::TomoyoAfter {
+                if !crate::tomoyo_after::bundle::restart_required()
+                    && timing == clannad_update::manifest::EffectiveTiming::NextViewOpen
+                {
+                    "返回本篇更新后，下次进入篇章时生效"
+                } else {
+                    "返回本篇更新后，重启游戏生效"
+                }
+            } else {
+                timing.label()
+            };
+            notes.push(format!("生效时机：{activation}"));
             notes.push(format!("下载线路：{}", self.settings.update_route.label()));
             for part in &v2_pending {
                 notes.push(format!(
@@ -990,7 +1001,11 @@ impl Ui {
                             .max(pkg.total_bytes().saturating_mul(3)),
                     );
                 }
-                let timing = if local && clannad_remake::content::installed().is_none() {
+                let timing = if local && !crate::tomoyo_after::bundle::restart_required()
+                    && rev >= e.latest_revision && !deltas.is_empty()
+                    && deltas.iter().all(|d| d.effective_timing == clannad_update::manifest::EffectiveTiming::NextViewOpen) {
+                    "下次进入篇章时生效"
+                } else if local && clannad_remake::content::installed().is_none() {
                     "安装后即可使用"
                 } else {
                     "重启游戏后生效"
@@ -1024,7 +1039,7 @@ impl Ui {
             f,
             "追加篇章".into(),
             status,
-            if panel.actions.len() == 3 {
+            if panel.actions.len() >= 3 {
                 Footer::Triple
             } else {
                 Footer::Pair
@@ -1042,7 +1057,18 @@ impl Ui {
         self.draw_tab_notes(f, &notes);
         let count = panel.actions.len();
         for (i, (action, caption)) in panel.actions.into_iter().enumerate() {
+            let caption = if action == Control::CycleRoute {
+                use clannad_update::download::{Route, RoutePolicy};
+                match self.settings.update_route {
+                    RoutePolicy::Auto => "线路 · 自动",
+                    RoutePolicy::Manual(Route::P2pMagnet) => "线路 · P2P",
+                    RoutePolicy::Manual(Route::GhProxy) => "线路 · 代理",
+                    RoutePolicy::Manual(Route::GitHubDirect) => "线路 · 直连",
+                }
+            } else { caption };
             let rect = match (count, i) {
+                (4, _) => [388. + i as f32 * 126., 482., 126., 42.],
+                (3, _) => [388. + i as f32 * 168., 482., 168., 42.],
                 (1, _) => [550., 482., 180., 42.],
                 (_, 0) if action == Control::UninstallExpansion => [390., 482., 134., 42.],
                 _ if i + 1 == count => layout.accept,

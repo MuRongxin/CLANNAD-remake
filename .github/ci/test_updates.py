@@ -213,12 +213,54 @@ class FeedTests(unittest.TestCase):
         entry = feed.generate_v2([game, third, full, second])["expansions"]["tomoyo-after"]
         self.assertEqual(entry["latest_revision"], 1)
         self.assertEqual([d["revision"] for d in entry["deltas"]], [3, 2])
-        self.assertEqual(entry["deltas"][0]["required_capabilities"], ["expansion_delta_v1"])
+        self.assertEqual(entry["deltas"][0]["required_capabilities"], ["expansion_delta_v2"])
         self.assertEqual(entry["deltas"][0]["effective_timing"], "next_launch")
+        ui = self.row("content-tomoyo-after-r2", "ui.zip")
+        edition = feed.generate_v2([game, full, ui])["expansions"]["tomoyo-after"]
+        self.assertEqual(edition["deltas"][0]["effective_timing"], "next_view_open")
+        with self.assertRaisesRegex(ValueError, "ambiguous"):
+            feed.generate_v2([game, full, self.row("content-tomoyo-after-r2", ".zip", "ui.zip")])
         newer = self.row("expansion-tomoyo-after-r3", ".zip")
         entry = feed.generate_v2([game, full, second, third, newer])["expansions"]["tomoyo-after"]
         self.assertEqual(entry["latest_revision"], 3)
         self.assertFalse(entry["deltas"])
+
+    def test_expansion_and_delta_have_independent_verified_torrents(self):
+        def seeded(tag, suffix):
+            row = self.row(tag, suffix)
+            archive, sums = row["assets"]
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / archive["name"]
+                path.write_bytes(suffix.encode())
+                torrent = feed.expansion_torrent.create(path, archive["digest"][7:])
+                raw = torrent.read_bytes()
+            seed = dict(id=len(self.files) + 1, name=torrent.name, size=len(raw),
+                        state="uploaded", digest="sha256:" + sha256(raw).hexdigest())
+            row["assets"].append(seed)
+            self.files[f"releases/assets/{seed['id']}"] = raw
+            key = f"releases/assets/{sums['id']}"
+            self.files[key] += f"{seed['digest'][7:]}  {seed['name']}\n".encode()
+            sums.update(size=len(self.files[key]), digest="sha256:" + sha256(self.files[key]).hexdigest())
+            return row
+
+        full = seeded("expansion-tomoyo-after-r1", ".zip")
+        delta = seeded("content-tomoyo-after-r2", "ui.zip")
+        rows = [self.row("v2.3.0", "linux-x86_64.tar.gz"), full, delta]
+        hints = {"peer_hints_url": "https://example.org/peers.json"}
+        entry = feed.generate_v2(rows, {full["tag_name"]: hints})["expansions"]["tomoyo-after"]
+        first = entry["full_package"]["p2p"]
+        second = entry["deltas"][0]["p2p"]
+        self.assertEqual(first["peer_hints_url"], hints["peer_hints_url"])
+        self.assertNotEqual(first["infohash_v1"], second["infohash_v1"])
+        for source in (first, second):
+            self.assertEqual(source["layout"], "files")
+            self.assertEqual(source["magnet"], "magnet:?xt=urn:btih:" + source["infohash_v1"])
+            self.assertTrue(source["trackers"])
+        with self.assertRaisesRegex(ValueError, "different archive"):
+            feed.generate_v2(rows, {delta["tag_name"]: {"magnet": first["magnet"]}})
+        self.files[f"releases/assets/{delta['assets'][-1]['id']}"] += b"bad"
+        with self.assertRaisesRegex(ValueError, "torrent changed"):
+            feed.generate_v2(rows)
 
     def test_v2_signed_manifest_generation_and_verification(self):
         import base64

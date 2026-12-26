@@ -209,8 +209,8 @@ impl Journal {
         true
     }
     pub fn scene(&mut self, message: &str, stage: &PlaybackSnapshot) {
-        let book_title = clannad_remake::content::active()
-            .and_then(|c| c.scene_titles.get(message)).map(String::as_str);
+        let scenes = clannad_remake::content::active().map(|c| c.scene_index());
+        let book_title = scenes.as_ref().and_then(|s| s.titles.get(message)).map(String::as_str);
         if book_title.is_none() && !MAP.scenes.contains_key(message)
             && stage.state.calendar.is_none()
             && !matches!(

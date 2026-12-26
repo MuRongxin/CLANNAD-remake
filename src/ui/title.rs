@@ -685,7 +685,7 @@ impl Ui {
     }
     pub(super) fn title_art(&self) -> &'static clannad_remake::assets::Art {
         use clannad_remake::assets::{art, Art};
-        if self.book.linked && let Some(bg) = art("BG005Y") { return bg; }
+        if self.book.linked && let Some(bg) = art(&self.book.presentation.title.background).or_else(|| art("BG005Y")) { return bg; }
         static GROVE: Art = Art {
             resource: "STT_BG00",
             texture: crate::render::TITLE_BACKGROUND_TEXTURE,

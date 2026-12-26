@@ -26,7 +26,7 @@ use std::{
     collections::{HashMap, HashSet, VecDeque},
     fs::{self, File, OpenOptions},
     io::{Read, Seek, SeekFrom, Write},
-    net::{SocketAddr, TcpListener, TcpStream},
+    net::{SocketAddr, TcpListener, TcpStream, ToSocketAddrs},
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
@@ -179,10 +179,7 @@ impl ScopedPieceStore {
             let exp = expected_map
                 .get(basename)
                 .with_context(|| format!("种子包含清单未声明的文件：{basename}"))?;
-            ensure!(
-                exp.bytes == *len,
-                "种子文件大小与清单不符：{basename}"
-            );
+            ensure!(exp.bytes == *len, "种子文件大小与清单不符：{basename}");
             matched_expected.insert(basename.to_owned());
             let path = storage_dir.join(basename);
             if !path.exists() {
@@ -412,24 +409,105 @@ fn generate_peer_id() -> [u8; 20] {
     id
 }
 
+// Seeders commonly send availability and unchoke before the metadata reply.
+// Keep both the connection and that state. A rapid second connection with the
+// same peer id can be dropped as a duplicate by real seeders.
+#[derive(Default)]
+struct PeerState {
+    bits: Vec<u8>,
+    unchoked: bool,
+    ut_metadata: Option<u8>,
+}
+
+enum PeerStart {
+    Inbound,
+    Outbound,
+    Negotiated(PeerState),
+}
+
+// A socket timeout is a chance to check cancellation, not a frame boundary.
+// Once a length prefix or payload has started, never treat the next byte as
+// the length of a new message.
+struct FrameReader<'a, R, F> {
+    input: &'a mut R,
+    stop: F,
+    started: bool,
+}
+
+impl<R: Read, F: Fn() -> bool> Read for FrameReader<'_, R, F> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        loop {
+            match self.input.read(buf) {
+                Err(e)
+                    if self.started
+                        && matches!(
+                            e.kind(),
+                            std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock
+                        )
+                        && !(self.stop)() =>
+                {
+                    continue;
+                }
+                Ok(n) => {
+                    self.started |= n > 0;
+                    return Ok(n);
+                }
+                Err(e) => return Err(e),
+            }
+        }
+    }
+}
+
+fn read_frame(input: &mut impl Read, stop: impl Fn() -> bool) -> Result<PeerMessage> {
+    wire::read_message(&mut FrameReader {
+        input,
+        stop,
+        started: false,
+    })
+}
+
+#[test]
+fn split_wire_message_survives_timeouts_in_header_and_payload() {
+    struct Fragmented(std::io::Cursor<Vec<u8>>, bool);
+    impl Read for Fragmented {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            self.1 = !self.1;
+            if self.1 {
+                self.0.read(&mut buf[..1])
+            } else {
+                Err(std::io::ErrorKind::TimedOut.into())
+            }
+        }
+    }
+    let mut data = Vec::new();
+    wire::write_message(&mut data, &PeerMessage::Have(42)).unwrap();
+    let mut stream = Fragmented(std::io::Cursor::new(data), false);
+    assert!(matches!(
+        read_frame(&mut stream, || false).unwrap(),
+        PeerMessage::Have(42)
+    ));
+}
+
 fn fetch_metadata_from_peer(
     stream: &mut TcpStream,
     infohash: &[u8; 20],
     peer_id: &[u8; 20],
-    stop: &AtomicBool,
-) -> Result<TorrentMeta> {
+    should_stop: &impl Fn() -> bool,
+    deadline: Instant,
+) -> Result<(TorrentMeta, PeerState)> {
     wire::write_handshake(stream, infohash, peer_id)?;
     let (_, supports_ext) = wire::read_handshake(stream, infohash)?;
     ensure!(supports_ext, "节点不支持 BEP 10 磁力元数据交换");
     wire::write_message(stream, &wire::build_ext_handshake(None))?;
+    stream.set_read_timeout(Some(Duration::from_millis(250)))?;
 
     let mut meta_size: Option<usize> = None;
     let mut pieces: Vec<Option<Vec<u8>>> = Vec::new();
     let mut requested = false;
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let mut state = PeerState::default();
 
-    while !stop.load(Ordering::Relaxed) && Instant::now() < deadline {
-        let msg = match wire::read_message(stream) {
+    while !should_stop() && Instant::now() < deadline {
+        let msg = match read_frame(stream, || should_stop() || Instant::now() >= deadline) {
             Ok(m) => m,
             Err(e) => {
                 if let Some(ioe) = e.downcast_ref::<std::io::Error>()
@@ -443,37 +521,51 @@ fn fetch_metadata_from_peer(
                 return Err(e);
             }
         };
-        if let PeerMessage::Extended { ext_id, payload } = msg {
-            if ext_id == 0 {
-                let (ut, sz) = wire::parse_ext_handshake(&payload)?;
-                meta_size = sz;
-                if let (Some(ut_id), Some(total)) = (ut, meta_size) {
-                    ensure!(total > 0 && total <= 4 * 1024 * 1024, "种子元数据过大");
-                    let count = total.div_ceil(BLOCK_LEN);
-                    pieces = vec![None; count];
-                    for idx in 0..count {
-                        wire::write_message(stream, &wire::build_metadata_request(ut_id, idx))?;
-                    }
-                    requested = true;
+        match msg {
+            PeerMessage::Bitfield(bits) => state.bits = bits,
+            PeerMessage::Unchoke => state.unchoked = true,
+            PeerMessage::Choke => state.unchoked = false,
+            PeerMessage::Have(i) if (i as usize) < 4 * 1024 * 1024 / 20 => {
+                let byte = i as usize / 8;
+                if byte >= state.bits.len() {
+                    state.bits.resize(byte + 1, 0);
                 }
-            } else if ext_id == wire::LOCAL_UT_METADATA_ID && requested {
-                let (msg_type, piece, _, data) = wire::parse_metadata_msg(&payload)?;
-                if msg_type == 1 && piece < pieces.len() {
-                    pieces[piece] = Some(data.to_vec());
-                    if pieces.iter().all(|p| p.is_some()) {
-                        let mut full = Vec::with_capacity(meta_size.unwrap_or(0));
-                        for chunk in pieces.into_iter().flatten() {
-                            full.extend_from_slice(&chunk);
+                state.bits[byte] |= 1 << (7 - i % 8);
+            }
+            PeerMessage::Extended { ext_id, payload } => {
+                if ext_id == 0 {
+                    let (ut, sz) = wire::parse_ext_handshake(&payload)?;
+                    state.ut_metadata = ut;
+                    meta_size = sz;
+                    if let (Some(ut_id), Some(total)) = (ut, meta_size) {
+                        ensure!(total > 0 && total <= 4 * 1024 * 1024, "种子元数据过大");
+                        let count = total.div_ceil(BLOCK_LEN);
+                        pieces = vec![None; count];
+                        for idx in 0..count {
+                            wire::write_message(stream, &wire::build_metadata_request(ut_id, idx))?;
                         }
-                        if let Some(sz) = meta_size {
-                            full.truncate(sz);
-                        }
-                        return TorrentMeta::parse_info(full, infohash);
+                        requested = true;
                     }
-                } else if msg_type == 2 {
-                    bail!("节点拒绝提供磁力元数据");
+                } else if ext_id == wire::LOCAL_UT_METADATA_ID && requested {
+                    let (msg_type, piece, _, data) = wire::parse_metadata_msg(&payload)?;
+                    if msg_type == 1 && piece < pieces.len() {
+                        pieces[piece] = Some(data.to_vec());
+                        if pieces.iter().all(|p| p.is_some()) {
+                            let mut full = Vec::with_capacity(meta_size.unwrap_or(0));
+                            for chunk in pieces.into_iter().flatten() {
+                                full.extend_from_slice(&chunk);
+                            }
+                            if let Some(sz) = meta_size {
+                                full.truncate(sz);
+                            }
+                            return Ok((TorrentMeta::parse_info(full, infohash)?, state));
+                        }
+                    } else if msg_type == 2 {
+                        bail!("节点拒绝提供磁力元数据");
+                    }
                 }
             }
+            _ => {}
         }
     }
     bail!("获取磁力元数据超时")
@@ -481,7 +573,7 @@ fn fetch_metadata_from_peer(
 
 fn serve_and_download_peer(
     mut stream: TcpStream,
-    outbound: bool,
+    start: PeerStart,
     infohash: [u8; 20],
     peer_id: [u8; 20],
     store: Arc<Mutex<ScopedPieceStore>>,
@@ -490,39 +582,50 @@ fn serve_and_download_peer(
     allow_upload: bool,
     last_activity: Arc<Mutex<Instant>>,
 ) {
-    let _ = stream.set_read_timeout(Some(Duration::from_millis(250)));
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
-
-    if outbound {
-        if wire::write_handshake(&mut stream, &infohash, &peer_id).is_err() {
-            return;
+    let state = match start {
+        PeerStart::Negotiated(state) => state,
+        PeerStart::Outbound => {
+            if wire::write_handshake(&mut stream, &infohash, &peer_id).is_err()
+                || wire::read_handshake(&mut stream, &infohash).is_err()
+            {
+                return;
+            }
+            PeerState::default()
         }
-        if wire::read_handshake(&mut stream, &infohash).is_err() {
-            return;
+        PeerStart::Inbound => {
+            if wire::read_handshake(&mut stream, &infohash).is_err()
+                || wire::write_handshake(&mut stream, &infohash, &peer_id).is_err()
+            {
+                return;
+            }
+            PeerState::default()
         }
-    } else {
-        if wire::read_handshake(&mut stream, &infohash).is_err() {
-            return;
-        }
-        if wire::write_handshake(&mut stream, &infohash, &peer_id).is_err() {
-            return;
-        }
-    }
+    };
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(250)));
 
     let (bitfield, info_bytes, piece_count) = {
         let s = store.lock().unwrap();
         (s.bitfield(), s.meta.info_bytes.clone(), s.verified.len())
     };
-    let _ = wire::write_message(&mut stream, &wire::build_ext_handshake(Some(info_bytes.len())));
+    let _ = wire::write_message(
+        &mut stream,
+        &wire::build_ext_handshake(Some(info_bytes.len())),
+    );
     let _ = wire::write_message(&mut stream, &PeerMessage::Bitfield(bitfield));
     if allow_upload {
         let _ = wire::write_message(&mut stream, &PeerMessage::Unchoke);
     }
 
     progress.peers_connected.fetch_add(1, Ordering::Relaxed);
-    let mut remote_bits = vec![0u8; piece_count.div_ceil(8)];
-    let mut remote_choking = true;
-    let mut remote_ut_meta: Option<u8> = None;
+    let mut remote_bits = state.bits;
+    remote_bits.resize(piece_count.div_ceil(8), 0);
+    if remote_bits.iter().any(|&v| v != 0) {
+        let _ = wire::write_message(&mut stream, &PeerMessage::Interested);
+    }
+    let mut remote_choking = !state.unchoked;
+    let mut remote_ut_meta = state.ut_metadata;
     let mut active_piece: Option<(usize, Vec<u8>, usize, usize)> = None; // (idx, buf, received, expected)
 
     while !stop.load(Ordering::Relaxed) {
@@ -563,7 +666,7 @@ fn serve_and_download_peer(
             }
         }
 
-        match wire::read_message(&mut stream) {
+        match read_frame(&mut stream, || stop.load(Ordering::Relaxed)) {
             Ok(PeerMessage::KeepAlive | PeerMessage::Interested | PeerMessage::NotInterested) => {}
             Ok(PeerMessage::Choke) => {
                 remote_choking = true;
@@ -611,7 +714,8 @@ fn serve_and_download_peer(
                             progress.bytes_done.store(done, Ordering::Relaxed);
                             let complete = s.is_complete();
                             drop(s);
-                            let _ = wire::write_message(&mut stream, &PeerMessage::Have(idx as u32));
+                            let _ =
+                                wire::write_message(&mut stream, &PeerMessage::Have(idx as u32));
                             if complete {
                                 // Immediately stop sharing as soon as the download completes!
                                 stop.store(true, Ordering::Relaxed);
@@ -645,9 +749,7 @@ fn serve_and_download_peer(
                         )
                         .is_ok()
                         {
-                            progress
-                                .uploaded_bytes_live
-                                .fetch_add(n, Ordering::Relaxed);
+                            progress.uploaded_bytes_live.fetch_add(n, Ordering::Relaxed);
                         } else {
                             break;
                         }
@@ -665,7 +767,9 @@ fn serve_and_download_peer(
                     && let Ok((0, piece, _, _)) = wire::parse_metadata_msg(&payload)
                     && let Some(ut_id) = remote_ut_meta
                 {
-                    let start = piece * BLOCK_LEN;
+                    let Some(start) = piece.checked_mul(BLOCK_LEN) else {
+                        continue;
+                    };
                     if start < info_bytes.len() {
                         let end = (start + BLOCK_LEN).min(info_bytes.len());
                         let _ = wire::write_message(
@@ -746,9 +850,13 @@ pub fn run_p2p_download(
             trackers.push(tr.clone());
         }
     }
-    for peer in magnet.peers {
-        if seen_peers.insert(peer) {
-            candidate_peers.push_back(peer);
+    for endpoint in magnet.peers {
+        if let Ok(addrs) = endpoint.to_socket_addrs() {
+            for peer in addrs.take(4) {
+                if seen_peers.insert(peer) {
+                    candidate_peers.push_back(peer);
+                }
+            }
         }
     }
     if let Some(hints_url) = &p2p.peer_hints_url
@@ -834,19 +942,26 @@ pub fn run_p2p_download(
 
     let meta_deadline = Instant::now() + config.no_peer_timeout;
     let mut peer_list: Vec<SocketAddr> = candidate_peers.into_iter().collect();
+    let mut negotiated = None;
     if meta.is_none() {
         for &addr in &peer_list {
             if should_stop() || Instant::now() >= meta_deadline {
                 break;
             }
             if let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_secs(3)) {
-                let _ = stream.set_read_timeout(Some(Duration::from_millis(500)));
+                let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
                 let _ = stream.set_write_timeout(Some(Duration::from_secs(3)));
-                if let Ok(m) = fetch_metadata_from_peer(&mut stream, &magnet.infohash, &peer_id, &cancel_flag)
-                {
+                if let Ok((m, state)) = fetch_metadata_from_peer(
+                    &mut stream,
+                    &magnet.infohash,
+                    &peer_id,
+                    &should_stop,
+                    meta_deadline,
+                ) {
                     let _ = fs::create_dir_all(storage_dir);
                     let _ = atomic_write(&info_cache, &m.info_bytes);
                     meta = Some(m);
+                    negotiated = Some((addr, stream, state));
                     break;
                 }
             }
@@ -861,7 +976,9 @@ pub fn run_p2p_download(
         if pause_flag.load(Ordering::Relaxed) {
             return Ok(P2pOutcome::Paused);
         }
-        return Ok(P2pOutcome::NoPeersOrStalled("P2P 无法从节点获取资源元数据".into()));
+        return Ok(P2pOutcome::NoPeersOrStalled(
+            "P2P 无法从节点获取资源元数据".into(),
+        ));
     };
 
     let store = Arc::new(Mutex::new(ScopedPieceStore::new(
@@ -900,12 +1017,11 @@ pub fn run_p2p_download(
                         let pr = accept_progress.clone();
                         let sp = accept_stop.clone();
                         let la = accept_activity.clone();
-                        if let Ok(h) = thread::Builder::new()
-                            .name("p2p-in".into())
-                            .spawn(move || {
+                        if let Ok(h) =
+                            thread::Builder::new().name("p2p-in".into()).spawn(move || {
                                 serve_and_download_peer(
                                     stream,
-                                    false,
+                                    PeerStart::Inbound,
                                     infohash_copy,
                                     peer_id,
                                     st,
@@ -931,8 +1047,13 @@ pub fn run_p2p_download(
         })?;
 
     // Connect outbound peers (bounded concurrency).
+    if let Some((addr, _, _)) = &negotiated {
+        peer_list.retain(|peer| peer != addr);
+        peer_list.insert(0, *addr);
+    }
     peer_list.truncate(12);
     for addr in peer_list {
+        let existing = negotiated.take();
         let st = store.clone();
         let pr = progress.clone();
         let sp = session_stop.clone();
@@ -943,10 +1064,15 @@ pub fn run_p2p_download(
                 if sp.load(Ordering::Relaxed) {
                     return;
                 }
-                if let Ok(stream) = TcpStream::connect_timeout(&addr, Duration::from_secs(3)) {
+                let connection = match existing {
+                    Some((_, stream, state)) => Ok((stream, PeerStart::Negotiated(state))),
+                    None => TcpStream::connect_timeout(&addr, Duration::from_secs(3))
+                        .map(|stream| (stream, PeerStart::Outbound)),
+                };
+                if let Ok((stream, start)) = connection {
                     serve_and_download_peer(
                         stream,
-                        true,
+                        start,
                         infohash_copy,
                         peer_id,
                         st,

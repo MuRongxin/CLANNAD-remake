@@ -10,6 +10,7 @@ on:
     branches: [main]
     paths:
       - '.github/ci/update_feed.py'
+      - '.github/ci/expansion_torrent.py'
       - '.github/ci/mirror_updates.py'
       - '.github/ci/test_updates.py'
       - 'tools/build_art_patch.py'

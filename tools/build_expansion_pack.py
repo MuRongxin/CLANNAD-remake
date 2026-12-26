@@ -3,12 +3,15 @@
 import argparse
 import hashlib
 import json
+import sys
 from verify_audio_policy import tomoyo_remake_files
 from pathlib import Path
 import tempfile
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / ".github/ci"))
+import expansion_torrent
 
 
 def build(work: str, revision: int, source: Path | None, output: Path | None, base: Path | None = None):
@@ -41,10 +44,13 @@ def build(work: str, revision: int, source: Path | None, output: Path | None, ba
                 inventory[file.relative_to(src).as_posix()] = hashlib.file_digest(stream, "sha256").hexdigest()
             if file.suffix == ".json":
                 json.loads(file.read_bytes())
+        ui = json.loads((src / "presentation.json").read_bytes())
+        if ui.get("schema") != 1 or set(ui) != {"schema", "title", "timeline", "gallery", "music", "bridge", "credits"}:
+            raise ValueError("篇章界面配置缺失或版本错误")
         if base:
             with ZipFile(base) as zf:
                 record = json.loads(zf.read("expansion.json"))
-            if (record["schema"] != 1 or record["work"] != work
+            if (record["schema"] != 2 or record["work"] != work
                     or record["revision"] < 1 or record["revision"] != revision - 1):
                 raise ValueError("基准包必须为同一作品的上一修订版")
             previous = record["files"]
@@ -55,10 +61,12 @@ def build(work: str, revision: int, source: Path | None, output: Path | None, ba
 
     with tempfile.TemporaryDirectory(dir=out_dir.parent) as tmp:
         stage = Path(tmp)
-        archive = stage / f"clannad-remake-{tag}.zip"
+        changed = {key for key in inventory.keys() | previous.keys() if inventory.get(key) != previous.get(key)}
+        suffix = "-ui" if base and changed <= {"presentation.json", "ui/title.webp", "scenes.json"} else ""
+        archive = stage / f"clannad-remake-{tag}{suffix}.zip"
         with ZipFile(archive, "w", compression=ZIP_STORED) as zf:
             if inventory:
-                manifest = dict(schema=1, work=work, revision=revision,
+                manifest = dict(schema=2, work=work, revision=revision,
                                 base_revision=revision - 1 if base else 0, files=inventory)
                 zf.writestr(ZipInfo("expansion.json"), json.dumps(manifest, sort_keys=True), ZIP_DEFLATED)
             count = 0
@@ -74,9 +82,12 @@ def build(work: str, revision: int, source: Path | None, output: Path | None, ba
                 count += 1
         with archive.open("rb") as stream:
             zip_hash = hashlib.file_digest(stream, "sha256").hexdigest()
-        (stage / "SHA256SUMS.txt").write_text(f"{zip_hash}  {archive.name}\n", encoding="utf-8")
+        seed = expansion_torrent.create(archive, zip_hash)
+        seed_hash = hashlib.sha256(seed.read_bytes()).hexdigest()
+        (stage / "SHA256SUMS.txt").write_text(
+            f"{zip_hash}  {archive.name}\n{seed_hash}  {seed.name}\n", encoding="utf-8")
         stage.rename(out_dir)
-    print(f"Built {tag}: {count} files -> {out_dir / f'clannad-remake-{tag}.zip'}")
+    print(f"Built {tag}: {count} files -> {out_dir / archive.name}")
 
 
 def main():

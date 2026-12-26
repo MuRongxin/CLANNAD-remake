@@ -24,7 +24,7 @@ fn full_work_can_start_and_restore() -> Result<()> {
     )?;
     d.seek(&e.story.start)?;
     d.restore(d.snapshot(), &e.story.start)?;
-    assert_eq!(c.scene_titles.len(), 1049);
+    assert_eq!(c.scene_index().titles.len(), 1049);
     assert_eq!(e.story.nodes.len(), 15851);
     assert!(!c.story.contains("@ta:") && !c.direction.contains("@ta:"));
     assert_eq!(c.art.len(), 470);
@@ -71,7 +71,7 @@ fn expansion_round_trip() -> Result<()> {
     let store = ExpansionStore::new(root.clone());
     let run = |p| bundle::install_into(&store, &saves, p);
     assert!(run(std::slice::from_ref(&delta)).is_err());
-    assert_eq!(run(std::slice::from_ref(&full))?, 1);
+    assert_eq!(run(std::slice::from_ref(&full))?, (1, false));
     // Simulate interruption between moving the old directory and publishing
     // the new one. Both the old revision and its payload must remain visible.
     std::fs::rename(
@@ -90,15 +90,117 @@ fn expansion_round_trip() -> Result<()> {
         before
     );
     std::fs::remove_file(saves.join("quick.json"))?;
-    assert_eq!(run(std::slice::from_ref(&delta))?, 2);
+    assert_eq!(run(std::slice::from_ref(&delta))?, (2, true));
     assert_ne!(std::fs::read(&file)?, before);
     assert!(run(std::slice::from_ref(&full)).is_err());
     store.uninstall(&work, true)?;
     assert_eq!(store.installed_revision(&work), 0);
     assert!(!file.exists());
     assert_eq!(std::fs::read(saves.join("progress.json"))?, b"preserve");
-    assert_eq!(bundle::install_into(&store, &saves, &[full, delta])?, 2);
+    assert_eq!(
+        bundle::install_into(&store, &saves, &[full, delta])?,
+        (2, false)
+    );
     assert!(file.exists());
     std::fs::remove_dir_all(root)?;
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires fresh temporary XDG_DATA_HOME, TOMOYO_TEST_PACKAGE (r1) and TOMOYO_ORIGINAL"]
+fn presentation_update_in_loaded_work() -> Result<()> {
+    use clannad_update::WorkId::TomoyoAfter as work;
+    use std::{fs, io::Write};
+    let root = crate::updates::data_local_dir()?;
+    assert!(root.starts_with(std::env::temp_dir()) && !root.exists());
+    let original = PathBuf::from(std::env::var_os("TOMOYO_ORIGINAL").context("TOMOYO_ORIGINAL")?);
+    let zip =
+        PathBuf::from(std::env::var_os("TOMOYO_TEST_PACKAGE").context("TOMOYO_TEST_PACKAGE")?);
+    let mut archive = zip::ZipArchive::new(fs::File::open(&zip)?)?;
+    let mut index: serde_json::Value = serde_json::from_reader(archive.by_name("expansion.json")?)?;
+    bundle::install(&[bundle::Package {
+        path: zip,
+        expected: Some((1, true)),
+    }])?;
+    let store = crate::updates::expansion_store()?;
+    let dir = store.active_dir(&work);
+    assert_eq!(import::edition()?, dir.canonicalize()?);
+    let saved = root.join("saves/tomoyo-after.json");
+    crate::settings::write_json(&saved, &original)?;
+    let enter = || -> Result<Ui> {
+        let prepared = prepare(&saved, false, &|_| {})?.context("篇章未加载")?;
+        content::select(true);
+        let mut ui = Ui::new(root.join("saves"))?;
+        ui.initialize_book(prepared.presentation);
+        Ok(ui)
+    };
+    let mut first = enter()?;
+    let old = content::installed().unwrap().scene_index();
+    assert!(!first.frame().text.iter().any(|t| t.value == "新版菜单"));
+    drop(first);
+    content::select(false);
+
+    // Build small deltas from this exact package, without editing source or installed files.
+    let mut delta = |revision: u32, files: &[(&str, &[u8])]| -> Result<bundle::Package> {
+        use sha2::{Digest, Sha256};
+        let path = root.join("delta.zip");
+        let mut out = zip::ZipWriter::new(fs::File::create(&path)?);
+        let opt = zip::write::SimpleFileOptions::default();
+        index["revision"] = revision.into();
+        index["base_revision"] = (revision - 1).into();
+        for &(name, data) in files {
+            index["files"][name] = format!("{:x}", Sha256::digest(data)).into();
+            out.start_file(format!("assets/tomoyo-after/{name}"), opt)?;
+            out.write_all(data)?;
+        }
+        out.start_file("expansion.json", opt)?;
+        serde_json::to_writer(&mut out, &index)?;
+        out.finish()?;
+        Ok(bundle::Package {
+            path,
+            expected: Some((revision, false)),
+        })
+    };
+    let mut cfg: serde_json::Value =
+        serde_json::from_slice(&fs::read(dir.join("presentation.json"))?)?;
+    cfg["timeline"]["nodes"]["missing.reference"] = serde_json::json!({"title":"无效场景"});
+    let invalid = delta(2, &[("presentation.json", &serde_json::to_vec(&cfg)?)])?;
+    let error = bundle::install(&[invalid]).unwrap_err();
+    assert!(format!("{error:#}").contains("不存在的场景"), "{error:#}");
+    assert_eq!(store.installed_revision(&work), 1);
+    cfg["timeline"]["nodes"]
+        .as_object_mut()
+        .unwrap()
+        .remove("missing.reference");
+    cfg["title"]["labels"][0] = "新版菜单".into();
+    cfg["timeline"]["heading"] = "新版时间线".into();
+    let mut scenes: serde_json::Value = serde_json::from_str(&old.raw)?;
+    scenes["scenes"][0]["title"] = "新版场景".into();
+    let patch = delta(
+        2,
+        &[
+            ("presentation.json", &serde_json::to_vec(&cfg)?),
+            ("scenes.json", &serde_json::to_vec(&scenes)?),
+        ],
+    )?;
+    bundle::install(&[patch])?;
+    assert!(!bundle::restart_required());
+    let mut next = enter()?;
+    assert_ne!(
+        content::installed().unwrap().scene_index().titles,
+        old.titles
+    );
+    assert!(next.frame().text.iter().any(|t| t.value == "新版菜单"));
+    next.perform(crate::ui::Action::Open(View::Timeline));
+    assert!(next.frame().text.iter().any(|t| t.value == "新版时间线"));
+    drop(next);
+    content::select(false);
+
+    let mut loops = fs::read(dir.join("loops.json"))?;
+    loops.push(b'\n');
+    bundle::install(&[delta(3, &[("loops.json", &loops)])?])?;
+    assert!(bundle::restart_required());
+    assert!(prepare(&saved, false, &|_| {}).is_err());
+    fs::remove_dir_all(root)?;
     Ok(())
 }

@@ -657,6 +657,7 @@ mod tests {
                     }],
                     p2p: None,
                     inner: None,
+                    file_magnets: Default::default(),
                     stream_each_file: true,
                 },
             };
@@ -691,6 +692,105 @@ mod tests {
     }
 
     #[test]
+    fn expansion_chain_uses_independent_torrents_and_falls_back_only_for_one_zip() {
+        use super::p2p::{magnet, tests::spawn_test_seeder};
+        for mixed in [true, false] {
+            let root = std::env::temp_dir()
+                .join(format!("expansion-routes-{}-{mixed}", std::process::id()));
+            let payloads = [vec![1; 64_000], vec![2; 20_000], vec![3; 33_000]];
+            // The proxy only has r2. Both the full ZIP and r3 must come from their own torrents.
+            let (proxy, stop, web) = spawn_http_server(payloads[1].clone(), None, None);
+            let mut seeds = vec![];
+            let mut plan = RoutePlan {
+                http_files: vec![],
+                p2p: None,
+                inner: None,
+                file_magnets: Default::default(),
+                stream_each_file: false,
+            };
+            for (i, data) in payloads.iter().enumerate() {
+                let name = format!("r{}.zip", i + 1);
+                let artifact = ArtifactFile {
+                    name: name.clone(),
+                    bytes: data.len() as u64,
+                    sha256: sha256_bytes(data),
+                    url_override: Some(format!("http://127.0.0.1:1/{name}")),
+                };
+                plan.http_files.push(FileTarget {
+                    artifact,
+                    release_tag: format!("r{}", i + 1),
+                });
+                if mixed && i == 1 {
+                    continue;
+                }
+                let (addr, hash, quit, handle) = spawn_test_seeder(&name, data.clone(), 16384);
+                seeds.push((quit, handle));
+                let hex = magnet::hex_encode(&hash);
+                plan.file_magnets.insert(
+                    name,
+                    P2pSource {
+                        magnet: format!("magnet:?xt=urn:btih:{hex}&x.pe=localhost:{}", addr.port()),
+                        infohash_v1: hex,
+                        infohash_v2: None,
+                        layout: P2pLayout::Files,
+                        trackers: vec![],
+                        peer_hints_url: None,
+                    },
+                );
+            }
+            assert_eq!(plan.has_complete_p2p(), !mixed);
+            let mgr = DownloadManager::with_config(
+                root.clone(),
+                HttpConfig {
+                    gh_proxy_prefix: format!("{proxy}/"),
+                    allow_http_loopback: true,
+                    ..Default::default()
+                },
+                P2pConfig::default(),
+            );
+            let id = "expansion-tomoyo-after";
+            let spec = TaskSpec {
+                task_id: id.into(),
+                label: id.into(),
+                plan,
+                disk_required_bytes: 0,
+                route_policy: if mixed {
+                    RoutePolicy::Auto
+                } else {
+                    RoutePolicy::Manual(Route::P2pMagnet)
+                },
+            };
+            mgr.start_with_install(
+                spec,
+                |_, _| unreachable!(),
+                move |done| {
+                    for (i, data) in payloads.iter().enumerate() {
+                        anyhow::ensure!(
+                            &std::fs::read(done.output_dir.join(format!("r{}.zip", i + 1)))?
+                                == data
+                        );
+                    }
+                    Ok(())
+                },
+            )
+            .unwrap();
+            let snap = wait_until_done(&mgr, id);
+            mgr.shutdown_all();
+            stop.store(true, Ordering::Relaxed);
+            web.join().unwrap();
+            for (quit, handle) in seeds {
+                quit.store(true, Ordering::Relaxed);
+                handle.join().unwrap();
+            }
+            assert_eq!(snap.status, TaskStatus::Completed);
+            assert_eq!(snap.route, Some(Route::P2pMagnet));
+            assert_eq!((snap.bytes_done, snap.bytes_total), (117_000, 117_000));
+            assert_eq!((snap.completed_files, snap.total_files), (3, 3));
+            let _ = std::fs::remove_dir_all(root);
+        }
+    }
+
+    #[test]
     fn auto_failover_p2p_no_peers_to_broken_proxy_to_direct_and_restart_resume() {
         let data = b"CLANNAD unified downloader payload ".repeat(4000);
         // Broken proxy returns 502; direct server cuts connection once after 32 KiB to test Range resume!
@@ -721,6 +821,7 @@ mod tests {
                 peer_hints_url: None,
             }),
             inner: None,
+            file_magnets: Default::default(),
             stream_each_file: false,
         };
         let http_cfg = HttpConfig {
@@ -876,6 +977,7 @@ mod tests {
             ],
             p2p: None,
             inner: None,
+            file_magnets: Default::default(),
             stream_each_file: true,
         };
 

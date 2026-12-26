@@ -421,7 +421,6 @@ fn ui_textures() -> &'static [(usize, &'static str)] {
         (CONFIRM_TEXTURE, "assets/ui/confirm/blossom.png"),
         (HILL_ENVIRONMENT_TEXTURE, "assets/cinematics/hill/environment.png"),
         (SAVE_BOOKS_TEXTURE, "assets/ui/saves/books.png"),
-        (BOOK_TITLE_TEXTURE, "assets/ui/tomoyo-after/title.webp"),
     ]
 }
 

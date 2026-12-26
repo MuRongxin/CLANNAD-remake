@@ -7,7 +7,7 @@ use std::{
     collections::{HashMap, HashSet},
     fs,
     path::{Path, PathBuf},
-    sync::OnceLock,
+    sync::{Arc, OnceLock, RwLock},
 };
 
 #[derive(Deserialize)]
@@ -73,8 +73,7 @@ pub struct Content {
     pub root: PathBuf,
     pub story: String,
     pub direction: String,
-    pub timeline_scenes: String,
-    pub scene_titles: HashMap<String, String>,
+    scenes: RwLock<Arc<SceneIndex>>,
     pub tracks: Vec<MusicSpec>,
     pub art: Vec<crate::assets::Art>,
     /// Hash and dimensions of the authored source, independent of its display encoding.
@@ -215,7 +214,7 @@ pub fn verify_tomoyo_edition(
             && !manifest.title.trim().is_empty()
             && manifest.story == Path::new("edition/story.json")
             && manifest.direction == Path::new("edition/direction.json")
-            && manifest.timeline_scenes == Path::new("edition/timeline-scenes.json")
+            && manifest.timeline_scenes == Path::new("scenes.json")
             && manifest.music_loops == Path::new("edition/music-loops.json")
             && manifest.opening.as_deref() == Some(Path::new("opening/op00.mjpg")),
         "智代 After 资源索引与当前程序不匹配"
@@ -225,7 +224,7 @@ pub fn verify_tomoyo_edition(
     validate_index(
         &manifest,
         &story,
-        &read_text(bound, &manifest.timeline_scenes)?,
+        read_text(remake, &manifest.timeline_scenes)?,
         &read_text(bound, &manifest.music_loops)?,
     )?;
     use crate::direction::{Bindings, Director, EditionResources};
@@ -252,27 +251,50 @@ pub fn verify_tomoyo_edition(
     Ok(())
 }
 
+// The UI, archive and journal share one edition. Reload this small index at
+// work entry without retaining another copy of the original media or script.
+pub struct SceneIndex {
+    pub raw: String,
+    pub titles: HashMap<String, String>,
+}
+
+impl SceneIndex {
+    fn parse(raw: String) -> Result<Self> {
+        #[derive(Deserialize)]
+        struct Catalog {
+            scenes: Vec<Section>,
+        }
+        #[derive(Deserialize)]
+        struct Section {
+            entry_message: String,
+            title: String,
+            date: String,
+        }
+        let catalog: Catalog = serde_json::from_str(&raw).context("篇章时间线目录无效")?;
+        ensure!(!catalog.scenes.is_empty(), "篇章时间线目录为空");
+        let mut titles = HashMap::new();
+        for section in catalog.scenes {
+            ensure!(
+                !section.date.trim().is_empty()
+                    && !section.title.trim().is_empty()
+                    && section.title.chars().count() <= 100
+                    && titles
+                        .insert(section.entry_message, section.title)
+                        .is_none(),
+                "时间线场景无效或重复"
+            );
+        }
+        Ok(Self { raw, titles })
+    }
+}
+
 fn validate_index(
     manifest: &Manifest,
     story: &str,
-    timeline_scenes: &str,
+    timeline_scenes: String,
     music_loops: &str,
-) -> Result<(HashMap<String, String>, Vec<MusicSpec>)> {
-    #[derive(Deserialize)]
-    struct Catalog {
-        scenes: Vec<Section>,
-    }
-    #[derive(Deserialize)]
-    struct Section {
-        entry_message: String,
-        title: String,
-    }
-    let catalog: Catalog = serde_json::from_str(timeline_scenes).context("Invalid scene list")?;
-    let scene_titles = catalog
-        .scenes
-        .into_iter()
-        .map(|section| (section.entry_message, section.title))
-        .collect();
+) -> Result<(SceneIndex, Vec<MusicSpec>)> {
+    let scenes = SceneIndex::parse(timeline_scenes)?;
     let mut seen = HashSet::new();
     #[derive(Deserialize)]
     struct MusicCatalog {
@@ -334,8 +356,13 @@ fn validate_index(
             );
         }
     }
-    drop(engine);
-    Ok((scene_titles, tracks))
+    for message in scenes.titles.keys() {
+        ensure!(
+            engine.node_by_id(message).is_some(),
+            "篇章时间线引用了无效的节点 {message}"
+        );
+    }
+    Ok((scenes, tracks))
 }
 
 impl Content {
@@ -372,11 +399,10 @@ impl Content {
         ensure!(!manifest.title.trim().is_empty(), "Missing content title");
         let story = read_text(&root, &manifest.story)?;
         let direction = read_text(&root, &manifest.direction)?;
-        let timeline_scenes = read_text(&root, &manifest.timeline_scenes)?;
-        let (scene_titles, tracks) = validate_index(
+        let (scenes, tracks) = validate_index(
             &manifest,
             &story,
-            &timeline_scenes,
+            read_text(&player.remake, &manifest.timeline_scenes)?,
             &read_text(&root, &manifest.music_loops)?,
         )?;
         let mut art = Vec::new();
@@ -484,8 +510,7 @@ impl Content {
             root: player.original,
             story,
             direction,
-            timeline_scenes,
-            scene_titles,
+            scenes: RwLock::new(Arc::new(scenes)),
             tracks,
             art,
             expressions,
@@ -497,6 +522,19 @@ impl Content {
             music,
             audio_sources,
         })
+    }
+
+    pub fn scene_index(&self) -> Arc<SceneIndex> {
+        self.scenes.read().unwrap().clone()
+    }
+
+    pub fn reload_scenes(&self, remake: &Path) -> Result<()> {
+        let raw = read_text(remake, Path::new("scenes.json"))?;
+        if self.scene_index().raw != raw {
+            let scenes = SceneIndex::parse(raw)?;
+            *self.scenes.write().unwrap() = Arc::new(scenes);
+        }
+        Ok(())
     }
 
     pub fn artwork(&self, resource: &str) -> Option<&crate::assets::Art> {

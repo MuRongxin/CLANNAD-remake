@@ -28,7 +28,7 @@ pub const ENGINE_CAPABILITIES: &[&str] = &[
     "overlay_story_v1",
     "overlay_timeline_v1",
     "expansion_v1",
-    "expansion_delta_v1",
+    "expansion_delta_v2",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]

@@ -4,17 +4,6 @@ use crate::ui::settings_design::{color, line};
 use cover::{caption, centered, ornament, rule};
 use unicode_segmentation::UnicodeSegmentation;
 
-const GOLD: [u8; 3] = [255, 219, 154];
-const IVORY: [u8; 4] = [255, 247, 230, 255];
-const LIGHT: [u8; 4] = [255, 226, 163, 255];
-
-fn diamond(f: &mut Frame, x: f32, y: f32, d: f32, alpha: f32) {
-    f.rect(centered(x, y, d, d), color(GOLD, alpha));
-    let q = f.quads.last_mut().unwrap();
-    q.rotation = std::f32::consts::FRAC_PI_4;
-    q.pivot = [x, y];
-}
-
 fn sparkle(f: &mut Frame, x: f32, y: f32, d: f32) {
     f.glow(
         centered(x, y, d * 2.7, d * 2.7),
@@ -29,45 +18,64 @@ fn sparkle(f: &mut Frame, x: f32, y: f32, d: f32) {
     );
 }
 
-fn stroke(f: &mut Frame, [x, y, w, h]: Rect, a: f32) {
-    let tint = color(GOLD, a);
-    for r in [
-        [x, y, w, 1.],
-        [x, y + h - 1., w, 1.],
-        [x, y, 1., h],
-        [x + w - 1., y, 1., h],
-    ] {
-        f.rect(r, tint);
+impl MapStyle {
+    fn rule(&self, f: &mut Frame, x: f32, y: f32, width: f32, a: f32) {
+        rule(f, self.accent, x, y, width, a);
     }
-}
 
-fn arrow(f: &mut Frame, x: f32, y: f32, d: f32, a: f32) {
-    for sign in [-1., 1.] {
-        line(f, [x - d, y + sign * d], [x, y], color(GOLD, a));
+    fn diamond(&self, f: &mut Frame, x: f32, y: f32, d: f32, alpha: f32) {
+        f.rect(centered(x, y, d, d), color(self.accent, alpha));
+        let q = f.quads.last_mut().unwrap();
+        q.rotation = std::f32::consts::FRAC_PI_4;
+        q.pivot = [x, y];
     }
-}
 
-fn branch(f: &mut Frame, from: [f32; 2], to: [f32; 2], solid: bool) {
-    let mut a = from;
-    let count = if from[1] == to[1] && solid { 1 } else { 20 };
-    for j in 1..=count {
-        let t = j as f32 / count as f32;
-        let b = [
-            from[0] + (to[0] - from[0]) * t,
-            from[1] + (to[1] - from[1]) * t * t * (3. - 2. * t),
-        ];
-        if solid || j % 2 == 1 {
-            line(
-                f,
-                a,
-                b,
-                color(
-                    if solid { GOLD } else { [246, 223, 215] },
-                    if solid { 0.94 } else { 0.55 },
-                ),
-            );
+    fn stroke(&self, f: &mut Frame, [x, y, w, h]: Rect, a: f32) {
+        let tint = color(self.accent, a);
+        for r in [
+            [x, y, w, 1.],
+            [x, y + h - 1., w, 1.],
+            [x, y, 1., h],
+            [x + w - 1., y, 1., h],
+        ] {
+            f.rect(r, tint);
         }
-        a = b;
+    }
+
+    fn arrow(&self, f: &mut Frame, x: f32, y: f32, d: f32, a: f32) {
+        for sign in [-1., 1.] {
+            line(f, [x - d, y + sign * d], [x, y], color(self.accent, a));
+        }
+    }
+
+    fn branch(&self, f: &mut Frame, from: [f32; 2], to: [f32; 2], solid: bool) {
+        let mut a = from;
+        let count = if from[1] == to[1] && solid { 1 } else { 20 };
+        for j in 1..=count {
+            let t = j as f32 / count as f32;
+            let b = [
+                from[0] + (to[0] - from[0]) * t,
+                from[1]
+                    + (to[1] - from[1])
+                        * if self.curved_links {
+                            t * t * (3. - 2. * t)
+                        } else {
+                            t
+                        },
+            ];
+            if solid || !self.dashed_links || j % 2 == 1 {
+                line(
+                    f,
+                    a,
+                    b,
+                    color(
+                        if solid { self.accent } else { [246, 223, 215] },
+                        if solid { 0.94 } else { 0.55 },
+                    ),
+                );
+            }
+            a = b;
+        }
     }
 }
 
@@ -118,7 +126,7 @@ impl Layout {
             feet,
         }
     }
-    fn background(&self, f: &mut Frame, art: &clannad_remake::assets::Art) {
+    fn background(&self, f: &mut Frame, art: &clannad_remake::assets::Art, style: &MapStyle) {
         let [x, y, w, h] = self.bounds;
         let zoom = (w / art.size[0]).max(h / art.size[1]);
         let u = w / (art.size[0] * zoom);
@@ -135,10 +143,10 @@ impl Layout {
             let cx = x + w * ((i * 347) % 953) as f32 / 953.;
             let cy = y + h * (0.15 + 0.63 * ((i * i * 173) % 1013) as f32 / 1013.);
             let d = if i % 5 == 0 { 26. } else { 15. };
-            f.glow(centered(cx, cy, d, d), color(GOLD, 0.19), false);
+            f.glow(centered(cx, cy, d, d), color(style.accent, 0.19), false);
             f.glow(
                 centered(cx, cy, d * 0.19, d * 0.19),
-                color(GOLD, 0.58),
+                color(style.accent, 0.58),
                 false,
             );
         }
@@ -168,18 +176,20 @@ impl Map {
                 if from_x.min(to_x) > left + w + 45. * s || from_x.max(to_x) < left - 45. * s {
                     continue;
                 }
-                let dy = e.answer.map_or(card.y, |j| answer_y(j, row.answers.len()));
+                let dy = card.y
+                    + e.answer
+                        .map_or(0., |j| self.style.answer_y(j, row.answers.len()));
                 let from = [from_x, cy + dy * s];
                 let to = [to_x, cy + target.y * s];
                 let focus = self.selected == i && self.answer == e.answer;
                 let solid = e.visited || focus;
-                if (0. ..=80. * s).contains(&(to_x - from_x)) {
-                    branch(f, from, to, solid);
+                if to_x >= from_x && (e.to == i + 1 || to_x - from_x <= 80. * s) {
+                    self.style.branch(f, from, to, solid);
                     if e.answer.is_none() && card.y == target.y {
-                        diamond(
+                        self.style.diamond(
                             f,
                             (from_x + to_x) / 2.,
-                            cy,
+                            from[1],
                             5. * s,
                             if solid { 1. } else { 0.54 },
                         );
@@ -195,7 +205,7 @@ impl Map {
                     };
                     let a = from_x + 28. * s;
                     let b = to_x - 26. * s;
-                    branch(f, from, [a, rail], solid);
+                    self.style.branch(f, from, [a, rail], solid);
                     let lo = a.min(b).max(left);
                     let hi = a.max(b).min(left + w);
                     if hi > lo {
@@ -203,14 +213,14 @@ impl Map {
                             f,
                             [lo, rail],
                             [hi, rail],
-                            color(GOLD, if solid { 0.88 } else { 0.37 }),
+                            color(self.style.accent, if solid { 0.88 } else { 0.37 }),
                         );
                         if back && hi - lo > 21. * s {
-                            arrow(f, (hi + lo) / 2., rail, -5. * s, 0.86);
+                            self.style.arrow(f, (hi + lo) / 2., rail, -5. * s, 0.86);
                         }
                     }
-                    branch(f, [b, rail], to, solid);
-                    diamond(f, b, rail, 4.5 * s, 0.8);
+                    self.style.branch(f, [b, rail], to, solid);
+                    self.style.diamond(f, b, rail, 4.5 * s, 0.8);
                 }
             }
         }
@@ -234,15 +244,18 @@ impl Map {
             [0., 0., 512., 165.],
             color([255, 245, 225], 1.),
         );
-        f.rect([x + 236. * s, cy - 12. * s, 1., 24. * s], color(GOLD, 0.4));
+        f.rect(
+            [x + 236. * s, cy - 12. * s, 1., 24. * s],
+            color(self.style.accent, 0.4),
+        );
         caption(
             f,
             "book.map.name",
-            "剧情时间线",
+            &self.style.heading,
             centered(x + 327. * s, cy, 155. * s, 56. * s),
             26. * s,
             0.09,
-            IVORY,
+            self.style.text,
         );
         let back = centered(right - 61. * s, cy, 138. * s, 54. * s);
         let hover = contains(back, cursor);
@@ -254,7 +267,7 @@ impl Map {
             f,
             centered(right - 104. * s, cy, 21. * s, 21. * s),
             [164., 228., 24., 24.],
-            color(GOLD, 1.),
+            color(self.style.accent, 1.),
         );
         caption(
             f,
@@ -263,10 +276,15 @@ impl Map {
             centered(right - 46. * s, cy, 91. * s, 43. * s),
             18. * s,
             0.05,
-            if hover { LIGHT } else { IVORY },
+            if hover {
+                self.style.focus
+            } else {
+                self.style.text
+            },
         );
         if hover {
-            rule(f, right - 61. * s, cy + 19. * s, 126. * s, 0.9);
+            self.style
+                .rule(f, right - 61. * s, cy + 19. * s, 126. * s, 0.9);
         }
         let top = if l.portrait { cy + 60. * s } else { cy };
         let end = if l.portrait {
@@ -274,7 +292,8 @@ impl Map {
         } else {
             right - 138. * s
         };
-        rule(f, x + w / 2., top + 43. * s, w * 0.96, 0.58);
+        self.style
+            .rule(f, x + w / 2., top + 43. * s, w * 0.96, 0.58);
         if self.path.is_empty() {
             return;
         }
@@ -285,13 +304,13 @@ impl Map {
         let hot = contains(shield, cursor);
         let lit = self.shield || hot;
         let mx = sx - 42. * s;
-        stroke(
+        self.style.stroke(
             f,
             centered(mx, top, 15. * s, 15. * s),
             if lit { 1. } else { 0.65 },
         );
         if self.shield {
-            diamond(f, mx, top, 7. * s, 1.);
+            self.style.diamond(f, mx, top, 7. * s, 1.);
         }
         caption(
             f,
@@ -300,25 +319,35 @@ impl Map {
             centered(sx + 11. * s, top, 83. * s, 42. * s),
             18. * s,
             0.06,
-            if lit { LIGHT } else { IVORY },
+            if lit {
+                self.style.focus
+            } else {
+                self.style.text
+            },
         );
         if hot {
-            rule(f, sx, top + 20. * s, 115. * s, 0.92);
+            self.style.rule(f, sx, top + 20. * s, 115. * s, 0.92);
         }
         f.rect(
             [mid - 86. * s, top - 12. * s, 1., 24. * s],
-            color(GOLD, 0.32),
+            color(self.style.accent, 0.32),
         );
         for (i, dx) in [(-1, -50.), (1, 50.)] {
             let cx = mid + dx * s;
             let r = centered(cx, top, 45. * s, 51. * s);
             if contains(r, cursor) {
-                f.glow(r, color(GOLD, 0.25), false);
+                f.glow(r, color(self.style.accent, 0.25), false);
             }
             hit(buttons, r, Control::Zoom(i));
-            f.rect(centered(cx, top, 13. * s, 1.4 * s), color(GOLD, 1.));
+            f.rect(
+                centered(cx, top, 13. * s, 1.4 * s),
+                color(self.style.accent, 1.),
+            );
             if i > 0 {
-                f.rect(centered(cx, top, 1.4 * s, 13. * s), color(GOLD, 1.));
+                f.rect(
+                    centered(cx, top, 1.4 * s, 13. * s),
+                    color(self.style.accent, 1.),
+                );
             }
         }
         let zoom = centered(mid, top, 54. * s, 39. * s);
@@ -329,27 +358,34 @@ impl Map {
             zoom,
             17. * s,
             0.,
-            IVORY,
+            self.style.text,
         );
         hit(buttons, zoom, Control::Zoom(0));
         if self.current.is_some() {
             for cx in [end - 154. * s, end] {
-                f.rect([cx, top - 12. * s, 1., 24. * s], color(GOLD, 0.32));
+                f.rect(
+                    [cx, top - 12. * s, 1., 24. * s],
+                    color(self.style.accent, 0.32),
+                );
             }
             let locate = centered(end - 78. * s, top, 149. * s, 53. * s);
             let hover = contains(locate, cursor);
             hit(buttons, locate, Control::Locate);
             let cx = end - 120. * s;
-            f.glow(centered(cx, top, 18. * s, 18. * s), color(GOLD, 1.), true);
-            diamond(f, cx, top, 4. * s, 1.);
+            f.glow(
+                centered(cx, top, 18. * s, 18. * s),
+                color(self.style.accent, 1.),
+                true,
+            );
+            self.style.diamond(f, cx, top, 4. * s, 1.);
             for a in [-1., 1.] {
                 f.rect(
                     centered(cx + a * 8. * s, top, 5. * s, 1.3 * s),
-                    color(GOLD, 1.),
+                    color(self.style.accent, 1.),
                 );
                 f.rect(
                     centered(cx, top + a * 8. * s, 1.3 * s, 5. * s),
-                    color(GOLD, 1.),
+                    color(self.style.accent, 1.),
                 );
             }
             caption(
@@ -359,10 +395,15 @@ impl Map {
                 centered(end - 62. * s, top, 90. * s, 41. * s),
                 18. * s,
                 0.04,
-                if hover { LIGHT } else { IVORY },
+                if hover {
+                    self.style.focus
+                } else {
+                    self.style.text
+                },
             );
             if hover {
-                rule(f, end - 78. * s, top + 19. * s, 135. * s, 0.9);
+                self.style
+                    .rule(f, end - 78. * s, top + 19. * s, 135. * s, 0.9);
             }
         }
 
@@ -378,7 +419,7 @@ impl Map {
         let first = day.saturating_sub(count / 2).min(self.days.len() - count);
         let step = ((w - 192. * s) / count as f32).min((spacing + 18.) * s);
         let base = top + 115. * s;
-        rule(f, x + w / 2., base, w - 106. * s, 0.77);
+        self.style.rule(f, x + w / 2., base, w - 106. * s, 0.77);
         for (cx, d, delta) in [
             (x + 72. * s, day.checked_sub(1), -7.),
             (
@@ -388,7 +429,7 @@ impl Map {
             ),
         ] {
             if self.days.len() > 1 {
-                arrow(
+                self.style.arrow(
                     f,
                     cx,
                     base - 19. * s,
@@ -417,7 +458,11 @@ impl Map {
                 centered(cx, base - 33. * s, step - 6. * s, 40. * s),
                 if active { 20. } else { 17. } * s,
                 0.05,
-                if lit { LIGHT } else { IVORY },
+                if lit {
+                    self.style.focus
+                } else {
+                    self.style.text
+                },
             );
             if active {
                 f.glow(
@@ -425,14 +470,14 @@ impl Map {
                     color([255, 169, 72], 0.48),
                     false,
                 );
-                diamond(f, cx, base, 16. * s, 1.);
+                self.style.diamond(f, cx, base, 16. * s, 1.);
                 let y = base;
                 f.rect(centered(cx, y, 14. * s, 14. * s), color([93, 53, 49], 1.));
                 let q = f.quads.last_mut().unwrap();
                 q.rotation = std::f32::consts::FRAC_PI_4;
                 q.pivot = [cx, base];
             }
-            diamond(
+            self.style.diamond(
                 f,
                 cx,
                 base,
@@ -452,7 +497,7 @@ impl Map {
         let title = row.label(self.shield);
         let hidden = self.shield && row.visit.is_none();
         let can_read = self.bookmark().is_some();
-        rule(f, x + w / 2., y, w * 0.97, 0.79);
+        self.style.rule(f, x + w / 2., y, w * 0.97, 0.79);
         let text_width = w - if l.portrait { 132. } else { 400. } * s;
         let day_w = ((row.date.chars().count() as f32) * 19. + 24.).min(178.) * s;
         let cy = y + 46. * s;
@@ -461,12 +506,16 @@ impl Map {
             [left_x, cy - 7. * s, 16. * s, 14. * s],
             color([51, 28, 47], 0.7),
         );
-        stroke(f, [left_x, cy - 7. * s, 16. * s, 14. * s], 1.);
-        f.rect([left_x, cy - 3. * s, 16. * s, 1.], color(GOLD, 1.));
+        self.style
+            .stroke(f, [left_x, cy - 7. * s, 16. * s, 14. * s], 1.);
+        f.rect(
+            [left_x, cy - 3. * s, 16. * s, 1.],
+            color(self.style.accent, 1.),
+        );
         for i in [4., 12.] {
             f.rect(
                 [left_x + i * s, cy - 10. * s, 1.4 * s, 5. * s],
-                color(GOLD, 1.),
+                color(self.style.accent, 1.),
             );
         }
         caption(
@@ -476,11 +525,11 @@ impl Map {
             centered(left_x + 19. * s + day_w / 2., cy, day_w - 8. * s, 44. * s),
             19. * s,
             0.025,
-            LIGHT,
+            self.style.focus,
         );
         f.rect(
             [edge + 27. * s, cy - 10. * s, 1., 20. * s],
-            color(GOLD, 0.35),
+            color(self.style.accent, 0.35),
         );
         left(
             f,
@@ -492,8 +541,8 @@ impl Map {
                 text_width - day_w - 45. * s,
                 52. * s,
             ],
-            25. * s,
-            IVORY,
+            25. * s * self.style.font_scale,
+            self.style.text,
         );
         if row.menu_seen {
             let count = row.answers.iter().filter(|a| a.taken).count();
@@ -505,7 +554,7 @@ impl Map {
                     &format!("已选过 {count} / {}", row.answers.len()),
                     [start, cy - 17. * s, 185. * s, 34. * s],
                     16. * s,
-                    LIGHT,
+                    self.style.focus,
                 );
             }
         }
@@ -534,7 +583,7 @@ impl Map {
         let cy = y + if l.portrait { 167. } else { 66. } * s;
         let r = centered(cx, cy, 249. * s, 69. * s);
         if !can_read {
-            diamond(f, cx - 61. * s, cy, 5. * s, 0.67);
+            self.style.diamond(f, cx - 61. * s, cy, 5. * s, 0.67);
             caption(
                 f,
                 "book.map.locked",
@@ -544,25 +593,26 @@ impl Map {
                 0.09,
                 [242, 223, 202, 216],
             );
-            diamond(f, cx + 61. * s, cy, 5. * s, 0.67);
+            self.style.diamond(f, cx + 61. * s, cy, 5. * s, 0.67);
             return;
         }
         let hover = contains(r, cursor);
         if hover {
             f.glow(
                 centered(cx, cy, 304. * s, 83. * s),
-                color(GOLD, 0.22),
+                color(self.style.accent, 0.22),
                 false,
             );
         }
         for d in [-31., 31.] {
-            rule(f, cx, cy + d * s, 244. * s, if hover { 1. } else { 0.75 });
+            self.style
+                .rule(f, cx, cy + d * s, 244. * s, if hover { 1. } else { 0.75 });
         }
         ornament(
             f,
             centered(cx - 89. * s, cy, 23. * s, 23. * s),
             [100., 228., 24., 24.],
-            color(GOLD, 1.),
+            color(self.style.accent, 1.),
         );
         let label = if row.menu_seen {
             "回到选择处"
@@ -576,10 +626,17 @@ impl Map {
             centered(cx, cy, 149. * s, 52. * s),
             23. * s,
             0.08,
-            if hover { IVORY } else { LIGHT },
+            if hover {
+                self.style.text
+            } else {
+                self.style.focus
+            },
         );
-        arrow(f, cx + 94. * s, cy, 6.5 * s, 1.);
-        f.rect([cx + 78. * s, cy, 16. * s, 1.3], color(GOLD, 1.));
+        self.style.arrow(f, cx + 94. * s, cy, 6.5 * s, 1.);
+        f.rect(
+            [cx + 78. * s, cy, 16. * s, 1.3],
+            color(self.style.accent, 1.),
+        );
         hit(buttons, r, Control::Read);
     }
 }
@@ -587,7 +644,13 @@ impl Map {
 impl Ui {
     pub(in crate::ui::book) fn draw_book_timeline(&mut self, f: &mut Frame) {
         let l = Layout::new(&self.book.cover);
-        l.background(f, self.title_art());
+        let style = &self.book.map.style;
+        let background = style
+            .background
+            .as_deref()
+            .and_then(clannad_remake::assets::art)
+            .unwrap_or_else(|| self.title_art());
+        l.background(f, background, style);
         let map = &mut self.book.map;
         let previous = self.navigation.last().copied().unwrap_or(self.previous);
         let home = previous == View::Title;
@@ -616,7 +679,7 @@ impl Ui {
                 centered(cx, cy - 22. * s, 450. * s, 68. * s),
                 30. * s,
                 0.09,
-                IVORY,
+                map.style.text,
             );
             caption(
                 f,
@@ -625,7 +688,7 @@ impl Ui {
                 centered(cx, cy + 30. * s, 515. * s, 48. * s),
                 19. * s,
                 0.04,
-                IVORY,
+                map.style.text,
             );
             let r = centered(cx, cy + 114. * s, 245. * s, 67. * s);
             caption(
@@ -635,9 +698,9 @@ impl Ui {
                 r,
                 24. * s,
                 0.12,
-                LIGHT,
+                map.style.focus,
             );
-            rule(
+            map.style.rule(
                 f,
                 cx,
                 r[1] + r[3],
@@ -667,14 +730,14 @@ impl Ui {
             let i = card.scene;
             let row = &map.scenes[i];
             let right = mx + width / 2.;
-            let small = card.y != 0.;
+            let small = card.small;
             let cy = cy + card.y * scale;
             if !row.answers.is_empty() {
                 let origin = right + 18. * scale;
-                line(f, [right, cy], [origin, cy], color(GOLD, 0.9));
+                line(f, [right, cy], [origin, cy], color(map.style.accent, 0.9));
                 for (j, a) in row.answers.iter().enumerate() {
                     let selected = map.selected == i && map.answer == Some(j);
-                    let ay = cy + answer_y(j, row.answers.len()) * scale;
+                    let ay = cy + map.style.answer_y(j, row.answers.len()) * scale;
                     let label = if map.shield && !row.menu_seen {
                         format!("选项 {}", j + 1)
                     } else {
@@ -683,9 +746,10 @@ impl Ui {
                     let ax = right + 178. * scale;
                     let r = centered(ax, ay, 216. * scale, 50. * scale);
                     let hover = !map.dragged && contains(r, self.cursor);
-                    branch(f, [origin, cy], [r[0], ay], a.taken);
-                    diamond(f, r[0], ay, 5. * scale, if a.taken { 1. } else { 0.6 });
-                    diamond(
+                    map.style.branch(f, [origin, cy], [r[0], ay], a.taken);
+                    map.style
+                        .diamond(f, r[0], ay, 5. * scale, if a.taken { 1. } else { 0.6 });
+                    map.style.diamond(
                         f,
                         r[0] + r[2],
                         ay,
@@ -693,9 +757,9 @@ impl Ui {
                         if a.taken { 1. } else { 0.62 },
                     );
                     let ink = if selected || hover {
-                        LIGHT
+                        map.style.focus
                     } else if a.taken {
-                        IVORY
+                        map.style.text
                     } else {
                         [224, 211, 217, 235]
                     };
@@ -703,15 +767,15 @@ impl Ui {
                         r,
                         color(
                             if selected || hover {
-                                [121, 72, 58]
+                                map.style.choice_focus
                             } else {
-                                [38, 21, 39]
+                                map.style.choice
                             },
                             0.62,
                         ),
                     );
                     for edge in [r[1], r[1] + r[3]] {
-                        rule(
+                        map.style.rule(
                             f,
                             ax,
                             edge,
@@ -727,7 +791,7 @@ impl Ui {
                     }
                     let ix = ax - (label.chars().count() as f32 * 9.2 + 7.).min(93.) * scale;
                     if a.taken {
-                        let mark = color(GOLD, 1.);
+                        let mark = color(map.style.accent, 1.);
                         line(
                             f,
                             [ix - 6. * scale, ay],
@@ -776,13 +840,13 @@ impl Ui {
                         &format!("book.map.ans.{i}.{j}"),
                         &label,
                         centered(ax + 11. * scale, ay, 179. * scale, 42. * scale),
-                        18. * scale,
+                        18. * scale * map.style.font_scale,
                         0.02,
                         ink,
                     );
                     hit(&mut self.buttons, r, Control::Pick(i, Some(j)));
                 }
-                diamond(f, origin, cy, 9. * scale, 1.);
+                map.style.diamond(f, origin, cy, 9. * scale, 1.);
             }
 
             if right < x {
@@ -808,21 +872,29 @@ impl Ui {
                 );
             }
             let hidden = map.shield && row.visit.is_none();
-            f.rect(rect, color([44, 26, 44], if hidden { 0.72 } else { 0.95 }));
+            f.rect(
+                rect,
+                color(map.style.card, if hidden { 0.72 } else { 0.95 }),
+            );
             if hidden {
                 let d = if small { 0.76 } else { 1. } * scale;
-                f.glow(centered(mx, cy, 85. * d, 60. * d), color(GOLD, 0.09), false);
-                stroke(f, centered(mx, cy + 4. * d, 19. * d, 13. * d), 0.86);
+                f.glow(
+                    centered(mx, cy, 85. * d, 60. * d),
+                    color(map.style.accent, 0.09),
+                    false,
+                );
+                map.style
+                    .stroke(f, centered(mx, cy + 4. * d, 19. * d, 13. * d), 0.86);
                 let mut p = [mx - 6. * d, cy - 2. * d];
                 for j in 1..=12 {
                     let t = j as f32 * std::f32::consts::PI / 12.;
                     let q = [mx - 6. * t.cos() * d, cy - (2. + 10. * t.sin()) * d];
-                    line(f, p, q, color(GOLD, 0.91));
+                    line(f, p, q, color(map.style.accent, 0.91));
                     p = q;
                 }
-                diamond(f, mx, cy + 4. * d, 3.4 * d, 0.82);
+                map.style.diamond(f, mx, cy + 4. * d, 3.4 * d, 0.82);
                 for sign in [-1., 1.] {
-                    rule(f, mx + sign * 44. * d, cy, 39. * d, 0.45);
+                    map.style.rule(f, mx + sign * 44. * d, cy, 39. * d, 0.45);
                 }
             } else {
                 let visit = row.visit.and_then(|v| self.timeline.journal.visits.get(v));
@@ -845,9 +917,10 @@ impl Ui {
                     }
                 }
             }
-            stroke(f, rect, if lit { 1. } else { 0.46 });
+            map.style.stroke(f, rect, if lit { 1. } else { 0.46 });
             if lit {
-                stroke(f, centered(mx, cy, width + 10., height + 10.), 0.97);
+                map.style
+                    .stroke(f, centered(mx, cy, width + 10., height + 10.), 0.97);
                 sparkle(f, rect[0] - 5., rect[1] - 5., 15.);
                 sparkle(f, right + 5., cy + height / 2. + 5., 15.);
             }
@@ -886,13 +959,15 @@ impl Ui {
                 } else {
                     27.
                 }) * scale;
-            let size = if small {
-                15.5
-            } else if lit {
-                22.
-            } else {
-                19.
-            } * scale;
+            let size = map.style.font_scale
+                * if small {
+                    15.5
+                } else if lit {
+                    22.
+                } else {
+                    19.
+                }
+                * scale;
             let mut label = centered(mx, ty, width + 14. * scale, 42. * scale);
             if !row.answers.is_empty() {
                 let ix = mx
@@ -901,7 +976,7 @@ impl Ui {
                 f.icon(
                     centered(ix, ty, 20. * scale, 20. * scale),
                     UiIcon::Fork,
-                    color(GOLD, 1.),
+                    color(map.style.accent, 1.),
                 );
                 label[0] += 26. * scale;
                 label[2] -= 26. * scale;
@@ -913,7 +988,7 @@ impl Ui {
                 label,
                 size,
                 0.07,
-                if lit { LIGHT } else { IVORY },
+                if lit { map.style.focus } else { map.style.text },
             );
             hit(&mut self.buttons, area, Control::Pick(i, None));
         }
