@@ -67,10 +67,13 @@ class ReleaseTests(unittest.TestCase):
         preview = release.release_body("build-test-v2.2.0-123", sources)
         self.assertIn("测试草稿", preview)
         self.assertIn("### 更新内容", preview)
-        current = release.release_body("v2.2.1", sources[:3])
-        for phrase in ("### 更新内容", "检查更新", "不会主动联网", "自定义图片"):
+        current = release.release_body("v2.2.2", sources[:3])
+        for phrase in ("### 更新内容", "智代 After", "在线更新", "1080p", "单包"):
             self.assertIn(phrase, current)
-        other = release.release_body("v2.2.2", sources[:3])
+        previous = release.release_body("v2.2.1", sources[:3])
+        for phrase in ("### 更新内容", "检查更新", "不会主动联网", "自定义图片"):
+            self.assertIn(phrase, previous)
+        other = release.release_body("v2.2.3", sources[:3])
         for phrase in ("### 更新内容", "iPad", "macOS"):
             self.assertNotIn(phrase, other)
 

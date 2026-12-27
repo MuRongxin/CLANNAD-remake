@@ -158,7 +158,17 @@ def release_body(tag, sources):
     lines = []
     if tag.startswith("build-test-"):
         lines.extend(["**测试草稿，不用于正式发布。**", ""])
-    if tag_version(tag) == "2.2.1":
+    if tag_version(tag) == "2.2.2":
+        lines.extend([
+            "### 更新内容", "",
+            "- 新增《智代 After》独立追加篇章，支持在设置中下载或导入完整篇章包、内容热更新与 P2P 加速下载。",
+            "- 接入统一在线更新系统，支持游戏本体、追加篇章与高清素材包更新；Windows 将更新辅助程序内嵌主程序并自动清理旧暂存。",
+            "- 升级全套 Q98 高清美术资源并修正多张事件 CG 与通关标题图，优化 Extra 界面过渡与弹窗式存档管理。",
+            "- 真结局 TV 片尾升级为无损 1080p 流式解码，Windows / Linux / Android 三平台体积全面降至 2 GiB 以内，改为单包直接下载安装（不再分卷）。",
+            "- 修复 Windows 双击启动图形后端回退、Android 退出后无法重启、追加篇章备份恢复与日文原版校验等问题。",
+            "",
+        ])
+    elif tag_version(tag) == "2.2.1":
         lines.extend([
             "### 更新内容", "",
             "- 在「环境设置 → 系统」点击「检查更新」，可查看游戏、美术补丁和高清素材包版本。启动时不会主动联网。",
