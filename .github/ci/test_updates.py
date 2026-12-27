@@ -195,6 +195,23 @@ class FeedTests(unittest.TestCase):
         self.assertEqual([(p["revision"], p["legacy_art_patch"]) for p in series],
                          [(1, False), (1, True)])
 
+    def test_dynamic_peer_discovery_for_configured_torrents(self):
+        game = self.row("v2.2.0", "linux-x86_64.tar.gz", "android-arm64.apk")
+        rows = [game, self.row("art-2x-20261214", "01-of-01.zip"),
+                self.delta(1, "BGA"), self.row("content-main-r1", ".zip"),
+                self.row("expansion-tomoyo-after-r1", ".zip")]
+        source = dict(magnet="magnet:?xt=urn:btih:" + "1" * 40, infohash_v1="1" * 40, layout="files")
+        magnets = {row["tag_name"]: source for row in rows[1:]}
+        magnets["v2.2.0:android-arm64"] = source
+        index = feed.generate_v2(rows, magnets)
+        artifacts = index["releases"]["v2.2.0"]["artifacts"]
+        self.assertIsNone(artifacts["linux-x86_64"]["p2p"])
+        self.assertNotIn("peer_hints_url", source)
+        self.assertTrue(feed.PEER_HINTS_URL.startswith("https://"))
+        for entry in [artifacts["android-arm64"], index["artwork"]["main"]["2x"],
+                      *index["content_series"]["main"], index["expansions"]["tomoyo-after"]["full_package"]]:
+            self.assertEqual(entry["p2p"], dict(source, peer_hints_url=feed.PEER_HINTS_URL))
+
     def test_v2_recognizes_desktop_whole_packages(self):
         row = self.row("v2.3.0", "windows-x64.zip", "linux-x86_64.tar.gz")
         game = feed.generate_v2([row])["releases"]["v2.3.0"]["artifacts"]
@@ -251,6 +268,7 @@ class FeedTests(unittest.TestCase):
         first = entry["full_package"]["p2p"]
         second = entry["deltas"][0]["p2p"]
         self.assertEqual(first["peer_hints_url"], hints["peer_hints_url"])
+        self.assertEqual(second["peer_hints_url"], feed.PEER_HINTS_URL)
         self.assertNotEqual(first["infohash_v1"], second["infohash_v1"])
         for source in (first, second):
             self.assertEqual(source["layout"], "files")

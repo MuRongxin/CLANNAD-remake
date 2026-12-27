@@ -15,6 +15,8 @@ import release
 from mirror_updates import MAX_BYTES, validate, validate_v2_envelope, check_paths
 
 REPO = "MuRongxin/CLANNAD-remake"
+# The HTTPS mapping is stable across restarts. The external BitTorrent port is not.
+PEER_HINTS_URL = "https://21112-cpod-1y47lgd2lhz4-s1.pod.compshare.cn/peers.json"
 MANIFEST_V2_DOMAIN = b"clannad-remake-manifest-v2\n"
 GAME = re.compile(r"v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", re.ASCII)
 ART = re.compile(r"art-(?:(tomoyo-after|hikari)-)?([24]x)-(\d{8})", re.ASCII)
@@ -68,12 +70,19 @@ def packages(row, checksum_file):
     return {name: assets[name]["size"] for name in hashes}
 
 
+def with_peer_hints(source):
+    """Supply discovery for real torrents only, preserving per-swarm overrides."""
+    if not source or source.get("peer_hints_url"):
+        return source
+    return dict(source, peer_hints_url=PEER_HINTS_URL)
+
+
 def expansion_source(row, files, name, configured):
     """Bind the signed download to the torrent shipped alongside this exact ZIP."""
     assets = {a["name"]: a for a in row["assets"]}
     seed = name + ".torrent"
     if seed not in assets:
-        return configured
+        return with_peer_hints(configured)
     if seed not in files or files[seed] > 128 * 1024:
         raise ValueError(f"{seed}: missing checksum or oversized torrent")
     asset = assets[seed]
@@ -92,7 +101,7 @@ def expansion_source(row, files, name, configured):
                 or configured.get("layout", "files") != "files"):
             raise ValueError(f"{seed}: configured magnet refers to a different archive")
         source.update(configured)
-    return source
+    return with_peer_hints(source)
 
 
 def game_files(files, tag, platform):
@@ -341,7 +350,7 @@ def generate_v2(rows, magnets=None):
                     disk_required_bytes=total_bytes * (4 if inner else 2),
                     inner=inner,
                     files=file_entries,
-                    p2p=p2p,
+                    p2p=with_peer_hints(p2p),
                 )
         if covered != files.keys():
             raise ValueError(f"{tag}: unknown game package")
@@ -393,7 +402,7 @@ def generate_v2(rows, magnets=None):
                 published_at=row["published_at"],
                 notes=summaries(row.get("body") or "")[:4],
                 parts=parts,
-                p2p=magnets.get(tag),
+                p2p=with_peer_hints(magnets.get(tag)),
             )
 
     content_series = {}
@@ -428,7 +437,7 @@ def generate_v2(rows, magnets=None):
                     disk_required_bytes=files[zip_name] * 2,
                     files=[dict(name=zip_name, bytes=files[zip_name], sha256=assets[zip_name]["digest"][7:])],
                     p2p=(expansion_source(row, files, zip_name, magnets.get(tag))
-                         if work_key != "main" else magnets.get(tag)),
+                         if work_key != "main" else with_peer_hints(magnets.get(tag))),
                     groups=[],
                     legacy_art_patch=False,
                 )
@@ -461,7 +470,7 @@ def generate_v2(rows, magnets=None):
                         effective_timing="next_render_after_transition",
                         disk_required_bytes=files[name] * 2,
                         files=[dict(name=name, bytes=files[name], sha256=asset["digest"][7:])],
-                        p2p=magnets.get(tag),
+                        p2p=with_peer_hints(magnets.get(tag)),
                         groups=[dict(id=f"legacy-art-{number}", effective_timing="next_render_after_transition", paths=paths)],
                         legacy_art_patch=True,
                     )
