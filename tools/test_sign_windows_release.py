@@ -50,6 +50,35 @@ class WindowsReleaseSigningTests(unittest.TestCase):
                 if entry not in (GAME, UPDATER):
                     self.assertEqual(output.read(entry), source.read(entry))
 
+    def test_new_package_without_a_standalone_updater_signs_only_the_game(self):
+        with zipfile.ZipFile(self.source, "w") as archive:
+            archive.writestr(GAME, b"test executable")
+            archive.writestr(self.pack, b"media" * 100)
+            archive.writestr(f"{FOLDER}/assets/", b"")
+            archive.writestr(f"{FOLDER}/Windows使用说明.txt", "说明")
+
+        def fake_tool(args, check):
+            self.assertTrue(check)
+            if args[1] == "sign":
+                self.assertIn("/tr", args)
+                args[-1].write_bytes(b"signed " + args[-1].name.encode())
+            else:
+                self.assertEqual(args[1:-1], ["verify", "/pa", "/all", "/tw", "/v"])
+                self.assertEqual(args[-1].read_bytes(), b"signed " + args[-1].name.encode())
+
+        with patch("sign_windows_release.subprocess.run", side_effect=fake_tool) as run, \
+             patch.object(zipfile, "ZIP64_LIMIT", 128):
+            signed = self.sign()
+        self.assertEqual([call.args[0][1] for call in run.call_args_list],
+                         ["sign", "verify"])
+        with zipfile.ZipFile(signed) as output, zipfile.ZipFile(self.source) as source:
+            self.assertEqual(output.read(GAME), b"signed clannad-remake.exe")
+            self.assertNotIn(UPDATER, output.namelist())
+            self.assertEqual(output.namelist(), source.namelist())
+            for entry in source.namelist():
+                if entry != GAME:
+                    self.assertEqual(output.read(entry), source.read(entry))
+
     def test_signing_error_or_verification_warning_leaves_previous_output_intact(self):
         previous = self.source.with_name("game-signed.zip")
         previous.write_bytes(b"previous release")

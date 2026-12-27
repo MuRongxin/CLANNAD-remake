@@ -1,4 +1,4 @@
-"""Authenticode-sign the Windows game and updater EXEs in an existing portable ZIP."""
+"""Authenticode-sign the Windows game EXE and any legacy standalone updater in a portable ZIP."""
 import argparse
 from pathlib import Path
 import re
@@ -17,11 +17,14 @@ def sign_release(archive, signtool, identity, timestamp_url):
     output = archive.with_name(f"{archive.stem}-signed.zip")
     with zipfile.ZipFile(archive) as original, tempfile.TemporaryDirectory(dir=archive.parent) as tmp:
         names = original.namelist()
-        if len(set(names)) != len(names) or any(name not in names for name in SIGNED) or f"{FOLDER}/standard.pak" not in names:
-            raise ValueError("Expected a CLANNAD Windows portable ZIP with two EXEs and standard.pak")
+        if len(set(names)) != len(names) or GAME not in names or f"{FOLDER}/standard.pak" not in names:
+            raise ValueError("Expected a CLANNAD Windows portable ZIP with clannad-remake.exe and standard.pak")
+        # New packages embed the updater in the game EXE and no longer ship it
+        # separately. Keep signing older ZIPs that still contain it.
+        signable = [name for name in SIGNED if name in names]
 
         signed_files = {}
-        for name in SIGNED:
+        for name in signable:
             local = Path(tmp) / Path(name).name
             with original.open(name) as src, local.open("wb") as dst:
                 shutil.copyfileobj(src, dst, 1024 * 1024)

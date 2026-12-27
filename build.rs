@@ -225,6 +225,38 @@ fn embed_windows_icon() {
     .expect("embed Windows icon");
 }
 
+/// Copies the separately built Windows updater into `OUT_DIR` for `include_bytes!`
+/// in the game executable. Keeping the bytes out of the game directory means
+/// players only see `clannad-remake.exe`; development builds without a prepared
+/// updater get an empty placeholder and keep using the standalone helper. Other
+/// targets also get the placeholder so the shared code can compile everywhere.
+fn prepare_bundled_updater() {
+    println!("cargo:rerun-if-env-changed=CLANNAD_UPDATER_BIN");
+    let destination = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("clannad-updater.exe");
+    let source = (env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows"))
+        .then(|| env::var_os("CLANNAD_UPDATER_BIN"))
+        .flatten();
+    let Some(source) = source else {
+        fs::write(destination, b"").expect("write empty embedded updater");
+        return;
+    };
+    let source = PathBuf::from(source);
+    assert!(
+        source.is_file(),
+        "CLANNAD_UPDATER_BIN 指向的更新程序不存在：{}",
+        source.display()
+    );
+    let bytes = fs::read(&source)
+        .unwrap_or_else(|error| panic!("读取更新程序失败 {}：{error}", source.display()));
+    assert!(
+        bytes.starts_with(b"MZ"),
+        "CLANNAD_UPDATER_BIN 不是 Windows 可执行文件：{}",
+        source.display()
+    );
+    fs::write(&destination, &bytes).expect("write embedded updater");
+    println!("cargo:rerun-if-changed={}", source.display());
+}
+
 #[path = "build_support/q98.rs"]
 mod q98;
 
@@ -233,6 +265,7 @@ fn main() {
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         embed_windows_icon();
     }
+    prepare_bundled_updater();
     for input in ["assets/ui/timeline", "assets/story/timeline.json", "assets/story/opening.json",
                   "assets/direction/opening.json", "tools/build_timeline_layout.mjs"] {
         println!("cargo:rerun-if-changed={input}");

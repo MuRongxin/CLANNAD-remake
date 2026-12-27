@@ -31,6 +31,10 @@ use winit::{
     window::{CursorIcon, Fullscreen, ResizeDirection, Window, WindowId},
 };
 
+/// Populated by `build.rs` from the separately built Windows updater. Empty on
+/// other targets and in development builds without `CLANNAD_UPDATER_BIN`.
+const EMBEDDED_UPDATER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/clannad-updater.exe"));
+
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 enum WindowGrip {
     #[default]
@@ -745,11 +749,20 @@ impl ApplicationHandler for App {
                             }
                             if self.first_present {
                                 self.first_present = false;
+                                #[cfg(windows)]
+                                let had_update_marker = self.update_marker.is_some();
                                 if let Some(marker) = self.update_marker.take()
                                     && let Err(e) = clannad_update::self_update::confirm_update_boot_healthy(
                                         &marker, env!("CARGO_PKG_VERSION"))
                                 {
                                     eprintln!("写入更新自检标记失败：{e:#}");
+                                }
+                                // A first launch after a self-update may still be rolled back by
+                                // the updater, so leave the legacy helper alone until a normal
+                                // launch confirms that the new build stayed installed.
+                                #[cfg(windows)]
+                                if !had_update_marker && !self.smoke {
+                                    remove_legacy_standalone_updater();
                                 }
                             }
                         }
@@ -1062,7 +1075,51 @@ fn run() -> Result<()> {
     Ok(())
 }
 
-/// Copies `clannad-updater` outside the installation directory and spawns it with `--plan`.
+/// Removes the standalone updater left behind by older Windows releases. The
+/// embedded copy makes the extra file unnecessary; a failed delete is retried
+/// on the next normal launch.
+#[cfg(windows)]
+fn remove_legacy_standalone_updater() {
+    if EMBEDDED_UPDATER.is_empty() {
+        return;
+    }
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let Some(install_dir) = exe.parent() else {
+        return;
+    };
+    if let Err(error) = clannad_update::self_update::cleanup_legacy_standalone_updater(install_dir)
+    {
+        eprintln!("清理旧版更新辅助程序失败：{error:#}");
+    }
+}
+
+/// Writes the updater used for this update attempt into the staging file.
+fn prepare_desktop_updater(
+    install_dir: &std::path::Path,
+    updater_name: &str,
+    output: &mut std::fs::File,
+) -> Result<()> {
+    if !EMBEDDED_UPDATER.is_empty() {
+        use std::io::Write;
+        output.write_all(EMBEDDED_UPDATER)?;
+        return Ok(());
+    }
+    let source = install_dir.join(updater_name);
+    anyhow::ensure!(
+        source.is_file(),
+        "未找到更新辅助程序 {}，请重新解压完整安装包",
+        updater_name
+    );
+    let mut input = std::fs::File::open(&source)?;
+    std::io::copy(&mut input, output)?;
+    #[cfg(unix)]
+    output.set_permissions(input.metadata()?.permissions())?;
+    Ok(())
+}
+
+/// Copies the updater outside the installation directory and spawns it with `--plan`.
 fn spawn_desktop_updater(plan_path: &std::path::Path) -> Result<()> {
     let exe = std::env::current_exe().context("无法定位当前程序路径")?;
     let install_dir = exe.parent().context("无法定位游戏安装目录")?;
@@ -1071,12 +1128,6 @@ fn spawn_desktop_updater(plan_path: &std::path::Path) -> Result<()> {
     } else {
         "clannad-updater"
     };
-    let source = install_dir.join(updater_name);
-    anyhow::ensure!(
-        source.is_file(),
-        "未找到更新辅助程序 {}，请手动解压安装",
-        updater_name
-    );
     // Keep the executable in the private staging directory, outside the installation.
     let stage = plan_path.parent().context("无效的暂存目录")?;
     let temp_updater = stage.join(updater_name);
@@ -1085,13 +1136,10 @@ fn spawn_desktop_updater(plan_path: &std::path::Path) -> Result<()> {
     if temp_updater.try_exists()? {
         std::fs::remove_file(&temp_updater).context("无法清理旧的临时更新程序")?;
     }
-    let mut input = std::fs::File::open(&source)?;
     let mut output = std::fs::File::create_new(&temp_updater)
         .context("无法准备临时更新程序")?;
     let launch = (|| -> Result<()> {
-        std::io::copy(&mut input, &mut output)?;
-        #[cfg(unix)]
-        output.set_permissions(input.metadata()?.permissions())?;
+        prepare_desktop_updater(install_dir, updater_name, &mut output)?;
         drop(output);
         let mut command = std::process::Command::new(&temp_updater);
         command

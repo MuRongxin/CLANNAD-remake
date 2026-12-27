@@ -10,7 +10,7 @@
 
 ## 已有签名凭据时制作便携版
 
-在已安装 Python 3 和 Windows SDK 的签名机上，准备好 `tools/package.py` 生成的 ZIP。脚本直接签这个包内的 `clannad-remake.exe` 和 `clannad-updater.exe`，适用于现有的 MinGW 和 MSVC 构建；自动更新会启动更新辅助程序，因此两个程序都需要签名。首次公开发布前，发布者需要先完成签名机构的身份核验。[微软公开签名指南](https://learn.microsoft.com/zh-cn/windows/apps/package-and-deploy/code-signing-options)
+在已安装 Python 3 和 Windows SDK 的签名机上，准备好 `tools/package.py` 生成的 ZIP。脚本直接签这个包内的 `clannad-remake.exe`；旧发行包如果仍带独立的 `clannad-updater.exe`，也会一并签，适用于现有的 MinGW 和 MSVC 构建。新版已将更新辅助程序嵌入主程序，正式包由 `tools/package.py --signing-config` 在打包时先签更新辅助程序，再嵌入并签主程序。手动重签 ZIP 只会更新主程序，不会改变已经嵌入的辅助程序，因此需要辅助程序也带签名时应使用打包时的签名配置。首次公开发布前，发布者需要先完成签名机构的身份核验。[微软公开签名指南](https://learn.microsoft.com/zh-cn/windows/apps/package-and-deploy/code-signing-options)
 
 ### 通过证书机构签名
 
@@ -38,6 +38,6 @@ python tools/sign_windows_release.py dist/clannad-remake-windows-x64.zip --metad
 
 ### 验收并分发
 
-脚本用 SignTool 验证 Authenticode 信任链和时间戳，成功后在原 ZIP 旁写出 `clannad-remake-windows-x64-signed.zip`。在一台开启智能应用控制的干净 Windows 11 上解压，检查两个 EXE 属性里的签名发布者，再双击启动。检查时使用系统默认的受信任根证书。
+脚本用 SignTool 验证 Authenticode 信任链和时间戳，成功后在原 ZIP 旁写出 `clannad-remake-windows-x64-signed.zip`。在一台开启智能应用控制的干净 Windows 11 上解压，检查 `clannad-remake.exe` 属性里的签名发布者，再双击启动。检查时使用系统默认的受信任根证书。
 
-已拿到同一构建的玩家只需替换签名后的 `clannad-remake.exe` 和 `clannad-updater.exe`。完整包包含相同的 `standard.pak` 和其余随附文件。
+已拿到同一构建的玩家只需替换签名后的 `clannad-remake.exe`。更新辅助程序已内置在发行包的主程序中，不再单独附带 `clannad-updater.exe`；旧版本留下的该文件会在之后的正常启动中自动清理。完整包包含相同的 `standard.pak` 和其余随附文件。

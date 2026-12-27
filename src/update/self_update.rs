@@ -286,6 +286,25 @@ pub fn build_desktop_plan(
     })
 }
 
+/// Removes the standalone Windows updater left by releases that shipped it
+/// next to the game. The current Windows builds embed their updater, so the
+/// extra file is unnecessary. Only release directories with `standard.pak` are
+/// touched so development trees are left alone.
+#[cfg(any(target_os = "windows", test))]
+pub fn cleanup_legacy_standalone_updater(install_dir: &Path) -> Result<bool> {
+    if !install_dir.join("standard.pak").is_file() {
+        return Ok(false);
+    }
+    let path = install_dir.join("clannad-updater.exe");
+    match fs::remove_file(&path) {
+        Ok(()) => Ok(true),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => {
+            Err(error).with_context(|| format!("无法清理旧版更新辅助程序：{}", path.display()))
+        }
+    }
+}
+
 /// Called by the newly launched game binary once startup self-checks pass.
 pub fn confirm_update_boot_healthy(health_marker: &Path, version: &str) -> Result<()> {
     atomic_write(health_marker, version.as_bytes())
@@ -636,5 +655,25 @@ mod tests {
         .unwrap();
         assert!(reverify_staged_update(&staged_dir, &trust).is_err());
         let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn legacy_standalone_updater_is_removed_only_from_release_directories() {
+        let root =
+            std::env::temp_dir().join(format!("clannad-legacy-updater-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let updater = root.join("clannad-updater.exe");
+        fs::write(&updater, b"stub").unwrap();
+
+        assert!(!cleanup_legacy_standalone_updater(&root).unwrap());
+        assert!(updater.is_file());
+
+        fs::write(root.join("standard.pak"), b"pack").unwrap();
+        assert!(cleanup_legacy_standalone_updater(&root).unwrap());
+        assert!(!updater.exists());
+        assert!(!cleanup_legacy_standalone_updater(&root).unwrap());
+
+        let _ = fs::remove_dir_all(&root);
     }
 }

@@ -1,6 +1,6 @@
 """Bundle a native binary and its notices on the platform that built it."""
 from pathlib import Path
-import argparse,hashlib,json,os,platform,shutil,subprocess,plistlib,tarfile,zipfile
+import argparse,hashlib,json,mmap,os,platform,shutil,subprocess,plistlib,tarfile,zipfile
 from release_metadata import metadata, signing_identity, sign_archive, sign_windows_executable
 from verify_audio_policy import check_binary, check_binary_marker, check_package
 
@@ -15,6 +15,17 @@ REALLIVE_NOTICES = [
     ('packaging/licenses/RealLive-MPL-2.0.txt', 'licenses/reallive/MPL-2.0.txt'),
     ('src/tomoyo_after/scenario_lz.rs', 'licenses/reallive/scenario_lz.rs'),
 ]
+
+
+def check_embedded_updater(binary, updater):
+    payload = updater.read_bytes()
+    if not payload.startswith(b'MZ'):
+        raise SystemExit('The Windows updater is missing or is not an executable')
+    with binary.open('rb') as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data:
+        if data.find(payload) < 0:
+            raise SystemExit('The Windows game executable does not contain the updater')
+
+
 parser=argparse.ArgumentParser()
 parser.add_argument('--profile',choices=['release','debug'],default='release')
 parser.add_argument('--target', choices=['x86_64-pc-windows-msvc', 'x86_64-pc-windows-gnu'],
@@ -30,77 +41,82 @@ if system == 'windows' or args.target:
     # Cargo identifies the matching binaries and pack even with custom target dirs
     # or multiple profiles/toolchains in the same checkout.
     target = args.target or 'x86_64-pc-windows-msvc'
-    command = ['cargo', 'build', '--locked', '--package', 'clannad-remake',
-               '--package', 'clannad-updater', '--target', target,
-               '--message-format=json-render-diagnostics']
-    if args.profile == 'release':
-        command.append('--release')
-    binary = updater_binary = package_id = None
-    build_dirs = {}
-    with subprocess.Popen(command, cwd=base, stdout=subprocess.PIPE, text=True,
-                          encoding='utf-8') as build:
-        for line in build.stdout:
-            message = json.loads(line)
-            if message['reason'] == 'build-script-executed' and 'out_dir' in message:
-                build_dirs[message['package_id']] = Path(message['out_dir'])
-            if message['reason'] == 'compiler-artifact':
-                if message['target']['name'] == 'clannad-remake':
-                    if message.get('executable'):
-                        binary = Path(message['executable'])
-                        package_id = message['package_id']
-                elif message['target']['name'] == 'clannad-updater':
-                    if message.get('executable'):
-                        updater_binary = Path(message['executable'])
-        if build.wait():
-            raise SystemExit(build.returncode)
-    if binary is None or package_id not in build_dirs:
-        raise SystemExit('Cargo did not produce the Windows binary and standard.pak')
-    if updater_binary is None:
-        raise SystemExit('Cargo did not produce the Windows updater clannad-updater.exe')
-    pack = build_dirs[package_id] / 'standard.pak'
-    check_binary_marker(binary)
-    helper = base / 'target/windows-audio-helper'
-    recipe = base / 'packaging/windows/build-audio-helper.sh'
-    if system == 'linux':
-        subprocess.run(['bash', str(recipe), str(helper)], check=True)
-    if (not (helper/'recipe.sha256').is_file() or
-            (helper/'recipe.sha256').read_text().strip() != hashlib.sha256(recipe.read_bytes()).hexdigest()):
-        raise SystemExit('Prepare the audio helper in MSYS2 MINGW64: bash packaging/windows/build-audio-helper.sh')
-    # Include the exact upstream source and build recipe used for this standalone program.
-    source_archive = helper / (helper/'source.name').read_text().strip()
-    helper_files = [
-        (helper / 'ffmpeg.exe', 'tools/ffmpeg.exe'),
-        (helper / 'COPYING.LGPLv2.1', 'licenses/ffmpeg/COPYING.LGPLv2.1'),
-        (source_archive, 'licenses/ffmpeg/' + source_archive.name),
-        (recipe, 'licenses/ffmpeg/build-audio-helper.sh'),
-    ]
     folder = 'clannad-remake-windows-x64'
     archive = base / 'dist' / f'clannad-remake-v{release.version}-windows-x64.zip'
     archive.parent.mkdir(exist_ok=True)
-    from tempfile import NamedTemporaryFile
-    with NamedTemporaryFile(dir=archive.parent, suffix='.tmp', delete=False) as temp:
-        temporary = Path(temp.name)
-    signed_binary = temporary.with_suffix('.exe')
-    signed_updater = temporary.with_suffix('.updater.exe')
-    try:
+    helper = base / 'target/windows-audio-helper'
+    recipe = base / 'packaging/windows/build-audio-helper.sh'
+
+    def build(package, environment=None):
+        command = ['cargo', 'build', '--locked', '--package', package,
+                   '--target', target, '--message-format=json-render-diagnostics']
+        if args.profile == 'release':
+            command.append('--release')
+        binary = package_id = None
+        build_dirs = {}
+        with subprocess.Popen(command, cwd=base, stdout=subprocess.PIPE, text=True,
+                              encoding='utf-8', env=environment) as process:
+            for line in process.stdout:
+                message = json.loads(line)
+                if message['reason'] == 'build-script-executed' and 'out_dir' in message:
+                    build_dirs[message['package_id']] = Path(message['out_dir'])
+                if (message['reason'] == 'compiler-artifact'
+                        and message['target']['name'] == package
+                        and message.get('executable')):
+                    binary = Path(message['executable'])
+                    package_id = message['package_id']
+            if process.wait():
+                raise SystemExit(process.returncode)
+        if binary is None:
+            raise SystemExit(f'Cargo did not produce the Windows package {package}')
+        return binary, package_id, build_dirs
+
+    from tempfile import NamedTemporaryFile, TemporaryDirectory
+    with TemporaryDirectory(dir=archive.parent, prefix='.clannad-windows-package-') as package_temp:
+        package_temp = Path(package_temp)
+        updater_binary, _, _ = build('clannad-updater')
         if identity is not None:
-            sign_windows_executable(binary, signed_binary, identity)
-            binary = signed_binary
+            signed_updater = package_temp / 'clannad-updater.exe'
             sign_windows_executable(updater_binary, signed_updater, identity)
             updater_binary = signed_updater
-        with zipfile.ZipFile(temporary, 'w', zipfile.ZIP_DEFLATED, compresslevel=1) as bundle:
-            bundle.writestr(folder + '/assets/', b'', compress_type=zipfile.ZIP_STORED)
-            for source, name in [
-                (binary, 'clannad-remake.exe'), (updater_binary, 'clannad-updater.exe'),
-                (pack, 'standard.pak'),
-                (base/'docs/windows.md', 'Windows使用说明.txt'),
-            ] + helper_files + [(base/source, name) for source, name in FONT_NOTICES + REALLIVE_NOTICES]:
-                bundle.write(source, folder + '/' + name)
-        temporary.replace(archive)
-    finally:
-        temporary.unlink(missing_ok=True)
-        signed_binary.unlink(missing_ok=True)
-        signed_updater.unlink(missing_ok=True)
+        environment = dict(os.environ, CLANNAD_UPDATER_BIN=str(updater_binary.resolve()))
+        binary, package_id, build_dirs = build('clannad-remake', environment)
+        if package_id not in build_dirs:
+            raise SystemExit('Cargo did not produce the Windows binary and standard.pak')
+        pack = build_dirs[package_id] / 'standard.pak'
+        check_binary_marker(binary)
+        if identity is not None:
+            signed_binary = package_temp / 'clannad-remake.exe'
+            sign_windows_executable(binary, signed_binary, identity)
+            binary = signed_binary
+        check_embedded_updater(binary, updater_binary)
+        if system == 'linux':
+            subprocess.run(['bash', str(recipe), str(helper)], check=True)
+        if (not (helper/'recipe.sha256').is_file() or
+                (helper/'recipe.sha256').read_text().strip() != hashlib.sha256(recipe.read_bytes()).hexdigest()):
+            raise SystemExit('Prepare the audio helper in MSYS2 MINGW64: bash packaging/windows/build-audio-helper.sh')
+        # Include the exact upstream source and build recipe used for this standalone program.
+        source_archive = helper / (helper/'source.name').read_text().strip()
+        helper_files = [
+            (helper / 'ffmpeg.exe', 'tools/ffmpeg.exe'),
+            (helper / 'COPYING.LGPLv2.1', 'licenses/ffmpeg/COPYING.LGPLv2.1'),
+            (source_archive, 'licenses/ffmpeg/' + source_archive.name),
+            (recipe, 'licenses/ffmpeg/build-audio-helper.sh'),
+        ]
+        with NamedTemporaryFile(dir=archive.parent, suffix='.tmp', delete=False) as temp:
+            temporary = Path(temp.name)
+        try:
+            with zipfile.ZipFile(temporary, 'w', zipfile.ZIP_DEFLATED, compresslevel=1) as bundle:
+                bundle.writestr(folder + '/assets/', b'', compress_type=zipfile.ZIP_STORED)
+                for source, name in [
+                    (binary, 'clannad-remake.exe'),
+                    (pack, 'standard.pak'),
+                    (base/'docs/windows.md', 'Windows使用说明.txt'),
+                ] + helper_files + [(base/source, name) for source, name in FONT_NOTICES + REALLIVE_NOTICES]:
+                    bundle.write(source, folder + '/' + name)
+            temporary.replace(archive)
+        finally:
+            temporary.unlink(missing_ok=True)
     if identity is not None:
         sign_archive(archive, identity)
     print('Archive:', archive)
