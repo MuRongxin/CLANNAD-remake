@@ -272,9 +272,6 @@ fn managed_root() -> Result<PathBuf> {
 }
 
 fn manual_roots() -> Vec<PathBuf> {
-    #[cfg(target_os = "ios")]
-    let mut roots = Vec::new();
-    #[cfg(not(target_os = "ios"))]
     let mut roots = Vec::new();
     #[cfg(target_os = "ios")]
     if let Ok(documents) = crate::asset_data::documents() {

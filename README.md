@@ -30,7 +30,7 @@
 
 如需校验，`SHA256SUMS.txt` 用于分卷和 IPA，`ORIGINAL-SHA256SUMS.txt` 用于解压后的完整游戏包和 iPad 的 `standard.pak`。
 
-**iPad 更新**　游戏内会检查新版并下载。下载完成后，在 **设置 → 系统 → 检查更新 → 游戏程序** 选择「立即安装」，按提示导出未签名 IPA 与配套的 `standard.pak`；用 AltStore、Sideloadly 或爱思助手等侧载工具重新签名安装 IPA，并把 `standard.pak` 放到「我的 iPad / CLANNAD」。存档、设置、追加篇章及已导入的高清素材会保留。
+**iPad 更新**　游戏内会检查新版并下载。下载完成后，在 **设置 → 系统 → 检查更新 → 游戏程序** 选择「导出安装包」，按提示导出未签名 IPA 与配套的 `standard.pak`；用 AltStore、Sideloadly 或爱思助手等侧载工具重新签名安装 IPA，并把 `standard.pak` 放到「我的 iPad / CLANNAD」。存档、设置、追加篇章及已导入的高清素材会保留。
 
 ### 首次启动
 
