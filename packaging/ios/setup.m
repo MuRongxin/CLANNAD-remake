@@ -7,6 +7,7 @@
 #include <errno.h>
 #include <os/proc.h>
 #include <stdio.h>
+#include <string.h>
 #include <sys/stat.h>
 #include <sys/sysctl.h>
 
@@ -1029,12 +1030,15 @@ void clannad_ios_pick_save_folder(bool destination) {
 @end
 
 // Rust calls this on the installer worker. Only the picker itself needs UIKit.
-// 0 = settings, 1/2 = editor single/multiple import, 3 = export, 4 = patch batch.
+// 0 = settings (ZIP or image), 1/2 = editor single/multiple image import,
+// 3 = export one file, 4 = patch batch (ZIPs or images), 5 = one ZIP only,
+// 6 = multiple ZIPs only, 7 = export every file in the staging directory.
 int clannad_ios_pick_patch(const char *path, int mode) {
     if (!path || NSThread.isMainThread) return -1;
     @autoreleasepool {
+        BOOL directory = mode != 3;
         NSURL *location = [NSURL fileURLWithFileSystemRepresentation:path
-            isDirectory:(mode != 3) relativeToURL:nil];
+            isDirectory:directory relativeToURL:nil];
         ClannadPatchPicker *handler = [ClannadPatchPicker new];
         handler.done = dispatch_semaphore_create(0);
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -1048,12 +1052,27 @@ int clannad_ios_pick_patch(const char *path, int mode) {
             if (mode == 3) {
                 picker = [[UIDocumentPickerViewController alloc]
                     initForExportingURLs:@[location] asCopy:YES];
+            } else if (mode == 7) {
+                NSArray<NSURL *> *exports = [NSFileManager.defaultManager
+                    contentsOfDirectoryAtURL:location
+                    includingPropertiesForKeys:nil
+                    options:NSDirectoryEnumerationSkipsHiddenFiles error:nil];
+                if (exports.count == 0) {
+                    handler.failed = YES;
+                    dispatch_semaphore_signal(handler.done);
+                    return;
+                }
+                picker = [[UIDocumentPickerViewController alloc]
+                    initForExportingURLs:exports asCopy:YES];
             } else {
-                NSArray<UTType *> *types = (mode == 0 || mode == 4) ? @[UTTypeZIP, UTTypePNG, UTTypeWebP]
-                                                      : @[UTTypePNG, UTTypeWebP];
+                BOOL zipOnly = mode == 5 || mode == 6;
+                BOOL allowZip = mode == 0 || mode == 4 || zipOnly;
+                NSArray<UTType *> *types = zipOnly ? @[UTTypeZIP]
+                    : allowZip ? @[UTTypeZIP, UTTypePNG, UTTypeWebP]
+                    : @[UTTypePNG, UTTypeWebP];
                 picker = [[UIDocumentPickerViewController alloc]
                     initForOpeningContentTypes:types asCopy:YES];
-                picker.allowsMultipleSelection = mode != 1;
+                picker.allowsMultipleSelection = mode != 1 && mode != 5;
             }
             picker.delegate = handler;
             [host presentViewController:picker animated:YES completion:nil];
@@ -1063,28 +1082,81 @@ int clannad_ios_pick_patch(const char *path, int mode) {
         if (handler.failed) return -1;
         NSArray<NSURL *> *files = handler.files;
         if (files.count == 0) return 0;
-        if (mode == 3) return 1;
+        if (mode == 3 || mode == 7) return 1;
         if (files.count > 1024) return -2;
         NSFileManager *manager = NSFileManager.defaultManager;
         NSURL *folder = location;
         unsigned long long total = 0;
+        BOOL zipOnly = mode == 5 || mode == 6;
+        BOOL batchZip = mode == 6;
+        BOOL patchBatch = mode == 4 || batchZip;
+        BOOL allowZip = mode == 0 || patchBatch || zipOnly;
         BOOL archives = [files.firstObject.pathExtension.lowercaseString isEqualToString:@"zip"];
         for (NSURL *source in files) {
             NSString *name = source.lastPathComponent;
             NSString *ext = name.pathExtension.lowercaseString;
             BOOL zip = [ext isEqualToString:@"zip"];
             if (!source.isFileURL || zip != archives) return -2;
-            if (zip ? mode != 4 && (mode != 0 || files.count != 1) :
+            if (zipOnly && !zip) return -2;
+            if (zip ? !allowZip || (!patchBatch && !zipOnly && files.count != 1)
+                    || (zipOnly && !batchZip && files.count != 1) :
                 !([ext isEqualToString:@"png"] || [ext isEqualToString:@"webp"])) return -2;
             NSDictionary *attrs = [manager attributesOfItemAtPath:source.path error:nil];
             if (![attrs[NSFileType] isEqualToString:NSFileTypeRegular]) return -1;
             unsigned long long bytes = [attrs[NSFileSize] unsignedLongLongValue];
-            if (bytes > (zip ? 512ULL : 64ULL) * 1024 * 1024) return -3;
+            unsigned long long perFile = zipOnly ? (2ULL << 30) : zip ? (512ULL << 20) : (64ULL << 20);
+            if (bytes > perFile) return -3;
             total += bytes;
-            if (total > (zip ? 16ULL << 30 : 512ULL << 20)) return -3;
+            unsigned long long budget = batchZip ? (32ULL << 30) : zip ? (16ULL << 30) : (512ULL << 20);
+            if (total > budget) return -3;
             NSURL *destination = [folder URLByAppendingPathComponent:name isDirectory:NO];
             if (![manager copyItemAtURL:source toURL:destination error:nil]) return -1;
         }
         return (int)files.count;
     }
+}
+
+// A blocking folder pick for background import workers. The security-scoped URL
+// stays open for the caller until it has copied what it needs.
+static NSURL *PickedFolder;
+static BOOL PickedFolderScoped;
+int clannad_ios_pick_folder(char *out, size_t capacity) {
+    if (!out || capacity == 0 || NSThread.isMainThread) return -1;
+    @autoreleasepool {
+        ClannadPatchPicker *handler = [ClannadPatchPicker new];
+        handler.done = dispatch_semaphore_create(0);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            UIViewController *host = Host();
+            if (!host || !host.view.window || host.isBeingDismissed) {
+                handler.failed = YES;
+                dispatch_semaphore_signal(handler.done);
+                return;
+            }
+            UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc]
+                initForOpeningContentTypes:@[UTTypeFolder] asCopy:NO];
+            picker.delegate = handler;
+            [host presentViewController:picker animated:YES completion:nil];
+            picker.presentationController.delegate = handler;
+        });
+        dispatch_semaphore_wait(handler.done, DISPATCH_TIME_FOREVER);
+        if (handler.failed) return -1;
+        NSURL *folder = handler.files.firstObject;
+        if (folder == nil) return 0;
+        if (!folder.isFileURL || folder.fileSystemRepresentation == NULL) return -1;
+        if (PickedFolderScoped && PickedFolder != nil)
+            [PickedFolder stopAccessingSecurityScopedResource];
+        PickedFolder = folder;
+        PickedFolderScoped = [folder startAccessingSecurityScopedResource];
+        const char *path = folder.fileSystemRepresentation;
+        if (strlen(path) + 1 > capacity) return -2;
+        strcpy(out, path);
+        return 1;
+    }
+}
+
+void clannad_ios_release_picked_folder(void) {
+    if (PickedFolderScoped && PickedFolder != nil)
+        [PickedFolder stopAccessingSecurityScopedResource];
+    PickedFolder = nil;
+    PickedFolderScoped = NO;
 }

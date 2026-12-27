@@ -17,6 +17,22 @@ fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message.into())
 }
 
+/// Source and desktop builds use the FFmpeg CLI on PATH (or beside the
+/// executable). The iOS target converts with the in-process C bridge instead.
+#[cfg(not(target_os = "ios"))]
+pub(crate) fn ffmpeg() -> std::process::Command {
+    #[cfg(target_os = "linux")]
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(dir) = exe.parent()
+    {
+        let bundled = dir.join("tools/ffmpeg");
+        if bundled.is_file() {
+            return std::process::Command::new(bundled);
+        }
+    }
+    std::process::Command::new("ffmpeg")
+}
+
 pub struct OriginalAudio {
     music: BTreeMap<String, PathBuf>,
     effects: BTreeMap<String, PathBuf>,

@@ -36,14 +36,13 @@ pub(super) struct PanelState {
     pub sliders: Vec<SliderHit>,
     pub dragging: Option<SliderHit>,
     pub reset: Option<ResetScope>,
-    pub hd_quality: Option<super::hd_row::Tier>,
     pub(super) shift: bool,
     ctrl: bool,
 }
 
 impl PanelState {
     pub(super) fn overlay_open(&self) -> bool {
-        self.reset.is_some() || self.hd_quality.is_some()
+        self.reset.is_some()
     }
 }
 
@@ -291,10 +290,6 @@ impl Ui {
     }
     pub(super) fn draw_settings_overlay(&mut self, f: &mut Frame) {
         if !matches!(self.view, View::Settings | View::Fonts) {
-            return;
-        }
-        if let Some(tier) = self.panel.hd_quality {
-            self.draw_hd_confirmation(f, tier);
             return;
         }
         if let Some(scope) = self.panel.reset {

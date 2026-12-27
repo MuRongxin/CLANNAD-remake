@@ -4,7 +4,7 @@ use super::BindingAction;
 use super::settings::{SETTINGS_TABS, SettingChange, TAB_RAIL};
 use super::settings_input::{ResetScope, SLIDER_END_INSET, SliderHit, SliderTarget};
 use super::{Action, Button, Frame, Rect, Ui, View, contains};
-use crate::audio::{PreviewMix, VOICE_CHARACTERS};
+use crate::audio::{PreviewMix, cast};
 use crate::bindings::Shortcut;
 #[cfg(not(target_os = "android"))]
 use crate::bindings;
@@ -540,6 +540,9 @@ impl State {
         self.shortcut = index.min(Shortcut::ALL.len() + FIXED_GUIDE.len() - 1);
     }
     pub fn scroll_voices(&mut self, delta: f32) {
+        if cast().len() <= 16 {
+            return;
+        }
         let target = (self.voice_scroll_target + delta).clamp(0., 38.);
         if target != self.voice_scroll_target {
             self.voice_scroll_target = target;
@@ -574,125 +577,6 @@ impl State {
 }
 
 impl Ui {
-    #[cfg(target_os = "android")]
-    pub(super) fn draw_android_hd_settings(&mut self, f: &mut Frame, y: f32) {
-        use crate::render::{UiIcon, hd_art};
-
-        let available = hd_art::available();
-        let incomplete = hd_art::needs_supplement();
-        let busy = hd_art::android::busy();
-        if available {
-            let count = self.buttons.len();
-            self.settings_toggle(
-                f,
-                "hd_art",
-                375.,
-                y,
-                self.settings.hd_art,
-                SettingChange::HdArt,
-            );
-            if busy {
-                self.buttons.truncate(count);
-            } else {
-                f.text(
-                    "hd_art_status",
-                    if incomplete {
-                        "资源不完整"
-                    } else {
-                        "资源已就绪"
-                    },
-                    [505., y + 11., 240., 28.],
-                    14.,
-                    if incomplete {
-                        [132, 98, 60, 255]
-                    } else {
-                        [58, 116, 88, 255]
-                    },
-                );
-            }
-        }
-        let action_y = y + if available { 44. } else { 0. };
-        let rect = [375., action_y, if busy { 170. } else { 100. }, 44.];
-        let amount = if busy {
-            0.
-        } else {
-            self.settings_hover_amount(rect)
-        };
-        let lift = if self.settings.no_window_animation {
-            0.
-        } else {
-            amount
-        };
-        rounded(
-            f,
-            [375., action_y + 3., rect[2], 38.],
-            color([243, 251, 241], 0.55 * amount),
-            5.,
-            0.,
-        );
-        let ink = if busy {
-            [100, 131, 116, 255]
-        } else {
-            [40, 107, 80, 255]
-        };
-        if busy {
-            f.icon(
-                [378., action_y + 12. - lift, 20., 20.],
-                UiIcon::Spinner,
-                color([ink[0], ink[1], ink[2]], 1.),
-            );
-            if !self.settings.no_window_animation {
-                let quad = f.quads.last_mut().unwrap();
-                quad.rotation = self.settings_design.time * std::f32::consts::TAU / 1.1;
-                quad.pivot = [388., action_y + 22.];
-            }
-        }
-        let text_x = if busy { 425. } else { 378. };
-        f.text(
-            "hd_art_import",
-            if busy {
-                "正在读取…"
-            } else if !available {
-                "选择资源包"
-            } else if incomplete {
-                "补充资源包"
-            } else {
-                "更换资源包"
-            },
-            [text_x, action_y + 9. - lift, 120., 30.],
-            17.,
-            ink,
-        );
-        if !busy {
-            line(
-                f,
-                [text_x, action_y + 36. - lift],
-                [text_x + 85., action_y + 36. - lift],
-                color([40, 107, 80], 0.35 + 0.4 * amount),
-            );
-            self.buttons.push(Button {
-                rect,
-                action: Action::Setting(SettingChange::ImportHdArt),
-            });
-            f.text(
-                "hd_art_format",
-                "可一次选择多个 ZIP",
-                [560., action_y + 12., 245., 26.],
-                12.,
-                [99, 128, 107, 220],
-            );
-            if incomplete {
-                f.text(
-                    "hd_art_incomplete",
-                    "缺失或过期的高清素材将使用标准画质。",
-                    [378., action_y + 48., 435., 26.],
-                    13.,
-                    [110, 121, 100, 255],
-                );
-            }
-        }
-    }
-
     fn settings_hover_ready(&self) -> bool {
         self.view == View::Settings && self.settings_design.page.elapsed >= 400
     }
@@ -817,7 +701,11 @@ impl Ui {
             16.,
             false,
         );
-        f.image([1019., 105., 141., 33.], TITLE_WORDMARK_TEXTURE, 0.64);
+        if self.book.linked {
+            label(f, "work_settings", "智代 After", [1019., 105., 141., 33.], 20., true);
+        } else {
+            f.image([1019., 105., 141., 33.], TITLE_WORDMARK_TEXTURE, 0.64);
+        }
         let tint = color([36, 75, 64], 0.85);
         line(f, [125., 111.], [113., 123.], tint);
         line(f, [113., 123.], [125., 135.], tint);
@@ -1546,7 +1434,7 @@ impl Ui {
             self.settings_design.voice.tick(0, false);
         }
         if !self.settings_design.voice.paint_outgoing(f) {
-            let name = VOICE_CHARACTERS[i].name;
+            let name = cast()[i].name;
             rounded(
                 f,
                 [120., 279., 270., 270.],
@@ -1554,7 +1442,7 @@ impl Ui {
                 5.,
                 0.,
             );
-            if let Some((resource, crop)) = PORTRAITS.get(i) {
+            if let Some((resource, crop)) = portraits().get(i) {
                 if let Some(art) = clannad_remake::assets::art(resource) {
                     f.image([125., 284., 260., 260.], art.texture, 1.);
                     f.quads.last_mut().unwrap().uv = [
@@ -1568,7 +1456,7 @@ impl Ui {
                 label(
                     f,
                     "voice_portrait_placeholder",
-                    "暂无头像",
+                    if self.book.linked { "其他角色" } else { "暂无头像" },
                     [187., 391., 166., 35.],
                     21.,
                     false,
@@ -1705,7 +1593,7 @@ impl Ui {
             .font_preferences
             .text_color(super::FontTarget::Ui)
             .is_none_or(|rgb| luminance(color(rgb, 1.)) >= 0.3);
-        for character in &VOICE_CHARACTERS {
+        for character in cast() {
             let i = usize::from(character.code);
             let [x, y, w, h] = [
                 489. + (i % 4) as f32 * 167.,
@@ -1779,24 +1667,26 @@ impl Ui {
                 action: Action::SelectVoice(i),
             });
         }
-        f.rect([1153., 281., 3., 146.], color([32, 105, 81], 0.15));
-        f.rect(
-            [
-                1153.,
-                281. + self.settings_design.voice_scroll / 38. * 29.,
-                3.,
-                117.,
-            ],
-            color([32, 105, 81], 0.5),
-        );
-        label(
-            f,
-            "voice_scroll_hint",
-            if cfg!(target_os = "android") { "上下滑动浏览全部 20 位角色" } else { "滚轮 / PgUp PgDn 浏览全部 20 位角色" },
-            [489., 445., 660., 28.],
-            14.,
-            false,
-        );
+        if cast().len() > 16 {
+            f.rect([1153., 281., 3., 146.], color([32, 105, 81], 0.15));
+            f.rect(
+                [
+                    1153.,
+                    281. + self.settings_design.voice_scroll / 38. * 29.,
+                    3.,
+                    117.,
+                ],
+                color([32, 105, 81], 0.5),
+            );
+            label(
+                f,
+                "voice_scroll_hint",
+                if cfg!(any(target_os = "android", target_os = "ios")) { "上下滑动浏览全部角色" } else { "滚轮 / PgUp PgDn 浏览全部 20 位角色" },
+                [489., 445., 660., 28.],
+                14.,
+                false,
+            );
+        }
         f.rect([489., 473., 656., 1.], color([32, 105, 81], 0.22));
     }
 
@@ -2389,6 +2279,20 @@ fn fixed_group(input: &str) -> Option<usize> {
     )
 }
 // Approved canonical sprites, cropped in UV space without modifying artwork.
+pub(super) fn portraits() -> &'static [(&'static str, [f32; 4])] {
+    const AFTER: [(&str, [f32; 4]); 4] = [
+        ("CGTM10", [314., 0., 820., 820.]),
+        ("CGTK10", [93., 0., 900., 900.]),
+        ("CGKN10", [120., 0., 900., 900.]),
+        ("CGTO10", [296., 208., 856., 856.]),
+    ];
+    if clannad_remake::content::active().is_some() {
+        &AFTER
+    } else {
+        &PORTRAITS
+    }
+}
+
 pub(super) const PORTRAITS: [(&str, [f32; 4]); 18] = [
     ("CGNG10", [306.0, 45.0, 850.0, 850.0]),
     ("CGKY10", [338.0, 37.0, 850.0, 850.0]),

@@ -11,7 +11,7 @@ pub(crate) mod original;
 #[cfg(target_os = "ios")]
 mod ios_opening;
 mod decoder;
-mod music;
+pub(crate) mod music;
 mod score;
 use decoder::decode_audio;
 mod settings;
@@ -21,7 +21,7 @@ pub(crate) use sources::take_failure as take_source_failure;
 use music::MusicSource;
 use clannad_remake::movies::TV_ENDING;
 pub use settings::{
-    AudioBus, AudioSettings, VOICE_CHARACTERS, actor_group, voice_actor, voice_preview_id,
+    AudioBus, AudioSettings, VOICE_CHARACTERS, actor_group, cast, voice_actor, voice_preview_id,
 };
 include!(concat!(env!("OUT_DIR"), "/voice_assets.rs"));
 
@@ -180,6 +180,18 @@ impl Audio {
     #[cfg(target_os = "android")]
     pub fn set_stream_active(&mut self, active: bool) -> bool {
         self.device.as_mut().is_some_and(|device| device.active(active))
+    }
+    /// On iOS the CoreAudio output is owned by `Audio`. Suspending releases the
+    /// device so the other work can attach its own output; reactivating reports
+    /// whether a live device still exists, otherwise the caller rebuilds audio.
+    #[cfg(target_os = "ios")]
+    pub fn set_stream_active(&mut self, active: bool) -> bool {
+        if active {
+            self.device.is_some()
+        } else {
+            self.device = None;
+            true
+        }
     }
     pub fn available(&self) -> bool {
         self.device.is_some()
@@ -513,7 +525,7 @@ impl Audio {
             }
         }
     }
-    pub fn enter_album(&mut self) {
+    pub fn suspend_title(&mut self) {
         self.finish_switch();
         self.pause_scene_audio();
         if let Some(player) = &self.music {
@@ -522,6 +534,9 @@ impl Audio {
     }
     pub fn leave_album(&mut self) {
         self.album = None;
+        self.resume_title();
+    }
+    pub fn resume_title(&mut self) {
         if self.theme == "title"
             && let Some(player) = &self.music
         {
@@ -1244,6 +1259,7 @@ fn music_bytes(theme: &str) -> Cow<'static, [u8]> {
 }
 
 fn load_music(source: &sources::Sources, theme: &str) -> std::io::Result<Cow<'static, [u8]>> {
+    if let Some(bytes)=clannad_remake::content::active().and_then(|c|c.music(theme)){return Ok(Cow::Borrowed(bytes));}
     let spec = music::specification(theme);
     source.load("music", &spec.resource, std::slice::from_ref(&spec.asset), None, |provider| {
         if theme == "OP00" { provider.opening_soundtrack() } else { provider.music(&spec.resource) }
@@ -1251,6 +1267,7 @@ fn load_music(source: &sources::Sources, theme: &str) -> std::io::Result<Cow<'st
 }
 
 pub(crate) fn voice_available(id: &str) -> std::io::Result<bool> {
+    if let Some(book)=clannad_remake::content::active() {return Ok(book.has_voice(id));}
     sources::current().contains(
         "voice",
         &[format!("assets/audio/voice-{id}.ogg")],
@@ -1267,6 +1284,7 @@ fn generated_sound_data() -> Option<Cow<'static, [u8]>> {
 }
 
 fn voice_data(id: &str) -> Option<Cow<'static, [u8]>> {
+    if let Some(book)=clannad_remake::content::active() {return book.voice(id).map(Cow::Owned);}
     sources::current()
         .load(
             "voice",
@@ -1296,6 +1314,7 @@ fn effect_paths(id: &str) -> Vec<String> {
 }
 
 fn effect_data(id: &str) -> Option<Cow<'static, [u8]>> {
+    if let Some(data)=clannad_remake::content::active().and_then(|book|book.effect(id)){return Some(Cow::Borrowed(data));}
     sources::current()
         .load("effect", id, &effect_paths(id), None, |provider| provider.effect(id))
         .map_err(|error| {

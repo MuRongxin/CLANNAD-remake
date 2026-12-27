@@ -54,10 +54,12 @@ impl Ui {
         if self.review_mode {
             return;
         }
+        let unlocked = self.tomoyo_unlocked();
         if self
             .story_progress
             .observe(&self.director.state.flags, self.director.persistent_flags())
         {
+            self.book.unlock_notice |= !unlocked && self.tomoyo_unlocked();
             self.write_story_progress();
         }
     }
@@ -72,6 +74,14 @@ impl Ui {
             flags.insert("@トゥルーエンドを見た".into(), 1);
         }
         if self.story_progress.observe(&flags, self.director.persistent_flags()) {
+            self.write_story_progress();
+        }
+    }
+
+    pub(crate) fn record_school_roll(&mut self) {
+        let key = "@スタッフロール見た";
+        if self.story_progress.flags.get(key) != Some(&1) {
+            self.story_progress.flags.insert(key.into(), 1);
             self.write_story_progress();
         }
     }

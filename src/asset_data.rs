@@ -277,6 +277,18 @@ mod ios {
         }
     }
 
+    /// Compatibility for callers that need a static slice. Content artwork is
+    /// always embedded; a packed slot is read once and retained.
+    pub fn resolve(data: AssetData) -> &'static [u8] {
+        match data {
+            AssetData::Embedded(bytes) => bytes,
+            AssetData::Packed(_) => match load(data).expect("资源包必须已挂载且通过校验") {
+                Cow::Borrowed(slice) => slice,
+                Cow::Owned(bytes) => Box::leak(bytes.into_boxed_slice()),
+            },
+        }
+    }
+
     /// The container's Documents folder, visible in the Files app so the pack and
     /// the saves can be copied in or out without a Mac.
     pub fn documents() -> Result<PathBuf> {

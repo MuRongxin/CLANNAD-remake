@@ -76,7 +76,8 @@ pub const CONFIRM_TEXTURE: usize = GAMEPAD_TEXTURE + 1;
 pub const HILL_ENVIRONMENT_TEXTURE: usize = CONFIRM_TEXTURE + 1;
 pub(crate) const EDIT_PREVIEW_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
 pub(crate) const SAVE_BOOKS_TEXTURE: usize = EDIT_PREVIEW_TEXTURE + 1;
-pub const TV_ENDING_TEXTURE: usize = SAVE_BOOKS_TEXTURE + 1;
+pub(crate) const BOOK_TITLE_TEXTURE: usize = SAVE_BOOKS_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = BOOK_TITLE_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     // The sheet of controls that the settings screens draw from, one cell per
@@ -292,8 +293,11 @@ pub(crate) enum ArtKey {
 
 #[derive(Clone, Default)]
 pub struct Frame {
+    /// A responsive surface can use the margins outside the normal 1280 × 720 stage.
+    pub(crate) full_bleed: bool,
     pub(crate) collection_page: Option<CollectionPage>,
     pub(crate) edit_preview: Option<std::sync::Arc<image::RgbaImage>>,
+    pub(crate) book_atlas: Option<Arc<image::RgbaImage>>,
     pub(crate) upcoming: Vec<ArtKey>,
     pub(crate) fast_forward: bool,
     pub original_canvas_bounds: Option<Rect>,
@@ -304,6 +308,8 @@ pub struct Frame {
     /// Page-wide layout policy, shared with pointer mapping in the runtime.
     pub ignore_safe_area: bool,
     pub hd_art: bool,
+    /// True while a scene transition is actively playing; defers hot-updated art swaps until complete.
+    pub(crate) in_transition: bool,
     /// Large timeline cards can sharpen in place without delaying presentation.
     pub(crate) refine_thumbnails: bool,
     pub text: Vec<Text>,
@@ -824,6 +830,7 @@ impl Renderer {
         ]);
         texture_bytes.push(None); // Only used by the editor's pending preview.
         texture_bytes.push(asset_slice!(include_bytes!("../assets/ui/saves/books.png")));
+        texture_bytes.push(None); // Each expansion supplies its own title and navigation atlas.
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));
         let textures = textures::TextureCache::new(layout, sampler, texture_bytes, hd_sources)?;
@@ -901,6 +908,11 @@ impl Renderer {
         }
         self.window_pixels = (width, height);
         let (width, height) = fit_gpu(width, height, self.device.limits().max_texture_dimension_2d);
+        if self.window_pixels != (width, height) && self.window.fullscreen().is_none()
+            && !self.window.is_maximized()
+        {
+            let _ = self.window.request_inner_size(winit::dpi::PhysicalSize::new(width, height));
+        }
         if (width, height) != (self.config.width, self.config.height) {
             self.collection = Default::default();
         }
@@ -967,6 +979,14 @@ impl Renderer {
         let layout = Layout::new([width, height], [left, top, right - left, bottom - top], adaptive);
         if ignore_safe_area { layout.without_safe_area() } else { layout }
     }
+    fn geometry_for(width: u32, height: u32) -> (f32, f32, f32) {
+        let scale = (width as f32 / W).min(height as f32 / H);
+        (
+            scale,
+            (width as f32 - W * scale) * 0.5,
+            (height as f32 - H * scale) * 0.5,
+        )
+    }
     fn paint(
         &mut self,
         frame: &Frame,
@@ -989,7 +1009,7 @@ impl Renderer {
         let (underlay_quad, underlay_text) = frame.menu_underlay_end.unwrap_or((scene_quad, scene_text));
         if !self.textures.prepare(
             &self.device, &self.queue, &frame.edit_preview, &frame.quads, frame.dialog_portrait, &frame.upcoming, frame.fast_forward, frame.refine_thumbnails, &frame.original_pack,
-            frame.hd_art, layout.background.scale.max(scale),
+            &frame.book_atlas, frame.in_transition, frame.hd_art, layout.background.scale.max(scale),
         )? {
             return Ok(false);
         }
@@ -1395,8 +1415,10 @@ impl Renderer {
                 })],
                 ..Default::default()
             });
-            let [x, y, w, h] = layout.scissor(Placement::Background, None);
-            pass.set_scissor_rect(x, y, w, h);
+            if !frame.full_bleed {
+                let [x, y, w, h] = layout.scissor(Placement::Background, None);
+                pass.set_scissor_rect(x, y, w, h);
+            }
             if frame.frost.is_some() {
                 self.frost.composite(&mut pass);
             }

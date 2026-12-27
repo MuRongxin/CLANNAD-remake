@@ -3,6 +3,9 @@
 /dist/
 /artifacts/
 /assets/art-upscaled/
+# Build optional chapter ZIPs locally, independently of the game.
+/assets/tomoyo-after/
+/assets/hikari/
 # Original-game audio stays on the developer's machine; public builds use the player's copy.
 /assets/audio/*
 !/assets/audio/*.json
@@ -15,6 +18,7 @@
 !/docs/settings.md
 !/docs/windows.md
 !/docs/windows-signing.md
+!/docs/legacy-import.md
 
 # Local artwork review and interface prototypes
 /art-review/

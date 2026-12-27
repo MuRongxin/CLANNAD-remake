@@ -188,6 +188,10 @@ impl Paper {
             true,
         );
     }
+
+    pub fn rule(&self, f: &mut Frame, rect: Rect) {
+        f.rect(rect, color(self.line, 0.52));
+    }
 }
 
 // Source rectangles use the SVG viewBox, independent of the atlas resolution.

@@ -84,7 +84,7 @@ fn control(
         });
     }
 }
-fn picture(
+pub(in crate::ui) fn picture(
     node: &clannad_remake::story::Node,
     visit: &visits::Visit,
     rect: Rect,

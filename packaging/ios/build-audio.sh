@@ -23,5 +23,7 @@ esac
     --extra-cflags="--target=$target" --extra-ldflags="--target=$target" \
     --disable-autodetect --disable-network --disable-doc --disable-debug --disable-everything \
     --disable-programs --disable-avdevice --disable-avfilter --disable-swresample \
-    --enable-protocol=file --enable-demuxer=asf,ogg --enable-decoder=wmav2,wmv3,theora --prefix="$out/install"
+    --enable-protocol=file --enable-demuxer=asf,ogg,mpegps \
+    --enable-decoder=wmav2,wmv3,theora,mpeg1video,mp2 \
+    --enable-encoder=mjpeg --enable-parser=mpegvideo,mpegaudio --prefix="$out/install"
 make -j"$(sysctl -n hw.logicalcpu)" install >/dev/null

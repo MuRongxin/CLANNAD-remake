@@ -164,14 +164,21 @@ def bundle(app, library, native, simulator, version, build, audio):
     host = [flag for name in HOST_FRAMEWORKS for flag in ("-framework", name)]
     run("xcrun", "--sdk", sdk, "clang", *flags,
         str(PACKAGING / "main.m"), str(PACKAGING / "setup.m"), str(PACKAGING / "opening.c"), str(PACKAGING / "movie.c"),
+        str(PACKAGING / "tomoyo_opening.c"),
         "-I" + str(av / "include"), str(library),
         *[str(av / "lib" / f"lib{name}.a") for name in ("avformat", "avcodec", "swscale", "avutil")],
         "-o", str(app / EXECUTABLE), *link_flags(native), *host, "-Wl,-dead_strip")
-    license_dir = app / "Licenses" / "FFmpeg"
+    licenses = app / "Licenses"
+    license_dir = licenses / "FFmpeg"
     license_dir.mkdir(parents=True)
     shutil.copy2(audio / "ffmpeg-8.1.4.tar.xz", license_dir)
     shutil.copy2(audio / "ffmpeg-8.1.4" / "COPYING.LGPLv2.1", license_dir)
     shutil.copy2(PACKAGING / "build-audio.sh", license_dir)
+    # RealLive script decompression is MPL-2.0; ship the licence and that source file.
+    reallive = licenses / "RealLive"
+    reallive.mkdir(parents=True)
+    shutil.copy2(ROOT / "packaging/licenses/RealLive-MPL-2.0.txt", reallive / "MPL-2.0.txt")
+    shutil.copy2(ROOT / "src/tomoyo_after/scenario_lz.rs", reallive / "scenario_lz.rs")
     info = plistlib.loads((PACKAGING / "Info.plist").read_bytes())
     info["CFBundleShortVersionString"] = version
     info["CFBundleVersion"] = str(build)

@@ -1,4 +1,5 @@
 mod canvas;
+pub(super) use canvas::picture as visit_picture;
 mod compact;
 mod screen;
 mod entry;
@@ -9,6 +10,14 @@ mod trace;
 use trace::{Origin, Trace};
 mod catalog;
 use catalog::MAP;
+pub(super) fn validate_layout(data: &[u8]) -> anyhow::Result<()> {
+    catalog::Map::validate_layout(data)
+}
+
+pub(super) fn chapter_and_route(entry: &str) -> Option<(&'static str, &'static str)> {
+    let &index = MAP.scenes.get(entry)?;
+    Some((&MAP.nodes[index].date, &MAP.routes[MAP.route_ids[index]].name))
+}
 mod routes;
 mod visits;
 use super::*;
@@ -137,7 +146,7 @@ impl Timeline {
         let _ = std::thread::Builder::new()
             .name("timeline-map".into())
             .spawn(|| {
-                std::sync::LazyLock::force(&MAP);
+                MAP.get();
             });
     }
 
@@ -679,6 +688,9 @@ impl Ui {
     }
 
     pub fn timeline_header_hit(&self, point: (f32, f32)) -> bool {
+        if self.view == View::BookTimeline {
+            return self.buttons.iter().any(|b| contains(b.rect, point));
+        }
         self.view == View::Timeline
             && self
                 .buttons
@@ -891,8 +903,25 @@ impl Ui {
         self.finish_timeline_jump(i, director, &id, cursor);
     }
 
-    fn finish_timeline_jump(&mut self, i: usize, mut director: Director, id: &str, cursor: Option<visits::Cursor>) {
-        let node = &MAP.nodes[i];
+    // Return to the exact path and choice state, never a guessed route through the script.
+    pub(super) fn resume_visit(&mut self, key: u64) {
+        if self.view != View::BookTimeline { return; }
+        let journal = &self.timeline.journal;
+        let Some(&index) = journal.by_id.get(&key) else { return; };
+        let visit = &journal.visits[index];
+        let mut director = self.director.clone();
+        if let Err(error) = director.upgrade_snapshot(visit.stage.clone())
+            .and_then(|stage| director.restore(stage, &visit.message)) {
+            self.notify(format!("无法读取这个时间线节点：{error}"));
+            return;
+        }
+        self.enter_timeline_position(director, &visit.message.clone(), Some((key, None)), "");
+    }
+
+    fn finish_timeline_jump(&mut self, i: usize, director: Director, id: &str, cursor: Option<visits::Cursor>) {
+        self.enter_timeline_position(director,id,cursor,&MAP.nodes[i].title);
+    }
+    fn enter_timeline_position(&mut self, mut director: Director, id: &str, cursor: Option<visits::Cursor>, title:&str) {
         if let Err(error) = self.engine.seek(id) {
             self.notify(format!("无法进入剧情：{error}"));
             return;
@@ -915,7 +944,7 @@ impl Ui {
                     id,
                     &self.director.snapshot(),
                     Vec::new(),
-                    Some(&node.title),
+                    Some(title),
                 );
             } else {
                 self.timeline.journal.choice(&self.director);

@@ -31,14 +31,8 @@ const HD_PENDING_LIMIT: usize = 2;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct HdKey {
-    entry: hd_art::Candidates,
+    entry: usize,
     edge: u32,
-}
-
-struct HdRequest {
-    key: HdKey,
-    standard: AssetSlice,
-    source: Option<&'static str>,
 }
 
 struct HdTexture {
@@ -50,45 +44,39 @@ struct HdTexture {
 
 struct HdCache {
     pack: Arc<hd_art::Pack>,
-    entries: Vec<Option<hd_art::Candidates>>,
-    requests: mpsc::Sender<HdRequest>,
+    entries: Vec<Option<usize>>,
+    requests: mpsc::Sender<HdKey>,
     results: mpsc::Receiver<(HdKey, Result<(RgbaImage, u32)>)>,
     pending: HashSet<HdKey>,
-    unavailable: HashSet<hd_art::Candidates>,
+    unavailable: HashSet<usize>,
     textures: HashMap<HdKey, HdTexture>,
     edge: u32,
 }
 
 impl HdCache {
     fn new(pack: Arc<hd_art::Pack>, sources: &[Option<&str>]) -> Option<Self> {
-        let (requests, work) = mpsc::channel::<HdRequest>();
-        let (completed, results) = mpsc::channel();
         let worker_pack = pack.clone();
+        let (requests, work) = mpsc::channel::<HdKey>();
+        let (completed, results) = mpsc::channel();
         std::thread::Builder::new()
             .name("hd-artwork".into())
             .spawn(move || {
-                while let Ok(HdRequest {
-                    key,
-                    standard,
-                    source,
-                }) = work.recv()
-                {
-                    let result = match standard.load() {
-                        Ok(bytes) => worker_pack.decode_best(key.entry, &bytes, source, key.edge),
-                        Err(error) => Err(error),
-                    };
-                    if completed.send((key, result)).is_err() {
+                while let Ok(key) = work.recv() {
+                    if completed
+                        .send((key, worker_pack.decode(key.entry, key.edge)))
+                        .is_err()
+                    {
                         break;
                     }
                 }
             })
             .ok()?;
         Some(Self {
-            pack: pack.clone(),
             entries: sources
                 .iter()
                 .map(|source| source.and_then(|path| pack.entry(path)))
                 .collect(),
+            pack,
             requests,
             results,
             pending: HashSet::new(),
@@ -102,8 +90,13 @@ impl HdCache {
         if self.edge == 0 || quad.original.is_some() || quad.standard_art || quad.thumbnail {
             return None;
         }
+        self.texture_key(quad.texture)
+    }
+
+    fn texture_key(&self, index: usize) -> Option<HdKey> {
+        if self.edge == 0 { return None; }
         Some(HdKey {
-            entry: self.entries.get(quad.texture).copied().flatten()?,
+            entry: self.entries.get(index).copied().flatten()?,
             edge: self.edge,
         })
     }
@@ -130,6 +123,7 @@ impl HdCache {
 
 pub(super) struct TextureCache {
     edit_preview: std::sync::Weak<RgbaImage>,
+    book_atlas: std::sync::Weak<RgbaImage>,
     picture_source: std::sync::Weak<crate::audio::sources::Sources>,
     movie: Option<crate::movie_stream::Playback>,
     movie_frame: Option<wgpu::BindGroup>,
@@ -142,7 +136,9 @@ pub(super) struct TextureCache {
     last_used: Vec<u64>,
     frame: u64,
     hd: Option<HdCache>,
+    after: bool,
     patch: Option<Arc<hd_art::patch::Layer>>,
+    overlay_art_gen: u64,
     thumbnails: thumbnails::Cache,
     scene: scene::Cache,
 }
@@ -161,6 +157,7 @@ impl TextureCache {
         let count = bytes.len();
         Ok(Self {
             edit_preview: Default::default(),
+            book_atlas: Default::default(),
             picture_source: Default::default(),
             movie: None,
             movie_frame: None,
@@ -168,8 +165,12 @@ impl TextureCache {
             layout,
             sampler,
             bytes,
-            hd: hd_art::installed().and_then(|pack| HdCache::new(pack, &sources)),
+            hd: HdCache::new(hd_art::installed(), &sources),
+            after: clannad_remake::content::active().is_some(),
             patch: hd_art::patch::active(),
+            overlay_art_gen: clannad_remake::overlay::art_generation(
+                &clannad_remake::content::active_work(),
+            ),
             artwork_paths: sources,
             groups: (0..count).map(|_| None).collect(),
             last_used: vec![0; count],
@@ -189,36 +190,73 @@ impl TextureCache {
         fast_forward: bool,
         refine_thumbnails: bool,
         original_pack: &Option<Arc<Pack>>,
+        book_atlas: &Option<Arc<RgbaImage>>,
+        in_transition: bool,
         hd_enabled: bool,
         scale: f32,
     ) -> Result<bool> {
+        if let Some(content) = clannad_remake::content::active()
+            && content
+                .art
+                .first()
+                .is_some_and(|art| art.texture == self.bytes.len())
+        {
+            // The external work uses its own range following all built-in textures.
+            self.artwork_paths.resize(self.bytes.len(), None);
+            for a in &content.art {
+                debug_assert_eq!(a.texture, self.bytes.len());
+                self.bytes.push(
+                    a.bytes
+                        .map(clannad_remake::asset_data::AssetSlice::whole),
+                );
+                self.artwork_paths.push(Some(a.path));
+                self.groups.push(None);
+                self.last_used.push(0);
+            }
+            for &(i, bytes) in &content.opening {
+                debug_assert_eq!(i, self.bytes.len());
+                self.bytes.push(Some(clannad_remake::asset_data::AssetSlice::whole(
+                    clannad_remake::asset_data::embedded(bytes),
+                )));
+                self.artwork_paths.push(None);
+                self.groups.push(None);
+                self.last_used.push(0);
+            }
+        }
         self.frame += 1;
         let preview = edit_preview.as_ref().map(Arc::downgrade).unwrap_or_default();
         if !self.edit_preview.ptr_eq(&preview) {
             self.groups[super::EDIT_PREVIEW_TEXTURE] = None;
             self.edit_preview = preview;
         }
-        #[cfg(any(target_os = "android", target_os = "ios"))]
-        {
-            let installed = hd_art::installed();
-            let same = match (&self.hd, &installed) {
-                (Some(cache), Some(pack)) => Arc::ptr_eq(&cache.pack, pack),
-                (None, None) => true,
-                _ => false,
-            };
-            if !same {
-                self.hd = installed.and_then(|pack| HdCache::new(pack, &self.artwork_paths));
+        if let Some(atlas) = book_atlas.as_ref() {
+            let atlas = Arc::downgrade(atlas);
+            if !self.book_atlas.ptr_eq(&atlas) {
+                self.groups[super::BOOK_TITLE_TEXTURE] = None;
+                self.book_atlas = atlas;
             }
         }
         let patch = hd_art::patch::active();
-        if self.patch.as_ref().map(Arc::as_ptr) != patch.as_ref().map(Arc::as_ptr) {
-            self.thumbnails = thumbnails::Cache::new()?;
-            self.patch = patch;
+        let after = clannad_remake::content::active().is_some();
+        let work = clannad_remake::content::active_work();
+        let overlay_gen = clannad_remake::overlay::art_generation(&work);
+        let art_changed = self.patch.as_ref().map(Arc::as_ptr) != patch.as_ref().map(Arc::as_ptr)
+            || self.overlay_art_gen != overlay_gen;
+        // Effective timing rule: if a scene transition is actively playing, defer
+        // hot-updated artwork/Q98/thumbnail swaps until the transition finishes.
+        if self.after != after || (art_changed && !in_transition) {
+            self.after = after;
             self.scene = scene::Cache::new(48 << 20)?;
+            self.thumbnails = thumbnails::Cache::new()?;
             self.groups.fill(None);
-            self.hd = hd_art::installed().and_then(|pack| HdCache::new(pack, &self.artwork_paths));
+            self.patch = patch;
+            self.overlay_art_gen = overlay_gen;
         }
         self.thumbnails.prepare(device, queue, &self.layout, &self.sampler, quads, &self.bytes, self.frame);
+        let current = hd_art::installed();
+        if self.hd.as_ref().is_some_and(|hd| !Arc::ptr_eq(&hd.pack, &current)) {
+            self.hd = HdCache::new(current, &self.artwork_paths);
+        }
         if let Some(hd) = &mut self.hd {
             // Choose a sampling size for the current viewport. Decode one source
             // at a time off the render thread while the bundled art remains visible.
@@ -278,18 +316,9 @@ impl TextureCache {
                     texture.last_used = self.frame;
                 } else if !fast_forward && hd.pending.len() < HD_PENDING_LIMIT
                     && !hd.unavailable.contains(&key.entry)
-                    && let Some(standard) = self.bytes[quad.texture]
                     && hd.pending.insert(key)
                 {
-                    if hd
-                        .requests
-                        .send(HdRequest {
-                            key,
-                            standard,
-                            source: self.artwork_paths[quad.texture],
-                        })
-                        .is_err()
-                    {
+                    if hd.requests.send(key).is_err() {
                         hd.pending.remove(&key);
                         hd.unavailable.insert(key.entry);
                     }
@@ -403,6 +432,8 @@ impl TextureCache {
             }
             let image = if index == super::EDIT_PREVIEW_TEXTURE {
                 Cow::Borrowed(edit_preview.as_deref().context("缺少美术预览")?)
+            } else if index == super::BOOK_TITLE_TEXTURE {
+                Cow::Borrowed(book_atlas.as_deref().context("缺少篇章标题图集")?)
             } else if index == super::TITLE_LETTERS_TEXTURE {
                 Cow::Borrowed(&crate::title_lettering::ATLAS.image)
             } else if (super::TIMELINE_NAV_TEXTURE..super::TIMELINE_NAV_TEXTURE + 3)
@@ -429,6 +460,13 @@ impl TextureCache {
                             image::RgbaImage::new(1, 1)
                         }))
                 }
+            } else if let Some(overlay_bytes) = hd_art::patch::overlay_ui_texture(index) {
+                Cow::Owned(artwork_or_placeholder(
+                    index,
+                    image::load_from_memory(&overlay_bytes)
+                        .map(image::DynamicImage::into_rgba8)
+                        .map_err(Into::into),
+                ))
             } else if let Some(bytes) = self.bytes[index] {
                 Cow::Owned(artwork_or_placeholder(index, bytes.load().and_then(|data| {
                     if index >= super::TV_ENDING_TEXTURE {

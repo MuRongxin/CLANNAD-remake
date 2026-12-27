@@ -78,6 +78,17 @@ fn shift(i: usize, d: i32, n: usize) -> usize {
 }
 fn name(a: Asset) -> &'static str {
     let id = a.resource;
+    if a.path.starts_with("assets/tomoyo-after/art/") {
+        if id.starts_with("BG") { return "场景背景"; }
+        if !custom::portrait(a) { return "剧情 CG"; }
+        return match id.get(..4) {
+            Some("CGTM") => "坂上智代",
+            Some("CGTK") => "坂上鹰文",
+            Some("CGKN") => "河南子",
+            Some("CGTO") => "小朋",
+            _ => "人物立绘",
+        };
+    }
     if id.starts_with("FG") {
         return super::cg_gallery::artwork_title(id).unwrap_or("剧情 CG");
     }
@@ -125,7 +136,7 @@ impl Editor {
                     items.push(a);
                 }
             }
-            items.sort_by_key(|a| !a.resource.starts_with("CG"));
+            items.sort_by_key(|a| !custom::portrait(*a));
         }
         let now = Instant::now();
         Self {
@@ -167,7 +178,7 @@ impl Editor {
         self.pair.unwrap_or_else(|| {
             self.review
                 .as_ref()
-                .is_some_and(|review| review.items[self.index].art.resource.starts_with("CG"))
+                .is_some_and(|review| custom::portrait(review.items[self.index].art))
         })
     }
     fn goto(&mut self, page: Page) {
@@ -199,9 +210,9 @@ impl Editor {
         self.drops.clear();
         if std::thread::Builder::new()
             .name("art-editor".into())
-            .spawn(move || {
+            .spawn(crate::render::hd_art::for_current_work(move || {
                 let _ = tx.send(job());
-            })
+            }))
             .is_ok()
         {
             self.job = Some((caption, rx));

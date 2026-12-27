@@ -83,6 +83,8 @@ struct TouchPress {
 }
 
 struct App {
+    works: crate::tomoyo_after::Works,
+    work_config: std::path::PathBuf,
     #[cfg(target_os = "ios")]
     pad: clannad_remake::gamepad::Mobile,
     renderer: Option<render::Renderer>,
@@ -114,6 +116,10 @@ struct App {
 impl App {
     fn new(ui: Ui, smoke: bool) -> Self {
         Self {
+            works: Default::default(),
+            work_config: crate::persistence::save_directory()
+                .expect("app storage")
+                .join("settings.json"),
             #[cfg(target_os = "ios")]
             pad: Default::default(),
             renderer: None,
@@ -145,7 +151,22 @@ impl App {
     }
     fn signal(&mut self, signal: Signal, events: &ActiveEventLoop) {
         match signal {
-            Signal::Quit => self.quit(events),
+            Signal::Quit => {
+                crate::updates::shutdown();
+                self.quit(events);
+            }
+            Signal::InstallGameUpdate(_) => {
+                // iPad exports the unsigned IPA and standard.pak instead of
+                // replacing files in place; no signal should reach the runtime.
+                self.ui
+                    .notify("请从「检查更新 → 游戏程序」导出并签名安装更新包。");
+            }
+            Signal::TomoyoAfter => {
+                self.works.begin(&mut self.ui, &self.work_config, false);
+            }
+            Signal::ReturnToMain => {
+                self.works.leave(&mut self.ui);
+            }
             Signal::Fullscreen if cfg!(any(target_os = "android", target_os = "ios")) => {}
             Signal::Fullscreen => {
                 self.ui.settings.fullscreen = !self.ui.settings.fullscreen;
@@ -392,6 +413,19 @@ impl ApplicationHandler for App {
     }
 
     fn window_event(&mut self, events: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        if self.works.loading()
+            && !matches!(
+                event,
+                WindowEvent::CloseRequested
+                    | WindowEvent::Resized(_)
+                    | WindowEvent::RedrawRequested
+                    | WindowEvent::Focused(_)
+                    | WindowEvent::Occluded(_)
+                    | WindowEvent::ScaleFactorChanged { .. }
+            )
+        {
+            return;
+        }
         #[cfg(target_os = "ios")]
         if !crate::ios_resources::ready() && matches!(event, WindowEvent::Touch(_) |
             WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. } |
@@ -589,21 +623,37 @@ impl ApplicationHandler for App {
                 }
                 #[cfg(target_os = "ios")]
                 if self.audio_started && crate::audio::take_source_failure().is_some() {
-                    self.audio_resume = self.ui.audio_resume_point();
-                    self.ui.clear_held_inputs();
-                    self.cancel_touch();
-                    self.ui.audio = crate::audio::Audio::inactive();
-                    self.audio_started = false;
-                    crate::ios_resources::reopen();
+                    if self.works.in_after() {
+                        self.ui.notify("智代 After 资源读取失败，请检查原版目录或重启游戏");
+                    } else {
+                        self.audio_resume = self.ui.audio_resume_point();
+                        self.ui.clear_held_inputs();
+                        self.cancel_touch();
+                        self.ui.audio = crate::audio::Audio::inactive();
+                        self.audio_started = false;
+                        crate::ios_resources::reopen();
+                    }
+                }
+                let frame_work = crate::content::active_work();
+                #[cfg(target_os = "ios")]
+                let presenting_work = !self.works.loading() && self.audio_started;
+                #[cfg(not(target_os = "ios"))]
+                let presenting_work = !self.works.loading();
+                if presenting_work
+                    && let Err(err) = crate::overlay::begin_work_frame(&frame_work)
+                {
+                    eprintln!("准备内容更新自检失败：{err:#}");
                 }
                 #[cfg(target_os = "ios")]
-                if crate::ios_resources::ready() || self.ui.view == View::Title {
+                if !self.works.loading() && (crate::ios_resources::ready() || self.ui.view == View::Title) {
                     self.ui.update();
-                } else {
+                } else if !self.works.loading() {
                     self.ui.reset_frame_clock();
                 }
                 #[cfg(not(target_os = "ios"))]
-                self.ui.update();
+                if !self.works.loading() {
+                    self.ui.update();
+                }
                 // UIKit can publish new safe-area insets after winit's Resized
                 // event while rotating; refresh each frame so the layout does not
                 // keep the previous orientation's insets.
@@ -616,7 +666,17 @@ impl ApplicationHandler for App {
                         renderer.canvas_bounds(ignore_safe_area),
                     );
                 }
-                let frame = self.ui.frame();
+                let frame = if self.works.loading() {
+                    self.ui.tomoyo_loading_frame(self.works.message())
+                } else {
+                    if self.works.in_after()
+                        && matches!(self.ui.view, View::Title | View::BookTimeline)
+                        && let Some(renderer) = &self.renderer
+                    {
+                        self.ui.book_viewport(renderer.geometry(ignore_safe_area));
+                    }
+                    self.ui.frame()
+                };
                 if let Some(renderer) = &mut self.renderer {
                     let ime_rect = self.ui.text_search_rect().map(|[x, y, w, h]| {
                         let (scale, ox, oy) = renderer.geometry(ignore_safe_area);
@@ -638,6 +698,9 @@ impl ApplicationHandler for App {
                     renderer.window.set_cursor_visible(self.ui.cursor_visible());
                     match renderer.draw(frame) {
                         Ok(true) => {
+                            if presenting_work && crate::content::active_work() == frame_work {
+                                crate::overlay::confirm_healthy(&frame_work);
+                            }
                             #[cfg(target_os = "ios")]
                             crate::ios_resources::after_present();
                         }
@@ -661,8 +724,11 @@ impl ApplicationHandler for App {
             events.set_control_flow(ControlFlow::Wait);
             return;
         }
+        if self.works.tick(&mut self.ui, &self.work_config) {
+            self.next_frame = Instant::now();
+        }
         #[cfg(target_os = "ios")]
-        if self.active && crate::ios_resources::ready() && !self.audio_started {
+        if !self.works.loading() && self.active && crate::ios_resources::ready() && !self.audio_started {
             if let Some(db) = crate::ios_resources::take_text()
                 && let Err(error) = self.ui.bind_original(db)
             {
@@ -686,7 +752,12 @@ impl ApplicationHandler for App {
             self.audio_started = true;
         }
         #[cfg(target_os = "ios")]
-        if self.audio_started && crate::ios_resources::ready() && !self.occluded && self.renderer.is_some() {
+        if !self.works.loading()
+            && self.audio_started
+            && crate::ios_resources::ready()
+            && !self.occluded
+            && self.renderer.is_some()
+        {
             for event in self.pad.poll(&self.ui.settings.gamepad) {
                 let signal = self.ui.gamepad(event);
                 self.signal(signal, events);
@@ -1004,6 +1075,15 @@ fn android_main(app: android_activity::AndroidApp) {
         if let Err(error) = render::hd_art::android::init(&app) {
             eprintln!("Android HD initialization: {error:#}; using bundled artwork");
         }
+        for work in [
+            clannad_update::WorkId::Main,
+            clannad_update::WorkId::TomoyoAfter,
+            clannad_update::WorkId::Hikari,
+        ] {
+            if let Err(error) = crate::overlay::init_work(work, None) {
+                eprintln!("初始化内容更新失败：{error:#}");
+            }
+        }
         let saves = app
             .internal_data_path()
             .context("Missing application files directory")?
@@ -1027,7 +1107,10 @@ fn android_main(app: android_activity::AndroidApp) {
             surface_ready: false,
             game: None,
         };
-        events.run_app(&mut startup)?;
+        let result = events.run_app(&mut startup);
+        // Android can destroy the activity without going through Signal::Quit.
+        crate::updates::shutdown();
+        result?;
         if let Some(error) = startup.game.and_then(|game| game.error) {
             anyhow::bail!(error);
         }
@@ -1056,6 +1139,17 @@ fn sync_insets() {
 pub extern "C" fn clannad_ios_start() {
     let launch = || -> Result<()> {
         crate::asset_data::mount()?;
+        if let Ok(rolled_back) =
+            crate::overlay::init_work(clannad_update::WorkId::Main, None)
+            && rolled_back
+        {
+            eprintln!("上次内容更新首次加载异常，已自动回退至上一可用版本。");
+        }
+        for work in clannad_update::WorkId::EXPANSIONS {
+            if let Err(error) = crate::overlay::init_work(work, None) {
+                eprintln!("追加篇章更新读取失败：{error:#}");
+            }
+        }
         let saves = crate::asset_data::documents()?.join("saves");
         let events = EventLoop::builder().build()?;
         let proxy = events.create_proxy();
@@ -1072,7 +1166,9 @@ pub extern "C" fn clannad_ios_start() {
             surface_ready: false,
             game: None,
         };
-        events.run_app(&mut startup)?;
+        let result = events.run_app(&mut startup);
+        crate::updates::shutdown();
+        result?;
         if let Some(error) = startup.game.and_then(|game| game.error) {
             anyhow::bail!(error);
         }
