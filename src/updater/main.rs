@@ -11,7 +11,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, Stdio},
     thread,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 fn pid_alive(pid: u32) -> bool {
@@ -55,17 +55,35 @@ fn launch_executable(
     Ok(Some(child))
 }
 
-fn parse_plan_arg() -> Result<PathBuf> {
+fn plan_from_args() -> Option<PathBuf> {
     let mut args = env::args_os().skip(1);
     while let Some(arg) = args.next() {
         if arg == "--plan" {
-            return args
-                .next()
-                .map(PathBuf::from)
-                .context("缺少 --plan 路径参数");
+            return args.next().map(PathBuf::from);
         }
     }
+    None
+}
+
+fn parse_plan_arg() -> Result<PathBuf> {
+    if env::args_os().skip(1).any(|arg| arg == "--plan") {
+        return plan_from_args().context("缺少 --plan 路径参数");
+    }
     anyhow::bail!("用法：clannad-updater --plan <update-plan.json>")
+}
+
+fn write_error_log(message: &str) -> Option<PathBuf> {
+    let plan = plan_from_args()?;
+    let dir = plan.parent().filter(|dir| !dir.as_os_str().is_empty())?;
+    let path = dir.join("update-error.txt");
+    let mut text = format!(
+        "clannad-updater 失败\n\n更新计划：{}\n错误：{message}\n",
+        plan.display()
+    );
+    if let Ok(since) = SystemTime::now().duration_since(UNIX_EPOCH) {
+        text.push_str(&format!("时间（Unix 秒）：{}\n", since.as_secs()));
+    }
+    fs::write(&path, text).ok().map(|_| path)
 }
 
 fn run() -> Result<()> {
@@ -89,6 +107,13 @@ fn run() -> Result<()> {
     let ok = execute_desktop_plan(&trusted, Duration::from_secs(60), launch_executable)?;
     if ok {
         let _ = fs::remove_file(&plan_path);
+        // The new build is running; release staged payload and metadata.
+        let _ = fs::remove_dir_all(dir.join(&staged.payload_rel));
+        let _ = fs::remove_file(dir.join("staged.json"));
+        let _ = fs::remove_file(dir.join(&staged.manifest_envelope_file));
+        let _ = fs::remove_file(dir.join("update-error.txt"));
+        #[cfg(unix)]
+        let _ = fs::remove_dir(dir);
         Ok(())
     } else {
         anyhow::bail!("新版启动自检未通过，已自动回退到上一版本");
@@ -97,7 +122,9 @@ fn run() -> Result<()> {
 
 fn main() {
     if let Err(err) = run() {
-        eprintln!("clannad-updater 失败：{err:#}");
+        let message = format!("{err:#}");
+        eprintln!("clannad-updater 失败：{message}");
+        let _ = write_error_log(&message);
         std::process::exit(1);
     }
 }

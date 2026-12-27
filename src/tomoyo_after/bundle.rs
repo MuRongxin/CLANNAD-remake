@@ -174,10 +174,11 @@ fn validate_edition(remake: &Path, tmp: &Path, saves: &Path, count: usize) -> Re
     );
     Presentation::read(remake)?
         .check_references(&layout, &serde_json::from_slice(&read("scenes.json")?)?)?;
-    // Resolve all authored string references in scratch space. The actual
-    // import still verifies SEEN and binds the player's language separately.
+    // Resolve all authored string references in scratch space with the same
+    // language edition as the player's import, so save fingerprints match.
     fs::create_dir(tmp.join("edition"))?;
-    super::script::prepare(&[], false, remake, tmp, &mut layout)?;
+    let (seen, japanese) = super::import::configured_language().unwrap_or_default();
+    super::script::prepare(&seen, japanese, remake, tmp, &mut layout)?;
     clannad_remake::content::verify_tomoyo_edition(remake, tmp, layout, saves)
 }
 
@@ -252,12 +253,13 @@ pub(super) fn install_into(
         for path in entries {
             ensure!(names.insert(path.clone()), "篇章包包含重复文件");
             if path != Path::new("expansion.json") {
+                // `validate_safe_rel_path` yields OS separators; package keys use `/`.
                 let name = path
                     .strip_prefix("assets/tomoyo-after")?
-                    .to_str()
-                    .context("文件名无效")?;
-                presentation_only &= expansion_ui::is_presentation_file(name);
-                ensure!(index.files.contains_key(name), "篇章内含未声明文件：{name}");
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                presentation_only &= expansion_ui::is_presentation_file(&name);
+                ensure!(index.files.contains_key(&name), "篇章内含未声明文件：{name}");
             }
         }
         for (name, hash) in &index.files {

@@ -597,6 +597,45 @@ pub fn prepare_desktop_install(target_version: &str, digest: &str) -> Result<Pat
     Ok(plan_path)
 }
 
+/// Removes staged game directories for the running version and older builds.
+/// Newer staged versions are kept because they may be a deferred install.
+pub fn cleanup_stale_staged_games(current_version: &str) -> Result<()> {
+    prune_staged_games(&downloads_dir()?.join("staged-game"), current_version)
+}
+
+fn prune_staged_games(root: &Path, current_version: &str) -> Result<()> {
+    let Some(current) = clannad_update::parse_semver(current_version) else {
+        return Ok(());
+    };
+    let entries = match fs::read_dir(root) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(err) => return Err(err.into()),
+    };
+    for entry in entries {
+        let entry = entry?;
+        if !entry.file_type()?.is_dir() {
+            continue;
+        }
+        let name = entry.file_name();
+        let Some(version) = name.to_str().and_then(clannad_update::parse_semver) else {
+            continue;
+        };
+        if version > current {
+            continue;
+        }
+        let dir = entry.path();
+        let ours = ["clannad-updater.exe", "clannad-updater", "staged.json"]
+            .iter()
+            .any(|marker| dir.join(marker).is_file());
+        if ours {
+            // Staging only holds downloaded release files, never player saves.
+            let _ = fs::remove_dir_all(dir);
+        }
+    }
+    Ok(())
+}
+
 /// Starts (or attaches to) an online Game Program download via the unified downloader.
 /// Once download completes, automatically verifies & unpacks (full or multi-volume 7z)
 /// and stages the release for 「立即安装」 or 「稍后安装」.
@@ -1484,5 +1523,35 @@ mod tests {
         assert_eq!(requests, [FEED, API_FEED]);
         assert_eq!(data.game.unwrap().tag, "v2.10.0");
         assert!(fetch_v1_index(|_| anyhow::bail!("offline")).is_err());
+    }
+
+    #[test]
+    fn stale_staged_games_are_pruned_but_deferred_updates_survive() -> anyhow::Result<()> {
+        let root =
+            std::env::temp_dir().join(format!("clannad-staged-prune-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let stage = root.join("staged-game");
+        for (name, marker) in [
+            ("2.2.0", "clannad-updater"),
+            ("2.2.1", "clannad-updater"),
+            ("2.2.2", "staged.json"),
+            ("bad", "clannad-updater"),
+            ("2.2.0-other", "notes.txt"),
+        ] {
+            let dir = stage.join(name);
+            fs::create_dir_all(&dir)?;
+            fs::write(dir.join(marker), b"stub")?;
+        }
+        prune_staged_games(&stage, "2.2.1")?;
+        let left: Vec<String> = fs::read_dir(&stage)?
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        assert!(!left.contains(&"2.2.0".to_owned()));
+        assert!(!left.contains(&"2.2.1".to_owned()));
+        assert!(left.contains(&"2.2.2".to_owned()));
+        assert!(left.contains(&"bad".to_owned()));
+        assert!(left.contains(&"2.2.0-other".to_owned()));
+        fs::remove_dir_all(&root)?;
+        Ok(())
     }
 }

@@ -10,6 +10,7 @@ use clannad_update::{
     WorkId,
     content_pack::{
         ActiveContentState, ActiveEntry, ApplyReport, AssetKind, ContentGroup, ContentOverlayStore,
+        TitleActivation,
     },
     manifest::EffectiveTiming,
 };
@@ -26,6 +27,7 @@ struct WorkOverlay {
     state: ActiveContentState,
     /// Staged state waiting for a safe effective timing boundary (e.g. ReturnToTitle).
     staged_for_title: Option<ActiveContentState>,
+    title_retry_deferred: bool,
     generation: u64,
     art_generation: u64,
     ui_generation: u64,
@@ -73,6 +75,7 @@ pub fn init_work(work: WorkId, content_root: Option<&Path>) -> Result<bool> {
     );
     slot.state = state;
     slot.staged_for_title = staged;
+    slot.title_retry_deferred = false;
     slot.generation += 1;
     slot.art_generation += 1;
     slot.ui_generation += 1;
@@ -165,7 +168,14 @@ pub fn has_pending_title_switch(work: &WorkId) -> bool {
         .read()
         .unwrap()
         .get(work)
-        .is_some_and(|s| s.staged_for_title.is_some())
+        .is_some_and(|s| s.staged_for_title.is_some() && !s.title_retry_deferred)
+}
+
+/// A failed I/O operation should not trigger another full save scan every frame.
+pub fn retry_on_title_entry(work: &WorkId) {
+    if let Some(slot) = REGISTRY.write().unwrap().get_mut(work) {
+        slot.title_retry_deferred = false;
+    }
 }
 
 /// Re-read saves at the actual transition, then construct the replacement
@@ -183,12 +193,18 @@ pub fn activate_pending_on_title<T>(
         let Some(slot) = reg.get_mut(work) else {
             return Ok(None);
         };
-        let Some(next) = slot.staged_for_title.take() else {
+        if slot.title_retry_deferred {
+            return Ok(None);
+        }
+        let Some(next) = slot.staged_for_title.clone() else {
             return Ok(None);
         };
+        // Retain the candidate until its on-disk transition has succeeded.
+        slot.title_retry_deferred = true;
         (slot.root.clone(), next)
     };
-    let store = store_for(work, root.as_deref()).context("无法定位内容更新目录")?;
+    let store =
+        store_for(work, root.as_deref()).context("无法定位内容更新目录，下次进入标题页重试")?;
     let result = (|| -> Result<T> {
         let read = |name: &str, base: &str| -> Result<String> {
             Ok(match store.read_entry_bytes(&next, name)? {
@@ -209,25 +225,31 @@ pub fn activate_pending_on_title<T>(
         ensure!(gate.is_compatible(), "新增存档与更新不兼容，已保留原剧情");
         prepare(&story, &direction, &scenes)
     })();
-    if let Err(e) = store.begin_activation(&next) {
-        REGISTRY
-            .write()
-            .unwrap()
-            .get_mut(work)
-            .unwrap()
-            .staged_for_title = Some(next);
-        return Err(e);
-    }
-    let prepared = match result {
-        Ok(v) => v,
-        Err(e) => {
-            store.load_with_recovery()?;
-            return Err(e);
+    let outcome = store
+        .finish_title_preparation(&next, result)
+        .context("已保留待启用的更新，下次进入标题页重试")?;
+    let mut reg = REGISTRY.write().unwrap();
+    let slot = reg.get_mut(work).unwrap();
+    slot.staged_for_title = None;
+    slot.title_retry_deferred = false;
+    let prepared = match outcome {
+        TitleActivation::Ready(runtime) => runtime,
+        TitleActivation::Rejected { previous, error } => {
+            // A chain can include a still-unconfirmed visual update. Mirror
+            // the verified revision actually restored by the store.
+            if slot.state.entries != previous.entries {
+                slot.generation += 1;
+                slot.art_generation += 1;
+                slot.ui_generation += 1;
+                slot.story_generation += 1;
+            }
+            slot.state = previous;
+            return Err(error);
         }
     };
     next.awaiting_title = false;
-    let mut reg = REGISTRY.write().unwrap();
-    let slot = reg.get_mut(work).unwrap();
+    next.awaiting_work = false;
+    next.pending_verify = true;
     slot.state = next;
     slot.generation += 1;
     slot.art_generation += 1;
@@ -346,42 +368,33 @@ impl SaveGateReport {
 /// Collects every existing save file for a story directory:
 /// manual slots (`slot-*.json`), quick save (`quick.json`), resume (`resume.json`),
 /// and branch auto-saves (`auto/*.json`).
-pub fn collect_work_saves(story_save_dir: &Path) -> Vec<PathBuf> {
+pub fn collect_work_saves(story_save_dir: &Path) -> Result<Vec<PathBuf>> {
     let mut files = Vec::new();
-    if !story_save_dir.is_dir() {
-        return files;
-    }
-    for fixed in ["resume.json", "quick.json"] {
-        let p = story_save_dir.join(fixed);
-        if p.is_file() {
-            files.push(p);
+    for (dir, auto) in [
+        (story_save_dir.to_owned(), false),
+        (story_save_dir.join("auto"), true),
+    ] {
+        let entries = match fs::read_dir(&dir) {
+            Ok(entries) => entries,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(e).context("无法列出存档目录"),
+        };
+        for entry in entries {
+            let entry = entry?;
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if name.ends_with(".json")
+                && (auto
+                    || name.starts_with("slot-")
+                    || matches!(&*name, "quick.json" | "resume.json"))
+                && fs::metadata(entry.path())?.is_file()
+            {
+                files.push(entry.path());
+            }
         }
     }
-    if let Ok(entries) = fs::read_dir(story_save_dir) {
-        let mut slots: Vec<PathBuf> = entries
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| {
-                p.is_file()
-                    && p.file_name()
-                        .and_then(|s| s.to_str())
-                        .is_some_and(|n| n.starts_with("slot-") && n.ends_with(".json"))
-            })
-            .collect();
-        slots.sort();
-        files.extend(slots);
-    }
-    let auto_dir = story_save_dir.join("auto");
-    if let Ok(entries) = fs::read_dir(&auto_dir) {
-        let mut autos: Vec<PathBuf> = entries
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| p.is_file() && p.extension().is_some_and(|e| e == "json"))
-            .collect();
-        autos.sort();
-        files.extend(autos);
-    }
-    files
+    files.sort();
+    Ok(files)
 }
 
 /// Dry-run verifies ALL player saves against candidate story & direction scripts.
@@ -418,7 +431,7 @@ pub(crate) fn verify_saves_with_director(
         .filter_map(|alias| Some((alias.clone(), engine.node_by_id(alias)?.id.clone())))
         .collect();
 
-    let save_paths = collect_work_saves(story_save_dir);
+    let save_paths = collect_work_saves(story_save_dir)?;
     let mut report = SaveGateReport::default();
 
     for path in save_paths {
@@ -497,6 +510,9 @@ pub(crate) fn verify_saves_with_director(
         })();
 
         if let Err(err) = check {
+            if err.is::<std::io::Error>() {
+                return Err(err).context("读取存档失败");
+            }
             report.incompatible.push((path, format!("{err:#}")));
         }
     }
@@ -643,7 +659,7 @@ pub fn apply_content_pack(
     )?;
 
     // Reload registry according to effective timing!
-    let next_state = store.load_readonly();
+    let next_state = store.load_checked()?;
     let mut reg = REGISTRY.write().unwrap();
     let slot = reg.entry(work.clone()).or_default();
     slot.root = Some(
@@ -653,6 +669,7 @@ pub fn apply_content_pack(
             .unwrap(),
     );
 
+    slot.title_retry_deferred = false;
     if report.needs_title_switch {
         slot.staged_for_title = Some(next_state);
     } else {
@@ -758,6 +775,31 @@ mod tests {
     }
 
     #[test]
+    fn save_scan_distinguishes_absent_and_unreadable_directories() -> Result<()> {
+        let root = temp_dir("save-scan");
+        let saves = root.join("saves");
+        assert!(collect_work_saves(&saves)?.is_empty());
+        fs::create_dir(&saves)?;
+        fs::write(saves.join("auto"), b"blocked")?;
+        assert!(collect_work_saves(&saves).is_err());
+        fs::remove_file(saves.join("auto"))?;
+        fs::create_dir(saves.join("auto"))?;
+        for name in [
+            "resume.json",
+            "quick.json",
+            "slot-1.json",
+            "auto/1.json",
+            "settings.json",
+            "slot-1.json.bak",
+        ] {
+            fs::write(saves.join(name), b"save")?;
+        }
+        assert_eq!(collect_work_saves(&saves)?.len(), 4);
+        fs::remove_dir_all(root)?;
+        Ok(())
+    }
+
+    #[test]
     fn overlay_credits_reject_invalid_dimensions_and_incomplete_photo_lists() {
         let bytes = include_bytes!("../assets/cinematics/true-credits/layout.json");
         crate::credits::validate_layout(bytes).unwrap();
@@ -774,7 +816,7 @@ mod tests {
         fs::create_dir_all(save_dir.join("auto")).unwrap();
 
         let base_story = crate::story::EMBEDDED_STORY;
-        let base_dir = include_str!("../assets/direction/opening.json");
+        let base_dir = crate::direction::EMBEDDED_DIRECTION;
         let mut engine = Engine::parse(base_story).unwrap();
         let mut director = Director::parse(base_dir).unwrap();
 

@@ -886,6 +886,12 @@ fn main() -> Result<()> {
         !(std::env::args().any(|a| a == "--x11") && std::env::args().any(|a| a == "--wayland")),
         "请只选择一种 Linux 窗口后端：--x11 或 --wayland"
     );
+    if !smoke
+        && verify_update_marker.is_none()
+        && let Err(error) = updates::cleanup_stale_staged_games(env!("CARGO_PKG_VERSION"))
+    {
+        eprintln!("清理旧版本更新暂存失败：{error:#}");
+    }
     let save_dir = if smoke {
         std::env::temp_dir().join(format!("clannad-runtime-smoke-{}", std::process::id()))
     } else {
