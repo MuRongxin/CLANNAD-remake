@@ -222,7 +222,7 @@ impl Presentation {
                 && caption(&g.heading, 28)
                 && caption(&g.empty, 30)
                 && g.order.iter().collect::<HashSet<_>>().len() == g.order.len()
-                && self.music.heading.as_deref().is_none_or(|s| caption(s, 12))
+                && self.music.heading.as_deref().is_none_or(|s| caption(s, 16))
                 && self.music.names.values().all(|s| caption(s, 60)),
             "篇章鉴赏页设置无效"
         );
