@@ -72,6 +72,23 @@ pub fn downloads_dir() -> Result<PathBuf> {
     Ok(data_local_dir()?.join("downloads"))
 }
 
+pub fn cleanup_apks_after_launch() {
+    static START: std::sync::Once = std::sync::Once::new();
+    START.call_once(|| {
+        if let Ok(root) = downloads_dir() {
+            let _ = std::thread::Builder::new()
+                .name("apk-cleanup".into())
+                .spawn(move || {
+                    if let Err(e) =
+                        clannad_update::self_update::cleanup_installed_apks(&root, VERSION)
+                    {
+                        eprintln!("清理旧安装包失败：{e:#}");
+                    }
+                });
+        }
+    });
+}
+
 pub fn expansion_store() -> Result<ExpansionStore> {
     Ok(ExpansionStore::new(data_local_dir()?))
 }
@@ -581,9 +598,14 @@ pub fn apk_digest(a: &PlatformArtifact) -> Option<&str> {
         .then_some(apk.sha256.as_str())
 }
 
-pub fn prepare_apk_install(target_version: &str, digest: &str) -> Result<PathBuf> {
+pub fn prepare_apk_install(
+    target_version: &str,
+    digest: &str,
+    progress: impl FnMut(u64, u64),
+) -> Result<PathBuf> {
+    use clannad_update::self_update::reverify_staged_with_progress;
     let dir = staged_root(&downloads_dir()?, target_version);
-    let staged = reverify_staged_update(&dir, &TrustStore::default())
+    let staged = reverify_staged_with_progress(&dir, &TrustStore::default(), progress)
         .and_then(|staged| {
             ensure!(
                 staged.matches_payload(
@@ -595,11 +617,16 @@ pub fn prepare_apk_install(target_version: &str, digest: &str) -> Result<PathBuf
             );
             Ok(staged)
         })
-        .inspect_err(|_| {
-            // A failed deferred install must offer Download again.
+        .map_err(|err| {
+            if let Some(io) = err.downcast_ref::<std::io::Error>()
+                && io.kind() != std::io::ErrorKind::NotFound
+            {
+                return err.context("暂时无法读取安装包，请稍后再试");
+            }
+            // Missing or invalid payloads must offer Download again.
             let _ = fs::remove_file(dir.join("staged.json"));
-        })
-        .context("安装前重新校验失败，请重新下载安装包")?;
+            err.context("安装前重新校验失败，请重新下载安装包")
+        })?;
     ensure!(
         staged.is_raw_file
             && staged.install_kind == clannad_update::manifest::InstallKind::AndroidApk,

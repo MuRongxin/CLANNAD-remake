@@ -205,7 +205,9 @@ impl Ui {
         match kind {
             Kind::Game => {
                 let item = self.updates.catalogue.game.as_ref()?;
-                if self.staged_game_version().is_some() {
+                if let Some(percent) = self.updates.apk_progress() {
+                    Some((true, format!("校验中 {percent}%")))
+                } else if self.staged_game_version().is_some() {
                     Some((true, format!("待安装 {}", item.tag)))
                 } else if item.newer_game(updates::VERSION) {
                     Some((true, format!("可更新至 {}", item.tag)))
@@ -1121,9 +1123,12 @@ impl Ui {
         };
         let need = item.newer_game(updates::VERSION);
         let staged = self.staged_game_version();
+        let checking = self.updates.apk_progress();
         let title = format!(
             "{} {}",
-            if staged.is_some() {
+            if checking.is_some() {
+                "正在校验安装包"
+            } else if staged.is_some() {
                 "新版本已就绪"
             } else if need {
                 "发现新版本"
@@ -1147,15 +1152,29 @@ impl Ui {
         }
 
         let mut notes = Vec::new();
+        if let Some(job) = &self.updates.verifying {
+            notes.push(if job.launch_on_ready {
+                "校验通过后将保存进度并打开系统安装器。离开此页后只保留安装包。".into()
+            } else {
+                "本次校验完成后不会自动安装，届时可再次点击「立即安装」。".into()
+            });
+        } else if let Some((tag, message)) = &self.updates.apk_note
+            && tag == &item.tag
+        {
+            notes.push(message.clone());
+        }
         if let Some(note) = &self.updates.status_note {
             notes.push(note.clone());
         }
-        if staged.is_some() {
-            notes.push("选择「立即安装」将重新校验 APK、保存进度并打开系统安装器。请按系统提示允许安装。".into());
+        if staged.is_some() && checking.is_none() {
+            notes.push(
+                "选择「立即安装」将重新校验 APK、保存进度并打开系统安装器。请按系统提示允许安装。"
+                    .into(),
+            );
             notes.push(
                 "选择「稍后安装」会保留已下载版本，下次安装前重新校验，无需重复下载。".into(),
             );
-        } else if need {
+        } else if need && checking.is_none() {
             if let Some((_, art)) = self.updates.catalogue.game_v2.as_ref() {
                 notes.push(format!(
                     "需磁盘空间：{}　·　生效时机：确认安装并重启程序后生效",
@@ -1172,7 +1191,7 @@ impl Ui {
             notes.extend(item.notes.iter().cloned());
         }
 
-        let footer = if staged.is_some() {
+        let footer = if staged.is_some() || checking.is_some() {
             Footer::Pair
         } else if need {
             if self.updates.catalogue.game_v2.is_some() {
@@ -1186,6 +1205,19 @@ impl Ui {
         let (paper, layout) = self.update_card(f, title, info, footer);
         self.draw_update_notes(f, &notes, layout.card[1]);
 
+        if let Some(percent) = checking {
+            self.draw_update_action(f, layout.cancel, Control::InstallLater, "稍后安装", false);
+            label_at(
+                f,
+                "apk_progress",
+                format!("校验中 {percent}%"),
+                layout.accept,
+                18.,
+                paper.accent,
+                false,
+            );
+            return;
+        }
         if staged.is_some() {
             for (rect, action, caption) in [
                 (layout.cancel, Control::InstallLater, "稍后安装"),

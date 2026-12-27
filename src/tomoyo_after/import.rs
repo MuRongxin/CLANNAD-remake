@@ -31,10 +31,64 @@ pub fn edition() -> Result<PathBuf> {
 
 // Keep the previous verified import until the replacement is fully validated.
 pub(super) struct Staging(pub PathBuf);
+const COPYING: &str = ".copying";
 impl Drop for Staging {
     fn drop(&mut self) {
         if !self.0.as_os_str().is_empty() {
             let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+}
+
+// discover() stores canonical paths. Android can expose the same app files
+// through /data/data and /data/user/0, so compare canonical paths here too.
+fn reserve_import_slot(parent: &Path, saved: &Path) -> Result<Staging> {
+    fs::create_dir_all(parent)?;
+    ensure!(!parent.is_symlink(), "原版资源缓存目录无效");
+    let parent = parent.canonicalize()?;
+    let a = parent.join("a");
+    let b = parent.join("b");
+    let dest = if !a.try_exists()? {
+        a
+    } else if !b.try_exists()? {
+        b
+    } else {
+        // After an interrupted copy both slots may exist. Never guess which
+        // one to erase if we cannot identify the last successful import.
+        let inactive = if let Some(previous) = crate::settings::read_json::<PathBuf>(saved)? {
+            let previous = previous
+                .canonicalize()
+                .context("无法确认上次导入的目录，已保留原版资源")?;
+            ensure!(
+                previous == a || previous == b,
+                "导入目录不匹配，已保留原版资源"
+            );
+            if previous == a { b } else { a }
+        } else {
+            // Repeated interruptions before the first successful import.
+            [a, b]
+                .into_iter()
+                .find(|path| path.join(COPYING).is_file())
+                .context("无法确定上次导入的目录，已保留原版资源")?
+        };
+        ensure!(!inactive.is_symlink(), "备用资源目录无效");
+        fs::remove_dir_all(&inactive)?;
+        inactive
+    };
+    fs::create_dir(&dest)?;
+    let stage = Staging(dest);
+    fs::File::create_new(stage.0.join(COPYING))?;
+    Ok(stage)
+}
+
+pub(super) fn finish_import(parent: &Path, installed: &Path) {
+    if !parent.is_symlink()
+        && let Ok(parent) = parent.canonicalize()
+    {
+        let (a, b) = (parent.join("a"), parent.join("b"));
+        if installed == a || installed == b {
+            let _ = fs::remove_file(installed.join(COPYING));
+            let _ = fs::remove_dir_all(if installed == a { b } else { a });
         }
     }
 }
@@ -48,17 +102,8 @@ pub(super) fn import_tree(
     use crate::{android_updates::chapter_entries, audio::documents};
     let required = ["koe", "bgm", "wav", "mov", "g00"];
     let parent = crate::updates::data_local_dir()?.join("player-tomoyo-after");
-    let previous = crate::settings::read_json::<PathBuf>(saved).ok().flatten();
-    let dest = if previous.as_ref() == Some(&parent.join("a")) {
-        parent.join("b")
-    } else {
-        parent.join("a")
-    };
-    if dest.exists() {
-        fs::remove_dir_all(&dest)?;
-    }
-    fs::create_dir_all(&dest)?;
-    let guard = Staging(dest.clone());
+    let guard = reserve_import_slot(&parent, saved)?;
+    let dest = &guard.0;
     let mut queue = VecDeque::from([(tree, 0)]);
     let mut root = None;
     let mut visited = 0;
@@ -448,6 +493,37 @@ pub fn load(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn interrupted_import_never_overwrites_the_saved_copy() -> Result<()> {
+        let root = std::env::temp_dir().join(format!("ta-retry-{}", std::process::id()));
+        let saved = root.join("tomoyo-after.json");
+        let parent = root.join("player-tomoyo-after");
+        for _ in 0..3 {
+            let mut interrupted = reserve_import_slot(&parent, &saved)?;
+            interrupted.0.clear(); // process exited without running cleanup
+        }
+        let installed = parent.canonicalize()?.join("a");
+        finish_import(&parent, &installed);
+        assert!(!installed.join(COPYING).exists());
+        for slot in ["a", "b"] {
+            fs::create_dir_all(parent.join(slot))?;
+            fs::write(parent.join(slot).join("SEEN.TXT"), slot)?;
+        }
+        fs::write(&saved, b"bad json")?;
+        assert!(reserve_import_slot(&parent, &saved).is_err());
+        assert_eq!(fs::read(parent.join("b/SEEN.TXT"))?, b"b");
+        let alias = root.join("alias");
+        std::os::unix::fs::symlink(parent.canonicalize()?, &alias)?;
+        fs::write(&saved, serde_json::to_vec(&alias.join("a"))?)?;
+        let stage = reserve_import_slot(&parent, &saved)?;
+        assert_eq!(stage.0, parent.canonicalize()?.join("b"));
+        drop(stage);
+        assert_eq!(fs::read(parent.join("a/SEEN.TXT"))?, b"a");
+        assert!(!parent.join("b").exists());
+        fs::remove_dir_all(root)?;
+        Ok(())
+    }
 
     #[test]
     fn ignores_unrelated_manifests_and_resolves_mixed_case_banks() -> Result<()> {

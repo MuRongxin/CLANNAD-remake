@@ -629,6 +629,7 @@ impl ApplicationHandler for App {
                     #[cfg(target_os = "android")]
                     if matches!(&drawn, Ok(true)) && presenting {
                         clannad_remake::overlay::confirm_healthy(&work);
+                        crate::updates::cleanup_apks_after_launch();
                         if !self.works.in_after(){self.original_audio.after_present(&mut self.ui);}
                     }
                     if let Err(error) = drawn {
@@ -875,6 +876,7 @@ impl App {
         self.active = active;
         #[cfg(target_os = "android")]
         if !active {
+            self.ui.defer_apk_install();
             self.pad.suspend();
             self.ui.gamepad(clannad_remake::gamepad::Event::Reset);
         }

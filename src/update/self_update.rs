@@ -71,6 +71,89 @@ pub fn staged_root(downloads_root: &Path, version: &str) -> PathBuf {
     downloads_root.join("staged-game").join(version)
 }
 
+/// Run only after the installed app has presented a frame. The installer opening
+/// or returning to the game is not evidence that an upgrade succeeded.
+pub fn cleanup_installed_apks(root: &Path, running: &str) -> Result<()> {
+    use crate::download::persist::{PersistedTask, task_dir};
+    let running = crate::parse_semver(running).context("当前版本无效")?;
+    let staging = root.join("staged-game");
+    if !staging.try_exists()? {
+        return Ok(());
+    }
+    reject_links(root, Path::new("staged-game"))?;
+    for entry in fs::read_dir(staging)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        let Some(version) = name.to_str() else {
+            continue;
+        };
+        if !entry.file_type()?.is_dir()
+            || version.starts_with('v')
+            || !crate::parse_semver(version).is_some_and(|v| v <= running)
+        {
+            continue;
+        }
+        let dir = entry.path();
+        let meta = dir.join("staged.json");
+        if !fs::symlink_metadata(&meta).is_ok_and(|m| m.is_file()) {
+            continue;
+        }
+        let Some(staged) = fs::read(&meta)
+            .ok()
+            .and_then(|b| serde_json::from_slice::<StagedGameUpdate>(&b).ok())
+        else {
+            continue;
+        };
+        let tag = format!("v{version}");
+        let Some(apk) = staged.payload_rel.to_str() else {
+            continue;
+        };
+        if staged.version != version
+            || staged.tag != tag
+            || staged.platform != "android-arm64"
+            || staged.install_kind != InstallKind::AndroidApk
+            || !staged.is_raw_file
+            || !apk.ends_with(".apk")
+            || staged.payload_rel.file_name() != Some(apk.as_ref())
+            || staged.files.len() != 1
+            || !staged.files.contains_key(apk)
+        {
+            continue;
+        }
+        let id = format!("game:{tag}");
+        let task = task_dir(root, &id);
+        if reject_links(root, &task.strip_prefix(root)?.join("state.json")).is_err() {
+            continue;
+        }
+        if task.try_exists()? {
+            let Ok(Some(saved)) = PersistedTask::load(&task) else {
+                continue;
+            };
+            if saved.task_id != id || !saved.completed || saved.paused || saved.last_error.is_some()
+            {
+                continue;
+            }
+            let sets = task.join("sets");
+            if sets.try_exists()? {
+                reject_links(&task, Path::new("sets"))?;
+                fs::remove_dir_all(sets)?;
+            }
+            fs::remove_file(task.join("state.json"))?;
+            let _ = fs::remove_dir(&task);
+        }
+        // Delete only files owned by this stage, with metadata last for retry.
+        for path in [dir.join(apk), dir.join("manifest.envelope.json"), meta] {
+            if let Err(e) = fs::remove_file(path)
+                && e.kind() != std::io::ErrorKind::NotFound
+            {
+                return Err(e.into());
+            }
+        }
+        let _ = fs::remove_dir(dir);
+    }
+    Ok(())
+}
+
 /// Finds the actual application root inside an unpacked desktop release directory.
 /// Release tarballs/zips wrap files inside a single top-level directory like
 /// `clannad-remake-v2.3.0-linux-x86_64/`.
@@ -138,7 +221,15 @@ pub fn stage_verified_update(
             .and_then(|s| s.to_str())
             .context("暂存文件名无效")?;
         let dst = dir.join(fname);
-        fs::copy(payload_source, &dst)?;
+        // Direct downloads and extracted APKs are private, verified files.
+        // Keep both paths for retries without storing a second copy of the APK.
+        let shared = install_kind == InstallKind::AndroidApk
+            && payload_source.starts_with(downloads_root)
+            && fs::symlink_metadata(payload_source)?.is_file()
+            && fs::hard_link(payload_source, &dst).is_ok();
+        if !shared {
+            fs::copy(payload_source, &dst)?;
+        }
         let (len, hash) = sha256_file(&dst)?;
         files.insert(fname.to_owned(), (len, hash));
         PathBuf::from(fname)
@@ -196,6 +287,15 @@ fn reject_links(base: &Path, rel: &Path) -> Result<()> {
 /// Re-verifies a deferred staged update before installing:
 /// checks Ed25519 signature of the saved manifest AND exact size + SHA-256 of every staged file.
 pub fn reverify_staged_update(staged_dir: &Path, trust: &TrustStore) -> Result<StagedGameUpdate> {
+    reverify_staged_with_progress(staged_dir, trust, |_, _| {})
+}
+
+/// Reports bytes read and expected length per signed file, never from a second pass.
+pub fn reverify_staged_with_progress(
+    staged_dir: &Path,
+    trust: &TrustStore,
+    mut progress: impl FnMut(u64, u64),
+) -> Result<StagedGameUpdate> {
     let meta_bytes = fs::read(staged_dir.join("staged.json")).context("未找到已暂存的游戏更新")?;
     let staged: StagedGameUpdate = serde_json::from_slice(&meta_bytes)?;
     ensure!(
@@ -251,7 +351,8 @@ pub fn reverify_staged_update(staged_dir: &Path, trust: &TrustStore) -> Result<S
         reject_links(staged_dir, &relative)?;
         let path = staged_dir.join(relative);
         let (actual_len, actual_sha) =
-            sha256_file(&path).with_context(|| format!("暂存文件缺失：{rel}"))?;
+            crate::sha256_file_with_progress(&path, |n| progress(n, *expected_len))
+                .with_context(|| format!("暂存文件缺失：{rel}"))?;
         ensure!(
             actual_len == *expected_len && actual_sha.eq_ignore_ascii_case(expected_sha),
             "暂存更新文件校验失败（已损坏或被修改）：{rel}"
@@ -523,6 +624,71 @@ mod tests {
     }
 
     #[test]
+    fn apk_cache_survives_cancellation_until_a_successful_upgrade() -> Result<()> {
+        use crate::download::persist::{PersistedTask, task_dir};
+        let root = std::env::temp_dir().join(format!("clannad-apks-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let stage = |version: &str| -> Result<_> {
+            let tag = format!("v{version}");
+            let id = format!("game:{tag}");
+            let task = task_dir(&root, &id);
+            fs::create_dir_all(task.join("sets/abc"))?;
+            let source = task.join("sets/abc/game.apk");
+            fs::write(&source, b"apk")?;
+            let mut saved = PersistedTask::new(id, tag.clone(), Default::default());
+            saved.completed = true;
+            saved.save(&task)?;
+            let (dir, _) = stage_verified_update(
+                &root,
+                version,
+                &tag,
+                "android-arm64",
+                InstallKind::AndroidApk,
+                b"",
+                &source,
+                true,
+            )?;
+            let apk = dir.join("game.apk");
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::MetadataExt;
+                assert_eq!(fs::metadata(&source)?.ino(), fs::metadata(&apk)?.ino());
+            }
+            Ok((apk, task, saved))
+        };
+        let (apk, task, _) = stage("2.2.9")?;
+        let (current, _, _) = stage("2.2.10")?;
+        let (future, _, _) = stage("2.2.11")?;
+        let (paused, paused_dir, mut saved) = stage("2.2.8")?;
+        saved.paused = true;
+        saved.save(&paused_dir)?;
+        let (partial, partial_dir, mut saved) = stage("2.2.7")?;
+        saved.completed = false;
+        saved.save(&partial_dir)?;
+        let (other, other_dir, mut saved) = stage("2.2.6")?;
+        saved.task_id = "content:main".into();
+        saved.save(&other_dir)?;
+        let (malformed, _, _) = stage("2.2.5")?;
+        fs::write(malformed.with_file_name("staged.json"), b"bad json")?;
+        let (extra, extra_dir, _) = stage("2.2.4")?;
+        let note = extra_dir.join("player.txt");
+        fs::write(&note, b"player")?;
+        let unrelated = root.join("user.apk");
+        fs::write(&unrelated, b"player")?;
+        cleanup_installed_apks(&root, "2.2.8")?;
+        assert!(apk.exists() && task.exists());
+        cleanup_installed_apks(&root, "2.2.10")?;
+        cleanup_installed_apks(&root, "2.2.10")?;
+        assert!(!apk.exists() && !task.exists() && !current.exists());
+        assert!(!extra.exists());
+        for p in [future, paused, partial, other, unrelated, malformed, note] {
+            assert!(p.is_file(), "unexpected deletion: {p:?}");
+        }
+        fs::remove_dir_all(root)?;
+        Ok(())
+    }
+
+    #[test]
     fn deferred_install_reverify_swap_rollback_and_user_data_preservation() {
         let root = std::env::temp_dir().join(format!("clannad-selfupd-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
@@ -555,7 +721,12 @@ mod tests {
         .unwrap();
 
         // Deferred install: re-verifies cleanly.
-        let verified = reverify_staged_update(&staged_dir, &trust).unwrap();
+        let mut progress = vec![];
+        let verified = reverify_staged_with_progress(&staged_dir, &trust, |n, total| {
+            progress.push((n, total));
+        })
+        .unwrap();
+        assert_eq!(progress, [(6, 6), (16, 16)]);
         let current = inventory_digest(&verified.files);
         assert!(verified.matches_payload("2.3.0", "linux-x86_64", &current));
         assert!(!verified.matches_payload("2.3.0", "linux-x86_64", &"a".repeat(64)));

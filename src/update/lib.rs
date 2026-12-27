@@ -86,6 +86,10 @@ pub fn sha256_bytes(data: &[u8]) -> String {
 }
 
 pub fn sha256_file(path: &Path) -> Result<(u64, String)> {
+    sha256_file_with_progress(path, |_| {})
+}
+
+fn sha256_file_with_progress(path: &Path, mut progress: impl FnMut(u64)) -> Result<(u64, String)> {
     let mut file = File::open(path).with_context(|| format!("无法打开文件 {}", path.display()))?;
     let mut hasher = Sha256::new();
     let mut buf = vec![0u8; 256 * 1024];
@@ -97,6 +101,7 @@ pub fn sha256_file(path: &Path) -> Result<(u64, String)> {
         }
         total += n as u64;
         hasher.update(&buf[..n]);
+        progress(total);
     }
     Ok((total, format!("{:x}", hasher.finalize())))
 }

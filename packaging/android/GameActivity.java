@@ -266,8 +266,28 @@ public final class GameActivity extends NativeActivity {
 
     public String listChapterFiles(String uri) throws Exception { return originalAudio.listChapter(uri); }
 
+    private boolean canInstallApk() {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+                || getPackageManager().canRequestPackageInstalls();
+    }
+
+    // Called only for an explicit tap. Returning from Settings must never
+    // resume an install automatically; the APK is rechecked on the next tap.
+    public int requestInstallPermission() {
+        try {
+            if (canInstallApk()) return 1;
+            if (isFinishing() || isDestroyed() || !hasWindowFocus()) return -1;
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    android.net.Uri.parse("package:" + getPackageName())));
+            return 0;
+        } catch (RuntimeException unavailable) {
+            return -1;
+        }
+    }
+
     public boolean installVerifiedApk(String path) {
         try {
+            if (!canInstallApk() || isFinishing() || isDestroyed() || !hasWindowFocus()) return false;
             java.io.File apk = new java.io.File(path).getCanonicalFile();
             android.net.Uri uri = new android.net.Uri.Builder().scheme("content")
                     .authority(UpdateApkProvider.AUTHORITY)

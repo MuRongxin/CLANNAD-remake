@@ -10,6 +10,10 @@ use clannad_update::{
 };
 use std::{
     sync::mpsc::{self, Receiver, TryRecvError},
+    sync::{
+        Arc,
+        atomic::{AtomicU8, Ordering},
+    },
     time::Instant,
 };
 use winit::keyboard::{Key, NamedKey};
@@ -152,6 +156,13 @@ struct PatchJob {
     result: Receiver<anyhow::Result<usize>>,
 }
 
+struct ApkVerification {
+    tag: String,
+    progress: Arc<AtomicU8>,
+    worker: std::thread::JoinHandle<anyhow::Result<std::path::PathBuf>>,
+    launch_on_ready: bool,
+}
+
 pub(super) struct State {
     patch_job: Option<PatchJob>,
     patch_message: Option<String>,
@@ -159,7 +170,8 @@ pub(super) struct State {
     pub(super) catalogue: Catalogue,
     request: Option<Receiver<anyhow::Result<Catalogue>>>,
     browser: Option<Receiver<bool>>,
-    verifying: Option<std::thread::JoinHandle<anyhow::Result<std::path::PathBuf>>>,
+    verifying: Option<ApkVerification>,
+    apk_note: Option<(String, String)>,
     failed: bool,
     pane: Option<Pane>,
     focus: Option<Control>,
@@ -183,6 +195,7 @@ impl Default for State {
             request: None,
             browser: None,
             verifying: None,
+            apk_note: None,
             failed: false,
             pane: None,
             focus: None,
@@ -226,9 +239,19 @@ impl State {
     }
     pub(super) fn leave_view(&mut self) {
         self.pane = None;
-        self.verifying = None;
+        self.defer_install();
         self.dragging = false;
         self.focus = None;
+    }
+    fn defer_install(&mut self) {
+        if let Some(job) = &mut self.verifying {
+            job.launch_on_ready = false;
+        }
+    }
+    fn apk_progress(&self) -> Option<u8> {
+        self.verifying
+            .as_ref()
+            .map(|job| job.progress.load(Ordering::Relaxed))
     }
     pub(super) fn scrollable(&self) -> bool {
         matches!(self.pane, Some(Pane::Detail(_))) && self.max_offset > 0. && !self.dragging
@@ -474,35 +497,112 @@ impl Ui {
         }
     }
 
-    pub(super) fn poll_updates(&mut self) {
-        self.poll_patch();
-        if self
+    pub(crate) fn defer_apk_install(&mut self) {
+        self.updates.defer_install();
+    }
+
+    fn start_apk_verification(&mut self) -> anyhow::Result<()> {
+        use anyhow::Context;
+        if self.updates.verifying.is_some() {
+            return Ok(());
+        }
+        let version = self
+            .staged_game_version()
+            .context("安装包不可用，请重新下载")?;
+        let hash = self
+            .updates
+            .catalogue
+            .game_v2
+            .as_ref()
+            .and_then(|(_, a)| updates::apk_digest(a))
+            .context("更新清单缺少安装包摘要")?
+            .to_owned();
+        self.updates.apk_note = None;
+        self.updates.offset = 0.;
+        if !crate::android_updates::request_install_permission()? {
+            self.updates.status_note =
+                Some("请允许 remake 安装未知应用，返回后再点「立即安装」。".into());
+            return Ok(());
+        }
+        let tag = format!("v{version}");
+        let progress = Arc::new(AtomicU8::new(0));
+        let counter = progress.clone();
+        let worker = std::thread::Builder::new()
+            .name("verify-apk".into())
+            .spawn(move || {
+                updates::prepare_apk_install(&version, &hash, |n, total| {
+                    // Reserve completion for a matching signature and digest.
+                    let percent = n.saturating_mul(100) / total.max(1);
+                    counter.store(percent.min(99) as u8, Ordering::Relaxed);
+                })
+            })
+            .context("无法启动安装包校验")?;
+        self.updates.verifying = Some(ApkVerification {
+            tag,
+            progress,
+            worker,
+            launch_on_ready: true,
+        });
+        self.updates.status_note = None;
+        self.updates.focus = Some(Control::Close);
+        Ok(())
+    }
+
+    fn poll_apk_verification(&mut self) {
+        if !self
             .updates
             .verifying
             .as_ref()
-            .is_some_and(|job| job.is_finished())
+            .is_some_and(|job| job.worker.is_finished())
         {
-            let result = self
+            return;
+        }
+        let job = self.updates.verifying.take().unwrap();
+        let in_detail = self.view == View::Settings
+            && matches!(self.updates.pane, Some(Pane::Detail(Kind::Game)))
+            && self
                 .updates
-                .verifying
-                .take()
-                .unwrap()
-                .join()
-                .unwrap_or_else(|_| Err(anyhow::anyhow!("校验安装包时出现异常")));
-            if matches!(self.updates.pane, Some(Pane::Detail(Kind::Game))) {
-                self.updates.status_note = result
-                    .and_then(|path| {
-                        self.save_before_update()?;
-                        crate::android_updates::install(&path)
-                    })
-                    .err()
-                    .map(|e| format!("{e:#}"));
-            }
+                .catalogue
+                .game
+                .as_ref()
+                .is_some_and(|g| g.tag == job.tag);
+        let result = job
+            .worker
+            .join()
+            .unwrap_or_else(|_| Err(anyhow::anyhow!("校验安装包时出现异常")))
+            .and_then(|path| {
+                if !in_detail || !job.launch_on_ready {
+                    return Ok("安装包已校验并保留。请在「游戏程序」中点「立即安装」。");
+                }
+                self.save_before_update()?;
+                crate::android_updates::install(&path)?;
+                Ok("已打开系统安装器。如已取消，可再次选择「立即安装」。")
+            });
+        let message = match result {
+            Ok(note) => note.to_owned(),
+            Err(e) => format!("{e:#}"),
+        };
+        if in_detail {
+            self.updates.offset = 0.;
+            self.updates.dragging = false;
+            self.buttons.clear();
+        } else {
+            self.notify(&message);
         }
-        if self.view == View::Title || (self.view == View::Settings && self.previous == View::Title)
-        {
-            self.activate_pending_updates();
+        self.updates.apk_note = Some((job.tag, message));
+    }
+
+    pub(super) fn report_title_activation(&mut self, message: String) {
+        if matches!(self.updates.pane, Some(Pane::Detail(Kind::Content))) {
+            self.updates.status_note = Some(message.clone());
+            self.updates.offset = 0.;
         }
+        self.notify(message);
+    }
+
+    pub(super) fn poll_updates(&mut self) {
+        self.poll_patch();
+        self.poll_apk_verification();
         if let Some((task_id, outcome)) = updates::take_install_event() {
             if task_id == updates::content_task_id(&WorkId::Main)
                 && clannad_remake::content::active_work() == WorkId::Main
@@ -526,6 +626,11 @@ impl Ui {
                 self.buttons.clear();
             }
             self.notify(msg);
+        }
+        // The activation outcome supersedes "downloaded, waiting for title".
+        if self.view == View::Title || (self.view == View::Settings && self.previous == View::Title)
+        {
+            self.activate_pending_updates();
         }
         if let Some(rx) = &self.updates.request {
             match rx.try_recv() {
@@ -641,6 +746,10 @@ impl Ui {
         let work = clannad_remake::content::active_work();
         match kind {
             Kind::Game => {
+                if self.updates.verifying.is_some() {
+                    return;
+                }
+                self.updates.apk_note = None;
                 if let (Some((rel, art)), Some(env)) = (
                     self.updates.catalogue.game_v2.as_ref(),
                     self.updates.catalogue.signed_v2.as_ref(),
@@ -801,27 +910,8 @@ impl Ui {
                 }
             }
             (Some(Pane::Detail(Kind::Game)), InstallNow) => {
-                if let Some(ver) = self.staged_game_version()
-                    && let Some(digest) = self
-                        .updates
-                        .catalogue
-                        .game_v2
-                        .as_ref()
-                        .and_then(|(_, a)| updates::apk_digest(a))
-                {
-                    if self.updates.verifying.is_none() {
-                        let hash = digest.to_owned();
-                        match std::thread::Builder::new()
-                            .name("verify-apk".into())
-                            .spawn(move || updates::prepare_apk_install(&ver, &hash))
-                        {
-                            Ok(job) => {
-                                self.updates.verifying = Some(job);
-                                self.updates.status_note = Some("正在校验 APK，请稍候…".into());
-                            }
-                            Err(e) => self.updates.status_note = Some(format!("无法启动校验：{e}")),
-                        }
-                    }
+                if let Err(e) = self.start_apk_verification() {
+                    self.updates.status_note = Some(format!("{e:#}"));
                 }
             }
             (Some(Pane::Detail(Kind::Game)), InstallLater) => {
@@ -903,6 +993,7 @@ impl Ui {
                 }
             }
             (Some(Pane::Detail(kind)), Back) => {
+                self.updates.defer_install();
                 self.updates.pane = Some(Pane::Menu);
                 self.updates.focus = Some(Details(kind));
                 self.updates.dragging = false;
@@ -954,7 +1045,9 @@ impl Ui {
                 } else {
                     match kind {
                         Kind::Game => {
-                            if self.staged_game_version().is_some() {
+                            if self.updates.verifying.is_some() {
+                                actions.extend([InstallLater, Close]);
+                            } else if self.staged_game_version().is_some() {
                                 actions.extend([InstallLater, InstallNow, Close]);
                             } else if self.can_download_game() {
                                 actions.extend([Back, CycleRoute, Download, Close]);
@@ -1130,6 +1223,42 @@ mod tests {
         }
         assert!(validate_update_asset(UiAsset, "assets/ui/icons/controls.png", &[]).is_ok());
         assert!(validate_update_asset(UiAsset, "assets/ui/unknown.png", &[]).is_err());
+    }
+
+    #[test]
+    fn apk_verification_survives_dismissal_without_rearming_install() {
+        let (mut ui, path) = temporary_ui("apk-defer");
+        ui.view = View::Settings;
+        ui.updates.catalogue = example();
+        for action in [Control::Back, Control::InstallLater, Control::Close] {
+            ui.updates.pane = Some(Pane::Detail(Kind::Game));
+            ui.updates.verifying = Some(ApkVerification {
+                tag: "v99.5.0".into(),
+                progress: Arc::new(AtomicU8::new(37)),
+                launch_on_ready: true,
+                worker: std::thread::spawn(|| Ok("test.apk".into())),
+            });
+            ui.update_control(Control::InstallNow);
+            assert_eq!(ui.updates.apk_progress(), Some(37));
+            ui.update_control(action);
+            let job = ui.updates.verifying.as_ref().unwrap();
+            assert!(!job.launch_on_ready);
+            while !job.worker.is_finished() {
+                std::thread::yield_now();
+            }
+            ui.updates.pane = Some(Pane::Detail(Kind::Game));
+            ui.poll_apk_verification();
+            assert!(ui.updates.verifying.is_none());
+            assert!(
+                ui.updates
+                    .apk_note
+                    .as_ref()
+                    .unwrap()
+                    .1
+                    .contains("已校验并保留")
+            );
+        }
+        let _ = std::fs::remove_dir_all(path);
     }
 
     #[test]

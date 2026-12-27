@@ -23,6 +23,23 @@ fn launch(method: &str, value: &str) -> Result<bool> {
             .z()?)
     })
 }
+/// False means the per-app permission screen was opened.
+pub fn request_install_permission() -> Result<bool> {
+    let status = with_env(|env, activity| {
+        Ok(env
+            .call_method(activity, "requestInstallPermission", "()I", &[])?
+            .i()?)
+    })
+    .context("无法检查安装权限")?;
+    match status {
+        1 => Ok(true),
+        0 => Ok(false),
+        _ => anyhow::bail!(
+            "无法打开权限设置。请在系统设置中允许 remake 安装未知应用，再点击「立即安装」。"
+        ),
+    }
+}
+
 pub fn install(path: &Path) -> Result<()> {
     ensure!(
         launch("installVerifiedApk", path_text(path)?)?,

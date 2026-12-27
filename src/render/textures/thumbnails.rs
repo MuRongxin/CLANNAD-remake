@@ -221,7 +221,7 @@ mod tests {
         image::codecs::webp::WebPEncoder::new_lossless(&mut bytes)
             .encode(image.as_raw(), 900, 450, image::ExtendedColorType::Rgba8)
             .unwrap();
-        let preview = decode(&bytes).unwrap();
+        let preview = decode(1, &bytes).unwrap();
         assert_eq!(preview.dimensions(), (384, 192));
         assert_eq!(preview.get_pixel(100, 100), &Rgba([40, 80, 120, 128]));
     }

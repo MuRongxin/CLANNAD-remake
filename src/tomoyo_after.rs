@@ -238,13 +238,7 @@ impl Works {
         {
             eprintln!("外传资源目录未能保存：{e}");
         } else if let Ok(data) = crate::updates::data_local_dir() {
-            let parent = data.join("player-tomoyo-after");
-            for slot in ["a", "b"] {
-                let path = parent.join(slot);
-                if dir.parent() == Some(parent.as_path()) && path != dir {
-                    let _ = std::fs::remove_dir_all(path);
-                }
-            }
+            import::finish_import(&data.join("player-tomoyo-after"), &dir);
         }
         after.initialize_book(presentation);
         ui.audio.suspend_title();
