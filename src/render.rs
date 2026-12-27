@@ -577,8 +577,17 @@ impl Renderer {
                 }
                 if startup.use_vulkan {
                     eprintln!("Using Vulkan after an incomplete DX12 startup");
-                    open_device(wgpu::Backends::VULKAN).await
-                        .context("上次 DirectX 12 启动未完成，Vulkan 也不可用。请更新显卡驱动后使用 --dx12 重试。")?
+                    match open_device(wgpu::Backends::VULKAN).await {
+                        Ok(gpu) => gpu,
+                        Err(vulkan) => {
+                            eprintln!("Vulkan 初始化失败，重试 DirectX 12：{vulkan:#}");
+                            open_device(wgpu::Backends::DX12).await.with_context(|| {
+                                format!(
+                                    "上次 DirectX 12 启动未完成，Vulkan 和 DirectX 12 都不可用（Vulkan：{vulkan:#}）。请更新显卡驱动后使用 --dx12 重试。"
+                                )
+                            })?
+                        }
+                    }
                 } else {
                     match open_device(wgpu::Backends::DX12).await {
                         Ok(gpu) => gpu,
