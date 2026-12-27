@@ -383,7 +383,6 @@ impl Ui {
 
     pub(crate) fn from_story(save_dir: PathBuf, loaded: LoadedStory) -> anyhow::Result<Self> {
         let LoadedStory { engine, mut director, archive } = loaded;
-        let content = clannad_remake::content::active();
         let font_preferences_path = save_dir.join("font-settings.json");
         let (font_preferences, font_error) = match FontPreferences::load(&font_preferences_path) {
             Ok(preferences) => (preferences, None),

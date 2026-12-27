@@ -109,7 +109,7 @@ pub(super) fn import_tree(
         let mut files = BTreeMap::new();
         for entry in fs::read_dir(&dirs[sub])? {
             let entry = entry?;
-            if !entry.file_type()?.is_dir() {
+            if entry.file_type()?.is_file() {
                 ensure!(
                     files
                         .insert(entry.file_name().to_string_lossy().to_ascii_lowercase(), entry.path())
@@ -129,7 +129,7 @@ pub(super) fn import_tree(
             let alt = name.strip_suffix(".nwk").map(|s| format!("{s}.ovk"));
             let chosen = alt
                 .as_deref()
-                .filter(|alternative| !files.contains_key(name))
+                .filter(|_| !files.contains_key(name))
                 .unwrap_or(name);
             let path = files
                 .get(chosen)

@@ -181,10 +181,10 @@ impl Audio {
     pub fn set_stream_active(&mut self, active: bool) -> bool {
         self.device.as_mut().is_some_and(|device| device.active(active))
     }
-    /// On iOS the CoreAudio output is owned by `Audio`. Suspending releases the
-    /// device so the other work can attach its own output; reactivating reports
-    /// whether a live device still exists, otherwise the caller rebuilds audio.
-    #[cfg(target_os = "ios")]
+    /// On iOS/desktop the audio output is owned by `Audio`. Suspending releases
+    /// the device so the other work can attach its own output; reactivating
+    /// reports whether a live device still exists, otherwise the caller rebuilds audio.
+    #[cfg(not(target_os = "android"))]
     pub fn set_stream_active(&mut self, active: bool) -> bool {
         if active {
             self.device.is_some()

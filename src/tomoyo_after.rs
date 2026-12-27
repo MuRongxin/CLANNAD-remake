@@ -82,7 +82,7 @@ fn prepare(saved: &Path, retry: bool, progress: import::Progress) -> Result<Opti
             presentation,
         }));
     }
-    let mut staging = None;
+    let mut staging: Option<import::Staging> = None;
     let dir = match locate(saved, retry) {
         Some(p) => p,
         None => {

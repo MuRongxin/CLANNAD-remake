@@ -209,7 +209,8 @@ static int convert(const char *source, const char *video_path, const char *wav_p
     int video_stream = av_find_best_stream(format, AVMEDIA_TYPE_VIDEO, -1, -1, &video_codec, 0);
     int audio_stream = av_find_best_stream(format, AVMEDIA_TYPE_AUDIO, -1, -1, &audio_codec, 0);
     if (video_stream < 0 || audio_stream < 0 || !video_codec || !audio_codec ||
-        video_codec->id != AV_CODEC_ID_MPEG1VIDEO || audio_codec->id != AV_CODEC_ID_MP2)
+        (video_codec->id != AV_CODEC_ID_MPEG1VIDEO && video_codec->id != AV_CODEC_ID_MPEG2VIDEO) ||
+        audio_codec->id != AV_CODEC_ID_MP2)
         goto done;
 
     video_decoder = avcodec_alloc_context3(video_codec);

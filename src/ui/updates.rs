@@ -163,6 +163,9 @@ pub(super) struct State {
     browser: Option<Receiver<bool>>,
     /// iPad exports verify the staged IPA/resource pack off the UI thread.
     verifying: Option<std::thread::JoinHandle<anyhow::Result<(std::path::PathBuf, std::path::PathBuf)>>>,
+    /// iPad exports copy the verified package into staging and show the system
+    /// export sheet on a worker thread (the picker blocks until dismissed).
+    exporting: Option<std::thread::JoinHandle<anyhow::Result<bool>>>,
     failed: bool,
     pane: Option<Pane>,
     focus: Option<Control>,
@@ -186,6 +189,7 @@ impl Default for State {
             request: None,
             browser: None,
             verifying: None,
+            exporting: None,
             failed: false,
             pane: None,
             focus: None,
@@ -233,6 +237,7 @@ impl State {
     pub(super) fn leave_view(&mut self) {
         self.pane = None;
         self.verifying = None;
+        self.exporting = None;
         self.dragging = false;
         self.focus = None;
     }
@@ -501,10 +506,42 @@ impl Ui {
                 .join()
                 .unwrap_or_else(|_| Err(anyhow::anyhow!("校验安装包时出现异常")));
             if matches!(self.updates.pane, Some(Pane::Detail(Kind::Game))) {
-                self.updates.status_note = Some(match result.and_then(|(ipa, pak)| {
+                let started = result.and_then(|(ipa, pak)| {
                     self.save_before_update()?;
-                    crate::ios_updates::export_install_package(&ipa, &pak)
-                }) {
+                    std::thread::Builder::new()
+                        .name("export-ipa".into())
+                        .spawn(move || crate::ios_updates::export_install_package(&ipa, &pak))
+                        .map_err(anyhow::Error::from)
+                });
+                match started {
+                    Ok(job) => {
+                        self.updates.exporting = Some(job);
+                        self.updates.status_note =
+                            Some("正在导出未签名 IPA 与 standard.pak，请稍候…".into());
+                    }
+                    Err(error) => {
+                        self.updates.status_note = Some(format!("{error:#}"));
+                    }
+                }
+                self.buttons.clear();
+            }
+        }
+        #[cfg(target_os = "ios")]
+        if self
+            .updates
+            .exporting
+            .as_ref()
+            .is_some_and(|job| job.is_finished())
+        {
+            let result = self
+                .updates
+                .exporting
+                .take()
+                .unwrap()
+                .join()
+                .unwrap_or_else(|_| Err(anyhow::anyhow!("导出安装包时出现异常")));
+            if matches!(self.updates.pane, Some(Pane::Detail(Kind::Game))) {
+                self.updates.status_note = Some(match result {
                     Ok(true) => crate::ios_updates::install_instructions().to_owned(),
                     Ok(false) => "已取消导出；安装包仍然保留，可稍后再次点「立即安装」。".to_owned(),
                     Err(error) => format!("{error:#}"),
@@ -847,6 +884,7 @@ impl Ui {
                             .as_ref()
                             .and_then(|(_, a)| updates::ipa_digest(a))
                         && self.updates.verifying.is_none()
+                        && self.updates.exporting.is_none()
                     {
                         let hash = digest.to_owned();
                         match std::thread::Builder::new()

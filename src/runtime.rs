@@ -4,7 +4,6 @@ use crate::ui::{Action, Signal, Ui, View};
 use crate::{bindings, render, ui, window_size};
 use anyhow::{Context, Result};
 #[cfg(not(target_os = "android"))]
-use clannad_remake::story::OPENING_SHOTS;
 use clannad_remake::story::Scene;
 use std::{
     sync::Arc,

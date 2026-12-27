@@ -49,12 +49,26 @@ fn unrelated_pack_keeps_its_own_texture_and_layout() {
         resource: "CGTK17",
         path: "/custom/july-09-v1/CGTK17.png",
         texture: 10,
-        bytes: Some(b"own"),
+        bytes: Some(crate::asset_data::embedded(b"own")),
         size: [800., 600.],
         sprite_rect: [0., 0., 800., 600.],
     }];
     assert!(Layers::bind(&mut art).unwrap().by_texture.is_empty());
     assert_eq!(art[0].size, [800., 600.]);
+}
+
+// Desktop keeps mapped files in a Vec; mobile retains them as a read-only mmap.
+fn leak_bytes(file: super::super::q98::DisplayFile) -> &'static [u8] {
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        let mapped: &'static memmap2::Mmap =
+            Box::leak(Box::new(file.data.expect("mapped portrait art")));
+        mapped
+    }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        file.data.leak()
+    }
 }
 
 #[test]
@@ -73,12 +87,12 @@ fn all_local_portraits_keep_the_pose_and_show_the_expression() -> Result<()> {
             continue;
         }
         let path = root.join(a.path);
-        let data = files.remove(&a.resource).unwrap().data;
+        let data = files.remove(&a.resource).unwrap();
         art.push(Art {
             resource: Box::leak(a.resource.into_boxed_str()),
             texture: art.len() + 19,
             path: Box::leak(path.to_string_lossy().into_owned().into_boxed_str()),
-            bytes: Some(data.leak()),
+            bytes: Some(crate::asset_data::embedded(leak_bytes(data))),
             size: a.size,
             sprite_rect: a.sprite_rect,
         });
@@ -89,7 +103,9 @@ fn all_local_portraits_keep_the_pose_and_show_the_expression() -> Result<()> {
     let mut seen = HashSet::new();
     for a in &art {
         let id = a.resource;
-        let rendered = layers.decode(a.texture, a.bytes.unwrap())?.into_rgba8();
+        let rendered = layers
+            .decode(a.texture, crate::asset_data::resolve(a.bytes.unwrap()))?
+            .into_rgba8();
         assert_eq!(
             a.size.map(|v| v * SCALE as f32),
             [rendered.width() as f32, rendered.height() as f32],
@@ -100,7 +116,7 @@ fn all_local_portraits_keep_the_pose_and_show_the_expression() -> Result<()> {
         };
         let master = art
             .iter()
-            .find(|m| std::ptr::eq(m.bytes.unwrap(), layer.body))
+            .find(|m| std::ptr::eq(crate::asset_data::resolve(m.bytes.unwrap()), layer.body))
             .unwrap();
         assert_eq!(master.size, a.size, "{id}");
         assert_eq!(master.sprite_rect, a.sprite_rect, "{id}");
@@ -147,7 +163,7 @@ fn all_local_portraits_keep_the_pose_and_show_the_expression() -> Result<()> {
         let face = art.iter().find(|a| a.resource == source).unwrap();
         assert!(std::ptr::eq(
             layers.by_texture[&target.texture].face,
-            face.bytes.unwrap()
+            crate::asset_data::resolve(face.bytes.unwrap())
         ));
     }
     Ok(())
