@@ -174,10 +174,11 @@ fn validate_edition(remake: &Path, tmp: &Path, saves: &Path, count: usize) -> Re
     );
     Presentation::read(remake)?
         .check_references(&layout, &serde_json::from_slice(&read("scenes.json")?)?)?;
-    // Resolve all authored string references in scratch space. The actual
-    // import still verifies SEEN and binds the player's language separately.
+    // Resolve all authored string references in scratch space with the same
+    // language edition as the player's import, so save fingerprints match.
     fs::create_dir(tmp.join("edition"))?;
-    super::script::prepare(&[], false, remake, tmp, &mut layout)?;
+    let (seen, japanese) = super::import::configured_language().unwrap_or_default();
+    super::script::prepare(&seen, japanese, remake, tmp, &mut layout)?;
     clannad_remake::content::verify_tomoyo_edition(remake, tmp, layout, saves)
 }
 

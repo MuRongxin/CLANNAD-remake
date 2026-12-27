@@ -43,12 +43,16 @@ impl Ui {
         self.open_book();
     }
 
+    pub(super) fn reload_book_gallery(&mut self) {
+        self.book.seen = crate::settings::read_json(&self.save_dir.join("gallery.json"))
+            .ok()
+            .flatten()
+            .unwrap_or_default();
+    }
+
     pub(super) fn open_book(&mut self) {
         if !self.book.linked {
-            self.book.seen = crate::settings::read_json(&self.save_dir.join("gallery.json"))
-                .ok()
-                .flatten()
-                .unwrap_or_default();
+            self.reload_book_gallery();
         }
         self.book.linked = true;
         self.prepare_book_title();
