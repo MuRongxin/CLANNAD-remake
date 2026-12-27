@@ -7,6 +7,9 @@ on:
         required: true
       CLANNAD_RELEASE_PASSWORD:
         required: true
+      # Optional: embedded update-manifest public key for online game updates.
+      CLANNAD_MANIFEST_ED25519_PEM:
+        required: false
 
 permissions:
   contents: read
@@ -37,6 +40,29 @@ jobs:
           brew install sevenzip openssl@3
           echo "$(brew --prefix openssl@3)/bin" >> "$GITHUB_PATH"
           bash .github/ci/macos-ffmpeg.sh
+      - name: Resolve update manifest public key
+        env:
+          MANIFEST_KEY_PEM: ${{ secrets.CLANNAD_MANIFEST_ED25519_PEM }}
+          MANIFEST_PUBLIC: ${{ vars.CLANNAD_MANIFEST_PUBLIC_HEX }}
+        run: |
+          set -eo pipefail
+          if [[ -n "$MANIFEST_KEY_PEM" ]]; then
+            public=$(printf '%s\n' "$MANIFEST_KEY_PEM" | openssl pkey -pubout -outform DER | xxd -p -c 64)
+            [[ "$public" =~ ^302a300506032b6570032100[0-9a-f]{64}$ ]]
+            public=${public:24}
+          elif [[ -n "$MANIFEST_PUBLIC" ]]; then
+            public=$MANIFEST_PUBLIC
+            [[ "$public" =~ ^[0-9a-f]{64}$ ]]
+          else
+            public=""
+          fi
+          if [[ -n "$public" ]]; then
+            echo "CLANNAD_MANIFEST_PUBLIC_HEX=$public" >> "$GITHUB_ENV"
+            echo "Signed update manifest public key configured"
+          else
+            echo "::warning::CLANNAD_MANIFEST_PUBLIC_HEX not configured; online game update falls back to manual download"
+          fi
+
       - name: Build and verify the signed archive
         id: package
         env:

@@ -148,10 +148,29 @@ fn run() -> Result<()> {
         "更新平台不匹配"
     );
     // `prepare_desktop_install` already resolved the executable path relative to
-    // the installation root; on macOS it points inside `CLANNAD.app/Contents/MacOS`.
+    // the installation root; on macOS it points inside `CLANNAD.app/Contents/MacOS`
+    // and the managed list only covers the app bundle.
     let exe_rel = plan.executable_rel.clone();
     let mut trusted = build_desktop_plan(dir, &staged, &install, exe_rel, &plan.previous_version)?;
-    // Keep the stale-file list computed by the game (only files inside the app bundle).
+    ensure!(
+        plan.target_version == staged.version
+            && plan.managed_files.iter().eq(plan.expected_hashes.keys())
+            && plan
+                .expected_hashes
+                .contains_key(plan.executable_rel.to_str().context("启动文件名无效")?),
+        "更新计划与暂存版本不匹配"
+    );
+    // Re-check the game-scoped subset against the signed staged inventory before
+    // trusting it. macOS replaces only files inside the app bundle, so release
+    // notices outside it are intentionally not installed.
+    for (rel, expected) in &plan.expected_hashes {
+        ensure!(
+            staged.files.get(rel) == Some(expected),
+            "更新计划与签名清单不匹配：{rel}"
+        );
+    }
+    trusted.managed_files = plan.managed_files.clone();
+    trusted.expected_hashes = plan.expected_hashes.clone();
     trusted.stale_files = plan.stale_files.clone();
     let ok = execute_desktop_plan(&trusted, Duration::from_secs(60), launch_executable)?;
     if ok {
