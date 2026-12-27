@@ -1,8 +1,10 @@
 //! Public release catalogue. Neither local paths nor player data leave the machine.
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use chrono::{Local, NaiveDate};
 use clannad_update::{
     WorkId,
+    archive::{ExtractLimits, unpack_zip},
+    content_pack::{ApplyReport, ContentPackManifest},
     expansion::{ExpansionStatus, ExpansionStore},
 };
 use serde::Deserialize;
@@ -64,6 +66,143 @@ pub fn expansion_import_dir() -> Result<PathBuf> {
     Ok(data_local_dir()?.join("import").join("expansions"))
 }
 
+/// Directory in which the player places offline v2 content pack ZIPs.
+pub fn content_import_dir() -> Result<PathBuf> {
+    Ok(data_local_dir()?.join("import").join("content"))
+}
+
+/// Lists the offline content pack ZIPs currently on the SD card.
+pub fn list_content_zips() -> Result<Vec<PathBuf>> {
+    let dir = content_import_dir()?;
+    let entries = match std::fs::read_dir(&dir) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error).with_context(|| format!("无法读取 {}", dir.display())),
+    };
+    let mut zips: Vec<PathBuf> = entries
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.is_file()
+                && path
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("zip"))
+        })
+        .collect();
+    zips.sort();
+    Ok(zips)
+}
+
+fn read_content_manifest(path: &Path) -> Result<ContentPackManifest> {
+    let file =
+        std::fs::File::open(path).with_context(|| format!("无法打开内容包 {}", path.display()))?;
+    let mut zip = zip::ZipArchive::new(file)
+        .with_context(|| format!("内容包 ZIP 格式无效：{}", path.display()))?;
+    let entry = zip
+        .by_name("content.json")
+        .with_context(|| format!("内容包缺少 content.json：{}", path.display()))?;
+    serde_json::from_reader(entry.take(64 * 1024))
+        .with_context(|| format!("content.json 格式无效：{}", path.display()))
+}
+
+/// Directory holding the main story's saves, derived from the current story id.
+/// `WorkId::Main.story_id()` predates the current story identifier and is not used.
+fn main_save_dir() -> Result<PathBuf> {
+    #[derive(serde::Deserialize)]
+    struct StoryId {
+        id: String,
+    }
+    let story = clannad_remake::overlay::main_story_json();
+    let parsed: StoryId = serde_json::from_str(&story).context("无法读取本篇剧情标识")?;
+    ensure!(!parsed.id.is_empty(), "本篇剧情标识为空");
+    Ok(clannad_remake::persistence::save_directory()?.join(parsed.id))
+}
+
+/// Installed main-story content revision and entry count.
+pub fn installed_content() -> (u32, usize) {
+    (
+        clannad_remake::overlay::highest_revision(&WorkId::Main),
+        clannad_remake::overlay::entry_count(&WorkId::Main),
+    )
+}
+
+/// Applies every offline v2 content pack ZIP from `paths`, lowest revision first.
+/// The caller reloads renderer caches once this returns.
+pub fn install_content_packs(paths: &[PathBuf]) -> Result<String> {
+    ensure!(!paths.is_empty(), "未找到内容包 ZIP 文件");
+    let mut packs = Vec::with_capacity(paths.len());
+    for path in paths {
+        let manifest = read_content_manifest(path)?;
+        ensure!(
+            manifest.schema == 1,
+            "不支持的内容包 schema 版本：{}",
+            path.display()
+        );
+        ensure!(
+            manifest.work == WorkId::Main,
+            "内容包 {} 属于{}，Switch 只能离线安装本篇内容包；追加篇章请使用篇章包",
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("ZIP"),
+            manifest.work.title()
+        );
+        ensure!(
+            manifest.revision > 0,
+            "内容包修订号无效：{}",
+            path.display()
+        );
+        packs.push((manifest.revision, path.clone()));
+    }
+    packs.sort_by_key(|(revision, _)| *revision);
+    let save_dir = main_save_dir()?;
+    let tmp_root = data_local_dir()?.join("tmp");
+    let mut applied_groups = 0usize;
+    let mut needs_title = false;
+    let mut skipped = Vec::new();
+    for (revision, path) in packs {
+        let scratch = tmp_root.join(format!("unpack-content-main-r{revision}"));
+        if scratch.exists() {
+            std::fs::remove_dir_all(&scratch)
+                .with_context(|| format!("无法清理临时目录 {}", scratch.display()))?;
+        }
+        let result = (|| -> Result<ApplyReport> {
+            unpack_zip(&path, &scratch, ExtractLimits::default(), |_| {})?;
+            clannad_remake::overlay::apply_content_pack(
+                WorkId::Main,
+                None,
+                &save_dir,
+                &scratch,
+                VERSION,
+                crate::ui::validate_update_asset,
+            )
+        })();
+        let _ = std::fs::remove_dir_all(&scratch);
+        let report = result?;
+        skipped.extend(report.skipped_groups.iter().map(|group| {
+            format!(
+                "{}（{}）",
+                group.group_id,
+                group.reason.as_deref().unwrap_or("校验失败")
+            )
+        }));
+        applied_groups += report.applied_groups.len();
+        needs_title |= report.needs_title_switch;
+    }
+    if !skipped.is_empty() {
+        bail!(
+            "已安装 {applied_groups} 组，以下内容未生效，可重试：{}",
+            skipped.join("、")
+        );
+    }
+    if needs_title {
+        Ok(format!(
+            "已安装 {applied_groups} 组内容更新，回到标题页后生效。"
+        ))
+    } else {
+        Ok(format!("已应用 {applied_groups} 组内容更新。"))
+    }
+}
+
 /// Revision of the installed 《智代 After》 edition, when it is complete.
 pub fn installed_tomoyo_revision() -> Option<u32> {
     let store = expansion_store().ok()?;
@@ -89,7 +228,10 @@ pub fn uninstall_tomoyo() -> Result<()> {
     let store = expansion_store()?;
     ensure!(
         matches!(
-            store.status(&WorkId::TomoyoAfter, &crate::tomoyo_after::bundle::dev_dirs()),
+            store.status(
+                &WorkId::TomoyoAfter,
+                &crate::tomoyo_after::bundle::dev_dirs()
+            ),
             ExpansionStatus::InstalledManaged(_)
         ),
         "未找到已安装的篇章包"

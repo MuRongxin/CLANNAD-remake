@@ -22,6 +22,7 @@ mod save_files;
 mod achievements;
 mod bindings;
 mod updates;
+pub(crate) use updates::validate_update_asset;
 use bindings::BindingAction;
 pub use bindings::HeldInput;
 mod calendar;

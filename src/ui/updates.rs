@@ -9,10 +9,53 @@ use std::{
 };
 use winit::keyboard::{Key, NamedKey};
 
+/// Validate with the same schemas and texture map as the consumer before
+/// committing a group. A syntactically valid but empty catalog is unusable.
+pub(crate) fn validate_update_asset(
+    kind: clannad_update::content_pack::AssetKind,
+    path: &str,
+    bytes: &[u8],
+) -> anyhow::Result<()> {
+    use clannad_update::content_pack::AssetKind::*;
+    match kind {
+        AchievementCatalog => super::achievements::validate_catalog(bytes)?,
+        CgGalleryCatalog => super::cg_gallery::validate_catalog(bytes)?,
+        CgGalleryPeople => {
+            let people: Vec<(&str, Vec<&str>)> = serde_json::from_slice(bytes)?;
+            anyhow::ensure!(!people.is_empty(), "人物列表为空");
+        }
+        MusicRoomCatalog => super::music_room::validate_catalog(bytes)?,
+        Checkpoints => super::continuation::validate_checkpoints(bytes)?,
+        TimelineLayout => super::timeline::validate_layout(bytes)?,
+        UiAsset | ArtThumbnail => {
+            anyhow::ensure!(
+                crate::render::hd_art::patch::accepts_overlay_ui(path),
+                "未接入的界面图片：{path}"
+            )
+        }
+        StandardArt | ArtQ98 => {
+            // New files can be installed before the book is loaded on restart.
+            if clannad_remake::content::active_work() == clannad_update::WorkId::Main
+                || clannad_remake::content::active().is_some()
+            {
+                anyhow::ensure!(
+                    crate::render::hd_art::patch::accepts_overlay_art(path)
+                        || crate::render::hd_art::patch::accepts_overlay_ui(path),
+                    "未接入的美术路径：{path}"
+                );
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Control {
     Check,
     Details(Kind),
+    Content,
+    InstallContent,
     Expansions,
     InstallExpansion,
     RemoveExpansion,
@@ -23,7 +66,16 @@ pub enum Control {
 enum Pane {
     Menu,
     Detail(Kind),
+    Content,
     Expansions,
+}
+
+/// Offline v2 content pack import: the player copies ZIPs to the SD card.
+#[derive(Default)]
+struct ContentState {
+    zips: Vec<std::path::PathBuf>,
+    request: Option<Receiver<anyhow::Result<String>>>,
+    message: Option<String>,
 }
 
 /// Offline 《智代 After》 expansion management: the player copies ZIPs to the SD card.
@@ -47,6 +99,7 @@ pub(super) struct State {
     max_offset: f32,
     track: super::Rect,
     dragging: bool,
+    content: ContentState,
     expansion: ExpansionState,
 }
 
@@ -124,6 +177,32 @@ impl Ui {
     }
 
     pub(super) fn poll_updates(&mut self) {
+        if self.updates.content.request.is_some() {
+            enum Outcome {
+                Pending,
+                Done(anyhow::Result<String>),
+            }
+            let outcome = match self.updates.content.request.as_ref().unwrap().try_recv() {
+                Err(TryRecvError::Empty) => Outcome::Pending,
+                Err(_) => Outcome::Done(Err(anyhow::anyhow!("安装任务已中断"))),
+                Ok(result) => Outcome::Done(result),
+            };
+            if let Outcome::Done(result) = outcome {
+                self.updates.content.request = None;
+                crate::render::hd_art::reload_after_overlay();
+                match result {
+                    Ok(message) => {
+                        self.updates.content.message = Some(message);
+                        self.updates.focus = Some(Control::Close);
+                    }
+                    Err(error) => {
+                        self.updates.content.message = Some(format!("安装失败：{error}"));
+                        self.updates.focus = Some(Control::Close);
+                    }
+                }
+                self.refresh_content();
+            }
+        }
         if self.updates.expansion.request.is_some() {
             enum Outcome {
                 Pending,
@@ -186,23 +265,36 @@ impl Ui {
     }
 
     fn refresh_expansions(&mut self) {
-        let mut zips: Vec<std::path::PathBuf> = std::fs::read_dir(
-            updates::expansion_import_dir().unwrap_or_default(),
-        )
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|entry| entry.path())
-        .filter(|path| {
-            path.is_file()
-                && path
-                    .extension()
-                    .is_some_and(|ext| ext.eq_ignore_ascii_case("zip"))
-        })
-        .collect();
+        let mut zips: Vec<std::path::PathBuf> =
+            std::fs::read_dir(updates::expansion_import_dir().unwrap_or_default())
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|entry| entry.path())
+                .filter(|path| {
+                    path.is_file()
+                        && path
+                            .extension()
+                            .is_some_and(|ext| ext.eq_ignore_ascii_case("zip"))
+                })
+                .collect();
         zips.sort();
         self.updates.expansion.zips = zips;
         self.updates.expansion.installed = updates::installed_tomoyo_revision();
+    }
+
+    fn refresh_content(&mut self) {
+        self.updates.content.zips = updates::list_content_zips().unwrap_or_default();
+    }
+
+    fn open_content_pane(&mut self) {
+        self.updates.pane = Some(Pane::Content);
+        self.updates.opened = Some(Instant::now());
+        self.updates.content.message = None;
+        self.refresh_content();
+        self.updates.focus = Some(Control::Close);
+        self.menu.keyboard = true;
+        self.buttons.clear();
     }
 
     fn open_expansion_pane(&mut self) {
@@ -243,15 +335,37 @@ impl Ui {
                 self.updates.opened = Some(Instant::now());
                 self.updates.focus = Some(Close);
             }
+            (Some(Pane::Menu), Content) => self.open_content_pane(),
+            (Some(Pane::Content), InstallContent) if self.updates.content.request.is_none() => {
+                self.refresh_content();
+                if self.updates.content.zips.is_empty() {
+                    self.updates.content.message =
+                        Some("未在 SD 卡的 import/content 目录找到内容包 ZIP 文件".into());
+                } else {
+                    let paths = self.updates.content.zips.clone();
+                    let (tx, rx) = mpsc::channel();
+                    let spawned = std::thread::Builder::new()
+                        .name("content-install".into())
+                        .spawn(move || {
+                            let _ = tx.send(crate::updates::install_content_packs(&paths));
+                        })
+                        .is_ok();
+                    if spawned {
+                        self.updates.content.request = Some(rx);
+                        self.updates.content.message = Some("正在安装内容包…".into());
+                    } else {
+                        self.updates.content.message = Some("无法启动安装线程".into());
+                    }
+                }
+            }
             (Some(Pane::Menu), Expansions) => self.open_expansion_pane(),
             (Some(Pane::Expansions), InstallExpansion)
                 if self.updates.expansion.request.is_none() =>
             {
                 self.refresh_expansions();
                 if self.updates.expansion.zips.is_empty() {
-                    self.updates.expansion.message = Some(
-                        "未在 SD 卡的 import/expansions 目录找到篇章 ZIP 文件".into(),
-                    );
+                    self.updates.expansion.message =
+                        Some("未在 SD 卡的 import/expansions 目录找到篇章 ZIP 文件".into());
                 } else {
                     let paths = self.updates.expansion.zips.clone();
                     let (tx, rx) = mpsc::channel();
@@ -312,12 +426,19 @@ impl Ui {
         match pane {
             Pane::Menu => {
                 actions.extend(self.updates.catalogue.keys().copied().map(Details));
+                actions.push(Content);
                 actions.push(Expansions);
                 if self.updates.failed {
                     actions.push(Check)
                 }
             }
             Pane::Detail(_) => actions.push(Close),
+            Pane::Content => {
+                if self.updates.content.request.is_none() && !self.updates.content.zips.is_empty() {
+                    actions.push(InstallContent);
+                }
+                actions.push(Close);
+            }
             Pane::Expansions => {
                 if self.updates.expansion.request.is_none() {
                     if !self.updates.expansion.zips.is_empty() {

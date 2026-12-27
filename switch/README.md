@@ -109,6 +109,16 @@ Switch 不联网检查，也没有自动检查、在线下载或 P2P 入口。�
 
 篇章包与原版导入缓存放于 SD 卡的 `expansions/`、`content/` 等目录，不占用主机的 64 MiB 存档空间。`presentation.json`、`scenes.json` 与 `ui/title.webp` 只改界面时，返回本篇再进入即可生效；改动剧情、演出或美术后需要重启游戏。详见 [UPDATE_SYSTEM.md](../UPDATE_SYSTEM.md)。
 
+## 内容包（离线安装）
+
+本篇的内容包（v2 清单 ZIP，包含 `content.json`）也可从 SD 卡离线安装：
+
+1. 在电脑上用 `tools/build_content_patch.py` 制作内容包（`--min-engine` 默认读取当前游戏版本 2.1.1，不得高于它），或取得发布好的内容包 ZIP。
+2. 将 ZIP 复制到 SD 卡的 `switch/clannad-remake/import/content/`。多个 ZIP 会按修订号从旧到新合并安装。
+3. 打开「环境设置 → 系统 → 检查更新 → 内容包」，点击「安装 SD 卡内容包」。界面会显示已安装修订号与资源数；安装完成后请把 ZIP 从该目录移走，避免重复安装。
+
+美术、界面、文本与音效更新在下次显示时生效；剧情、演出或时间线更新需要先回到标题页，通过旧档兼容检查后才会切换。安装前会校验清单、版本、能力与文件哈希；不兼容的更新组不会启用，首次加载失败会自动回滚。Switch 当前只接受本篇内容包，不支持在线内容清单、下载或 P2P 做种。
+
 ## 制作 NSP（推荐：用 CI 的 nsp-kit）
 
 CI 不接触任何主机密钥，也不上传原作资源。它产出一个 **`nsp-kit`**：已编译的程序（`exefs/main`、`main.npdm`）、`control/`（NACP 和各语言图标）、生成 data 文件夹所需的清单与脚本（`romfs-src/`）、`make-nsp.sh`、`make-data.sh`，以及从源码编译的 `hacbrewpack`（Linux x86-64 静态程序）。最终 NSP 在**你自己的电脑上**用**你自己的密钥**生成。

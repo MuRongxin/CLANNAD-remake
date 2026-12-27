@@ -170,6 +170,14 @@ fn ui_textures() -> &'static [(usize, &'static str)] {
     ]
 }
 
+pub(crate) fn accepts_overlay_ui(path: &str) -> bool {
+    ui_textures().iter().any(|&(_, candidate)| candidate == path)
+}
+
+pub(crate) fn accepts_overlay_art(path: &str) -> bool {
+    TARGETS.contains_key(path)
+}
+
 pub(crate) fn overlay_ui_texture(index: usize) -> Option<Vec<u8>> {
     let &(_, path) = ui_textures().iter().find(|&&(i, _)| i == index)?;
     clannad_remake::overlay::bytes(&clannad_update::WorkId::Main, path)

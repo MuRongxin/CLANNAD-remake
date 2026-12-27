@@ -83,6 +83,7 @@ impl Ui {
         match pane {
             Pane::Menu => self.draw_update_menu(f),
             Pane::Detail(kind) => self.draw_update_detail(f, kind),
+            Pane::Content => self.draw_update_content(f),
             Pane::Expansions => self.draw_update_expansions(f),
         }
         if !self.settings.no_window_animation
@@ -105,7 +106,7 @@ impl Ui {
         let failed = self.updates.failed;
         let rows = self.updates.catalogue.len()
             + usize::from(!self.updates.catalogue.contains_key(&Kind::Game))
-            + 1
+            + 2
             + usize::from(busy || failed);
         let h = 12. + 45. * rows as f32;
         let y = 610. - h;
@@ -196,6 +197,50 @@ impl Ui {
                     } else {
                         Weight::NORMAL
                     },
+                    ..Default::default()
+                },
+            );
+            for s in [-1., 1.] {
+                line(
+                    f,
+                    [948., top + 22.],
+                    [943., top + 22. + s * 5.],
+                    color([57, 110, 84], 0.9),
+                );
+            }
+            self.update_button(rect, action);
+            top += 45.;
+        }
+        {
+            if top > y + 6. {
+                f.rect([621., top, 338., 1.], color([40, 108, 83], 0.16));
+            }
+            let rect = [621., top, 338., 45.];
+            let action = Control::Content;
+            if self.update_selected(rect, action) {
+                rounded(f, rect, color([60, 145, 103], 0.10), 5., 0.)
+            }
+            f.text(
+                "update_name_content",
+                "内容包",
+                [627., top + 11., 142., 25.],
+                15.,
+                INK,
+            );
+            let (revision, _) = updates::installed_content();
+            let status = if revision > 0 {
+                format!("已安装 · 修订 #{revision}")
+            } else {
+                "离线安装".to_string()
+            };
+            f.styled_text(
+                "update_status_content",
+                status,
+                [764., top + 12., 167., 23.],
+                14.,
+                MUTED,
+                TextStyle {
+                    right_aligned: true,
                     ..Default::default()
                 },
             );
@@ -367,12 +412,26 @@ impl Ui {
         self.draw_update_notes(f, &notes, layout.card[1]);
     }
 
-    fn expansion_button(&mut self, f: &mut Frame, rect: Rect, id: &str, label: &str, control: Control) {
+    fn expansion_button(
+        &mut self,
+        f: &mut Frame,
+        rect: Rect,
+        id: &str,
+        label: &str,
+        control: Control,
+    ) {
         let selected = self.update_selected(rect, control);
         rounded(
             f,
             rect,
-            color(if selected { [60, 145, 103] } else { [39, 100, 86] }, if selected { 0.20 } else { 0.08 }),
+            color(
+                if selected {
+                    [60, 145, 103]
+                } else {
+                    [39, 100, 86]
+                },
+                if selected { 0.20 } else { 0.08 },
+            ),
             22.,
             0.,
         );
@@ -394,6 +453,123 @@ impl Ui {
             selected,
         );
         self.update_button(rect, control);
+    }
+
+    fn draw_update_content(&mut self, f: &mut Frame) {
+        let paper = Paper::new(false);
+        let layout = Layout {
+            card: [340., 140., 600., 440.],
+            cancel: [470., 500., 146., 42.],
+            accept: [664., 500., 146., 42.],
+        };
+        f.rect(SCREEN, color([18, 36, 30], 0.34));
+        paper.draw(f, &layout);
+        self.buttons.push(Button {
+            rect: layout.card,
+            action: Action::Ignore,
+        });
+        let close = [868., 162., 36., 36.];
+        if self.update_selected(close, Control::Close) {
+            rounded(f, close, color(paper.accent, 0.10), 18., 0.);
+        }
+        for s in [-1., 1.] {
+            line(
+                f,
+                [880., 180. + s * 6.],
+                [892., 180. - s * 6.],
+                color(paper.muted, 1.),
+            )
+        }
+        self.update_button(close, Control::Close);
+        label_at(
+            f,
+            "content_title",
+            "内容包 · 离线安装",
+            [382., 164., 470., 43.],
+            27.,
+            paper.ink,
+            true,
+        );
+        let busy = self.updates.content.request.is_some();
+        let (revision, entries) = updates::installed_content();
+        let status = if revision > 0 {
+            format!("当前：已安装修订 #{revision}（{entries} 项资源）")
+        } else {
+            "当前：未安装内容包".to_string()
+        };
+        label_at(
+            f,
+            "content_status",
+            &status,
+            [382., 216., 500., 26.],
+            16.,
+            paper.muted,
+            false,
+        );
+        let mut lines: Vec<String> = vec![
+            "1. 将 v2 内容包 ZIP 复制到 SD 卡的".into(),
+            "   switch/clannad-remake/import/content/。".into(),
+            "2. 点击安装；美术与界面立即生效，剧情与".into(),
+            "   演出在回到标题页后切换，旧档不兼容会被拦截。".into(),
+            "3. 多个 ZIP 按修订号从旧到新合并安装；".into(),
+            "   单组失败会自动回滚并提示，可清理后重试。".into(),
+        ];
+        if self.updates.content.zips.is_empty() {
+            lines.push("未在 import/content 目录找到 ZIP 文件。".into());
+        } else {
+            let names: Vec<String> = self
+                .updates
+                .content
+                .zips
+                .iter()
+                .filter_map(|path| {
+                    path.file_name()
+                        .map(|name| name.to_string_lossy().into_owned())
+                })
+                .collect();
+            let shown = if names.len() > 2 {
+                format!("{}、{} 等 {} 个", names[0], names[1], names.len())
+            } else {
+                names.join("、")
+            };
+            lines.push(format!("发现 {} 个 ZIP：{shown}", names.len()));
+        }
+        if busy {
+            lines.push("正在安装内容包，请稍候…".into());
+        } else if let Some(message) = &self.updates.content.message {
+            lines.push(message.clone());
+        }
+        let mut y = 252.;
+        for (i, line) in lines.iter().enumerate() {
+            if y > 472. {
+                break;
+            }
+            let height = crate::ui::text::lines(line, 516., 15.) as f32 * 22.;
+            f.text(
+                format!("content_note_{i}"),
+                line,
+                [382., y, 516., height],
+                15.,
+                [48, 77, 76, 255],
+            );
+            y += height;
+        }
+        if !busy {
+            self.expansion_button(
+                f,
+                [382., 494., 244., 44.],
+                "content_install",
+                "安装 SD 卡内容包",
+                Control::InstallContent,
+            );
+        }
+        self.expansion_button(
+            f,
+            [786., 494., 122., 44.],
+            "content_close",
+            "关闭",
+            Control::Close,
+        );
     }
 
     fn draw_update_expansions(&mut self, f: &mut Frame) {
@@ -465,11 +641,7 @@ impl Ui {
                 .iter()
                 .filter_map(|path| path.file_name().map(|n| n.to_string_lossy().into_owned()))
                 .collect();
-            lines.push(format!(
-                "发现 {} 个 ZIP：{}",
-                names.len(),
-                names.join("、")
-            ));
+            lines.push(format!("发现 {} 个 ZIP：{}", names.len(), names.join("、")));
         }
         if busy {
             lines.push("正在安装篇章包，请稍候…".into());
