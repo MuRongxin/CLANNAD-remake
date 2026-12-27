@@ -555,6 +555,8 @@ mod tests {
             while !stop_c.load(Ordering::Relaxed) {
                 match listener.accept() {
                     Ok((mut stream, _)) => {
+                        // Windows accepts in the listener's non-blocking mode.
+                        let _ = stream.set_nonblocking(false);
                         let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
                         let mut req = [0u8; 4096];
                         let n = stream.read(&mut req).unwrap_or(0);
