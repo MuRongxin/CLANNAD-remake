@@ -1,4 +1,12 @@
-"""Prepare player-owned CLANNAD resources on a PC for the Switch SD card."""
+"""Prepare player-owned CLANNAD resources on a PC for the Switch SD card.
+
+  prepare-original.py GAME DEST
+      Copy the player's CLANNAD original resources into DEST (SD card original/).
+
+  prepare-original.py --tomoyo-opening GAME DEST
+      Convert the player's Tomoyo After mov/op00.mpg into DEST for the SD card
+      switch/clannad-remake/tomoyo-opening/ directory. The Switch has no FFmpeg.
+"""
 import argparse
 import json
 import shutil
@@ -40,6 +48,89 @@ def frames(movie, output, count, size, fps, skip=0):
                 out.write(data)
             out.seek(8)
             out.write(struct.pack(f"<{count}I", *lengths))
+
+
+TOMOYO_OPENING_FRAMES = 5167
+
+
+def opening_sizes(blob):
+    """Frame lengths using the same FFD9FFD8 boundary rule as the game's import."""
+    sizes = []
+    start = 0
+    index = 0
+    while True:
+        found = blob.find(b"\xff\xd9\xff\xd8", index)
+        if found < 0:
+            break
+        sizes.append(found + 2 - start)
+        start = found + 2
+        index = found + 4
+    sizes.append(len(blob) - start)
+    return sizes
+
+
+def validate_tomoyo_opening(video, wav):
+    if not video.startswith(b"\xff\xd8") or not video.endswith(b"\xff\xd9"):
+        raise ValueError("片头影片不是完整的 MJPEG 流")
+    sizes = opening_sizes(video)
+    if len(sizes) != TOMOYO_OPENING_FRAMES:
+        raise ValueError(
+            f"片头帧数不正确：需要 {TOMOYO_OPENING_FRAMES} 帧，实际 {len(sizes)} 帧；"
+            "请确认输入是《智代 After》RealLive 版的 mov/op00.mpg"
+        )
+    offset = 0
+    for index, size in enumerate(sizes, 1):
+        if size < 4:
+            raise ValueError(f"片头第 {index} 帧长度无效")
+        frame = video[offset:offset + size]
+        if len(frame) != size or not frame.startswith(b"\xff\xd8") or not frame.endswith(b"\xff\xd9"):
+            raise ValueError(f"片头第 {index} 帧 JPEG 标记无效")
+        offset += size
+    if offset != len(video):
+        raise ValueError("片头索引与影片长度不一致")
+    if len(wav) < 12 or not wav.startswith(b"RIFF") or wav[8:12] != b"WAVE":
+        raise ValueError("片头音轨不是有效的 WAV 文件")
+    return sizes
+
+
+def prepare_tomoyo_opening(game, dest):
+    """Convert the player's Tomoyo After OP00 on a PC for offline SD-card import."""
+    game = game.resolve(strict=True)
+    dest = dest.resolve()
+    if not game.is_dir() or dest == game or game in dest.parents:
+        raise ValueError("请选择《智代 After》原版安装目录，并在该目录之外指定输出位置")
+    if dest.exists():
+        raise ValueError(f"输出位置已经存在，请指定新的文件夹：{dest}")
+    movies = sorted(p for p in game.rglob("*")
+                    if p.is_file() and not p.is_symlink() and p.name.casefold() == "op00.mpg")
+    if not movies:
+        raise ValueError("找不到《智代 After》原版片头 mov/op00.mpg")
+    if len(movies) > 1:
+        raise ValueError(f"找到多份 op00.mpg，请只指定单份原版游戏目录（例如 {movies[0]}）")
+    source = movies[0]
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as folder:
+        stage = Path(folder) / "tomoyo-opening"
+        stage.mkdir()
+        video_out = stage / "op00.mjpg"
+        wav_out = stage / "op00.wav"
+        base = ["ffmpeg", "-y", "-v", "error", "-nostdin",
+                "-c:v", "mpeg1video", "-c:a", "mp2", "-i", str(source)]
+        subprocess.run(
+            [*base, "-map", "0:v:0", "-vf", "fps=30", "-c:v", "mjpeg",
+             "-threads", "2", "-q:v", "2", "-f", "mjpeg", str(video_out)],
+            check=True,
+        )
+        subprocess.run(
+            [*base, "-map", "0:a:0", "-c:a", "pcm_s16le", str(wav_out)],
+            check=True,
+        )
+        sizes = validate_tomoyo_opening(video_out.read_bytes(), wav_out.read_bytes())
+        (stage / "op00.sizes").write_text("".join(f"{size}\n" for size in sizes),
+                                         encoding="utf-8")
+        stage.rename(dest)
+    print(f"《智代 After》片头已准备好：{dest}（{len(sizes)} 帧）。"
+          "请把该文件夹复制到 SD 卡的 switch/clannad-remake/tomoyo-opening/。")
 
 
 def prepare(game, dest, required):
@@ -117,21 +208,33 @@ def prepare(game, dest, required):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("game", type=Path, nargs="?")
     parser.add_argument("destination", type=Path, nargs="?")
     parser.add_argument("--write-list", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--tomoyo-opening", action="store_true",
+                        help="把《智代 After》原版 mov/op00.mpg 转成 SD 卡离线片头文件")
     args = parser.parse_args()
-    required = required_files()
     if args.write_list:
+        if args.tomoyo_opening:
+            parser.error("--write-list 不能与 --tomoyo-opening 同时使用")
+        required = required_files()
         args.write_list.write_text("\n".join(required) + "\n", encoding="utf-8")
+    elif args.tomoyo_opening:
+        if not (args.game and args.destination):
+            parser.error("--tomoyo-opening 需要《智代 After》原版游戏目录和输出目录")
+        try:
+            prepare_tomoyo_opening(args.game, args.destination)
+        except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            parser.exit(1, f"{error}\n")
     elif args.game and args.destination:
         try:
-            prepare(args.game, args.destination, required)
+            prepare(args.game, args.destination, required_files())
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
             parser.exit(1, f"{error}\n")
     else:
-        parser.error("需要原版游戏安装目录和输出目录")
+        parser.error("需要原版游戏安装目录和输出目录（或使用 --tomoyo-opening）")
 
 
 if __name__ == "__main__":

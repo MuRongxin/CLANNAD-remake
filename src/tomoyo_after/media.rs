@@ -96,6 +96,7 @@ pub fn voices(files: &Files, remake: &Path) -> Result<Bank> {
     Ok(Bank(selected))
 }
 
+#[cfg(not(target_os = "horizon"))]
 fn opening(source: &Path, out: &Path) -> Result<()> {
     let video = out.join("op00.mjpg");
     let result = original::ffmpeg()
@@ -141,6 +142,145 @@ fn opening(source: &Path, out: &Path) -> Result<()> {
         "片头影片不完整"
     );
     fs::write(out.join("op00.sizes"), sizes)?;
+    Ok(())
+}
+
+/// Parses `op00.sizes`, enforcing the exact frame count and sane lengths.
+#[cfg(any(target_os = "horizon", test))]
+pub(super) fn parse_opening_sizes(text: &str) -> Result<Vec<usize>> {
+    let sizes = text
+        .lines()
+        .map(|line| {
+            line.trim()
+                .parse::<usize>()
+                .with_context(|| format!("片头帧长度无效：{line:?}"))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    ensure!(
+        sizes.len() == clannad_remake::content::TOMOYO_OPENING_FRAMES,
+        "片头影片帧数不正确：需要 {} 帧，实际 {} 帧",
+        clannad_remake::content::TOMOYO_OPENING_FRAMES,
+        sizes.len()
+    );
+    ensure!(
+        sizes.iter().all(|&size| size >= 4),
+        "片头帧长度无效"
+    );
+    Ok(sizes)
+}
+
+/// Copies the opening MJPEG stream frame by frame after checking the JPEG
+/// delimiters, without loading a whole movie into memory.
+#[cfg(any(target_os = "horizon", test))]
+pub(super) fn copy_opening_video(
+    video: &mut impl Read,
+    sizes: &[usize],
+    out: &mut impl std::io::Write,
+) -> Result<()> {
+    let mut buffer = vec![0u8; 64 * 1024];
+    for (index, &size) in sizes.iter().enumerate() {
+        ensure!(size >= 4, "片头第 {} 帧长度无效", index + 1);
+        let mut head = [0u8; 2];
+        video
+            .read_exact(&mut head)
+            .with_context(|| format!("片头第 {} 帧不完整", index + 1))?;
+        ensure!(
+            head == [0xff, 0xd8],
+            "片头第 {} 帧缺少 JPEG 起始标记",
+            index + 1
+        );
+        out.write_all(&head)?;
+        let mut middle = size - 4;
+        while middle > 0 {
+            let want = middle.min(buffer.len());
+            video
+                .read_exact(&mut buffer[..want])
+                .with_context(|| format!("片头第 {} 帧不完整", index + 1))?;
+            out.write_all(&buffer[..want])?;
+            middle -= want;
+        }
+        let mut tail = [0u8; 2];
+        video
+            .read_exact(&mut tail)
+            .with_context(|| format!("片头第 {} 帧不完整", index + 1))?;
+        ensure!(
+            tail == [0xff, 0xd9],
+            "片头第 {} 帧缺少 JPEG 结束标记",
+            index + 1
+        );
+        out.write_all(&tail)?;
+    }
+    Ok(())
+}
+
+#[cfg(any(target_os = "horizon", test))]
+fn validate_wav_header(header: &[u8]) -> Result<()> {
+    ensure!(
+        header.len() >= 12 && header.starts_with(b"RIFF") && &header[8..12] == b"WAVE",
+        "片头音轨不是有效的 WAV 文件"
+    );
+    Ok(())
+}
+
+/// Location of the player-preprocessed 《智代 After》 opening on the SD card.
+#[cfg(target_os = "horizon")]
+pub(super) const PREPARED_OPENING_DIR: &str = "tomoyo-opening";
+
+/// Returns the three files produced by `prepare-original.py --tomoyo-opening`.
+#[cfg(target_os = "horizon")]
+pub(super) fn prepared_opening_sources() -> Result<[PathBuf; 3]> {
+    let dir = Path::new(clannad_remake::switch::SD_ROOT).join(PREPARED_OPENING_DIR);
+    let files = ["op00.mjpg", "op00.wav", "op00.sizes"].map(|name| dir.join(name));
+    for file in &files {
+        if !file.is_file() {
+            eprintln!(
+                "缺少《智代 After》片头预处理文件 {}。请在电脑上运行 prepare-original.py --tomoyo-opening <《智代 After》原版目录> tomoyo-opening，并把生成的 tomoyo-opening 文件夹复制到 SD 卡的 switch/clannad-remake/",
+                file.display()
+            );
+            // Keep the bridge message under its 48-character display limit.
+            anyhow::bail!("缺少片头预处理文件：请在电脑运行 prepare-original.py（见 README）");
+        }
+    }
+    Ok(files)
+}
+
+#[cfg(target_os = "horizon")]
+fn opening_from_sd(out: &Path) -> Result<()> {
+    use std::io::Write as _;
+    let [video_path, wav_path, sizes_path] = prepared_opening_sources()?;
+    let sizes_text = fs::read_to_string(&sizes_path)
+        .with_context(|| format!("无法读取片头索引 {}", sizes_path.display()))?;
+    let sizes = parse_opening_sizes(&sizes_text)?;
+    let total = sizes
+        .iter()
+        .try_fold(0u64, |total, &size| total.checked_add(size as u64))
+        .context("片头索引总长溢出")?;
+    let actual = fs::metadata(&video_path)
+        .with_context(|| format!("无法读取片头影片 {}", video_path.display()))?
+        .len();
+    ensure!(
+        actual == total,
+        "片头索引与影片长度不一致：索引 {total} 字节，影片 {actual} 字节"
+    );
+    fs::create_dir_all(out)?;
+    let mut video = File::open(&video_path)?;
+    let mut out_video = File::create(out.join("op00.mjpg"))?;
+    copy_opening_video(&mut video, &sizes, &mut out_video)?;
+    out_video.sync_all()?;
+    let mut extra = [0u8; 1];
+    ensure!(video.read(&mut extra)? == 0, "片头影片包含索引之外的数据");
+    drop(video);
+
+    let mut wav = File::open(&wav_path)?;
+    let mut header = [0u8; 12];
+    wav.read_exact(&mut header)
+        .with_context(|| format!("无法读取片头音轨 {}", wav_path.display()))?;
+    validate_wav_header(&header)?;
+    let mut out_wav = File::create(out.join("op00.wav"))?;
+    out_wav.write_all(&header)?;
+    std::io::copy(&mut wav, &mut out_wav)?;
+    out_wav.sync_all()?;
+    fs::write(out.join("op00.sizes"), &sizes_text)?;
     Ok(())
 }
 
@@ -191,9 +331,69 @@ pub fn prepare(
             *value = Value::String(dest);
         }
     }
-    progress("正在转换《智代 After》片头，首次导入需要一些时间…");
-    opening(
-        files.get("mov/op00.mpg").context("缺少片头影片")?,
-        &tmp.join("opening"),
-    )
+    #[cfg(target_os = "horizon")]
+    {
+        progress("正在准备 SD 卡上的《智代 After》片头…");
+        opening_from_sd(&tmp.join("opening")).map_err(|error| {
+            eprintln!("《智代 After》片头预处理失败：{error:#}");
+            anyhow::anyhow!("片头预处理文件无效：请重新运行 prepare-original.py（见 README）")
+        })
+    }
+    #[cfg(not(target_os = "horizon"))]
+    {
+        progress("正在转换《智代 After》片头，首次导入需要一些时间…");
+        opening(
+            files.get("mov/op00.mpg").context("缺少片头影片")?,
+            &tmp.join("opening"),
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prepared_opening_validates_frame_count_and_jpeg_markers() {
+        let frames = clannad_remake::content::TOMOYO_OPENING_FRAMES;
+        let text = format!("{}\n", 5).repeat(frames);
+        let sizes = parse_opening_sizes(&text).unwrap();
+        assert_eq!(sizes.len(), frames);
+        let mut movie = Vec::new();
+        for index in 0..sizes.len() {
+            movie.extend_from_slice(&[0xff, 0xd8, index as u8, 0xff, 0xd9]);
+        }
+        let mut copied = Vec::new();
+        let mut reader = movie.as_slice();
+        copy_opening_video(&mut reader, &sizes, &mut copied).unwrap();
+        assert_eq!(copied, movie);
+
+        assert!(parse_opening_sizes("5\n").is_err());
+        let too_many = format!("{}\n", 5).repeat(frames + 1);
+        assert!(parse_opening_sizes(&too_many).is_err());
+        assert!(parse_opening_sizes("not-a-size\n").is_err());
+
+        let mut truncated = movie.clone();
+        truncated.pop();
+        let mut reader = truncated.as_slice();
+        assert!(copy_opening_video(&mut reader, &sizes, &mut Vec::new()).is_err());
+
+        let mut bad_head = movie.clone();
+        bad_head[0] = 0;
+        let mut reader = bad_head.as_slice();
+        assert!(copy_opening_video(&mut reader, &sizes, &mut Vec::new()).is_err());
+
+        let mut bad_tail = movie.clone();
+        let end = bad_tail.len() - 1;
+        bad_tail[end] = 0;
+        let mut reader = bad_tail.as_slice();
+        assert!(copy_opening_video(&mut reader, &sizes, &mut Vec::new()).is_err());
+    }
+
+    #[test]
+    fn prepared_opening_audio_requires_wav_header() {
+        assert!(validate_wav_header(b"RIFF\x24\x00\x00\x00WAVEfmt ").is_ok());
+        assert!(validate_wav_header(b"OggS\x00\x00\x00\x00\x00\x00\x00\x00").is_err());
+        assert!(validate_wav_header(b"RIFF").is_err());
+    }
 }

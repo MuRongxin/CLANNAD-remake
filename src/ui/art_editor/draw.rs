@@ -587,8 +587,15 @@ impl Editor {
             true,
         );
         p.text(
-            [578., 386., 271., 28.],
-            "请将 PNG、WebP 放入 art-edit/import",
+            [578., 374., 271., 22.],
+            "请将 PNG、WebP 放入",
+            14.,
+            MUTED,
+            true,
+        );
+        p.text(
+            [578., 396., 271., 22.],
+            format!("{}/import", patch::relative_dir()),
             14.,
             MUTED,
             true,

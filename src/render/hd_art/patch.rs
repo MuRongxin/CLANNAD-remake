@@ -34,12 +34,28 @@ impl Drop for Temporary {
     }
 }
 
-fn location() -> Result<PathBuf> {
+fn root() -> Result<PathBuf> {
     #[cfg(target_os = "horizon")]
     let root = PathBuf::from(clannad_remake::switch::SD_ROOT);
     #[cfg(not(target_os = "horizon"))]
     let root = clannad_remake::persistence::save_directory()?.with_file_name("switch-preview");
-    Ok(root.join("art-edit"))
+    Ok(root)
+}
+
+fn location() -> Result<PathBuf> {
+    let root = root()?;
+    // Main and each expansion keep independent custom art trees. The After
+    // tree is nested under art-edit so existing Main imports stay in place.
+    Ok(if after() {
+        root.join("art-edit").join("after")
+    } else {
+        root.join("art-edit")
+    })
+}
+
+/// Directory shown to players for SD-card custom-art import/export.
+pub(crate) fn relative_dir() -> &'static str {
+    if after() { "art-edit/after" } else { "art-edit" }
 }
 
 // Only the explicit, bundled opening bindings missing from the main catalogue.
@@ -74,7 +90,7 @@ static OPENING: LazyLock<Vec<(Art, String)>> = LazyLock::new(|| {
 });
 
 // Keep the canonical path even for case-insensitive filenames.
-struct Target {
+pub(super) struct Target {
     art: &'static Art,
     base: &'static str,
     size: [u32; 2],
@@ -114,20 +130,49 @@ static TARGETS: LazyLock<HashMap<String, Target>> = LazyLock::new(|| {
         .collect()
 });
 
+/// Custom-image targets for the active work. Anime in 《智代 After》 comes from
+/// the loaded content book, so the allowlist follows that book's authored
+/// source hashes and canvas sizes; the Main allowlist is unchanged.
+pub(super) fn targets() -> &'static HashMap<String, Target> {
+    static AFTER: LazyLock<HashMap<String, Target>> = LazyLock::new(|| {
+        let book = clannad_remake::content::installed().expect("loaded After artwork");
+        book.art
+            .iter()
+            .filter_map(|art| {
+                let (base, _) = book.art_sources.get(&art.texture)?;
+                Some((
+                    art.path.to_owned(),
+                    Target {
+                        art,
+                        base: base.as_str(),
+                        size: art.size.map(|v| v as u32),
+                    },
+                ))
+            })
+            .collect()
+    });
+    if after() { &AFTER } else { &TARGETS }
+}
+
 #[derive(Default)]
 pub(crate) struct Layer {
     images: images::Images,
 }
 
-static ACTIVE: LazyLock<RwLock<Option<Arc<Layer>>>> = LazyLock::new(|| {
-    let loaded = location()
+fn restore() -> Option<Arc<Layer>> {
+    let images = location()
         .and_then(|path| images::load(&path))
         .inspect_err(|e| eprintln!("读取自定义图片失败：{e}"))
         .ok()
-        .filter(|images| images.len() > 0)
-        .map(|images| Arc::new(Layer { images }));
-    RwLock::new(loaded)
-});
+        .filter(|images| images.len() > 0)?;
+    Some(Arc::new(Layer { images }))
+}
+
+static ACTIVE: LazyLock<RwLock<Option<Arc<Layer>>>> = LazyLock::new(|| RwLock::new(restore()));
+
+pub(crate) fn reload() {
+    *ACTIVE.write().unwrap() = restore();
+}
 
 pub(crate) fn active() -> Option<Arc<Layer>> {
     ACTIVE.read().unwrap().clone()
@@ -175,7 +220,7 @@ pub(crate) fn accepts_overlay_ui(path: &str) -> bool {
 }
 
 pub(crate) fn accepts_overlay_art(path: &str) -> bool {
-    TARGETS.contains_key(path)
+    targets().contains_key(path)
 }
 
 pub(crate) fn overlay_ui_texture(index: usize) -> Option<Vec<u8>> {
@@ -228,7 +273,8 @@ fn read_selection(folder: &Path, many: bool, global: bool) -> Result<custom::Rev
     }
     ensure!(
         !paths.is_empty(),
-        "请先在 SD 卡游戏目录的 art-edit/import 中放入图片"
+        "请先在 SD 卡游戏目录的 {}/import 中放入图片",
+        relative_dir()
     );
     ensure!(many || paths.len() == 1, "目录中有多张图片，请使用批量导入");
     paths.sort();

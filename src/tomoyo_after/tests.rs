@@ -204,3 +204,71 @@ fn presentation_update_in_loaded_work() -> Result<()> {
     fs::remove_dir_all(root)?;
     Ok(())
 }
+
+#[test]
+#[ignore = "requires TOMOYO_TEST_PACKAGE (schema-2 full ZIP) and TOMOYO_ORIGINAL; uses ffmpeg and a temporary XDG data dir"]
+fn after_custom_art_round_trip() -> Result<()> {
+    use crate::render::hd_art::patch::{self, custom};
+    use clannad_remake::content;
+    use std::sync::Arc;
+
+    let zip =
+        PathBuf::from(std::env::var_os("TOMOYO_TEST_PACKAGE").context("TOMOYO_TEST_PACKAGE")?);
+    let original =
+        PathBuf::from(std::env::var_os("TOMOYO_ORIGINAL").context("TOMOYO_ORIGINAL")?);
+    let root = std::env::temp_dir().join(format!("after-custom-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root)?;
+    // SAFETY: this ignored test runs alone with --test-threads=1 and does not
+    // share its process with other test cases that read these variables.
+    unsafe {
+        std::env::set_var("XDG_DATA_HOME", &root);
+        // Keep expansion resolution on the installed ZIP, not a dev directory.
+        std::env::remove_var("TOMOYO_ORIGINAL");
+    }
+    let run = || -> Result<()> {
+        bundle::install_paths(&[zip.clone()])?;
+        let base = crate::render::TV_ENDING_TEXTURE + clannad_remake::movies::tv_picture_count();
+        let cache_parent = root.join("cache");
+        std::fs::create_dir_all(&cache_parent)?;
+        import::load(&original, &cache_parent, base, &|_| {})?;
+        content::select(true);
+        let art = content::installed()
+            .context("After content is not loaded")?
+            .art
+            .iter()
+            .find(|art| art.resource == "CGKN10")
+            .context("CGKN10 is not in the loaded edition")?;
+        let texture = art.texture;
+        let export = root.join("CGKN10.png");
+        custom::export(&[texture], false, &export)?;
+        let exported = image::open(&export)?.to_rgba8();
+        let (width, height) = exported.dimensions();
+        assert!(width > 0 && height > 0);
+        let mut edited =
+            image::RgbaImage::from_pixel(width, height, image::Rgba([12, 34, 56, 255]));
+        // A portrait override needs both transparent and opaque pixels.
+        edited.put_pixel(0, 0, image::Rgba([0, 0, 0, 0]));
+        edited.save(&export)?;
+        let review = custom::review(std::slice::from_ref(&export))?;
+        assert_eq!(review.items.len(), 1);
+        assert_eq!(patch::install(custom::Edit::Apply(Arc::new(review)))?, 1);
+        let shown = patch::image(texture)
+            .context("custom After image is not active")?
+            .to_rgba8();
+        assert_eq!(shown.dimensions(), (width, height));
+        assert_eq!(shown.get_pixel(0, 0), &image::Rgba([0, 0, 0, 0]));
+        assert_eq!(shown.get_pixel(1, 1), &image::Rgba([12, 34, 56, 255]));
+        patch::install(custom::Edit::Reset(vec![texture]))?;
+        let restored = patch::image(texture).map(|image| image.to_rgba8());
+        assert!(restored.is_none_or(|image| {
+            image.dimensions() != (width, height)
+                || image.get_pixel(1, 1) != &image::Rgba([12, 34, 56, 255])
+        }));
+        Ok(())
+    };
+    let result = run();
+    content::select(false);
+    let _ = std::fs::remove_dir_all(&root);
+    result
+}

@@ -102,10 +102,17 @@ Switch 不联网检查，也没有自动检查、在线下载或 P2P 入口。�
 
 《智代 After》的篇章包与原版资源都从 SD 卡离线安装，不联网下载：
 
-1. 在电脑上把篇章 ZIP（`expansion-tomoyo-after-rN.zip` 完整包，以及按修订号递增的 `content-...` 差分 ZIP）复制到 SD 卡的 `switch/clannad-remake/import/expansions/`。按文件名顺序安装，差分包需要先装好它声明的基准修订。
+1. 在电脑上把篇章 ZIP（`expansion-tomoyo-after-rN.zip` 完整包，以及按修订号递增的 `content-...` 差分 ZIP）复制到 SD 卡的 `switch/clannad-remake/import/expansions/`。程序会按修订号从旧到新合并安装（完整包必须在最前，差分 ZIP 依次应用），不依赖文件名顺序；差分包需要先装好它声明的基准修订。
 2. 将《智代 After》RealLive 版原版安装目录（含 `SEEN.TXT`、`koe`、`bgm`、`wav`、`mov`、`g00` 文件夹）复制到 SD 卡的 `switch/clannad-remake/original-tomoyo/`。也可以使用 `original-tomoyo` 之外的旧路径 `tomoyo-after-original/`。
-3. 打开「环境设置 → 系统 → 检查更新 → 追加篇章」，点击「安装 SD 卡篇章包」；或在本篇通关智代线后出现的过场界面选择安装。
-4. 通关本篇智代线后，在「特别收录」中导入原版资源即可进入《智代 After》。存档、已读、时间线、成就与音乐鉴赏按作品独立保存；移除篇章不会删除存档与原版目录。
+3. **在电脑上预处理片头**：Switch 内没有 FFmpeg，无法在机上转换《智代 After》的 `mov/op00.mpg`。在电脑上运行（源码中为 `switch/scripts/prepare-original.py`，nsp-kit 中为 `prepare-original.py`）：
+
+   ```bash
+   python3 prepare-original.py --tomoyo-opening "/你的/智代 After 原版目录" tomoyo-opening
+   ```
+
+   在源码仓库中请把命令里的 `prepare-original.py` 换成 `switch/scripts/prepare-original.py`。把生成的 `tomoyo-opening/`（`op00.mjpg`、`op00.wav`、`op00.sizes`）复制到 SD 卡的 `switch/clannad-remake/tomoyo-opening/`。
+4. 打开「环境设置 → 系统 → 检查更新 → 追加篇章」，点击「安装 SD 卡篇章包」；或在本篇通关智代线后出现的过场界面选择安装。
+5. 通关本篇智代线后，在「特别收录」中导入原版资源即可进入《智代 After》。导入时会校验 SD 卡上的片头预处理文件（5167 帧、JPEG 边界与 WAV 头）；缺失或损坏时会提示在电脑运行上述脚本，不会启动任何外部转换程序。存档、已读、时间线、成就与音乐鉴赏按作品独立保存；移除篇章不会删除存档与原版目录。
 
 篇章包与原版导入缓存放于 SD 卡的 `expansions/`、`content/` 等目录，不占用主机的 64 MiB 存档空间。`presentation.json`、`scenes.json` 与 `ui/title.webp` 只改界面时，返回本篇再进入即可生效；改动剧情、演出或美术后需要重启游戏。详见 [UPDATE_SYSTEM.md](../UPDATE_SYSTEM.md)。
 
@@ -118,6 +125,15 @@ Switch 不联网检查，也没有自动检查、在线下载或 P2P 入口。�
 3. 打开「环境设置 → 系统 → 检查更新 → 内容包」，点击「安装 SD 卡内容包」。界面会显示已安装修订号与资源数；安装完成后请把 ZIP 从该目录移走，避免重复安装。
 
 美术、界面、文本与音效更新在下次显示时生效；剧情、演出或时间线更新需要先回到标题页，通过旧档兼容检查后才会切换。安装前会校验清单、版本、能力与文件哈希；不兼容的更新组不会启用，首次加载失败会自动回滚。Switch 当前只接受本篇内容包，不支持在线内容清单、下载或 P2P 做种。
+
+## 自定义美术（本篇与《智代 After》）
+
+两套自定义图片与索引按作品分开保存，互不覆盖：
+
+- **本篇**：将按素材编号命名的 PNG / WebP 图片放入 SD 卡 `switch/clannad-remake/art-edit/import/`，在暂停菜单「美术自定义」或「环境设置 → 显示与画面 → 游戏美术 → 自定义」中读取并确认导入；导出文件保存在 `art-edit/export/`。
+- **《智代 After》**：使用 `switch/clannad-remake/art-edit/after/import/` 与 `art-edit/after/export/`，入口同样是暂停菜单或设置页的「自定义」。可编辑目标来自当前已安装篇章包中自带的美术（`assets/tomoyo-after/art/...`）；立绘导出会合成当前表情，背景与 CG 按原尺寸导出；导入/恢复默认只作用于当前作品。
+
+自定义文件不占用主机存档空间；安装或移除篇章、切换作品不会清空另一作品的自定义图片。修改还原后可在编辑器中选择恢复默认图片，或删除对应 `images.json` 与 `images/` 目录。片头影片与音乐不在自定义美术的替换范围内。
 
 ## 制作 NSP（推荐：用 CI 的 nsp-kit）
 
@@ -144,7 +160,15 @@ bash make-data.sh
 python3 prepare-original.py "/你的/CLANNAD原版游戏目录" original
 ```
 
-将两个文件夹复制到 SD 卡的 `switch/clannad-remake/`。`data/` 存放重制版剧情、美术与独立 TV 动画。`original/` 存放工具从玩家原版安装中找到的配乐、语音、音效、片头音轨与美术。FFmpeg 只在电脑上提取一次片头音轨。启动时会核验原版资源。
+将两个文件夹复制到 SD 卡的 `switch/clannad-remake/`。`data/` 存放重制版剧情、美术与独立 TV 动画。`original/` 存放工具从玩家原版安装中找到的配乐、语音、音效、片头音轨与美术。FFmpeg 只在电脑上提取一次片头音轨；《智代 After》的片头转换也在电脑上完成。启动时会核验原版资源。
+
+游玩《智代 After》时，还需把其原版目录复制到 SD 卡 `switch/clannad-remake/original-tomoyo/`，并在电脑上多运行一次片头预处理：
+
+```bash
+python3 prepare-original.py --tomoyo-opening "/你的/智代 After 原版目录" tomoyo-opening
+```
+
+把生成的 `tomoyo-opening/` 复制到 SD 卡的 `switch/clannad-remake/tomoyo-opening/`。Switch 内没有 FFmpeg，这一步必须在电脑完成。
 
 已有本次提交的源码时，可用 `bash make-data.sh --assets /path/to/checkout` 从本地准备重制版数据。`--update DIR` 只修复同一次构建中已有、版本和索引校验均匹配的数据目录。缺失版本记录、换版本或校验失败时，运行 `bash make-data.sh` 重新生成。
 

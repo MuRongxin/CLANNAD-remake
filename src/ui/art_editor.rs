@@ -307,7 +307,12 @@ impl Editor {
                 self.review = Some(Arc::new(review));
                 self.goto(Page::Compare);
             }
-            Ok(Done::Exported) => return Some("已导出至 SD 卡的 art-edit/export".into()),
+            Ok(Done::Exported) => {
+                return Some(format!(
+                    "已导出至 SD 卡的 {}/export",
+                    patch::relative_dir()
+                ));
+            }
             Ok(Done::Restored(n)) => {
                 self.goto(Page::Select);
                 return Some(format!("已恢复 {n} 张默认图片"));
@@ -459,10 +464,6 @@ impl Ui {
                 self.art_editor = None;
             }
         } else if control == Control::Open {
-            if self.book.linked {
-                self.notify("《智代 After》的自定义美术暂未开放");
-                return;
-            }
             let from_settings = self.view == View::Settings;
             if from_settings && (self.settings_tab != 0 || self.artwork.busy()) {
                 return;

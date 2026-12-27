@@ -145,6 +145,7 @@ fn open_pack(after: bool) -> Option<&'static Pack> {
 pub(crate) fn reload_after_overlay() {
     let next = open_pack(after());
     *library().write().unwrap() = next;
+    patch::reload();
 }
 
 impl Pack {

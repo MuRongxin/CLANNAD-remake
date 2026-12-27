@@ -15,6 +15,13 @@ CLANNAD 重制版 Switch NSP 制作包（nsp-kit）
    将 data/ 和 original/ 复制到 SD 卡的 switch/clannad-remake/，保留两个子目录。
    更新版本时用同版本的工具包重新生成 data/。保留玩家自己的 original/。
 
+   游玩《智代 After》还需要：把其原版目录复制到 SD 卡的 switch/clannad-remake/original-tomoyo/，
+   并在电脑上运行（Switch 内没有 FFmpeg）：
+
+       python3 prepare-original.py --tomoyo-opening "/你的/智代 After 原版目录" tomoyo-opening
+
+   再把生成的 tomoyo-opening/ 复制到 SD 卡的 switch/clannad-remake/tomoyo-opening/。
+
 3) 完整 NSP（内置重制版数据，玩家的 original/ 仍从 SD 卡读取）：
 
     ./make-nsp.sh --full /你的/prod.keys     # → CLANNAD-full.nsp

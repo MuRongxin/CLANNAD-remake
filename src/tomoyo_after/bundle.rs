@@ -12,6 +12,7 @@ use serde::Deserialize;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
+    io::Read,
     path::{Path, PathBuf},
     sync::atomic::{AtomicBool, Ordering},
 };
@@ -188,6 +189,65 @@ pub struct Package {
     pub expected: Option<(u32, bool)>,
 }
 
+fn read_index(path: &Path) -> Result<Index> {
+    let file =
+        fs::File::open(path).with_context(|| format!("无法打开篇章包 {}", path.display()))?;
+    let mut zip = zip::ZipArchive::new(file)
+        .with_context(|| format!("篇章 ZIP 格式无效：{}", path.display()))?;
+    let entry = zip
+        .by_name("expansion.json")
+        .with_context(|| format!("请选择《智代 After》篇章 ZIP：{}", path.display()))?;
+    serde_json::from_reader(entry.take(4 << 20))
+        .with_context(|| format!("expansion.json 格式无效：{}", path.display()))
+}
+
+fn order_chain(entries: Vec<(u32, u32, PathBuf)>) -> Result<Vec<PathBuf>> {
+    let mut full = Vec::new();
+    let mut deltas = Vec::new();
+    let mut seen = BTreeSet::new();
+    for (revision, base, path) in entries {
+        ensure!(revision > 0, "篇章包修订号无效：{}", path.display());
+        ensure!(seen.insert(revision), "篇章包修订 #{revision} 重复");
+        if base == 0 {
+            full.push((revision, path));
+        } else {
+            deltas.push((revision, path));
+        }
+    }
+    ensure!(
+        full.len() <= 1,
+        "一次只能安装一个完整篇章包，请只保留最新完整包及后续差分"
+    );
+    let mut ordered: Vec<PathBuf> = full.into_iter().map(|(_, path)| path).collect();
+    deltas.sort_by_key(|(revision, _)| *revision);
+    ordered.extend(deltas.into_iter().map(|(_, path)| path));
+    Ok(ordered)
+}
+
+/// Orders offline ZIPs by revision instead of filename, then installs them as
+/// one atomic edition. A delta chain is applied in ascending order.
+pub fn install_paths(paths: &[PathBuf]) -> Result<String> {
+    ensure!(!paths.is_empty(), "没有可安装的篇章包");
+    let mut entries = Vec::with_capacity(paths.len());
+    for path in paths {
+        let index = read_index(path)?;
+        ensure!(
+            index.schema == 2 && index.work == WORK,
+            "不是支持的智代 After 篇章包：{}",
+            path.display()
+        );
+        entries.push((index.revision, index.base_revision, path.clone()));
+    }
+    let packages: Vec<Package> = order_chain(entries)?
+        .into_iter()
+        .map(|path| Package {
+            path,
+            expected: None,
+        })
+        .collect();
+    install(&packages)
+}
+
 pub fn install(packages: &[Package]) -> Result<String> {
     let _lock = lock()?;
     let saves = clannad_remake::persistence::save_directory()?.join(WORK.story_id());
@@ -295,4 +355,37 @@ pub(super) fn install_into(
     validate_edition(&prior, &tmp, saves, count)?;
     store.install_verified_edition(&WORK, current, &tag, &prior)?;
     Ok((current, presentation_only))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn offline_chain_orders_full_before_deltas_by_revision() -> Result<()> {
+        let path = |name: &str| PathBuf::from(name);
+        let ordered = order_chain(vec![
+            (2, 1, path("content-tomoyo-after-r2.zip")),
+            (1, 0, path("expansion-tomoyo-after-r1.zip")),
+            (3, 2, path("content-tomoyo-after-r3.zip")),
+        ])?;
+        assert_eq!(
+            ordered,
+            vec![
+                path("expansion-tomoyo-after-r1.zip"),
+                path("content-tomoyo-after-r2.zip"),
+                path("content-tomoyo-after-r3.zip")
+            ]
+        );
+        assert_eq!(
+            order_chain(vec![
+                (3, 2, path("r3.zip")),
+                (2, 1, path("r2.zip")),
+            ])?,
+            vec![path("r2.zip"), path("r3.zip")]
+        );
+        assert!(order_chain(vec![(1, 0, path("a.zip")), (2, 0, path("b.zip"))]).is_err());
+        assert!(order_chain(vec![(2, 1, path("a.zip")), (2, 1, path("b.zip"))]).is_err());
+        Ok(())
+    }
 }

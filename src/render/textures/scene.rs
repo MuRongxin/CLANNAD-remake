@@ -18,10 +18,14 @@ impl Source {
     fn decode(&self, key: ArtKey) -> Result<RgbaImage> {
         match (self, key) {
             (Self::Bundled(bytes), ArtKey::Bundled(index)) => {
-                if let Some(image) = super::hd_art::patch::image(index) {
-                    return Ok(image.into_rgba8());
-                }
-                Ok(image::load_from_memory(&clannad_remake::asset_data::load(*bytes))?.into_rgba8())
+                let image = match super::hd_art::patch::image(index) {
+                    Some(image) => image,
+                    None => {
+                        let data = clannad_remake::asset_data::load(*bytes);
+                        clannad_remake::content::decode_texture(index, data.as_ref())?
+                    }
+                };
+                Ok(image.into_rgba8())
             }
             (Self::Original(pack), ArtKey::Original(key)) => pack.decode(key),
             _ => anyhow::bail!("图片来源不匹配"),

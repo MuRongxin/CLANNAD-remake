@@ -51,6 +51,7 @@ Switch 不下载文件；玩家手动准备以下内容：
 | 内容包 | SD 卡 `switch/clannad-remake/import/content/*.zip` | 在「检查更新 → 内容包」中点击「安装 SD 卡内容包」，按修订号从旧到新逐个校验并原子提交。 |
 | 《智代 After》篇章包 | SD 卡 `switch/clannad-remake/import/expansions/*.zip` | 在「检查更新 → 追加篇章」中点击「安装 SD 卡篇章包」，逐个校验并原子替换。 |
 | 《智代 After》原版资源 | SD 卡 `switch/clannad-remake/original-tomoyo/`（含 `SEEN.TXT`、`koe`、`bgm`、`wav`、`mov`、`g00`） | 首次进入篇章时导入并缓存到 SD 卡；只读取，不执行其中任何文件。 |
+| 《智代 After》片头预处理 | SD 卡 `switch/clannad-remake/tomoyo-opening/`（`op00.mjpg`、`op00.wav`、`op00.sizes`） | 在电脑上运行 `prepare-original.py --tomoyo-opening <原版目录> tomoyo-opening` 生成；Switch 导入时校验并复制到缓存，不启动 FFmpeg。 |
 
 ZIP 与归档只解开清单声明的层级，拒绝越界路径、符号链接和超出大小限制的内容。不得删除玩家手动选择的
 本地文件。
@@ -61,13 +62,33 @@ ZIP 与归档只解开清单声明的层级，拒绝越界路径、符号链接�
 单张过期时回退到新版标准图。保留玩家选择的原版模式和自定义图片，恢复默认时使用最新已安装版本。
 《智代 After》可以单独放置自己的 `assets/tomoyo-after/art-upscaled/{2x,4x}/`。
 
-**追加篇章**的运行逻辑随本体提供，资源独立发布。Switch 上首次安装直接从完整包开始；后续可把完整包与
-按顺序排列的差分 ZIP 一起放进 `import/expansions/`，按文件名顺序安装。安装前校验资源引用和存档兼容性，
-失败时继续使用上一个有效修订。通关本篇智代线后再在「特别收录」中导入《智代 After》原版资源。
+**追加篇章**的运行逻辑随本体提供，资源独立发布。Switch 上首次安装必须从完整包开始；后续可把完整包与
+差分 ZIP 一起放进 `import/expansions/`，程序按修订号从旧到新合并为一条链安装（完整包在前，差分包需要
+匹配已安装或前一个包的基准修订），不依赖文件名顺序。安装前校验资源引用和存档兼容性，失败时继续使用
+上一个有效修订。通关本篇智代线后再在「特别收录」中导入《智代 After》原版资源。
+
+Switch 无法在机内运行 FFmpeg，因此《智代 After》的片头必须先在电脑上预处理：玩家运行
+`prepare-original.py --tomoyo-opening <原版目录> tomoyo-opening`，把生成的 `tomoyo-opening/`
+（`op00.mjpg`、`op00.wav`、`op00.sizes`，共 5167 帧）复制到 SD 卡 `switch/clannad-remake/tomoyo-opening/`。
+`original-tomoyo/` 仍需保留完整原版目录（含 `mov/op00.mpg`）；首次导入时 Switch 只读取、校验并复制预处理
+文件到缓存，缺失或损坏时会提示在电脑运行脚本，不会尝试启动外部程序。
 
 本篇和各追加篇章独立管理存档、已读记录、时间线、成就及解锁进度。存档导入导出只操作当前作品。
 移除篇章保留进度与原版目录，重装后可继续游玩。原作剧本、音频和影片由玩家提供，篇章包只分发 remake
 自制内容和必要的资源引用。
+
+### 自定义美术（本篇与《智代 After》）
+
+两套自定义图片分别保存在 SD 卡 `switch/clannad-remake/art-edit/`（本篇）与
+`switch/clannad-remake/art-edit/after/`（《智代 After》），索引和图片互不覆盖：
+
+- 将按素材编号命名的 PNG / WebP 放入对应目录的 `import/`，在暂停菜单「美术自定义」或
+  「环境设置 → 显示与画面 → 游戏美术 → 自定义」中读取、比对、确认；导出文件写入对应 `export/`。
+- 本篇允许编辑内置标准美术（立绘、CG、背景与开场绑定）；《智代 After》允许编辑当前已安装篇章包中
+  自带的美术（`assets/tomoyo-after/art/...`），其画布尺寸与源图哈希来自已加载的篇章资源。
+- 《智代 After》立绘导出会按场景中的表情图层合成当前显示效果；背景与 CG 按原尺寸导出。
+  导入前校验尺寸、格式与立绘透明通道，恢复默认只撤销当前作品对应图片。片头影片与音乐不在此
+  编辑器的替换范围内（与 main 一致）。
 
 ### 内容包离线制作与安装
 
@@ -128,7 +149,8 @@ SD 卡 `import/expansions/` 后离线安装。Switch 分支不生成或使用磁
 | 高清素材 | 从 SD 卡提供 2× / 4× 素材后可在「素材清晰度」切换；单张缺失时回退标准图。 |
 | 内容包离线安装 | 放入本篇内容包 ZIP 后可在「内容包」安装并显示修订与资源数；界面/美术立即生效，剧情更新在回标题页后切换，损坏或不兼容内容被拒绝且不影响旧版本。 |
 | 追加篇章离线安装 | 在 SD 卡放入篇章 ZIP 后可在「追加篇章」安装、重启/重进后显示安装修订，移除后存档与进度保留。 |
-| 原版资源导入 | 在 SD 卡放置 `original-tomoyo/` 后，通关本篇智代线可在「特别收录」导入《智代 After》并进入。 |
+| 原版资源导入 | 在 SD 卡放置 `original-tomoyo/` 与 `tomoyo-opening/` 后，通关本篇智代线可在「特别收录」导入《智代 After》并进入；删除 `tomoyo-opening/` 时给出电脑预处理提示且不破坏原版目录与存档。 |
+| 自定义美术（After） | 在 `art-edit/after/import/` 放入图片后可在暂停菜单/设置中导入、导出并恢复默认，不影响本篇 `art-edit/`。 |
 | 存档与进度隔离 | 本篇与《智代 After》的存档、已读、时间线、成就、音乐鉴赏互不影响。 |
 
 ## 7. Switch 与 main 的差异与未覆盖项
@@ -137,7 +159,9 @@ SD 卡 `import/expansions/` 后离线安装。Switch 分支不生成或使用磁
   `src/update` 仅保留离线内容包/归档/扩展管理核心；不依赖 `ring`、`rustls`、`ureq`。
 - **内容包**：共享的覆盖层、启动回滚、存档门禁与 UI 热切换已移植，并支持从 SD 卡离线安装本篇
   内容包；Switch 不接受在线内容更新清单，也不提供在线下载或 P2P 做种。
-- **自定义美术**：《智代 After》的本地自定义美术编辑入口在 Switch 上暂未开放（本篇的 SD 卡自定义
-  美术保留）。
-- **真机验证**：本次移植只做了宿主 `cargo check` 与单元测试；Horizon 交叉编译与真机验证需在带
-  devkitPro 的构建环境按 `switch/scripts/build.sh` 和 `.github/workflows/switch.yml` 执行。
+- **自定义美术**：本篇与《智代 After》均支持 SD 卡自定义图片的导出、导入与恢复默认；After 的
+  可编辑目标表来自当前加载的篇章美术，两作品目录与索引独立。
+- **真机验证**：本次移植只做了宿主 `cargo check`、单元测试与 Python 预处理脚本实测；Horizon
+  交叉编译与真机验证需在带 devkitPro 的构建环境按 `switch/scripts/build.sh` 和
+  `.github/workflows/switch.yml` 执行。SD 卡片头预处理的 Horizon 读取/校验/缓存路径与
+  After 自定义美术路径同样需要真机确认。

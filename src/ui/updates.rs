@@ -372,14 +372,7 @@ impl Ui {
                     let spawned = std::thread::Builder::new()
                         .name("expansion-install".into())
                         .spawn(move || {
-                            let packages: Vec<crate::tomoyo_after::bundle::Package> = paths
-                                .into_iter()
-                                .map(|path| crate::tomoyo_after::bundle::Package {
-                                    path,
-                                    expected: None,
-                                })
-                                .collect();
-                            let _ = tx.send(crate::tomoyo_after::bundle::install(&packages));
+                            let _ = tx.send(crate::tomoyo_after::bundle::install_paths(&paths));
                         })
                         .is_ok();
                     if spawned {

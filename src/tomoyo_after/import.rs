@@ -307,6 +307,12 @@ pub fn load(
     ] {
         hash.update(fs::read(remake.join(format!("{file}.json")))?);
     }
+    // The Switch cannot run FFmpeg: the opening comes from the player's
+    // preprocessed SD files, so replacing them must invalidate a cached import.
+    #[cfg(target_os = "horizon")]
+    for file in super::media::prepared_opening_sources()? {
+        stamp(&mut hash, &file)?;
+    }
     let token = format!("{:x}", hash.finalize());
     let cached = valid(&cache, &token);
     if !cached {

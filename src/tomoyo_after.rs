@@ -246,10 +246,12 @@ impl Works {
         };
         self.retry = false;
         content::select(true);
+        render::hd_art::reload_after_overlay();
         let mut after = match Ui::new(config.parent().unwrap_or(Path::new(".")).to_path_buf()) {
             Ok(after) => after,
             Err(e) => {
                 content::select(false);
+                render::hd_art::reload_after_overlay();
                 eprintln!("智代 After：{e:#}");
                 ui.after_import_failed(format!("外传载入失败：{e}"));
                 return false;
@@ -277,6 +279,7 @@ impl Works {
         };
         ui.autosave();
         content::select(false);
+        render::hd_art::reload_after_overlay();
         let after = std::mem::replace(ui, *library);
         ui.restore_shared_settings(&after);
         drop(after);
