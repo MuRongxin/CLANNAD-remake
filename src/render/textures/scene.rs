@@ -54,9 +54,11 @@ impl Lane {
     fn new() -> Result<Self> {
         let (request, work) = mpsc::sync_channel::<(ArtKey, Source)>(1);
         let (send, result) = mpsc::sync_channel(1);
+        let after = clannad_remake::content::active().is_some();
         std::thread::Builder::new()
             .name("scene-decode".into())
             .spawn(move || {
+                clannad_remake::content::select(after);
                 while let Ok((key, source)) = work.recv() {
                     let image = source.decode(key);
                     if send.send((key, source, image)).is_err() {

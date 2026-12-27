@@ -132,8 +132,57 @@ static ACTIVE: LazyLock<RwLock<Option<Arc<Layer>>>> = LazyLock::new(|| {
 pub(crate) fn active() -> Option<Arc<Layer>> {
     ACTIVE.read().unwrap().clone()
 }
+fn overlay_art_for_texture(index: usize) -> Option<DynamicImage> {
+    let work = clannad_remake::content::active_work();
+    let path = if let Some(book) = clannad_remake::content::active() {
+        book.art
+            .iter()
+            .find(|art| art.texture == index)
+            .map(|art| art.path)?
+    } else {
+        clannad_remake::assets::CHAPTER_ART
+            .iter()
+            .find(|art| art.texture == index)
+            .map(|art| art.path)?
+    };
+    let bytes = clannad_remake::overlay::bytes(&work, path)?;
+    image::load_from_memory(&bytes)
+        .inspect_err(|err| eprintln!("内容覆盖层图片解码失败，已回退 {path}：{err}"))
+        .ok()
+}
+
+/// Maps the well-known title, staff, achievement and UI texture slots to asset
+/// paths so an offline content pack can hot-replace them.
+fn ui_textures() -> &'static [(usize, &'static str)] {
+    use crate::render::*;
+    &[
+        (TITLE_BACKGROUND_TEXTURE, TITLE_BACKGROUND_ASSET),
+        (STAFF_ALBUM_TEXTURE, "assets/branding/staff/album.png"),
+        (STAFF_ORNAMENTS_TEXTURE, "assets/branding/staff/ornaments.png"),
+        (STAFF_DEDICATION_TEXTURE, "assets/branding/staff/dedication.png"),
+        (TITLE_LIGHTS_TEXTURE, "assets/art/title-v1/lights.png"),
+        (CG_THUMBNAILS_TEXTURE, "assets/cg-gallery/thumbnails.jpg"),
+        (ACHIEVEMENT_ICONS_TEXTURE, "assets/ui/achievements/icons.png"),
+        (UI_ICONS_TEXTURE, "assets/ui/icons/controls.png"),
+        (CONFIRM_TEXTURE, "assets/ui/confirm/blossom.png"),
+        (HILL_ENVIRONMENT_TEXTURE, "assets/cinematics/hill/environment.png"),
+        (SAVE_BOOKS_TEXTURE, "assets/ui/saves/books.png"),
+    ]
+}
+
+pub(crate) fn overlay_ui_texture(index: usize) -> Option<Vec<u8>> {
+    let &(_, path) = ui_textures().iter().find(|&&(i, _)| i == index)?;
+    clannad_remake::overlay::bytes(&clannad_update::WorkId::Main, path)
+}
+
 pub(crate) fn image(index: usize) -> Option<DynamicImage> {
-    active()?.images.decode(index)
+    // Player custom images always take priority until "恢复默认".
+    if let Some(layer) = active()
+        && let Some(image) = layer.images.decode(index)
+    {
+        return Some(image);
+    }
+    overlay_art_for_texture(index)
 }
 
 fn install_at(root: &Path, edit: custom::Edit) -> Result<Arc<Layer>> {

@@ -94,9 +94,20 @@
 
 ## 离线检查更新
 
-在电脑上下载[版本清单](https://raw.githubusercontent.com/MuRongxin/CLANNAD-remake/updates/updates.json)，放到 SD 卡的 `/switch/clannad-remake/updates.json`。打开「环境设置 → 系统 → 检查更新」即可读取，也可以在这里关闭启动时检查。刷新清单时需手动替换该文件。
+在电脑上下载[版本清单](https://raw.githubusercontent.com/MuRongxin/CLANNAD-remake/updates/updates.json)，放到 SD 卡的 `/switch/clannad-remake/updates.json`。打开「环境设置 → 系统 → 检查更新」即可读取。刷新清单时需手动替换该文件。
 
-Switch 不联网检查。程序只比较清单中明确列出的 Switch 版本和有版本日期的已安装高清包。清单未列出 Switch 时，游戏版本显示为独立发布。缺少清单不影响游戏启动。
+Switch 不联网检查，也没有自动检查、在线下载或 P2P 入口。程序只比较清单中明确列出的 Switch 版本和有版本日期的已安装高清包。清单未列出 Switch 时，游戏版本显示为独立发布。缺少或损坏清单不影响游戏启动。
+
+## 追加篇章（《智代 After》）离线安装
+
+《智代 After》的篇章包与原版资源都从 SD 卡离线安装，不联网下载：
+
+1. 在电脑上把篇章 ZIP（`expansion-tomoyo-after-rN.zip` 完整包，以及按修订号递增的 `content-...` 差分 ZIP）复制到 SD 卡的 `switch/clannad-remake/import/expansions/`。按文件名顺序安装，差分包需要先装好它声明的基准修订。
+2. 将《智代 After》RealLive 版原版安装目录（含 `SEEN.TXT`、`koe`、`bgm`、`wav`、`mov`、`g00` 文件夹）复制到 SD 卡的 `switch/clannad-remake/original-tomoyo/`。也可以使用 `original-tomoyo` 之外的旧路径 `tomoyo-after-original/`。
+3. 打开「环境设置 → 系统 → 检查更新 → 追加篇章」，点击「安装 SD 卡篇章包」；或在本篇通关智代线后出现的过场界面选择安装。
+4. 通关本篇智代线后，在「特别收录」中导入原版资源即可进入《智代 After》。存档、已读、时间线、成就与音乐鉴赏按作品独立保存；移除篇章不会删除存档与原版目录。
+
+篇章包与原版导入缓存放于 SD 卡的 `expansions/`、`content/` 等目录，不占用主机的 64 MiB 存档空间。`presentation.json`、`scenes.json` 与 `ui/title.webp` 只改界面时，返回本篇再进入即可生效；改动剧情、演出或美术后需要重启游戏。详见 [UPDATE_SYSTEM.md](../UPDATE_SYSTEM.md)。
 
 ## 制作 NSP（推荐：用 CI 的 nsp-kit）
 

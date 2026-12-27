@@ -1,8 +1,16 @@
 //! Public release catalogue. Neither local paths nor player data leave the machine.
 use anyhow::{Context, Result, ensure};
 use chrono::{Local, NaiveDate};
+use clannad_update::{
+    WorkId,
+    expansion::{ExpansionStatus, ExpansionStore},
+};
 use serde::Deserialize;
-use std::{collections::BTreeMap, io::Read, path::Path};
+use std::{
+    collections::BTreeMap,
+    io::Read,
+    path::{Path, PathBuf},
+};
 
 const REPO: &str = "MuRongxin/CLANNAD-remake";
 const LIMIT: u64 = 64 * 1024;
@@ -23,6 +31,74 @@ impl Kind {
             Self::Quad => "4× 高清素材包",
         }
     }
+}
+
+/// Where managed game data (content overlays, expansion packs and scratch files) lives.
+/// On the Switch this is the SD card root: expansions and content updates are far larger than
+/// the console's save data, and the player updates them manually from the SD card.
+pub fn data_local_dir() -> Result<PathBuf> {
+    #[cfg(target_os = "horizon")]
+    {
+        Ok(PathBuf::from(clannad_remake::switch::SD_ROOT))
+    }
+    #[cfg(not(target_os = "horizon"))]
+    {
+        let dirs = directories::ProjectDirs::from("org", "springhill", "clannad-remake")
+            .context("无法定位游戏数据目录")?;
+        Ok(dirs.data_local_dir().to_path_buf())
+    }
+}
+
+pub fn expansion_store() -> Result<ExpansionStore> {
+    Ok(ExpansionStore::new(data_local_dir()?))
+}
+
+/// Switch installs expansions synchronously from the SD card, so no background task can
+/// still be writing when the player enters the work.
+pub fn tomoyo_busy() -> bool {
+    false
+}
+
+/// Directory in which the player places offline expansion ZIPs (full and optional deltas).
+pub fn expansion_import_dir() -> Result<PathBuf> {
+    Ok(data_local_dir()?.join("import").join("expansions"))
+}
+
+/// Revision of the installed 《智代 After》 edition, when it is complete.
+pub fn installed_tomoyo_revision() -> Option<u32> {
+    let store = expansion_store().ok()?;
+    let status = store.status(
+        &WorkId::TomoyoAfter,
+        &crate::tomoyo_after::bundle::dev_dirs(),
+    );
+    match status {
+        ExpansionStatus::InstalledManaged(meta) => Some(meta.revision),
+        ExpansionStatus::BundledFallback(_) => Some(0),
+        ExpansionStatus::NotInstalled => None,
+    }
+}
+
+/// Removes the managed expansion assets. Saves, progress and the player's original
+/// installation directory are preserved by the store.
+pub fn uninstall_tomoyo() -> Result<()> {
+    ensure!(
+        clannad_remake::content::active_work() != WorkId::TomoyoAfter,
+        "请先返回本篇再移除追加篇章"
+    );
+    let _lock = crate::tomoyo_after::bundle::lock()?;
+    let store = expansion_store()?;
+    ensure!(
+        matches!(
+            store.status(&WorkId::TomoyoAfter, &crate::tomoyo_after::bundle::dev_dirs()),
+            ExpansionStatus::InstalledManaged(_)
+        ),
+        "未找到已安装的篇章包"
+    );
+    store.uninstall(&WorkId::TomoyoAfter, false)?;
+    crate::tomoyo_after::bundle::changed();
+    clannad_remake::overlay::init_work(WorkId::TomoyoAfter, None)?;
+    clannad_remake::content::unload_extra(&WorkId::TomoyoAfter);
+    Ok(())
 }
 
 pub fn date_number(date: &str) -> Option<u32> {

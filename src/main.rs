@@ -12,6 +12,8 @@ mod settings;
 mod updates;
 mod ui;
 mod title_lettering;
+mod tomoyo_after;
+mod expansion_ui;
 mod window_size;
 #[cfg(target_os = "horizon")]
 mod switch_input;
@@ -93,6 +95,7 @@ impl WindowGrip {
 }
 
 struct App {
+    works: tomoyo_after::Works,
     renderer: Option<render::Renderer>,
     ui: Ui,
     next_frame: Instant,
@@ -202,6 +205,16 @@ impl App {
                 #[cfg(target_os = "horizon")]
                 clannad_remake::switch::exit_mark("已确认退出游戏");
                 events.exit();
+            }
+            Signal::TomoyoAfter => {
+                self.works.begin(&mut self.ui,&self.audio_config,false);
+            }
+            Signal::ReturnToMain => {
+                self.works.leave(&mut self.ui);
+                if let Some(renderer)=&self.renderer {
+                    renderer.window.set_title("CLANNAD");
+                    renderer.window.request_redraw();
+                }
             }
             Signal::Fullscreen => {
                 self.ui.settings.fullscreen = !self.ui.settings.fullscreen;
@@ -425,6 +438,9 @@ impl ApplicationHandler for App {
         }
     }
     fn window_event(&mut self, events: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        if self.works.loading() && !matches!(event,WindowEvent::CloseRequested|WindowEvent::Resized(_)|WindowEvent::RedrawRequested|WindowEvent::Focused(_)|WindowEvent::Occluded(_)) {
+            return;
+        }
         if self.setup_event(&event, events) {
             return;
         }
@@ -600,6 +616,10 @@ impl ApplicationHandler for App {
                 if self.audio_setup.is_none()
                     && let Some(error) = audio::take_source_failure()
                 {
+                    if self.works.in_after() {
+                        self.ui.notify(format!("智代 After 资源读取失败：{error}"));
+                        return;
+                    }
                     self.background_import = Default::default();
                     self.ui.clear_held_inputs();
                     self.ui.audio = audio::Audio::inactive();
@@ -654,6 +674,10 @@ impl ApplicationHandler for App {
                         self.ui.perform(action);
                     }
                     self.ui.start_audio();
+                    #[cfg(debug_assertions)]
+                    if std::env::args().any(|a|a=="--tomoyo-after") {
+                        self.works.begin(&mut self.ui,&self.audio_config,true);
+                    }
                     if offer_legacy_import && has_original_root && self.ui.view == View::Title {
                         self.ui.offer_legacy_import();
                     }
@@ -663,12 +687,24 @@ impl ApplicationHandler for App {
                     self.stage_started = Instant::now();
                 }
                 let showing_setup = self.audio_setup.is_some() && !self.awaiting_startup_title;
+                let frame_work = clannad_remake::content::active_work();
+                let presenting_work = !self.works.loading() && self.audio_setup.is_none();
+                if presenting_work && let Err(err) = clannad_remake::overlay::begin_work_frame(&frame_work) {
+                    eprintln!("准备内容更新自检失败：{err:#}");
+                }
                 #[allow(unused_mut)]
-                let mut frame = if let Some(setup) = &mut self.audio_setup && showing_setup {
+                let mut frame = if self.works.loading() {
+                    self.ui.tomoyo_loading_frame(self.works.message())
+                } else if let Some(setup) = &mut self.audio_setup && showing_setup {
                     let title = (self.ui.view == View::Title).then(|| self.ui.frame());
                     setup.frame(self.ui.settings.hd_art, title)
                 } else {
                     self.ui.update();
+                    if self.works.in_after() && matches!(self.ui.view, View::Title | View::BookTimeline)
+                        && let Some(renderer) = &self.renderer
+                    {
+                        self.ui.book_viewport(renderer.geometry());
+                    }
                     self.ui.frame()
                 };
                 #[cfg(target_os = "horizon")]
@@ -703,7 +739,11 @@ impl ApplicationHandler for App {
                         .window
                         .set_cursor_visible(self.audio_setup.is_some() || self.ui.cursor_visible());
                     match renderer.draw(frame) {
-                        Ok(true) => {}
+                        Ok(true) => {
+                            if presenting_work && clannad_remake::content::active_work() == frame_work {
+                                clannad_remake::overlay::confirm_healthy(&frame_work);
+                            }
+                        }
                         Ok(false) => return,
                         Err(error) => {
                             self.error = Some(format!("{error:#}"));
@@ -772,13 +812,18 @@ impl ApplicationHandler for App {
         }
     }
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
+        if self.works.tick(&mut self.ui,&self.audio_config)
+            && let Some(renderer)=&self.renderer {
+            renderer.window.set_title("智代 After");
+            renderer.window.request_redraw();
+        }
         if self.smoke && self.smoke_started.elapsed() > Duration::from_secs(60) {
             self.error = Some("游戏烟雾测试超时，已退出，避免测试进程持续运行。".into());
             events.exit();
             return;
         }
         #[cfg(target_os = "horizon")]
-        if self.renderer.is_some() {
+        if self.renderer.is_some() && !self.works.loading() {
             self.poll_pad(events);
         }
         if self.occluded {
@@ -830,6 +875,16 @@ fn main() -> Result<()> {
         fonts::prefetch();
     }
     let arguments: Vec<_> = std::env::args_os().collect();
+    if let Ok(rolled_back) = clannad_remake::overlay::init_work(clannad_update::WorkId::Main, None)
+        && rolled_back
+    {
+        eprintln!("上次内容更新首次加载异常，已自动回退至上一可用版本。");
+    }
+    for work in clannad_update::WorkId::EXPANSIONS {
+        if let Err(err) = clannad_remake::overlay::init_work(work, None) {
+            eprintln!("追加篇章更新读取失败：{err:#}");
+        }
+    }
     #[cfg(target_os = "horizon")]
     let original_directory = {
         let root = std::path::Path::new(clannad_remake::switch::SD_ROOT).join("original");
@@ -969,6 +1024,7 @@ fn main() -> Result<()> {
     // still shows up before the picture is handed back, this says whether it sits here.
     clannad_remake::startup_mark("事件循环已创建");
     let mut app = App {
+        works: Default::default(),
         renderer: None,
         ui,
         next_frame: Instant::now(),

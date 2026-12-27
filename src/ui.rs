@@ -1,4 +1,7 @@
 mod progress;
+mod book;
+mod tomoyo_credits;
+mod tomoyo_bridge;
 pub(crate) mod audio_setup;
 use crate::{
     audio::{Audio, MusicContext},
@@ -75,6 +78,8 @@ pub enum View {
     CgGallery,
     Achievements,
     Timeline,
+    BookTimeline,
+    BookGallery,
     QuitConfirm,
     Continue,
     LegacyImport,
@@ -86,6 +91,7 @@ pub enum Action {
     LegacyImport(legacy_import::Control),
     Start(bool),
     StartAfterStory,
+    TomoyoAfter,
     Jump(String),
     Calendar(String),
     Continue,
@@ -152,6 +158,10 @@ pub enum Action {
     Gallery(cg_gallery::Control),
     Achievement(achievements::Control),
     Timeline(timeline::Control),
+    BookPage(i32),
+    BookMap(book::Control),
+    BookImage(Option<usize>),
+    ReturnToMain,
     SkipTitle,
     TitleSelect(usize),
     ReviewGroup(usize),
@@ -162,7 +172,9 @@ pub enum Action {
     ReviewClearSearch,
 }
 pub enum Signal {
+    ReturnToMain,
     None,
+    TomoyoAfter,
     Quit,
     Fullscreen,
     ApplyWindowSettings,
@@ -190,6 +202,8 @@ pub struct Ui {
     save_dir: PathBuf,
     archive: archive::Archive,
     timeline: timeline::Timeline,
+    book: book::State,
+    bridge: Option<tomoyo_bridge::Bridge>,
     toast: Option<(String, Instant)>,
     pub director: Director,
     animations: AnimationBank,
@@ -284,27 +298,34 @@ fn parse_story_data(background: bool) -> anyhow::Result<StoryData> {
         clannad_remake::switch::wait_background_io();
     }
     // The direction score (the largest file) parses on another core while the story
-    // parses here.
-    let director_job = spawn_director_parse();
+    // parses here. An expansion's script already lives in memory.
+    let content = clannad_remake::content::active();
+    let director_job = if content.is_some() { None } else { spawn_director_parse() };
     // The animations parse on a third core meanwhile.
-    let side_job = if background { None } else { spawn_side_parse() };
+    let side_job = if background || content.is_some() { None } else { spawn_side_parse() };
     #[allow(unused_mut)]
-    let mut engine = Engine::embedded()?;
+    let mut engine = match content {
+        Some(c) => Engine::parse(&c.story)?,
+        None => Engine::embedded()?,
+    };
     clannad_remake::startup_mark("剧本已解析");
     let animations = match side_job {
         Some(job) => job.join().map_err(|_| anyhow::anyhow!("动画解析线程异常退出"))??,
         None => AnimationBank::embedded()?,
     };
     #[allow(unused_mut)]
-    let mut director = match director_job {
-        Some(job) => job
-            .join()
-            .map_err(|_| anyhow::anyhow!("演出时间轴解析线程异常退出"))??,
-        None => Director::embedded()?,
+    let mut director = match content {
+        Some(c) => Director::parse(&c.direction)?,
+        None => match director_job {
+            Some(job) => job
+                .join()
+                .map_err(|_| anyhow::anyhow!("演出时间轴解析线程异常退出"))??,
+            None => Director::embedded()?,
+        },
     };
     clannad_remake::startup_mark("演出时间轴已解析");
     #[cfg(target_os="horizon")]
-    {
+    if content.is_none() {
         let db = clannad_remake::local_content::installed().ok_or_else(|| anyhow::anyhow!("缺少已校验的原版剧本"))?;
         director.bind_text(db,&mut engine)?;
         engine.bind_text(db)?;
@@ -317,12 +338,18 @@ fn parse_story_data(background: bool) -> anyhow::Result<StoryData> {
             .map(|n| n.id.clone())
             .collect::<Vec<_>>(),
     )?;
+    if content.is_none() {
+        director.defer_tomoyo_credits()?;
+    }
     Ok(StoryData { engine, director, animations })
 }
 
 /// The Switch application: parse the story on a background thread so the title shows first.
 /// `None` elsewhere, in the .nro (applet memory), and with the serial-parse diagnosis file.
 fn spawn_story_parse() -> Option<std::thread::JoinHandle<anyhow::Result<StoryData>>> {
+    if clannad_remake::content::active().is_some() {
+        return None;
+    }
     #[cfg(target_os = "horizon")]
     {
         if !clannad_remake::switch::full_memory() || clannad_remake::switch::serial_parse() {
@@ -384,6 +411,42 @@ fn spawn_director_parse() -> Option<std::thread::JoinHandle<anyhow::Result<Direc
 }
 
 impl Ui {
+    fn activate_pending_updates(&mut self) {
+        let work = clannad_remake::content::active_work();
+        if work != clannad_update::WorkId::Main || !clannad_remake::overlay::has_pending_title_switch(&work) {
+            return;
+        }
+        let result = clannad_remake::overlay::activate_pending_on_title(
+            &work, &self.save_dir, |story, direction, scenes| {
+                let mut engine = Engine::parse(story)?;
+                anyhow::ensure!(engine.story.id == self.engine.story.id, "剧情作品标识发生变化");
+                let mut director = Director::parse(direction)?;
+                director.set_visual_preferences(
+                    self.settings.transition_speed,
+                    self.settings.no_transition_animation,
+                    self.settings.no_window_animation,
+                );
+                director.defer_tomoyo_credits()?;
+                if let Some(db) = clannad_remake::local_content::installed() {
+                    director.bind_text(db, &mut engine)?;
+                    engine.bind_text(db)?;
+                }
+                let archive = archive::Archive::from_scenes(&engine, scenes)?;
+                Ok((engine, director, archive))
+            });
+        match result {
+            Ok(Some((engine, director, archive))) => {
+                self.engine = engine;
+                self.director = director;
+                self.archive = archive;
+                crate::render::hd_art::reload_after_overlay();
+                self.notify("已切换最新剧情与演出内容。");
+            }
+            Err(err) => self.notify(format!("剧情更新未启用，已保留原内容。{err:#}")),
+            Ok(None) => {}
+        }
+    }
+
     pub fn bind_original(&mut self, db: clannad_remake::legacy::local_text::Catalogue) -> anyhow::Result<()> {
         if clannad_remake::local_content::installed().is_none() {
             self.director.bind_text(&db, &mut self.engine)?;
@@ -393,6 +456,17 @@ impl Ui {
             self.archive = archive::Archive::new(&self.engine)?;
         }
         Ok(())
+    }
+    pub(crate) fn tomoyo_unlocked(&self) -> bool {
+        !self.book.linked && self.story_progress.flags.get(crate::tomoyo_after::CLEARED)==Some(&1)
+    }
+    pub(crate) fn restore_shared_settings(&mut self, other:&Ui) {
+        self.settings = other.settings.clone();
+        self.settings.swap_work();
+        self.font_preferences=other.font_preferences.clone();
+        self.audio.apply_settings(&self.settings.audio);
+        self.speed=self.settings.text_speed;
+        self.director.set_visual_preferences(self.settings.transition_speed,self.settings.no_transition_animation,self.settings.no_window_animation);
     }
     pub fn cursor_visible(&self) -> bool {
         self.view != View::Play || !self.director.state.effects.cursor_hidden
@@ -439,6 +513,8 @@ impl Ui {
             extras: Default::default(),
             music_room,
             timeline,
+            book: Default::default(),
+            bridge: None,
             archive,
             engine,
             audio,
@@ -782,6 +858,7 @@ impl Ui {
         }
         if ended {
             self.show_story_end();
+            self.bridge_after_ending();
         } else if !passing {
             self.sync_ambience();
             if self.audio.available() {
@@ -853,6 +930,9 @@ impl Ui {
         }
     }
     pub fn perform(&mut self, action: Action) -> Signal {
+        if self.bridge.is_some() && !matches!(action, Action::Quit | Action::Fullscreen) {
+            return Signal::None;
+        }
         if self.loader.busy() {
             match action {
                 Action::Back => {
@@ -945,7 +1025,9 @@ impl Ui {
         if self.updates.open() {
             match action {
                 Action::Update(control) => self.update_control(control),
-                Action::Back | Action::ReturnFromSettings => self.update_control(updates::Control::Close),
+                Action::Back | Action::ReturnFromSettings => {
+                    self.update_control(updates::Control::Close)
+                }
                 _ => {}
             }
             return Signal::None;
@@ -972,6 +1054,11 @@ impl Ui {
             Action::Update(control) => self.update_control(control),
             Action::Timeline(control) => self.timeline_control(control),
             Action::StartAfterStory => return self.start_after_story(),
+            Action::TomoyoAfter => return Signal::TomoyoAfter,
+            Action::ReturnToMain => return Signal::ReturnToMain,
+            Action::BookPage(delta) => self.book.page(delta),
+            Action::BookMap(control) => self.book_map_control(control),
+            Action::BookImage(index) => self.book.image = index,
             Action::Start(preview) => {
                 self.stop_skipping();
                 self.review_mode = preview;
@@ -1118,6 +1205,14 @@ impl Ui {
                 }
             }
             Action::Open(view) => {
+                let view = if self.book.linked {
+                    match view {
+                        View::Timeline => View::BookTimeline,
+                        View::CgGallery => View::BookGallery,
+                        View::Extras | View::Achievements | View::Credits | View::Scenes | View::Continue => return Signal::None,
+                        _ => view,
+                    }
+                } else {view};
                 let view = if view == View::Fonts {
                     self.show_selected_fonts();
                     if self.view == View::Settings {
@@ -1150,6 +1245,7 @@ impl Ui {
                     self.audio.play_voice(None);
                     self.audio.resume_scene_audio();
                     self.title.finish();
+                    self.activate_pending_updates();
                 }
                 if matches!(self.view, View::Title | View::Play | View::End) {
                     self.previous = self.view;
@@ -1158,6 +1254,9 @@ impl Ui {
                     self.navigation.push(self.view);
                 }
                 self.view = view;
+                if view == View::LegacyImport { self.legacy_import.reset_backup(); }
+                if view == View::BookTimeline { self.open_book_timeline(); }
+                if view == View::BookGallery { self.open_book_gallery(); }
                 if view == View::Timeline {
                     self.open_timeline();
                 }
@@ -1169,6 +1268,7 @@ impl Ui {
                 }
             }
             Action::Back => {
+                if self.view == View::BookGallery && self.book.image.take().is_some() {return Signal::None;}
                 if self.view == View::LegacyImport && self.legacy_import_back() {
                     return Signal::None;
                 }
@@ -1341,7 +1441,7 @@ impl Ui {
             Action::Setting(change) => return self.change_setting(change),
             Action::ScrollVoice(delta) => self.settings_design.scroll_voices(delta),
             Action::SelectVoice(character) => {
-                if character < crate::audio::VOICE_CHARACTERS.len()
+                if character < crate::audio::cast().len()
                     && character != self.settings_design.character
                 {
                     self.finish_slider();
@@ -1402,7 +1502,12 @@ impl Ui {
                 self.font_preview_target = None;
                 self.reveal_all |= self.complete();
                 self.cancel_artwork_selection();
-                self.settings = Settings::default();
+                self.settings = Settings {
+                    other_hd_art: self.settings.other_hd_art,
+                    other_original_art: self.settings.other_original_art,
+                    other_cast: self.settings.other_cast,
+                    ..Settings::default()
+                };
                 self.font_preferences = FontPreferences::default();
                 self.font_dropdown = None;
                 self.font_color_picker = None;
@@ -1501,8 +1606,16 @@ impl Ui {
         self.submillis_us = 0;
     }
     pub fn update(&mut self) {
+        if self.bridge.is_some() {
+            self.tick_bridge();
+            return;
+        }
         if self.poll_load() {
             return;
+        }
+        if self.book.unlock_notice && self.title_menu_ready() {
+            self.book.unlock_notice = false;
+            self.notify("已解锁《智代 After》，可在「特别收录」中导入外传资源");
         }
         self.poll_updates();
         self.poll_art_editor();
@@ -1530,6 +1643,8 @@ impl Ui {
             .tick(delta, !self.settings.no_window_animation);
         if self.view == View::Timeline {
             self.timeline.tick_toolbar(delta, !self.settings.no_window_animation);
+        } else if self.view == View::BookTimeline {
+            self.book.map.tick(delta, !self.settings.no_window_animation);
         }
         self.tick_settings_hover(delta);
         if matches!(self.view, View::Save | View::Load) {
@@ -1593,15 +1708,24 @@ impl Ui {
         if !closing {
             self.update_skipping();
         }
+        let count = self.displayed_character_count();
+        // A rapid sound-effect sequence can still be revisited one beat at a time.
+        let timed = self.director.timed_message_delay();
+        // Some lines change expression and subtitle partway through one clip.
+        // Their delay runs from voice start, even when the clip is still playing.
+        let due = if let Some(ms) = timed.filter(|_| self.director.state.effects.preserve_scene_voice) {
+            self.director.now_ms.saturating_sub(self.director.state.message_started_ms) >= ms
+        } else {
+            !self.audio.speaking() && self.line_completed_ms.is_some_and(|completed| {
+                self.director.now_ms.saturating_sub(completed) >= timed.unwrap_or_else(|| self.settings.auto_wait_ms(count))
+            })
+        };
         if self.view == View::Play
             && !closing
-            && self.automatic
+            && (self.automatic || timed.is_some())
             && self.director.is_message()
             && self.complete()
-            && !self.audio.speaking()
-            && self.line_completed_ms.is_some_and(|completed| {
-                self.director.now_ms.saturating_sub(completed) >= self.settings.auto_wait_ms(self.displayed_character_count())
-            })
+            && due
         {
             self.perform(Action::Advance);
         }
@@ -1841,6 +1965,29 @@ impl Ui {
         }
     }
 
+    fn tomoyo_ending(&mut self, f: &mut Frame) {
+        // Only the final, post-credits gate gets the sunset. Shorter packages
+        // and early routes should never show an image from a later chapter.
+        draw_stage(f, "CG19", &[], 1.);
+        f.rect([0., 564., 1280., 156.], [1., 0.975, 0.915, 0.98]);
+        f.rect([0., 564., 1280., 2.], [1., 0.84, 0.52, 1.]);
+        f.rect([86., 606., 3., 74.], [0.67, 0.36, 0.17, 1.]);
+        f.text("end_work", "智代 After", [112., 596., 380., 60.], 35., [72, 43, 36, 255]);
+        f.text("end_note", "本篇完", [114., 651., 240., 38.], 19., [139, 79, 46, 255]);
+        for (id, label, x, action) in [
+            ("again", "重新开始", 792., Action::Start(false)),
+            ("end_title", "返回标题", 995., Action::Open(View::Title)),
+        ] {
+            let rect = [x, 616., 176., 54.];
+            let hover = contains(rect, self.menu.local_point(false, self.cursor));
+            f.rect(rect, if hover { [0.43, 0.20, 0.12, 1.] } else { [0.63, 0.35, 0.16, 0.09] });
+            f.rect([x, 669., 176., 1.], [0.57, 0.31, 0.20, 0.45]);
+            let color = if hover { [255, 248, 234, 255] } else { [88, 47, 32, 255] };
+            f.styled_text(id, label, [x, 626., 176., 40.], 21., color,
+                          crate::render::TextStyle { centered: true, ..Default::default() });
+            self.buttons.push(Button { rect, action });
+        }
+    }
     fn draw_story_stage(
         &self,
         f: &mut Frame,
@@ -1849,6 +1996,10 @@ impl Ui {
         hide_portraits: bool,
         in_play: bool,
     ) {
+        if self.book.linked && state.music.resource.as_deref() == Some("BGM14") && state.resource == "SIRO" {
+            tomoyo_credits::draw(f, now.saturating_sub(state.music.started_ms), &self.book.presentation.credits);
+            return;
+        }
         let start = (f.quads.len(), f.text.len());
         if state.effects.route_credits.is_some()
             && clannad_remake::credits::misae_prelude(&state.flags)
@@ -1994,15 +2145,16 @@ impl Ui {
     }
 
     pub fn frame(&mut self) -> Frame {
+        if self.bridge.is_some() {
+            return self.bridge_frame(None);
+        }
         if self.menu.needs_sync(self.view) {
             self.menu_view_changed();
         }
         let mut f = Frame::with_fonts(self.font_preferences.clone());
         f.collection_page = self.collection_page();
-        if self.view == View::Title && self.title.pending.is_none() {
-            self.confirmation.hint_quit(&mut f, self.last_tick);
-        }
         f.hd_art = self.settings.hd_art;
+        f.in_transition = self.director.state.transition.is_some();
         if self.view == View::CgGallery {
             if self.cg_gallery.original() {
                 f.original_pack = self.artwork.pack.clone();
@@ -2011,6 +2163,9 @@ impl Ui {
             f.original_pack = self.artwork.pack.clone();
         }
         f.fast_forward = self.is_fast_forwarding();
+        if !self.book.linked && self.view == View::Title && self.title.pending.is_none() {
+            self.confirmation.hint_quit(&mut f, self.last_tick);
+        }
         if self.view == View::Play {
             self.lookahead.hint(&self.director, &mut f);
         } else if self.view == View::Load {
@@ -2019,12 +2174,20 @@ impl Ui {
         f.text_mode = self.settings.text_mode;
         self.buttons.clear();
         self.panel.sliders.clear();
+        if self.book.linked && matches!(self.view, View::Title | View::BookTimeline | View::BookGallery) {
+            self.draw_book(&mut f);
+            if let Some((message, started)) = &self.toast {toast::draw(&mut f, message, started.elapsed());}
+            return f;
+        }
         if self.view == View::LegacyImport {
             self.draw_legacy_import(&mut f);
             return f;
         }
         if self.view == View::Extras || (self.view == View::Title && self.extras.progress > 0.) {
             self.draw_extras(&mut f);
+            if let Some((message, started)) = &self.toast {
+                toast::draw(&mut f, message, started.elapsed());
+            }
             return f;
         }
         if self.view == View::Timeline {
@@ -2065,7 +2228,7 @@ impl Ui {
             self.draw_story_overlays(&mut f, &self.director.state, self.director.now_ms);
         }
         if self.view == View::Play && !self.review_mode && !self.menu.closing() {
-            self.cg_gallery.observe_stage(&f);
+            if self.book.linked {self.book_seen(&f);} else {self.cg_gallery.observe_stage(&f);}
         }
         if self.view == View::History && self.history.rewinding() {
             self.draw_history_rewind(&mut f);
@@ -2205,6 +2368,8 @@ impl Ui {
                 self.draw_title_credits(&mut f);
             } else if self.view == View::Continue {
                 self.draw_continuation(&mut f);
+            } else if self.book.linked && self.view == View::End && self.engine.node().id == "ta5007.e003822" {
+                self.tomoyo_ending(&mut f);
             } else if self.view != View::Play {
                 self.menu_surface(&mut f, [70., 55., 1140., 610.]);
                 let heading = match self.view {
@@ -2270,7 +2435,8 @@ impl Ui {
                     View::End => {
                         f.text(
                             "end_note",
-                            if self.director.state.date.starts_with("After Story") {
+                            if self.book.linked { format!("《智代 After》  {}", self.director.state.date.split('·').next().unwrap_or("")) }
+                            else if self.director.state.date.starts_with("After Story") {
                                 format!("已读完{}。",self.director.state.date)
                             } else {
                                 format!(
@@ -2291,7 +2457,7 @@ impl Ui {
                         self.button(
                             &mut f,
                             "again",
-                            "从第一章开始",
+                            if self.book.linked { "重新开始" } else { "从第一章开始" },
                             [300., 405., 300., 65.],
                             Action::Start(false),
                             true,
@@ -2386,10 +2552,22 @@ fn draw_native_caption(frame: &mut Frame, resource: &str, alpha: f32, center_y: 
 }
 
 fn draw_stage(f: &mut Frame, resource: &str, portraits: &[String], alpha: f32) {
-    if resource == "AKA" {
+    if let Some((date, weekday)) = content_date_card(resource) {
+        f.rect([0., 0., 1280., 720.], [1., 1., 1., alpha]);
+        f.text("tomoyo-date", date, [460., 300., 400., 70.], 48., [40, 52, 60, (255. * alpha) as u8]);
+        f.text("tomoyo-weekday", weekday, [560., 382., 260., 45.], 23., [95, 110, 119, (255. * alpha) as u8]);
+        f.rect([462., 374., 355., 1.], [0.3, 0.42, 0.47, 0.45 * alpha]);
+    } else if resource == "AKA" {
         f.rect([0., 0., 1280., 720.], [1., 0., 0., alpha]);
+    } else if matches!(resource, "MOJI03" | "MOJI04" | "MOJI06" | "MOJI7" | "MOJI8" | "MOJI9") && clannad_remake::content::active()
+        .is_some_and(|bundle| bundle.captions.contains_key(resource))
+    {
+        // Match the original white card, with live type in the selected language.
+        f.rect([0., 0., 1280., 720.], [1., 1., 1., alpha]);
+        draw_native_caption(f, resource, alpha, 368.);
     } else if let Some(art) = clannad_remake::assets::art(resource) {
-        f.story_image(resource, art.texture, [0., 0., 1280., 720.], alpha, false);
+        let rect = if clannad_remake::content::active().is_some() {art.sprite_rect} else {[0., 0., 1280., 720.]};
+        f.story_image(resource, art.texture, rect, alpha, false);
     } else {
         let scene = resource_scene(resource);
         if matches!(scene, Scene::White | Scene::Black) {
@@ -2475,6 +2653,8 @@ fn draw_scene(f: &mut Frame, scene: Scene, alpha: f32) {
 }
 
 fn music_theme(resource: &str) -> &'static str {
+    if let Some(content) = clannad_remake::content::active()
+        && let Some(key) = content.music_key(resource) { return key; }
     match resource {
         // The TV soundtrack is bundled separately from the original BGM catalog.
         clannad_remake::movies::TV_ENDING => clannad_remake::movies::TV_ENDING,
@@ -2501,7 +2681,26 @@ fn music_theme(resource: &str) -> &'static str {
             .expect("unmapped music"),
     }
 }
+fn content_date_card(resource: &str) -> Option<(String, &'static str)> {
+    clannad_remake::content::active()?;
+    let id = resource.strip_prefix("TA_DATE")?;
+    if id.len() != 4 || !id.bytes().all(|c| c.is_ascii_digit()) { return None; }
+    let month: u32 = id[..2].parse().ok()?;
+    let day: u32 = id[2..].parse().ok()?;
+    let date = chrono::NaiveDate::from_ymd_opt(2004, month, day)?;
+    let weekday = ["月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日", "日曜日"]
+        [chrono::Datelike::weekday(&date).num_days_from_monday() as usize];
+    Some((format!("{month}月{day}日"), weekday))
+}
+
 fn resource_scene(resource: &str) -> Scene {
+    if clannad_remake::content::active().is_some() {
+        return match resource {
+            "SIRO" => Scene::White,
+            _ if clannad_remake::assets::art(resource).is_some() => Scene::Chapter,
+            _ => Scene::Black,
+        };
+    }
     opening_scene(resource).unwrap_or_else(|| {
         assert!(clannad_remake::assets::art(resource).is_some(), "unmapped scene {resource}");
         Scene::Chapter

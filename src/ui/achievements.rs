@@ -9,7 +9,6 @@ use std::{
     collections::{BTreeMap, BTreeSet, VecDeque, btree_map::Entry},
     fs::{self, OpenOptions},
     path::Path,
-    sync::LazyLock,
     time::Duration,
 };
 use winit::keyboard::{Key, NamedKey};
@@ -75,10 +74,25 @@ struct Definition {
     hint: Option<String>,
 }
 
-static CATALOG: LazyLock<Vec<Definition>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../assets/ui/achievements/catalog.json"))
-        .expect("reviewed achievement catalog")
-});
+pub(super) fn validate_catalog(data: &[u8]) -> anyhow::Result<()> {
+    let items: Vec<Definition> = serde_json::from_slice(data)?;
+    let mut ids = std::collections::HashSet::new();
+    anyhow::ensure!(!items.is_empty() && items.iter().all(|d| ids.insert(d.id)), "成就列表为空或包含重复编号");
+    Ok(())
+}
+
+static CATALOG: clannad_remake::overlay::Reloadable<Vec<Definition>> =
+    clannad_remake::overlay::Reloadable::new(|| {
+        let raw = clannad_remake::overlay::static_json_or(
+            &clannad_update::WorkId::Main,
+            "assets/ui/achievements/catalog.json",
+            include_str!("../../assets/ui/achievements/catalog.json"),
+        );
+        serde_json::from_str(raw).unwrap_or_else(|_| {
+            serde_json::from_str(include_str!("../../assets/ui/achievements/catalog.json"))
+                .expect("reviewed achievement catalog")
+        })
+    });
 
 type Unlocks = BTreeMap<u8, Option<i64>>;
 

@@ -66,6 +66,7 @@ impl Ui {
         if state.running() || state.motion.closing.is_some() {
             return true;
         }
+        if state.backup.preview.take().is_some() { return true; }
         if state.undo_confirm {
             state.undo_confirm = false;
             return true;

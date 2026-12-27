@@ -62,7 +62,8 @@ pub const CONFIRM_TEXTURE: usize = SWITCH_GUIDE_TEXTURE + 1;
 pub const HILL_ENVIRONMENT_TEXTURE: usize = CONFIRM_TEXTURE + 1;
 pub(crate) const EDIT_PREVIEW_TEXTURE: usize = HILL_ENVIRONMENT_TEXTURE + 1;
 pub(crate) const SAVE_BOOKS_TEXTURE: usize = EDIT_PREVIEW_TEXTURE + 1;
-pub const TV_ENDING_TEXTURE: usize = SAVE_BOOKS_TEXTURE + 1;
+pub(crate) const BOOK_TITLE_TEXTURE: usize = SAVE_BOOKS_TEXTURE + 1;
+pub const TV_ENDING_TEXTURE: usize = BOOK_TITLE_TEXTURE + 1;
 #[derive(Clone, Copy)]
 pub enum UiIcon {
     ChevronDown = 2,
@@ -270,8 +271,13 @@ pub(crate) enum ArtKey {
 
 #[derive(Clone, Default)]
 pub struct Frame {
+    /// A responsive surface can use the margins outside the normal 1280 × 720 stage.
+    pub(crate) full_bleed: bool,
     pub(crate) collection_page: Option<CollectionPage>,
-    pub(crate) edit_preview: Option<std::sync::Arc<image::RgbaImage>>,
+    pub(crate) edit_preview: Option<Arc<image::RgbaImage>>,
+    pub(crate) book_atlas: Option<Arc<image::RgbaImage>>,
+    /// True while a scene transition is actively playing; defers hot-updated art swaps until complete.
+    pub(crate) in_transition: bool,
     pub(crate) upcoming: Vec<ArtKey>,
     pub(crate) fast_forward: bool,
     pub original_pack: Option<std::sync::Arc<original_art::Pack>>,
@@ -670,6 +676,7 @@ impl Renderer {
         texture_bytes.push(Some(bundled_asset!("assets/cinematics/hill/environment.png")));
         texture_bytes.push(None); // Only used by the editor's pending preview.
         texture_bytes.push(Some(bundled_asset!("assets/ui/saves/books.png")));
+        texture_bytes.push(None); // Each expansion supplies its own title and navigation atlas.
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
         // The Switch reads assets on demand; its ending film is not decoded up front
         // (milestone 1 leaves those textures blank).
@@ -781,9 +788,10 @@ impl Renderer {
         if !self.textures.prepare(
             &self.device,
             &self.queue,
-            &frame.edit_preview, &frame.quads, frame.dialog_portrait, &frame.upcoming, frame.fast_forward, frame.refine_thumbnails,
+            &frame.edit_preview, &frame.book_atlas, &frame.quads, frame.dialog_portrait, &frame.upcoming, frame.fast_forward, frame.refine_thumbnails,
             &frame.original_pack,
             frame.hd_art,
+            frame.in_transition,
             scale,
         )? {
             return Ok(false);
@@ -1180,12 +1188,14 @@ impl Renderer {
                 })],
                 ..Default::default()
             });
-            pass.set_scissor_rect(
-                ox.max(0.) as u32,
-                oy.max(0.) as u32,
-                (W * scale).floor().max(1.) as u32,
-                (H * scale).floor().max(1.) as u32,
-            );
+            if !frame.full_bleed {
+                pass.set_scissor_rect(
+                    ox.max(0.) as u32,
+                    oy.max(0.) as u32,
+                    (W * scale).floor().max(1.) as u32,
+                    (H * scale).floor().max(1.) as u32,
+                );
+            }
             if frame.frost.is_some() {
                 self.frost.composite(&mut pass);
             }

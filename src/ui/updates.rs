@@ -13,6 +13,9 @@ use winit::keyboard::{Key, NamedKey};
 pub enum Control {
     Check,
     Details(Kind),
+    Expansions,
+    InstallExpansion,
+    RemoveExpansion,
     Close,
 }
 
@@ -20,6 +23,16 @@ pub enum Control {
 enum Pane {
     Menu,
     Detail(Kind),
+    Expansions,
+}
+
+/// Offline 《智代 After》 expansion management: the player copies ZIPs to the SD card.
+#[derive(Default)]
+struct ExpansionState {
+    zips: Vec<std::path::PathBuf>,
+    installed: Option<u32>,
+    request: Option<Receiver<anyhow::Result<String>>>,
+    message: Option<String>,
 }
 
 #[derive(Default)]
@@ -34,6 +47,7 @@ pub(super) struct State {
     max_offset: f32,
     track: super::Rect,
     dragging: bool,
+    expansion: ExpansionState,
 }
 
 impl State {
@@ -110,6 +124,31 @@ impl Ui {
     }
 
     pub(super) fn poll_updates(&mut self) {
+        if self.updates.expansion.request.is_some() {
+            enum Outcome {
+                Pending,
+                Done(anyhow::Result<String>),
+            }
+            let outcome = match self.updates.expansion.request.as_ref().unwrap().try_recv() {
+                Err(TryRecvError::Empty) => Outcome::Pending,
+                Err(_) => Outcome::Done(Err(anyhow::anyhow!("安装任务已中断"))),
+                Ok(result) => Outcome::Done(result),
+            };
+            if let Outcome::Done(result) = outcome {
+                self.updates.expansion.request = None;
+                match result {
+                    Ok(message) => {
+                        self.updates.expansion.message = Some(message);
+                        self.updates.focus = Some(Control::Close);
+                    }
+                    Err(error) => {
+                        self.updates.expansion.message = Some(format!("安装失败：{error}"));
+                        self.updates.focus = Some(Control::Close);
+                    }
+                }
+                self.refresh_expansions();
+            }
+        }
         if let Some(rx) = &self.updates.request {
             match rx.try_recv() {
                 Err(TryRecvError::Empty) => {}
@@ -146,6 +185,41 @@ impl Ui {
         self.buttons.clear();
     }
 
+    fn refresh_expansions(&mut self) {
+        let mut zips: Vec<std::path::PathBuf> = std::fs::read_dir(
+            updates::expansion_import_dir().unwrap_or_default(),
+        )
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.is_file()
+                && path
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("zip"))
+        })
+        .collect();
+        zips.sort();
+        self.updates.expansion.zips = zips;
+        self.updates.expansion.installed = updates::installed_tomoyo_revision();
+    }
+
+    fn open_expansion_pane(&mut self) {
+        self.updates.pane = Some(Pane::Expansions);
+        self.updates.opened = Some(Instant::now());
+        self.updates.expansion.message = None;
+        self.refresh_expansions();
+        self.updates.focus = Some(Control::Close);
+        self.menu.keyboard = true;
+        self.buttons.clear();
+    }
+
+    /// Opens the offline expansion page from the after-story bridge or Extras.
+    pub(super) fn open_tomoyo_updates(&mut self) {
+        self.open_expansion_pane();
+    }
+
     pub(super) fn update_control(&mut self, control: Control) {
         use Control::*;
         match (self.updates.pane, control) {
@@ -169,6 +243,54 @@ impl Ui {
                 self.updates.opened = Some(Instant::now());
                 self.updates.focus = Some(Close);
             }
+            (Some(Pane::Menu), Expansions) => self.open_expansion_pane(),
+            (Some(Pane::Expansions), InstallExpansion)
+                if self.updates.expansion.request.is_none() =>
+            {
+                self.refresh_expansions();
+                if self.updates.expansion.zips.is_empty() {
+                    self.updates.expansion.message = Some(
+                        "未在 SD 卡的 import/expansions 目录找到篇章 ZIP 文件".into(),
+                    );
+                } else {
+                    let paths = self.updates.expansion.zips.clone();
+                    let (tx, rx) = mpsc::channel();
+                    let spawned = std::thread::Builder::new()
+                        .name("expansion-install".into())
+                        .spawn(move || {
+                            let packages: Vec<crate::tomoyo_after::bundle::Package> = paths
+                                .into_iter()
+                                .map(|path| crate::tomoyo_after::bundle::Package {
+                                    path,
+                                    expected: None,
+                                })
+                                .collect();
+                            let _ = tx.send(crate::tomoyo_after::bundle::install(&packages));
+                        })
+                        .is_ok();
+                    if spawned {
+                        self.updates.expansion.request = Some(rx);
+                        self.updates.expansion.message = Some("正在安装篇章包…".into());
+                    } else {
+                        self.updates.expansion.message = Some("无法启动安装线程".into());
+                    }
+                }
+            }
+            (Some(Pane::Expansions), RemoveExpansion)
+                if self.updates.expansion.request.is_none() =>
+            {
+                if self.book.linked {
+                    self.updates.expansion.message = Some("请先返回本篇再移除追加篇章".into());
+                } else {
+                    self.refresh_expansions();
+                    let result = crate::updates::uninstall_tomoyo();
+                    self.updates.expansion.message = Some(match result {
+                        Ok(()) => "已移除《智代 After》篇章资源，存档与进度已保留。".into(),
+                        Err(error) => format!("移除失败：{error}"),
+                    });
+                    self.refresh_expansions();
+                }
+            }
             (Some(_), Close) => self.close_update(),
             _ => return,
         }
@@ -190,11 +312,23 @@ impl Ui {
         match pane {
             Pane::Menu => {
                 actions.extend(self.updates.catalogue.keys().copied().map(Details));
+                actions.push(Expansions);
                 if self.updates.failed {
                     actions.push(Check)
                 }
             }
             Pane::Detail(_) => actions.push(Close),
+            Pane::Expansions => {
+                if self.updates.expansion.request.is_none() {
+                    if !self.updates.expansion.zips.is_empty() {
+                        actions.push(InstallExpansion);
+                    }
+                    if self.updates.expansion.installed.is_some() && !self.book.linked {
+                        actions.push(RemoveExpansion);
+                    }
+                }
+                actions.push(Close);
+            }
         }
         if actions.is_empty() {
             actions.push(Close);

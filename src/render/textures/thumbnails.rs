@@ -50,9 +50,11 @@ impl Cache {
     pub fn new() -> Result<Self> {
         let (requests, work) = mpsc::sync_channel::<Request>(PENDING_LIMIT);
         let (completed, results) = mpsc::channel();
+        let after = clannad_remake::content::active().is_some();
         std::thread::Builder::new()
             .name("timeline-thumbnails".into())
             .spawn(move || {
+                clannad_remake::content::select(after);
                 while let Ok(Request { index, bytes }) = work.recv() {
                     let result = match super::hd_art::patch::image(index) {
                         Some(image) => Ok(image.thumbnail(EDGE, EDGE).into_rgba8()),

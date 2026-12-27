@@ -6,6 +6,14 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 
 pub(crate) type Asset = &'static Art;
 
+pub(crate) fn portrait(art: Asset) -> bool {
+    // Numbered CG01…CG19 are opaque event pictures in Tomoyo After; the
+    // main story's CG sprites keep the old CG-prefixed convention.
+    art.resource.starts_with("CG")
+        && !(art.path.starts_with("assets/tomoyo-after/art/")
+            && art.resource.as_bytes().get(2).is_some_and(u8::is_ascii_digit))
+}
+
 pub(crate) fn asset(texture: usize) -> Option<Asset> {
     TARGETS
         .values()

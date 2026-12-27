@@ -14,19 +14,35 @@ use winit::keyboard::{Key, NamedKey};
 
 const VISIBLE: usize = 7;
 type Cast = Vec<(&'static str, HashSet<&'static str>)>;
-static PEOPLE: LazyLock<Cast> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../assets/cg-gallery/people.json")).expect("CG people")
-});
+static PEOPLE: clannad_remake::overlay::Reloadable<Cast> =
+    clannad_remake::overlay::Reloadable::new(|| {
+        let raw = clannad_remake::overlay::static_json_or(
+            &clannad_update::WorkId::Main,
+            "assets/cg-gallery/people.json",
+            include_str!("../../assets/cg-gallery/people.json"),
+        );
+        serde_json::from_str(raw).unwrap_or_else(|_| {
+            serde_json::from_str(include_str!("../../assets/cg-gallery/people.json"))
+                .expect("CG people")
+        })
+    });
 const INTERVAL: u64 = 4000;
 const DISSOLVE: u64 = 190;
 const COMPARE: Rect = [24., 649., 160., 51.];
 
 #[derive(Deserialize)]
-struct Group {
-    title: &'static str,
-    section: &'static str,
-    frames: Vec<&'static str>,
+struct GalleryGroup<'a> {
+    title: &'a str,
+    section: &'a str,
+    frames: Vec<&'a str>,
     dark: u16,
+}
+type Group = GalleryGroup<'static>;
+
+pub(super) fn validate_catalog(data: &[u8]) -> anyhow::Result<()> {
+    let groups: Vec<GalleryGroup<'_>> = serde_json::from_slice(data)?;
+    anyhow::ensure!(!groups.is_empty() && groups.iter().all(|g| !g.frames.is_empty()), "CG 列表或分组为空");
+    Ok(())
 }
 struct Picture {
     texture: usize,
@@ -41,10 +57,17 @@ struct Album {
 pub(super) fn artwork_title(id: &str) -> Option<&'static str> {
     ALBUM.groups.iter().find(|g| g.frames.contains(&id)).map(|g| g.title)
 }
-static ALBUM: LazyLock<Album> = LazyLock::new(|| {
-    let groups: Vec<Group> =
-        serde_json::from_str(include_str!("../../assets/cg-gallery/catalog.json"))
-            .expect("CG catalog");
+static ALBUM: clannad_remake::overlay::Reloadable<Album> =
+    clannad_remake::overlay::Reloadable::new(|| {
+        let raw = clannad_remake::overlay::static_json_or(
+            &clannad_update::WorkId::Main,
+            "assets/cg-gallery/catalog.json",
+            include_str!("../../assets/cg-gallery/catalog.json"),
+        );
+        let groups: Vec<Group> = serde_json::from_str(raw).unwrap_or_else(|_| {
+            serde_json::from_str(include_str!("../../assets/cg-gallery/catalog.json"))
+                .expect("CG catalog")
+        });
     let mut pictures = HashMap::new();
     let mut by_texture = HashMap::new();
     for (tile, &id) in groups.iter().flat_map(|g| &g.frames).enumerate() {
@@ -67,7 +90,7 @@ static ALBUM: LazyLock<Album> = LazyLock::new(|| {
         pictures,
         by_texture,
     }
-});
+    });
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Picker {

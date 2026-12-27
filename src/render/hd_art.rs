@@ -13,9 +13,35 @@ use std::{
 };
 
 const PACK_DIR: &str = "assets/art-upscaled";
+const AFTER_PACK_DIR: &str = "assets/tomoyo-after/art-upscaled";
 const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_IMAGE_EDGE: u32 = 8192;
-static INSTALLED: LazyLock<Option<Pack>> = LazyLock::new(find_pack);
+use std::sync::RwLock;
+
+fn after() -> bool {
+    clannad_remake::content::active().is_some()
+}
+
+// Worker threads have their own active work. Bind it at submission time so a
+// switch of title cannot redirect a queued edit, thumbnail or ZIP import.
+pub(crate) fn for_current_work<T>(job: impl FnOnce() -> T) -> impl FnOnce() -> T {
+    let book = after();
+    move || {
+        clannad_remake::content::select(book);
+        job()
+    }
+}
+
+// Main and each expansion have independent HD packs and coverages. The packs
+// are discovered once per work and can be reopened after a content overlay.
+static MAIN_PACK: LazyLock<RwLock<Option<&'static Pack>>> =
+    LazyLock::new(|| RwLock::new(open_pack(false)));
+static AFTER_PACK: LazyLock<RwLock<Option<&'static Pack>>> =
+    LazyLock::new(|| RwLock::new(open_pack(true)));
+
+fn library() -> &'static RwLock<Option<&'static Pack>> {
+    if after() { &AFTER_PACK } else { &MAIN_PACK }
+}
 
 #[derive(Deserialize)]
 struct Manifest {
@@ -49,7 +75,7 @@ pub(super) struct Candidates {
     fallback: Option<usize>,
 }
 
-pub(super) struct Pack {
+pub(crate) struct Pack {
     release_version: Option<String>,
     lower: Option<Box<Pack>>,
     lower_in_use: bool,
@@ -80,23 +106,45 @@ pub(crate) fn available() -> bool {
     installed().is_some()
 }
 
-pub(super) fn installed() -> Option<&'static Pack> {
-    INSTALLED.as_ref()
+pub(crate) fn installed() -> Option<&'static Pack> {
+    *library().read().unwrap()
 }
 
-fn find_pack() -> Option<Pack> {
+fn pack_roots(after: bool) -> Vec<PathBuf> {
+    let root = if after { AFTER_PACK_DIR } else { PACK_DIR };
     #[cfg(target_os = "horizon")]
-    return Pack::layers(PathBuf::from(clannad_remake::switch::SD_ROOT).join(PACK_DIR));
-    #[allow(unreachable_code)]
-    let exe = env::current_exe().ok()?;
-    let directory = exe.parent()?;
-    if let Some(pack) = Pack::layers(directory.join(PACK_DIR)) {
-        return Some(pack);
+    {
+        return vec![PathBuf::from(clannad_remake::switch::SD_ROOT).join(root)];
     }
-    let target = directory.parent()?;
-    (target.file_name()? == "target")
-        .then(|| Pack::layers(target.parent()?.join(PACK_DIR)))
-        .flatten()
+    #[allow(unreachable_code)]
+    {
+        let mut roots = Vec::new();
+        if let Ok(exe) = env::current_exe()
+            && let Some(directory) = exe.parent()
+        {
+            roots.push(directory.join(root));
+            if let Some(target) = directory.parent()
+                && target.file_name().is_some_and(|name| name == "target")
+                && let Some(project) = target.parent()
+            {
+                roots.push(project.join(root));
+            }
+        }
+        roots
+    }
+}
+
+fn open_pack(after: bool) -> Option<&'static Pack> {
+    pack_roots(after)
+        .into_iter()
+        .find_map(|root| Pack::layers(root))
+        .map(|pack| &*Box::leak(Box::new(pack)))
+}
+
+/// Re-discovers the active HD pack at the current work.
+pub(crate) fn reload_after_overlay() {
+    let next = open_pack(after());
+    *library().write().unwrap() = next;
 }
 
 impl Pack {
@@ -134,7 +182,9 @@ impl Pack {
         ensure!(
             manifest.format_version == 1
                 && matches!(manifest.scale, 2 | 4)
-                && manifest.pack_id == format!("clannad-art-animesharp-{}x", manifest.scale),
+                && (manifest.pack_id == format!("clannad-art-animesharp-{}x", manifest.scale)
+                    || (after()
+                        && manifest.pack_id == format!("tomoyo-after-art-animesharp-{}x", manifest.scale))),
             "Unsupported HD artwork pack"
         );
         let mut entries = Vec::new();
@@ -292,7 +342,12 @@ fn standard_matches(bytes: &[u8], expected: &str) -> bool {
     let digest = format!("{:x}", Sha256::digest(bytes));
     match SOURCES.binary_search_by(|(webp, _)| webp.cmp(&digest.as_str())) {
         Ok(i) => SOURCES[i].1 == expected,
-        Err(_) => digest == expected,
+        Err(_) => {
+            digest == expected
+                || clannad_remake::content::installed()
+                    .and_then(|book| book.display_source_hash(&digest))
+                    .is_some_and(|source| source == expected)
+        }
     }
 }
 
