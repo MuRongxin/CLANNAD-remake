@@ -7254,8 +7254,8 @@
         "assets/art/after44/FGNG11.png"
       ],
       "path": "after44/FGNG11.webp",
-      "input_sha256": "a329251841dea90eef60675ab30ee84017696124177e01bbd223c0c2cdbf9f20",
-      "sha256": "c31ea1606b0eb58e3713049c036b359d64726d0005aa629512795ede94accd03",
+      "input_sha256": "0547726c5397e77a6345267c8e655d7779ad79e219ec2db17be2f997839c92da",
+      "sha256": "eb31cde8b9161834437be155abaad2a10fdbe94f0455f496568713f0d12c7775",
       "input_size": [
         1672,
         941
@@ -7264,7 +7264,7 @@
         3344,
         1882
       ],
-      "bytes": 1743204,
+      "bytes": 1697642,
       "alpha": false,
       "scale": 2,
       "status": "ready"
@@ -39567,8 +39567,8 @@
         "assets/art/may13/FGKY07A.png"
       ],
       "path": "may13/FGKY07A.webp",
-      "input_sha256": "d6d82283cbdaf02913ba8899b85b750e11598ec7c56b42a17123fc2202818cfe",
-      "sha256": "050590a8c6da2e221559126fb66b5c6a654f2fb670289e81f7b6cff3611c51f3",
+      "input_sha256": "53b8f9dd44ada96ab5945bfb091c5b25b8f91d3dbc660e1dbe226008620ae22c",
+      "sha256": "228b7a0b45857f720ce2de901d4a19cbc4973bd95520c136f6e1179f24821394",
       "input_size": [
         1672,
         941
@@ -39577,7 +39577,7 @@
         3344,
         1882
       ],
-      "bytes": 2141016,
+      "bytes": 2323412,
       "alpha": false,
       "scale": 2,
       "status": "ready"
@@ -39592,8 +39592,8 @@
         "assets/art/may13/FGKY07B.png"
       ],
       "path": "may13/FGKY07B.webp",
-      "input_sha256": "c02dca9a6b987ead270fb249714e48eeedb3d5454a79d2ff3f777b1fa3869a03",
-      "sha256": "73849b326ec43ecb52d66517943e5d3830de3869c02b938c17b42201f4962e24",
+      "input_sha256": "b5378ea72a5514e0fe348470460528cd795ba8be664bba2ae13d26bf3d9fc228",
+      "sha256": "eb5a48de53e40256d23f32c801010216765c65032f8386508abb8e8dd1d3cdd1",
       "input_size": [
         1672,
         941
@@ -39602,7 +39602,7 @@
         3344,
         1882
       ],
-      "bytes": 1882772,
+      "bytes": 2433882,
       "alpha": false,
       "scale": 2,
       "status": "ready"
@@ -40467,8 +40467,8 @@
         "assets/art/may14/FGNG08.png"
       ],
       "path": "may14/FGNG08.webp",
-      "input_sha256": "29d16007c2becfc8f66e8f5f4c2bb4dfac4b038e6a1c669439e499c6fcf8d93b",
-      "sha256": "080a7d3090f47ca21da4bf6084c509fc13f8c16107677008b8068dfba427af3e",
+      "input_sha256": "31fbcd87eafde4e2bd6ae6f6d1931879ebfdcee029dbd86a341675bf040aa6cb",
+      "sha256": "975192ee032ef05b7f8139e33b8640d6fae66460a413c4d80dc3bb5e51a96cae",
       "input_size": [
         1672,
         941
@@ -40477,7 +40477,7 @@
         3344,
         1882
       ],
-      "bytes": 1449322,
+      "bytes": 1339160,
       "alpha": false,
       "scale": 2,
       "status": "ready"
