@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import platform
 import plistlib
+import re
 import shutil
 import stat
 import subprocess
@@ -86,6 +87,30 @@ class InventoryTests(unittest.TestCase):
                      "a\\b", "C:drive", "a/line\nfeed", "a/\u0000"):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 parse_inventory(inventory((path, 3)))
+
+
+class HelperRecipeTests(unittest.TestCase):
+    def test_recipe_covers_mpegps_opening_import_and_keeps_license_flags(self):
+        recipe_path = Path(__file__).resolve().parents[1] / "packaging/macos/build-audio-helper.sh"
+        recipe = recipe_path.read_text(encoding="utf-8")
+        enabled = {}
+        for kind, values in re.findall(
+                r"--enable-(demuxer|muxer|decoder|encoder|parser|filter)=([A-Za-z0-9_,.-]+)", recipe):
+            enabled.setdefault(kind, set()).update(values.split(","))
+        # Tomoyo After opening import: MPEG-PS (mpeg1video + mp2) -> MJPEG + PCM.
+        self.assertLessEqual({"asf", "ogg", "mpegps"}, enabled["demuxer"])
+        self.assertLessEqual({"wav", "asf", "null", "rawvideo", "mjpeg"}, enabled["muxer"])
+        self.assertLessEqual({"wmav2", "wmv3", "theora", "pcm_s16le",
+                              "mpeg1video", "mpeg2video", "mp2"}, enabled["decoder"])
+        self.assertLessEqual({"pcm_s16le", "rawvideo", "mjpeg"}, enabled["encoder"])
+        self.assertLessEqual({"mpegaudio", "mpegvideo"}, enabled["parser"])
+        self.assertLessEqual({"fps", "aresample", "aformat", "scale"}, enabled["filter"])
+        for flag in ("--disable-gpl", "--disable-nonfree", "--disable-version3"):
+            self.assertIn(flag, recipe)
+        # The build must self-test the MPEG-PS opening conversion path, not only ASF.
+        self.assertIn("mpegps_fixture", recipe)
+        self.assertIn('"$scratch/opening.mjpg"', recipe)
+        self.assertIn('"$scratch/opening.wav"', recipe)
 
 
 def prepare_synthetic_helper(root, binary, minimum="11.0"):

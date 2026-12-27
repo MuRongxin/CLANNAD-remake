@@ -1,10 +1,13 @@
-# macOS WMA/ASF runtime helper
+# macOS WMA/ASF and MPEG-PS runtime helper
 
 This optional standalone native arm64 FFmpeg executable handles playback
-(decoding to stereo 48 kHz PCM WAV) and stream-copy extraction of ASF/WMA2
-audio from the player's own authorized media. It does not include or fetch
-any game audio. It is not the full FFmpeg/libvorbis encoder needed for the
-separate build-time media import.
+(decoding to stereo 48 kHz PCM WAV), stream-copy extraction of ASF/WMA2
+audio, and opening import conversion from the player's own authorized media.
+Alongside the main story's WMA/ASF/Theora openings and memories, it converts
+the Tomoyo After opening `mov/op00.mpg` (MPEG-PS: mpeg1video + mp2) into
+MJPEG frames and PCM WAV. It does not include or fetch any game audio or
+video. It is not the full FFmpeg/libvorbis encoder needed for the separate
+build-time media import.
 
 On a native Apple Silicon Mac, with Xcode Command Line Tools installed, run:
 
@@ -29,6 +32,11 @@ successful invocation before using the output directory.
 The recipe builds with LGPL 2.1-or-later components, FFmpeg libraries
 statically linked into the **separate helper process**, and network
 support, autodetected external libraries, GPL and nonfree options disabled.
+Only the runtime components are enabled: ASF/Ogg/MPEG-PS demuxers;
+WMA2/WMV3/Theora/PCM and MPEG-1/MPEG-2 video/MP2 decoders; PCM/rawvideo/MJPEG
+encoders; WAV/ASF/null/rawvideo/MJPEG muxers; MPEG audio/video parsers; and
+the resample/format/scale/fps filters. The MPEG/MJPEG components are LGPL;
+the GPL, nonfree and version-3 options remain disabled.
 It rejects non-arm64 executables and non-system Mach-O dynamic library
 references. The minimum deployment target is 11.0; this target is not an
 assertion of testing on Big Sur or all subsequent releases.
@@ -50,13 +58,17 @@ upstream build system and license notices. These files concern the
 standalone FFmpeg helper only; they do not grant redistribution rights
 for any game content.
 
-The self-test uses an embedded 0.2-second 440 Hz synthetic tone, not
-game media. It exercises the same one-frame streaming decode and
-ASF stream-copy probes as the runtime, then decodes the entire fixture,
-remuxes it to another ASF and compares both decoded WAV streams. It does
-not require external FFmpeg at test time. To test the same fixture and
-probe logic on Linux without building a Mac executable (host FFmpeg
-must support WMA2, ASF and PCM):
+The self-test uses two embedded synthetic fixtures, not game media: a
+0.2-second 440 Hz WMA2/ASF tone and a short MPEG-1 video plus 440 Hz MP2
+MPEG-PS clip. It exercises the same one-frame streaming decode and
+ASF stream-copy probes as the runtime, decodes the entire ASF fixture,
+remuxes it to another ASF and compares both decoded WAV streams. It then
+runs the runtime decode probe on the MPEG-PS fixture and the Tomoyo After
+opening conversion (mpeg1video + mp2 to MJPEG frames and PCM WAV), checking
+the JPEG frame boundaries and PCM WAV header. It does not require external
+FFmpeg at test time. To test the same fixture and probe logic on Linux
+without building a Mac executable (host FFmpeg must support WMA2, ASF,
+MPEG-PS with mpeg1video/mp2, MJPEG and PCM):
 
 ```sh
 scratch=$(mktemp -d)

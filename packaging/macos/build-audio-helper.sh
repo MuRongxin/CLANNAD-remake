@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Standalone native arm64 helper for decoding/remuxing user-owned WMA/ASF.
-# Not a replacement for the build-time FFmpeg/libvorbis encoder.
+# Standalone native arm64 helper for decoding/remuxing user-owned WMA/ASF and
+# MPEG-PS (mpeg1video + mp2) media. Not a replacement for the build-time
+# FFmpeg/libvorbis encoder.
 set -euo pipefail
 
 version=8.1.4
@@ -36,6 +37,39 @@ wKgyg8FkGsOlCLZzTcud8ymMcoZRMApGwSgYBaNgFIwCOgMAkdjXbDwOAAA=
 BASE64
 }
 
+# Synthetic MPEG-PS fixture (mpeg1video + mp2) for the Tomoyo After opening
+# import path. No game media is used. Reproduction (FFmpeg 8.0.1):
+# ffmpeg -nostdin -v error -y -f lavfi -i color=c=black:s=96x64:r=30:d=0.2 \
+#   -f lavfi -i sine=frequency=440:sample_rate=44100:duration=0.2 \
+#   -c:v mpeg1video -b:v 120k -g 15 -c:a mp2 -b:a 32k -ac 2 -ar 44100 \
+#   -fflags +bitexact -flags +bitexact -map_metadata -1 -f mpeg probe.mpg
+# gzip -n -9 -c probe.mpg | base64
+mpegps_fixture() {
+    if [[ $(uname -s) == Darwin ]]; then
+        base64 -D
+    else
+        base64 -d
+    fi <<'BASE64' | gzip -dc
+H4sIAAAAAAACA2NgYNylyMDIwLhwVikDA+NuBh4gg0Xx/4MHzw4cUACKPGAMNmRgLmcUZGCOnwjk
+b2ZjcBD9//+BAJC9g4GDwQFIMzDw//8BpBmFf9RqenRPWaqkFzSlY6dXkNJTCBdkEBM+SWZ8kiz4
+JBkYwv//aABZLlRkAbIGQjFDKBYIxcAwnRhF14lQxChOjCIi3LSPrZn//ygYBaNgFIyCUTAgAFgR
+HWD2UGRgzg/9/1eAxVhRhYGTgesDs2+YaGK5bOzxiC33dM2jxY6fzY66ujGn5trWtStflZ4/psjx
+zroOyKm6t/Fo8ZxnubNlwrZHBV3ZlJod84SXWaVtu6XOaaPnQXMersnWKdv2XZbd9Xiy8YQ12jFp
+2wxB9jgrge1Ztdi3Tfb79ZgJvMpu2VG3NvAruymarjwoqH8/O1n8knrlZ0VF1sfW5XlAU5/6l+cF
+bV10PbnkZfH6whOlplmKpgt2tRs9zS6esHp2cdra0oW9M9X9smMe5q5U91M0nsDw/68QzJ71IHt2
+3O41UXmVuzlpmqHzq4KX14yuJd0KFFLbdq3wxBuPaVvXTli+puBh77kN03IKHgl9P1iqM9Py7NpL
+IQI7K5wEHjt92Jg8T+Cp4oWNKcsMrwl+LXqqbXlC4GIRUAMDmofkLK5HL+BPdlPUr9oomH8/Ozfj
+oGpuFEciG8hDyYqsT4AeCto8GeyhxUIgD2nmJp4sNXoqcefBrnbjtOrPE+bMNE5rMV1Yu1rdj6N4
+Uh6Sh4AR1ACyZ8XlxPbaz9ejiubkbDMq36vuOTeS0/qe84SLnOemFcu5N3ldW/W9Wu7g0ezQtcY5
+N41unbo2ZavOJKmr2R5KHLEsSlsXfdijU2YQdeGFlZjVFM0zOtziEsliW6TYJs6bMvUcegxtA3lI
+2S1oIScoajjyKy6p6kYFbV12Wd3yc3bUlSfW5kCfCF/zN3mpyBV0I9E0y/J9IchD2fkFq4EeArod
+5CGvZEGQh1qMJ8WtlDZbG/MAw0N9Rpe9gB7avm/XVU0vWZGkOc+s+y5yrvV993VvktcxPwGQh7ZO
+eW7c89CogWvrBBOeSUJT7z2dmRbz68KsS0APVZ7xK3hhpWc9R/sO0EOSPSpJIA8xiBkiJe2AYN/W
+jojn6ZU37yZfM/hg0/Oh9Zwgi/ePqM+TSuY+b+wztPa7ezVo65KvtncD+6OSI+6aKhpPD716VZE7
+qjMpZjNHbua2XFA2mKnmDsoTjQkJVVezIRnkAgOoWceyZrRZNwpGwSgYCvU/AElY+LoAEAAA
+BASE64
+}
+
 sha256() {
     shasum -a 256 < "$1" | awk '{print $1}'
 }
@@ -68,6 +102,26 @@ probe_runtime() {
         [[ $(od -An -tx1 -j 34 -N 2 "$scratch/$name.wav" | tr -d '[:space:]') == 1000 ]]
     done
     cmp "$scratch/probe.wav" "$scratch/extracted.wav"
+
+    # Synthetic MPEG-PS (mpeg1video + mp2): exercise the runtime candidate probe
+    # and the Tomoyo After opening conversion to MJPEG frames and PCM WAV.
+    mpegps_fixture > "$scratch/probe.mpg"
+    [[ $(sha256 "$scratch/probe.mpg") == c724017412ac14e47d776d87eeca17540930376690bb40d3a2b5decf84fb5bcb ]]
+    "$ffmpeg" -nostdin -v error -xerror -threads 1 -i "$scratch/probe.mpg" \
+        -map 0:a:0 -vn -frames:a 1 -abort_on empty_output \
+        -ac 2 -ar 48000 -c:a pcm_s16le -f wav pipe:1 > /dev/null
+    "$ffmpeg" -nostdin -v error -xerror -threads 1 -y \
+        -c:v mpeg1video -c:a mp2 -i "$scratch/probe.mpg" \
+        -map 0:v:0 -vf fps=30 -c:v mjpeg -threads 2 -q:v 2 -f mjpeg "$scratch/opening.mjpg" \
+        -map 0:a:0 -c:a pcm_s16le "$scratch/opening.wav"
+    [[ $(dd if="$scratch/opening.mjpg" bs=1 count=2 2>/dev/null | od -An -tx1 | tr -d '[:space:]') == ffd8 ]]
+    [[ $(tail -c 2 "$scratch/opening.mjpg" | od -An -tx1 | tr -d '[:space:]') == ffd9 ]]
+    [[ $(od -An -v -tx1 "$scratch/opening.mjpg" | tr -d '[:space:]' | grep -o 'ffd9ffd8' | wc -l | tr -d ' ') -ge 1 ]]
+    [[ $(dd if="$scratch/opening.wav" bs=1 count=4 2>/dev/null) == RIFF ]]
+    [[ $(dd if="$scratch/opening.wav" bs=1 skip=8 count=4 2>/dev/null) == WAVE ]]
+    # Format=PCM, channels=2, sample rate=44100, bits per sample=16.
+    [[ $(od -An -tx1 -j 20 -N 8 "$scratch/opening.wav" | tr -d '[:space:]') == 0100020044ac0000 ]]
+    [[ $(od -An -tx1 -j 34 -N 2 "$scratch/opening.wav" | tr -d '[:space:]') == 1000 ]]
 }
 
 die() {
@@ -137,8 +191,11 @@ cd "$work/ffmpeg-$version"
     --arch=aarch64 --target-os=darwin --cc="$cc" --ld="$cc" --sysroot="$sdk" \
     --extra-cflags="-mmacosx-version-min=$deployment_target" \
     --extra-ldflags="-mmacosx-version-min=$deployment_target" \
-    --enable-protocol=file,pipe --enable-demuxer=asf,ogg --enable-muxer=wav,asf,null,rawvideo \
-    --enable-decoder=wmav2,wmv3,theora,pcm_s16le --enable-encoder=pcm_s16le,rawvideo \
+    --enable-protocol=file,pipe --enable-demuxer=asf,ogg,mpegps \
+    --enable-muxer=wav,asf,null,rawvideo,mjpeg \
+    --enable-decoder=wmav2,wmv3,theora,pcm_s16le,mpeg1video,mpeg2video,mp2 \
+    --enable-encoder=pcm_s16le,rawvideo,mjpeg \
+    --enable-parser=mpegaudio,mpegvideo \
     --enable-filter=aresample,aformat,anull,atrim,scale,format,fps,trim,null,tpad
 make -j"$jobs" ffmpeg
 
@@ -166,6 +223,7 @@ printf '%s\n' "$archive" > "$work/source.name"
     "$cc" --version
     cat "$work/version.txt" "$work/license.txt" "$work/dependencies.txt"
     printf '\nSynthetic WMA2/ASF one-frame decode, stream copy, full decode and lossless round-trip PCM comparison passed.\n'
+    printf 'Synthetic MPEG-PS/MP2 decode candidate probe and Tomoyo After opening conversion to MJPEG+PCM passed.\n'
 } > "$work/BUILD-INFO.txt"
 # All build and probe checks precede publication. Always require a successful
 # script exit before consuming outputs. A failed invocation may leave an

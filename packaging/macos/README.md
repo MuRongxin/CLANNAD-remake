@@ -69,7 +69,7 @@ python3 -m unittest discover -s tools -p test_macos_bundle.py -v
 
 ### Apple Silicon 游戏包
 
-使用 `python3 tools/package.py --profile release --signing-config 签名配置路径` 生成正式 ZIP。打包器根据当前可执行文件的清单复制标准素材到 `CLANNAD.app/Contents/Resources`，并构建原生 FFmpeg 助手放入 `Contents/Helpers/ffmpeg`。助手的源码、许可证和构建记录位于 ZIP 的 `licenses/ffmpeg/`。本机开发可用 `--profile debug` 验证同一套打包流程。
+使用 `python3 tools/package.py --profile release --signing-config 签名配置路径` 生成正式 ZIP。打包器根据当前可执行文件的清单复制标准素材到 `CLANNAD.app/Contents/Resources`，并构建原生 FFmpeg 助手放入 `Contents/Helpers/ffmpeg`。助手的源码、许可证和构建记录位于 ZIP 的 `licenses/ffmpeg/`。助手支持原版主篇影片（WMA/ASF/Theora）读取，以及把《智代 After》原版 `mov/op00.mpg`（MPEG-PS：mpeg1video + mp2）转换为 MJPEG 画面与 PCM 音轨；构建脚本的自检会验证合成 WMA2/ASF 与 MPEG-PS 夹具。修改助手配置后需在 macOS CI 重建，并在实机验证《智代 After》片头导入。本机开发可用 `--profile debug` 验证同一套打包流程。
 
 玩家完整解压 ZIP，从 Finder 打开 `CLANNAD.app`，首次启动时选择自己的《CLANNAD》原版游戏目录。玩家无需另装 FFmpeg。若要单独测试自选素材或预编译助手，可显式指定 `--bundle-resource-root` 或 `--bundle-audio-helper`，产物使用独立的 `-local` 文件名。
 
@@ -86,4 +86,4 @@ python3 -m unittest discover -s tools -p test_macos_bundle.py -v
 3. 进入剧情，观察文本、立绘、背景、音乐与语音，在选项处分支并记录所选项及结果。
 4. 保存至指定槽位，完全退出后重开，读档并核对章节、文本及选项状态。
 
-Finder 的 PATH、资源目录选择和存档持久化均需在实机上核验。FFmpeg 运行时按顺序探测应用包内经授权提供的助手、Homebrew 标准路径和 PATH 候选，跳过不能处理所需音轨的工具；单候选探测最长 3 秒、总探测最长 15 秒。若没有选择且通过验证的包内助手，初次使用需要可用的外部 FFmpeg；仍需实机验证完整导入及播放。
+Finder 的 PATH、资源目录选择和存档持久化均需在实机上核验。FFmpeg 运行时按顺序探测应用包内经授权提供的助手、Homebrew 标准路径和 PATH 候选，跳过不能处理所需音轨的工具；单候选探测最长 3 秒、总探测最长 15 秒。若没有选择且通过验证的包内助手，初次使用需要可用的外部 FFmpeg；仍需实机验证完整导入及播放，包括使用包内助手导入《智代 After》原版 `mov/op00.mpg` 片头。
