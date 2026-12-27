@@ -64,12 +64,12 @@ pub(super) struct Logger {
 impl Logger {
     pub(super) fn new() -> anyhow::Result<Self> {
         let score: Score =
-            serde_json::from_str(clannad_remake::content::active().map_or(include_str!("../../assets/direction/opening.json"), |c|c.direction.as_str()))?;
+            serde_json::from_str(clannad_remake::content::active().map_or(clannad_remake::direction::EMBEDDED_DIRECTION, |c|c.direction.as_str()))?;
         let audio_sources = if let Some(c) = clannad_remake::content::active() {
             c.audio_sources.clone()
         } else {
             let assets: Vec<AudioAsset> =
-                serde_json::from_str(include_str!("../../assets/audio/provenance.json"))?;
+                serde_json::from_str(clannad_remake::EMBEDDED_AUDIO_PROVENANCE)?;
             assets.into_iter().map(|a| (a.output, a.source_audio)).collect()
         };
         let mut messages = HashMap::new();
@@ -527,7 +527,7 @@ impl Ui {
             if let Some((id,start))=&effects.caption_voice {let _=writeln!(out,"  caption_voice={id} started_ms={start} elapsed_ms={}",now.saturating_sub(*start));}
             if let Some(start) = effects.true_credits {
                 let elapsed=now.saturating_sub(start);
-                let picture = clannad_remake::movies::TV_FILM.picture_at(elapsed);
+                let picture = clannad_remake::movies::tv_ending_frame(elapsed);
                 let _ = writeln!(out, "  true_credits=Some({start}) elapsed_ms={elapsed} movie=TV_ENDING picture={picture} true_credits_skip_fade={:?}", effects.true_credits_skip_fade);
             }
             if let Some(movie) = &effects.movie {

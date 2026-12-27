@@ -389,7 +389,7 @@ impl Engine {
 }
 
 /// Navigation, resource bindings and text IDs only. No built-in dialogue.
-pub const EMBEDDED_STORY: &str = include_str!("../assets/story/opening.json");
+pub static EMBEDDED_STORY: &str = include_str!("../assets/story/opening.json");
 
 impl Engine {
     /// Parse the embedded story graph (or verified hot-updated overlay when present).
@@ -401,7 +401,7 @@ impl Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
-    const DEMO: &str = super::EMBEDDED_STORY;
+    static DEMO: &str = super::EMBEDDED_STORY;
     #[test]
     fn every_authored_branch_is_reachable_and_default_route_finishes() {
         let mut e = Engine::parse(DEMO).unwrap();

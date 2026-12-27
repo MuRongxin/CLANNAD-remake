@@ -664,7 +664,10 @@ impl Renderer {
             None, // Each expansion supplies its own title and navigation atlas.
         ]);
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
-        texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));
+        texture_bytes.extend(std::iter::repeat_n(
+            None,
+            clannad_remake::movies::TV_ENDING_COUNT,
+        ));
         let textures = textures::TextureCache::new(layout, sampler, texture_bytes, hd_sources)?;
         let fonts = fonts::font_system();
         let cache = Cache::new(&device);

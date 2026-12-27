@@ -2877,6 +2877,9 @@ pub struct AnimationFrame {
     pub cumulative_start: u64,
     pub cumulative_end: u64,
 }
+/// Embedded main-story direction script kept as a single read-only copy.
+pub static EMBEDDED_DIRECTION: &str = include_str!("../assets/direction/opening.json");
+
 impl AnimationBank {
     pub fn embedded() -> Result<Self> {
         Ok(serde_json::from_str(include_str!(

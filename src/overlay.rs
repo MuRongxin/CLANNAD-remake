@@ -199,7 +199,7 @@ pub fn activate_pending_on_title<T>(
         let story = read("assets/story/opening.json", crate::story::EMBEDDED_STORY)?;
         let direction = read(
             "assets/direction/opening.json",
-            include_str!("../assets/direction/opening.json"),
+            crate::direction::EMBEDDED_DIRECTION,
         )?;
         let scenes = read(
             "assets/story/timeline-scenes.json",
@@ -326,7 +326,7 @@ pub fn main_direction_json() -> String {
     text_or(
         &WorkId::Main,
         "assets/direction/opening.json",
-        include_str!("../assets/direction/opening.json"),
+        crate::direction::EMBEDDED_DIRECTION,
     )
 }
 
@@ -612,7 +612,7 @@ pub fn apply_content_pack(
                 {
                     String::from_utf8(b)?
                 } else if work == WorkId::Main {
-                    include_str!("../assets/direction/opening.json").to_owned()
+                    crate::direction::EMBEDDED_DIRECTION.to_owned()
                 } else {
                     bail!("缺少基准演出脚本，无法执行旧档兼容检查");
                 };

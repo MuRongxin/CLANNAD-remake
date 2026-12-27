@@ -838,6 +838,11 @@ fn main() -> Result<()> {
         println!("CLANNAD {} — {}", env!("CARGO_PKG_VERSION"), env!("CARGO_PKG_AUTHORS"));
         return Ok(());
     }
+    if std::env::args().any(|arg| arg == "--verify-tv-ending") {
+        movie_stream::verify_tv_ending()?;
+        println!("tv_ending_video=ok");
+        return Ok(());
+    }
     let arguments: Vec<_> = std::env::args_os().collect();
     let verify_update_marker = if let Some(pos) = arguments.iter().position(|a| a == "--verify-update") {
         let expected = clannad_update::self_update::staged_root(&updates::downloads_dir()?,
