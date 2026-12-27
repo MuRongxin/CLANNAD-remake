@@ -1074,6 +1074,11 @@ fn spawn_desktop_updater(plan_path: &std::path::Path) -> Result<()> {
     // Keep the executable in the private staging directory, outside the installation.
     let stage = plan_path.parent().context("无效的暂存目录")?;
     let temp_updater = stage.join(updater_name);
+    // Windows cannot unlink the running helper, so a failed attempt leaves it behind.
+    // It is safe to clear the path once that updater has exited before retrying.
+    if temp_updater.try_exists()? {
+        std::fs::remove_file(&temp_updater).context("无法清理旧的临时更新程序")?;
+    }
     let mut input = std::fs::File::open(&source)?;
     let mut output = std::fs::File::create_new(&temp_updater)
         .context("无法准备临时更新程序")?;

@@ -107,6 +107,11 @@ fn run() -> Result<()> {
     let ok = execute_desktop_plan(&trusted, Duration::from_secs(60), launch_executable)?;
     if ok {
         let _ = fs::remove_file(&plan_path);
+        // The new build is running. Release the staged payload and metadata; only this
+        // running helper's image still occupies the staging directory on Windows.
+        let _ = fs::remove_dir_all(dir.join(&staged.payload_rel));
+        let _ = fs::remove_file(dir.join("staged.json"));
+        let _ = fs::remove_file(dir.join(&staged.manifest_envelope_file));
         Ok(())
     } else {
         anyhow::bail!("新版启动自检未通过，已自动回退到上一版本");

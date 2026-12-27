@@ -252,12 +252,13 @@ pub(super) fn install_into(
         for path in entries {
             ensure!(names.insert(path.clone()), "篇章包包含重复文件");
             if path != Path::new("expansion.json") {
+                // `validate_safe_rel_path` yields OS separators; package keys use `/`.
                 let name = path
                     .strip_prefix("assets/tomoyo-after")?
-                    .to_str()
-                    .context("文件名无效")?;
-                presentation_only &= expansion_ui::is_presentation_file(name);
-                ensure!(index.files.contains_key(name), "篇章内含未声明文件：{name}");
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                presentation_only &= expansion_ui::is_presentation_file(&name);
+                ensure!(index.files.contains_key(&name), "篇章内含未声明文件：{name}");
             }
         }
         for (name, hash) in &index.files {

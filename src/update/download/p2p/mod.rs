@@ -70,6 +70,8 @@ pub(super) mod tests {
             while !stop_clone.load(Ordering::Relaxed) {
                 match listener.accept() {
                     Ok((mut stream, _)) => {
+                        // Windows accepts in the listener's non-blocking mode.
+                        let _ = stream.set_nonblocking(false);
                         // The same connection must serve metadata and data. Real
                         // seeders can reject an immediate duplicate peer id.
                         if !conns.is_empty() {

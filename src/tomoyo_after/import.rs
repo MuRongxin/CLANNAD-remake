@@ -205,7 +205,11 @@ fn commit(tmp: &Path, cache: &Path, token: &str) -> Result<()> {
             let file = file?;
             if file.file_type()?.is_file() {
                 let p = file.path();
-                sizes.insert(p.strip_prefix(tmp)?.to_owned(), p.metadata()?.len());
+                // Store portable relative names; Windows paths otherwise serialize with `\`.
+                sizes.insert(
+                    p.strip_prefix(tmp)?.to_string_lossy().replace('\\', "/"),
+                    p.metadata()?.len(),
+                );
             }
         }
     }

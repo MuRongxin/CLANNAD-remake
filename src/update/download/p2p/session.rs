@@ -1009,6 +1009,11 @@ pub fn run_p2p_download(
             while !accept_stop.load(Ordering::Relaxed) {
                 match listener.accept() {
                     Ok((stream, _)) => {
+                        // Windows accepts in the listener's non-blocking mode; peer I/O
+                        // expects blocking sockets with read timeouts.
+                        if stream.set_nonblocking(false).is_err() {
+                            continue;
+                        }
                         if accept_stop.load(Ordering::Relaxed) {
                             let _ = stream.shutdown(std::net::Shutdown::Both);
                             break;
