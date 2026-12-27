@@ -11,7 +11,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, Stdio},
     thread,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 fn pid_alive(pid: u32) -> bool {
@@ -73,17 +73,70 @@ fn launch_executable(
     Ok(Some(child))
 }
 
-fn parse_plan_arg() -> Result<PathBuf> {
+fn plan_from_args() -> Option<PathBuf> {
     let mut args = env::args_os().skip(1);
     while let Some(arg) = args.next() {
         if arg == "--plan" {
-            return args
-                .next()
-                .map(PathBuf::from)
-                .context("缺少 --plan 路径参数");
+            return args.next().map(PathBuf::from);
         }
     }
+    None
+}
+
+fn parse_plan_arg() -> Result<PathBuf> {
+    if env::args_os().skip(1).any(|arg| arg == "--plan") {
+        return plan_from_args().context("缺少 --plan 路径参数");
+    }
     anyhow::bail!("用法：clannad-updater --plan <update-plan.json>")
+}
+
+fn write_error_log(message: &str) -> Option<PathBuf> {
+    let plan = plan_from_args()?;
+    let dir = plan.parent().filter(|dir| !dir.as_os_str().is_empty())?;
+    let path = dir.join("update-error.txt");
+    let mut text = format!("clannad-updater 失败\n\n更新计划：{}\n错误：{message}\n", plan.display());
+    if let Ok(since) = SystemTime::now().duration_since(UNIX_EPOCH) {
+        text.push_str(&format!("时间（Unix 秒）：{}\n", since.as_secs()));
+    }
+    fs::write(&path, text).ok().map(|_| path)
+}
+
+#[cfg(windows)]
+fn show_failure_dialog(message: &str, log_path: Option<&Path>) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
+    let mut text = format!(
+        "更新未能完成：\n{message}\n\n请重新启动游戏；如果仍无法正常运行，请从发布页重新下载完整安装包。"
+    );
+    if let Some(path) = log_path {
+        text.push_str(&format!("\n\n错误记录：{}", path.display()));
+    }
+    let wide = |value: &str| {
+        value
+            .encode_utf16()
+            .chain(std::iter::once(0))
+            .collect::<Vec<u16>>()
+    };
+    let text = wide(&text);
+    let title = wide("CLANNAD 更新失败");
+    // SAFETY: both strings are NUL-terminated UTF-16 buffers that outlive the call.
+    unsafe {
+        MessageBoxW(
+            std::ptr::null_mut(),
+            text.as_ptr(),
+            title.as_ptr(),
+            MB_OK | MB_ICONERROR,
+        );
+    }
+}
+
+fn report_failure(message: &str) {
+    let log_path = write_error_log(message);
+    #[cfg(windows)]
+    if env::args_os().skip(1).any(|arg| arg == "--plan") {
+        show_failure_dialog(message, log_path.as_deref());
+    }
+    #[cfg(not(windows))]
+    let _ = log_path;
 }
 
 fn run() -> Result<()> {
@@ -112,6 +165,9 @@ fn run() -> Result<()> {
         let _ = fs::remove_dir_all(dir.join(&staged.payload_rel));
         let _ = fs::remove_file(dir.join("staged.json"));
         let _ = fs::remove_file(dir.join(&staged.manifest_envelope_file));
+        let _ = fs::remove_file(dir.join("update-error.txt"));
+        #[cfg(unix)]
+        let _ = fs::remove_dir(dir);
         Ok(())
     } else {
         anyhow::bail!("新版启动自检未通过，已自动回退到上一版本");
@@ -120,7 +176,9 @@ fn run() -> Result<()> {
 
 fn main() {
     if let Err(err) = run() {
-        eprintln!("clannad-updater 失败：{err:#}");
+        let message = format!("{err:#}");
+        eprintln!("clannad-updater 失败：{message}");
+        report_failure(&message);
         std::process::exit(1);
     }
 }
