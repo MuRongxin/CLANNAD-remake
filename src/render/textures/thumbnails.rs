@@ -45,7 +45,14 @@ fn thumbnail(image: image::DynamicImage) -> RgbaImage {
     image.thumbnail(EDGE, EDGE).to_rgba8()
 }
 
-fn decode(bytes: AssetData) -> Result<RgbaImage> {
+fn decode(index: usize, bytes: AssetData) -> Result<RgbaImage> {
+    if clannad_remake::content::active().is_some() {
+        let data = bytes.load()?;
+        return Ok(thumbnail(clannad_remake::content::decode_texture(
+            index,
+            data.as_ref(),
+        )?));
+    }
     Ok(thumbnail(decode_image(bytes)?))
 }
 
@@ -55,17 +62,17 @@ impl Cache {
         let (completed, results) = mpsc::channel();
         std::thread::Builder::new()
             .name("timeline-thumbnails".into())
-            .spawn(move || {
+            .spawn(crate::render::hd_art::for_current_work(move || {
                 while let Ok(Request { index, bytes }) = work.recv() {
                     let result = match super::hd_art::patch::image(index) {
                         Some(image) => Ok(image.thumbnail(EDGE, EDGE).to_rgba8()),
-                        None => decode(bytes),
+                        None => decode(index,bytes),
                     };
                     if completed.send((index, result)).is_err() {
                         break;
                     }
                 }
-            })
+            }))
             .context("start timeline thumbnail decoder")?;
         Ok(Self {
             requests,
@@ -212,7 +219,12 @@ mod tests {
 
     #[test]
     fn preview_preserves_aspect_ratio_and_transparency() {
-        let image = thumbnail(image::load_from_memory(&png()).unwrap());
+        let bytes = png();
+        let image = thumbnail(image::load_from_memory(&bytes).unwrap());
+        assert_eq!(image.dimensions(), (384, 192));
+        assert_eq!(image.get_pixel(100, 100), &Rgba([40, 80, 120, 128]));
+        let data = AssetData::Embedded(Box::leak(bytes.into_boxed_slice()));
+        let image = decode(1, data).unwrap();
         assert_eq!(image.dimensions(), (384, 192));
         assert_eq!(image.get_pixel(100, 100), &Rgba([40, 80, 120, 128]));
     }

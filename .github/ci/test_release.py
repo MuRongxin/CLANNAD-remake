@@ -187,13 +187,20 @@ class ReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             original = root / "game.zip"
-            original.write_bytes(os.urandom(2 * 1024**2 + 100))
+            import zipfile
+            with zipfile.ZipFile(original, "w", zipfile.ZIP_STORED) as zf:
+                zf.writestr("wrapper/game.bin", os.urandom(2 * 1024**2 + 100))
             output = root / "parts"
             release.split_archive(original, output, "v2.0.0", "linux-x86_64", volume_mib=1)
             part_hashes = release.parse_checksums((output / "SHA256SUMS-linux-x86_64.txt").read_text())
-            original_hashes = release.parse_checksums((output / "ORIGINAL-SHA256SUMS-linux-x86_64.txt").read_text())
+            original_text = (output / "ORIGINAL-SHA256SUMS-linux-x86_64.txt").read_text()
+            original_hashes = release.parse_checksums(original_text)
             self.assertEqual(len(part_hashes), 3)
             self.assertEqual(original_hashes[original.name], release.digest(original))
+            self.assertEqual(release.original_payloads(original_text)[original.name],
+                             release.payload_digest(original))
+            self.assertEqual(release.original_sizes(original_text)[original.name],
+                             original.stat().st_size)
             for name, value in part_hashes.items():
                 self.assertEqual(release.digest(output / name), value)
             sevenzip = shutil.which("7z") or shutil.which("7zz")

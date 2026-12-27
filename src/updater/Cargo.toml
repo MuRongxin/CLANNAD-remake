@@ -1,0 +1,20 @@
+[package]
+name = "clannad-updater"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+description = "Standalone transactional desktop updater with rollback for CLANNAD remake"
+publish = false
+
+[dependencies]
+anyhow = "1"
+clannad-update = { path = "../update" }
+serde_json = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+rfd = { version = "0.18", default-features = false }
+rustix = { version = "1", features = ["process"] }
+
+[[bin]]
+name = "clannad-updater"
+path = "main.rs"

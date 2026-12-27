@@ -53,6 +53,15 @@ fn configured_root() -> io::Result<&'static Store> {
 }
 
 impl AssetData {
+    /// Returns the embedded slice for in-memory payloads. Content overlays and
+    /// expansions are materialized in memory, never through an external root.
+    pub fn embedded(self) -> Option<&'static [u8]> {
+        match self {
+            Self::Embedded(bytes) => Some(bytes),
+            Self::External { .. } => None,
+        }
+    }
+
     pub fn load(self) -> io::Result<Cow<'static, [u8]>> {
         match self {
             Self::Embedded(bytes) => Ok(Cow::Borrowed(bytes)),

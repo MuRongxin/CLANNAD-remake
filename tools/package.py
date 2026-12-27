@@ -55,13 +55,23 @@ if system=='darwin':
         resource_root = base
         helper = base / 'target/macos-audio-helper'
         subprocess.run(['bash', str(recipe), str(helper)], check=True)
+    # The in-game self-updater is shipped beside the main executable inside the
+    # signed app bundle. Build it alongside the game before packaging.
+    updater = base / 'target' / args.profile / 'clannad-updater'
+    if not updater.is_file():
+        raise SystemExit(f'Build clannad-updater alongside clannad-remake before packaging: {updater}')
+    notices = [(base/relative, name_) for relative, name_ in FONT_NOTICES] + [
+        (base / 'packaging/licenses/RealLive-MPL-2.0.txt', 'licenses/reallive/MPL-2.0.txt'),
+        (base / 'src/tomoyo_after/scenario_lz.rs', 'licenses/reallive/scenario_lz.rs'),
+    ]
     archive=package_macos(output, source, 'CLANNAD.app',
         dict(CFBundleName='CLANNAD',CFBundleDisplayName='CLANNAD 春日坂道',CFBundleExecutable='clannad-remake',CFBundleIdentifier='org.springhill.clannad-remake',CFBundlePackageType='APPL',CFBundleShortVersionString=release.version,CFBundleVersion=str(release.build),NSHumanReadableCopyright=release.publisher,NSHighResolutionCapable=True),
-        [(base/relative, name_) for relative, name_ in FONT_NOTICES],
+        notices,
         expected, system_version, check_package,
         (lambda archive: sign_archive(archive, identity)) if identity is not None else None,
         resource_root=resource_root, helper_output=helper,
-        helper_recipe=recipe if helper is not None else None)
+        helper_recipe=recipe if helper is not None else None,
+        updater_output=updater)
     print('Verified Mach-O:',expected.arch,'minimum macOS',expected.minimum)
     print('Linked system dependencies:',', '.join(expected.dependencies))
     print('Native package:',output)
@@ -72,12 +82,23 @@ binary=output/source.name
 shutil.copy2(source,binary)
 package_files.append(binary)
 if system!='windows':binary.chmod(0o755)
+updater_name = 'clannad-updater.exe' if system=='windows' else 'clannad-updater'
+updater_source = base/'target'/args.profile/updater_name
+if system == 'linux' and not updater_source.is_file():
+    raise SystemExit("Build clannad-updater alongside clannad-remake before packaging")
+if updater_source.is_file():
+    updater_dest = (output/'CLANNAD.app/Contents/MacOS'/updater_name) if system=='darwin' else (output/updater_name)
+    shutil.copy2(updater_source, updater_dest)
+    if system!='windows': updater_dest.chmod(0o755)
+    package_files.append(updater_dest)
 if system=='linux':
     recipe = base / 'packaging/linux/build-audio-helper.sh'
     helper = base / 'target/linux-audio-helper'
     subprocess.run(['bash', str(recipe), str(helper)], check=True)
     archive_name = (helper / 'source.name').read_text().strip()
     linux_files = [
+        (base / 'packaging/licenses/RealLive-MPL-2.0.txt', 'licenses/reallive/MPL-2.0.txt'),
+        (base / 'src/tomoyo_after/scenario_lz.rs', 'licenses/reallive/scenario_lz.rs'),
         (helper / 'ffmpeg', 'tools/ffmpeg'),
         (helper / 'COPYING.LGPLv2.1', 'licenses/ffmpeg/COPYING.LGPLv2.1'),
         (helper / archive_name, 'licenses/ffmpeg/' + archive_name),

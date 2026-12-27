@@ -26,7 +26,7 @@ PLIST = {"CFBundleName": "Fixture", "CFBundleExecutable": "fixture",
 def fake_codesign(args, *, check):
     assert check
     app = Path(args[-1])
-    if app.name == "ffmpeg":
+    if app.name in ("ffmpeg", "clannad-updater"):
         assert app.is_file() and app.stat().st_mode & stat.S_IXUSR
         return
     if "--sign" in args:
@@ -173,6 +173,24 @@ class BundleTests(unittest.TestCase):
     def test_bad_plist(self):
         with self.assertRaisesRegex(ValueError, "Info.plist"):
             build_app(self.app, self.source, dict(PLIST, CFBundleExecutable="wrong"))
+
+    def test_updater_is_staged_signed_and_listed(self):
+        updater = self.root / "clannad-updater"
+        updater.write_bytes(b"synthetic updater placeholder, not a Mach-O binary")
+        updater.chmod(0o755)
+        with patch("macos_bundle.subprocess.run", side_effect=fake_codesign) as sign:
+            binary, files = build_app(self.app, self.source, PLIST, updater=updater)
+        nested = self.app / "Contents/MacOS/clannad-updater"
+        self.assertTrue(nested.is_file())
+        self.assertEqual(stat.S_IMODE(nested.stat().st_mode), 0o755)
+        self.assertIn(nested, files)
+        self.assertEqual(sign.call_count, 4)
+        self.assertEqual(stat.S_IMODE(binary.stat().st_mode), 0o755)
+        with self.assertRaisesRegex(ValueError, "clannad-updater"):
+            other = self.root / "helper-tool"
+            other.write_bytes(b"x")
+            with patch("macos_bundle.subprocess.run", side_effect=fake_codesign):
+                build_app(self.root / "Other.app", self.source, PLIST, updater=other)
 
     def test_duplicate_archive_paths_and_symlinks(self):
         binary, files = self.fixture()
@@ -354,7 +372,7 @@ class TransactionTests(unittest.TestCase):
             raise AssertionError(args)
 
     def package(self, checker=lambda output: None, signer=None, tool=macho_tool, run=None,
-                resource_plan=None, helper_fixture=None):
+                resource_plan=None, helper_fixture=None, updater_fixture=None):
         with patch("macos_bundle.subprocess.run", side_effect=run or self.fake_run), \
              patch("macos_bundle._tool", side_effect=tool) as mocked, \
              patch("macos_bundle.read_resource_plan", return_value=resource_plan) as queried, \
@@ -364,15 +382,17 @@ class TransactionTests(unittest.TestCase):
                                     self.notices, EXPECTED, "26.0", checker, signer,
                                     resource_root=resource_plan.root if resource_plan else None,
                                     helper_output=helper_fixture[0] if helper_fixture else None,
-                                    helper_recipe=helper_fixture[1] if helper_fixture else None)
+                                    helper_recipe=helper_fixture[1] if helper_fixture else None,
+                                    updater_output=updater_fixture)
             if resource_plan is not None:
                 self.assertTrue(".macos-package-" in str(queried.call_args.args[0]))
                 self.assertEqual(queried.call_args.args[0].name, "fixture")
                 self.assertEqual(queried.call_args.args[1], resource_plan.root)
             else:
                 queried.assert_not_called()
+            expected_lipo = 2 + (3 if updater_fixture else 0) + (3 if helper_fixture else 0)
             self.assertEqual(sum(call.args[:2] == ("lipo", "-archs") for call in mocked.call_args_list),
-                             5 if helper_fixture else 2)
+                             expected_lipo)
             self.assertTrue(any(".extract-" in str(call.args[-1]) for call in mocked.call_args_list))
             return archive
 
@@ -398,6 +418,25 @@ class TransactionTests(unittest.TestCase):
             self.package()
         self.assertEqual(self.archive.read_bytes(), archive_before)
         self.assertFalse(list(self.dist.glob(".macos-package-*")))
+
+    def test_updater_bundle_roundtrip_and_modes(self):
+        bad = self.root / "not-updater"
+        bad.write_bytes(b"x")
+        bad.chmod(0o755)
+        with self.assertRaisesRegex(ValueError, "clannad-updater"):
+            self.package(updater_fixture=bad)
+        self.no_outputs()
+        updater = self.root / "clannad-updater"
+        updater.write_bytes(b"Synthetic updater, not a Mach-O")
+        updater.chmod(0o755)
+        self.assertEqual(self.package(updater_fixture=updater), self.archive)
+        with zipfile.ZipFile(self.archive) as zf:
+            names = set(zf.namelist())
+            nested = "package/Fixture.app/Contents/MacOS/clannad-updater"
+            self.assertIn(nested, names)
+            self.assertEqual(stat.S_IMODE(zf.getinfo(nested).external_attr >> 16), 0o755)
+        self.assertTrue(any(call[0] == "codesign" and call[-1].endswith("clannad-updater")
+                            for call in self.calls))
 
     def test_failed_package_check_and_retry(self):
         def fail(output):

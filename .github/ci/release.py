@@ -272,6 +272,42 @@ def digest(path):
     return value.hexdigest()
 
 
+def payload_digest(archive):
+    """Hash the exact relative file inventory installed after stripping the wrapper."""
+    import tarfile
+    import zipfile
+
+    entries = {}
+
+    def add(name, stream):
+        name = name.replace("\\", "/")
+        if not name or name in entries or any(p in ("", ".", "..") for p in name.split("/")):
+            raise ValueError(f"Invalid package entry: {name}")
+        h = sha256()
+        with stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                h.update(chunk)
+        entries[name] = h.hexdigest()
+
+    if archive.name.endswith(".tar.gz"):
+        with tarfile.open(archive, "r|gz") as tf:
+            for item in tf:
+                if item.isfile():
+                    add(item.name, tf.extractfile(item))
+                elif not item.isdir():
+                    raise ValueError(f"Unsupported package entry: {item.name}")
+    else:
+        with zipfile.ZipFile(archive) as zf:
+            for item in zf.infolist():
+                if not item.is_dir():
+                    add(item.filename, zf.open(item))
+    if not entries:
+        raise ValueError("Empty application package")
+    strip = len({name.split("/")[0] for name in entries}) == 1 and all("/" in name for name in entries)
+    inventory = "".join(f"{entries[n]}  {n.split('/', 1)[1] if strip else n}\n" for n in sorted(entries))
+    return sha256(inventory.encode()).hexdigest()
+
+
 def split_archive(archive, output, tag, platform, volume_mib=VOLUME_MIB):
     if output.exists() and any(output.iterdir()):
         raise ValueError("Package output directory must be empty")
@@ -289,6 +325,8 @@ def split_archive(archive, output, tag, platform, volume_mib=VOLUME_MIB):
     (output / f"SHA256SUMS-{platform}.txt").write_text(
         "".join(f"{digest(p)}  {p.name}\n" for p in parts), encoding="utf-8")
     (output / f"ORIGINAL-SHA256SUMS-{platform}.txt").write_text(
+        f"# size {archive.stat().st_size}  {archive.name}\n"
+        f"# payload {payload_digest(archive)}  {archive.name}\n"
         f"{digest(archive)}  {archive.name}\n", encoding="utf-8")
 
 
@@ -361,9 +399,31 @@ def upload(output):
     gh("upload", tag, *files, "--clobber")
 
 
+def original_sizes(text):
+    sizes = {}
+    for line in text.splitlines():
+        if match := re.fullmatch(r"# size ([1-9][0-9]*)  ([\w.-]+)", line):
+            if match[2] in sizes:
+                raise ValueError("Duplicate original size")
+            sizes[match[2]] = int(match[1])
+    return sizes
+
+
+def original_payloads(text):
+    payloads = {}
+    for line in text.splitlines():
+        if match := re.fullmatch(r"# payload ([0-9a-f]{64})  ([\w.-]+)", line):
+            if match[2] in payloads:
+                raise ValueError("Duplicate payload digest")
+            payloads[match[2]] = match[1]
+    return payloads
+
+
 def parse_checksums(text):
     values = {}
     for line in text.splitlines():
+        if re.fullmatch(r"# (?:size [1-9][0-9]*|payload [0-9a-f]{64})  ([\w.-]+)", line):
+            continue
         match = re.fullmatch(r"([a-f0-9]{64})  ([\w.-]+)", line)
         if not match or match[2] in values:
             raise ValueError("Invalid or duplicate checksum entry")
@@ -392,6 +452,14 @@ def finish():
            "ORIGINAL-SHA256SUMS*.txt", "--dir", root)
         parts, originals, temporary = {}, {}, []
         combined = {}
+        sizes, payloads = {}, {}
+        for manifest in sorted(root.glob("ORIGINAL-SHA256SUMS*.txt"),
+                               key=lambda p: p.name != "ORIGINAL-SHA256SUMS.txt"):
+            for filename in parse_checksums(manifest.read_text()):
+                sizes.pop(filename, None)
+                payloads.pop(filename, None)
+            sizes.update(original_sizes(manifest.read_text()))
+            payloads.update(original_payloads(manifest.read_text()))
         for prefix in ["SHA256SUMS", "ORIGINAL-SHA256SUMS"]:
             file = root / f"{prefix}.txt"
             combined[prefix] = parse_checksums(file.read_text()) if file.exists() else {}
@@ -429,7 +497,11 @@ def finish():
                 raise ValueError("Uploaded part checksum mismatch: " + name)
         for name, entries in [("SHA256SUMS.txt", parts), ("ORIGINAL-SHA256SUMS.txt", originals)]:
             path = root / name
-            path.write_text("".join(f"{value}  {file}\n" for file, value in sorted(entries.items())), encoding="utf-8")
+            path.write_text("".join(
+                (f"# size {sizes[file]}  {file}\n" if entries is originals and file in sizes else "")
+                + (f"# payload {payloads[file]}  {file}\n"
+                   if entries is originals and file in payloads else "")
+                + f"{value}  {file}\n" for file, value in sorted(entries.items())), encoding="utf-8")
             gh("upload", tag, path, "--clobber")
         for name in temporary:
             gh("delete-asset", tag, name, "--yes")

@@ -298,6 +298,13 @@ pub(crate) fn ffmpeg(
     }
 }
 
+/// Returns an FFmpeg command for converting one original movie (for example the
+/// Tomoyo After opening) into MJPEG frames and PCM audio. On macOS this uses the
+/// same helper/Homebrew/PATH candidate probing as the movie importer.
+pub(crate) fn converter(source: &Path) -> Result<std::process::Command> {
+    ffmpeg(source, &AtomicBool::new(false), FfmpegPurpose::Decode)
+}
+
 pub struct OriginalAudio {
     music: BTreeMap<String, PathBuf>,
     effects: BTreeMap<String, PathBuf>,

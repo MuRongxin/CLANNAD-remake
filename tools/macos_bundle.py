@@ -28,7 +28,10 @@ def _verify_signature(path):
     subprocess.run(["codesign", "--verify", "--strict", "--verbose=2", str(path)], check=True)
 
 
-def build_app(app, source, plist, resource_root=None, helper=None):
+UPDATER_NAME = "clannad-updater"
+
+
+def build_app(app, source, plist, resource_root=None, helper=None, updater=None):
     """Create a fresh app and seal its explicit contents with ad-hoc signing."""
     app, source = Path(app), Path(source)
     if plist.get("CFBundlePackageType") != "APPL" or plist.get("CFBundleExecutable") != source.name:
@@ -60,12 +63,24 @@ def build_app(app, source, plist, resource_root=None, helper=None):
         _sign(nested)
         _verify_signature(nested)
         helper_files.append(nested)
+    updater_files = []
+    if updater is not None:
+        # The in-game self-updater lives beside the main executable so the game
+        # can copy it into the staging directory before replacing the bundle.
+        nested = contents / "MacOS" / UPDATER_NAME
+        if updater.name != UPDATER_NAME:
+            raise ValueError("Updater executable must be named " + UPDATER_NAME)
+        shutil.copyfile(updater, nested)
+        nested.chmod(0o755)
+        _sign(nested)
+        _verify_signature(nested)
+        updater_files.append(nested)
     # Seal the bundle only after its executable, plist, resources and modes are final.
     # This is local ad-hoc signing, independent of the publisher archive signature.
     _sign(app)
     _verify_signature(app)
     seal = contents / "_CodeSignature" / "CodeResources"
-    files = [info, binary, seal, *resources, *helper_files]
+    files = [info, binary, seal, *resources, *helper_files, *updater_files]
     if any(p.is_symlink() or not p.is_file() for p in files):
         raise ValueError("Signed app is missing a regular bundle entry or resource seal")
     # Refuse unlisted or stale bundle payloads rather than archive a partially
@@ -281,7 +296,7 @@ def read_audio_helper(output, recipe, expected, system_version):
 
 
 def verify_extracted_app(archive, app, binary, plist, expected, system_version, files, root,
-                         helper=None):
+                         helper=None, updater=None):
     """Extract only our generated ZIP to private staging and verify without launching."""
     with tempfile.TemporaryDirectory(prefix=".extract-", dir=archive.parent) as temp:
         extracted = Path(temp)
@@ -314,6 +329,13 @@ def verify_extracted_app(archive, app, binary, plist, expected, system_version, 
                 raise ValueError("Extracted audio helper mode is not 0755")
             if inspect_macho(nested, "arm64", system_version) != helper.expected:
                 raise ValueError("Extracted audio helper Mach-O metadata differs from source")
+            _verify_signature(nested)
+        if updater is not None:
+            nested = app / "Contents/MacOS" / UPDATER_NAME
+            if stat.S_IMODE(nested.stat().st_mode) != 0o755:
+                raise ValueError("Extracted updater mode is not 0755")
+            if inspect_macho(nested, expected.arch, system_version) != updater:
+                raise ValueError("Extracted updater Mach-O metadata differs from source")
             _verify_signature(nested)
         _verify_signature(app)
 
@@ -374,7 +396,7 @@ def _publish(staging, output, signed):
 
 def package_macos(output, source, app_name, plist, notices, expected, system_version,
                   package_checker, signer=None, *, resource_root=None,
-                  helper_output=None, helper_recipe=None):
+                  helper_output=None, helper_recipe=None, updater_output=None):
     """Stage an app, verify extracted ZIP, sign if requested, then publish locally.
 
     All packaging work lives in a unique private directory on the destination
@@ -402,7 +424,22 @@ def package_macos(output, source, app_name, plist, notices, expected, system_ver
             plist = dict(plist, LSMinimumSystemVersion=expected.minimum)
             helper = (read_audio_helper(helper_output, helper_recipe, expected, system_version)
                       if helper_output is not None else None)
-            binary, files = build_app(app, source, plist, resource_root, helper)
+            updater = None
+            updater_expected = None
+            if updater_output is not None:
+                updater = Path(updater_output)
+                _regular_input(updater)
+                if updater.name != UPDATER_NAME:
+                    raise ValueError("Updater executable must be named " + UPDATER_NAME)
+                if not updater.stat().st_mode & stat.S_IXUSR:
+                    raise ValueError("Updater is not executable")
+                updater_expected = inspect_macho(updater, expected.arch, system_version)
+                if _version(updater_expected.minimum) > _version(expected.minimum):
+                    raise ValueError("Updater requires a newer macOS version than the app")
+                if any(not dep.startswith(("/usr/lib/", "/System/Library/")) for dep in
+                       updater_expected.dependencies):
+                    raise ValueError("Updater links outside approved system libraries")
+            binary, files = build_app(app, source, plist, resource_root, helper, updater)
             if helper is not None:
                 nested = app / "Contents/Helpers/ffmpeg"
                 if inspect_macho(nested, "arm64", system_version) != helper.expected:
@@ -417,6 +454,10 @@ def package_macos(output, source, app_name, plist, notices, expected, system_ver
                     files.append(destination)
             if inspect_macho(binary, expected.arch, system_version) != expected:
                 raise ValueError("Staged Mach-O metadata differs from source")
+            if updater_expected is not None:
+                nested = app / "Contents/MacOS" / UPDATER_NAME
+                if inspect_macho(nested, expected.arch, system_version) != updater_expected:
+                    raise ValueError("Staged updater Mach-O metadata differs from source")
             for origin, relative in notices:
                 destination = stage_output / relative
                 if (not destination.is_relative_to(stage_output)
@@ -432,7 +473,7 @@ def package_macos(output, source, app_name, plist, notices, expected, system_ver
             archive = staging / (output.name + ".zip")
             write_zip(archive, stage_output, files, binary)
             verify_extracted_app(archive, app, binary, plist, expected, system_version,
-                                 files, staging, helper)
+                                 files, staging, helper, updater_expected)
             if signer is not None:
                 signer(archive)
             result = _publish(staging, output, signer is not None)

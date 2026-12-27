@@ -157,6 +157,7 @@ impl HdCache {
 
 pub(super) struct TextureCache {
     edit_preview: std::sync::Weak<RgbaImage>,
+    book_atlas: std::sync::Weak<RgbaImage>,
     picture_source: std::sync::Weak<crate::audio::sources::Sources>,
     movie: Option<crate::movie_stream::Playback>,
     movie_frame: Option<wgpu::BindGroup>,
@@ -170,7 +171,9 @@ pub(super) struct TextureCache {
     groups: HashMap<usize, (wgpu::BindGroup, u64)>,
     frame: u64,
     hd: Option<HdCache>,
+    after: bool,
     patch: Option<Arc<hd_art::patch::Layer>>,
+    overlay_art_gen: u64,
     thumbnails: thumbnails::Cache,
 }
 
@@ -187,6 +190,7 @@ impl TextureCache {
     ) -> Result<Self> {
         Ok(Self {
             edit_preview: Default::default(),
+            book_atlas: Default::default(),
             picture_source: Default::default(),
             movie: None,
             movie_frame: None,
@@ -194,7 +198,11 @@ impl TextureCache {
             sampler,
             bytes,
             hd: HdCache::new(hd_art::installed(), &sources),
+            after: clannad_remake::content::active().is_some(),
             patch: hd_art::patch::active(),
+            overlay_art_gen: clannad_remake::overlay::art_generation(
+                &clannad_remake::content::active_work(),
+            ),
             artwork_paths: sources,
             scene: scene::Cache::new(if low_memory() { 48 << 20 } else { 128 << 20 })?,
             groups: HashMap::new(),
@@ -209,6 +217,20 @@ impl TextureCache {
         frame: &Frame,
         scale: f32,
     ) -> Result<bool> {
+        if let Some(content) = clannad_remake::content::active()
+            && content.art.first().is_some_and(|art|art.texture==self.bytes.len()) {
+            // The external work uses its own range following all built-in textures.
+            self.artwork_paths.resize(self.bytes.len(),None);
+            for a in &content.art {
+                debug_assert_eq!(a.texture,self.bytes.len());
+                self.bytes.push(a.bytes);
+                self.artwork_paths.push(Some(a.path));
+            }
+            for &(i,bytes) in &content.opening {
+                debug_assert_eq!(i,self.bytes.len());
+                self.bytes.push(Some(AssetData::Embedded(bytes)));
+            }
+        }
         self.frame += 1;
         let quads = &frame.quads;
         let preview = frame.edit_preview.as_ref().map(Arc::downgrade).unwrap_or_default();
@@ -216,12 +238,28 @@ impl TextureCache {
             self.groups.remove(&super::EDIT_PREVIEW_TEXTURE);
             self.edit_preview = preview;
         }
+        if let Some(atlas) = frame.book_atlas.as_ref() {
+            let atlas = Arc::downgrade(atlas);
+            if !self.book_atlas.ptr_eq(&atlas) {
+                self.groups.remove(&super::BOOK_TITLE_TEXTURE);
+                self.book_atlas = atlas;
+            }
+        }
         let hd_enabled = frame.hd_art;
         let patch = hd_art::patch::active();
-        if self.patch.as_ref().map(Arc::as_ptr) != patch.as_ref().map(Arc::as_ptr) {
+        let after = clannad_remake::content::active().is_some();
+        let work = clannad_remake::content::active_work();
+        let overlay_gen = clannad_remake::overlay::art_generation(&work);
+        let art_changed = self.patch.as_ref().map(Arc::as_ptr) != patch.as_ref().map(Arc::as_ptr)
+            || self.overlay_art_gen != overlay_gen;
+        // Effective timing rule: if a scene transition is actively playing, defer
+        // hot-updated artwork/Q98/thumbnail swaps until the transition finishes.
+        if self.after != after || (art_changed && !frame.in_transition) {
+            self.after = after;
+            self.scene = scene::Cache::new(if low_memory() { 48 << 20 } else { 128 << 20 })?;
             self.thumbnails = thumbnails::Cache::new()?;
             self.patch = patch;
-            self.scene = scene::Cache::new(if low_memory() { 48 << 20 } else { 128 << 20 })?;
+            self.overlay_art_gen = overlay_gen;
             self.groups.clear();
         }
         self.thumbnails.prepare(device, queue, &self.layout, &self.sampler, quads, &self.bytes, self.frame);
@@ -410,6 +448,8 @@ impl TextureCache {
             }
             let image = if index == super::EDIT_PREVIEW_TEXTURE {
                 Cow::Borrowed(frame.edit_preview.as_deref().context("缺少美术预览")?)
+            } else if index == super::BOOK_TITLE_TEXTURE {
+                Cow::Borrowed(frame.book_atlas.as_deref().context("缺少篇章标题图集")?)
             } else if index == super::TITLE_LETTERS_TEXTURE {
                 Cow::Borrowed(&crate::title_lettering::ATLAS.image)
             } else if (super::TIMELINE_NAV_TEXTURE..super::TIMELINE_NAV_TEXTURE+3).contains(&index) {
@@ -432,6 +472,13 @@ impl TextureCache {
                             image::RgbaImage::new(1, 1)
                         }))
                 }
+            } else if let Some(overlay_bytes) = hd_art::patch::overlay_ui_texture(index) {
+                Cow::Owned(artwork_or_placeholder(
+                    index,
+                    image::load_from_memory(&overlay_bytes)
+                        .map(image::DynamicImage::into_rgba8)
+                        .map_err(Into::into),
+                ))
             } else if let Some(bytes) = self.bytes[index] {
                 if index >= super::TV_ENDING_TEXTURE {
                     Cow::Owned(bytes.load().map_err(anyhow::Error::from).and_then(|data| clannad_remake::movies::decode_tv_frame(data.as_ref())).unwrap_or_else(|error| {
@@ -439,7 +486,17 @@ impl TextureCache {
                         RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255]))
                     }))
                 } else {
-                    Cow::Owned(artwork_or_placeholder(index, decode_image(bytes).map(image::DynamicImage::into_rgba8)))
+                    let decoded = if clannad_remake::content::active().is_some() {
+                        bytes
+                            .load()
+                            .map_err(anyhow::Error::from)
+                            .and_then(|data| {
+                                clannad_remake::content::decode_texture(index, data.as_ref())
+                            })
+                    } else {
+                        decode_image(bytes)
+                    };
+                    Cow::Owned(artwork_or_placeholder(index, decoded.map(image::DynamicImage::into_rgba8)))
                 }
             } else {
                 Cow::Owned(image::RgbaImage::from_pixel(

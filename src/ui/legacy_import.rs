@@ -1,5 +1,6 @@
 //! The same save import dialog is available after original resource setup and in Extras.
 
+mod backup;
 mod management;
 mod sheet;
 mod transfer;
@@ -18,6 +19,9 @@ pub enum Control {
     Close,
     Import,
     Export,
+    Backup(bool),
+    RestoreBackup,
+    CancelBackup,
     Template,
     Prepare,
     Write,
@@ -110,6 +114,7 @@ struct Run {
 
 pub struct State {
     motion: sheet::Motion,
+    backup: backup::Backup,
     home_focus: Option<bool>,
     analysis: Option<std::thread::JoinHandle<anyhow::Result<Preview>>>,
     original_root: Option<PathBuf>,
@@ -129,6 +134,7 @@ impl Default for State {
     fn default() -> Self {
         Self {
             motion: Default::default(),
+            backup: Default::default(),
             home_focus: None,
             analysis: None,
             original_root: None,
@@ -147,8 +153,11 @@ impl Default for State {
 }
 
 impl State {
+    pub(super) fn reset_backup(&mut self) {
+        if !self.running() { self.backup = Default::default(); }
+    }
     pub(super) fn running(&self) -> bool {
-        self.analysis.is_some()
+        self.backup.job.is_some() || self.analysis.is_some()
             || matches!(
                 self.stage,
                 Stage::Running(_) | Stage::Preparing(_) | Stage::Writing(_)
@@ -205,7 +214,26 @@ impl Ui {
         if state.running() || state.motion.closing.is_some() {
             return Signal::None;
         }
+        if state.backup.preview.is_some() {
+            if matches!(control, Control::RestoreBackup) {
+                self.restore_backup();
+            } else if matches!(control, Control::CancelBackup | Control::Close) {
+                state.backup.preview = None;
+            }
+            return Signal::None;
+        }
+        // The original game's conversion tables belong only to the main work.
+        if self.book.linked && !matches!(control, Control::Close) {
+            match control {
+                Control::Import | Control::Backup(false) => self.pick_backup(false),
+                Control::Export | Control::Backup(true) => self.pick_backup(true),
+                _ => {}
+            }
+            return Signal::None;
+        }
         match control {
+            Control::Backup(export) => self.pick_backup(export),
+            Control::RestoreBackup | Control::CancelBackup => {}
             Control::Close => {
                 if self.settings.no_window_animation {
                     state.stage = Stage::Home;
@@ -377,8 +405,14 @@ impl Ui {
         if matches!(key, Key::Named(Escape)) {
             return Some(self.perform(Action::Back));
         }
+        if state.backup.preview.is_some() {
+            return Some(Signal::None);
+        }
         match &mut state.stage {
             Stage::Home => match key {
+                Key::Character(s) if ctrl && (s.eq_ignore_ascii_case("i") || s.eq_ignore_ascii_case("e")) => {
+                    return Some(self.legacy_import_control(Control::Backup(s.eq_ignore_ascii_case("e"))));
+                }
                 Key::Named(ArrowDown | ArrowUp | Tab) => {
                     state.home_focus = Some(
                         state
@@ -675,6 +709,8 @@ impl Ui {
             self.perform(Action::Back);
             return;
         }
+        self.poll_backup();
+        if self.book.linked { return; }
         self.poll_import_preview();
         self.poll_export();
         let state = &mut self.legacy_import;

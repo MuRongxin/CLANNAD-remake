@@ -24,7 +24,7 @@
 | --- | --- |
 | Windows 10 / 11 x64 | 完整解压 ZIP，保留 `standard.pak` 等配套文件，双击 `clannad-remake.exe`。[Windows 使用说明][windows-guide] |
 | Linux x86_64 | 解压 `.tar.gz`，在解压目录运行 `./clannad-remake`。若提示没有执行权限，运行 `chmod +x clannad-remake tools/ffmpeg`。[Linux 使用说明](packaging/linux/README.txt) |
-| macOS · Apple Silicon | 解压文件名以 `darwin-arm64.zip` 结尾的安装包，在 Finder 中打开 `CLANNAD.app`。此实验版采用临时签名，未经 Apple 公证。 |
+| macOS · Apple Silicon | 解压文件名以 `darwin-arm64.zip` 结尾的安装包，在 Finder 中打开 `CLANNAD.app`。支持应用内更新（整体替换 `.app`，保留存档与设置）。此实验版采用临时签名，未经 Apple 公证。 |
 | Android 7.0 及以上 · ARM64 | 将 APK 传到手机，打开并按系统提示安装。更新时使用相同签名的 APK 覆盖安装，可保留进度。 |
 | iPadOS 15 及以上 · ARM64 | 下载同一次构建的未签名 IPA 和全部 `ios-arm64-resources` 分卷。自行签名安装 IPA，再从资源分卷解压出 `standard.pak`。 |
 
@@ -51,6 +51,15 @@
 
 </details>
 
+## 更新与追加篇章
+
+在 **设置 → 系统 → 检查更新** 中可查看并安装游戏程序、内容更新、高清素材和追加篇章。启动、进入标题页和打开设置时不会主动联网。
+
+- **游戏程序** 下载并校验后可选择「立即安装」或「稍后安装」。macOS 确认后会先保存进度并退出，由应用包内的 `clannad-updater` 等待旧进程结束后替换整个 `CLANNAD.app` 并重新启动；新版首次画面正常才清除旧版本备份，失败会自动回退。更新只替换 `.app` 内文件，保留存档、设置、原版目录、自定义美术和已安装的篇章。若应用包位于只读位置或无写权限，会在修改前报错；此时可将 `CLANNAD.app` 移到可写目录，或从发行页重新下载完整 ZIP 手动替换。失败详情保存在下载暂存目录的 `update-error.txt`。
+- **内容更新** 集中发布美术、界面、文本和演出修正，按作品列出改动、下载大小和生效时机；修改过剧情进度或演出步骤的内容会在回到标题页并通过旧档兼容检查后切换。
+- **高清素材** 按 2×、4× 补齐缺少或过期的分包，与「显示与画面 → 素材清晰度」共用同一任务；仍可本地导入 ZIP。
+- **追加篇章** 提供《智代 After》的在线安装、增量更新、本地 ZIP 导入与卸载。通关本篇智代线后，在 **Extras → 智代 After** 选择《智代 After》原版安装目录即可进入；篇章与本篇独立保存存档、已读记录、时间线和成就，卸载会保留进度。
+
 ## 阅读与鉴赏
 
 第一次游玩请选择 **New Game**。 学园篇从雪原序章开始，你在对话中做出的选择会改变之后遇见的人和经历的故事。想直接进入后日谈，可以选择 **Extras → After Story**。下次启动时，从 **Load** 恢复手动或快速存档。
@@ -62,6 +71,7 @@
 | **阅读工具条 → 历史** | 找回刚刚读过的台词，重听那句配音，或从该句继续阅读。 |
 | **Timeline** | 从标题页打开剧情时间线，在一张图上查看两篇的 6,700 个场景和 310 处选择。单击看详情，双击从节点游玩。 |
 | **Extras → 音乐鉴赏 / CG 鉴赏** | 重听配乐，查看同一场景的不同 CG。Extras 也收录制作人员与本地成就。 |
+| **Extras → 智代 After** | 安装《智代 After》资源包并选择原版目录后，在同一窗口切换到智代 After；存档、时间线、音乐、鉴赏和成就与本篇分开记录。 |
 
 <details>
 <summary><strong>常用操作</strong></summary>
@@ -194,11 +204,11 @@ python3 packaging/android/build.py --debug-key
 
 ```bash
 git switch macos_platform
-cargo build --locked --bin clannad-remake
+cargo build --locked
 python3 tools/package.py --profile debug
 ```
 
-[打包脚本][macos-package]将 ZIP 和含有 `CLANNAD.app` 的目录写入 `dist/`。
+[打包脚本][macos-package]将 ZIP 和含有 `CLANNAD.app` 的目录写入 `dist/`；`cargo build --locked` 同时构建的 `clannad-updater` 会放进 `CLANNAD.app/Contents/MacOS/` 并随应用包签名。
 
 </details>
 

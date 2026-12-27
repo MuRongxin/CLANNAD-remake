@@ -27,10 +27,12 @@ bash .github/ci/macos-ffmpeg.sh
 export CARGO_BUILD_JOBS=1 CARGO_PROFILE_DEV_DEBUG=0
 python3 tools/verify_audio_policy.py --source .
 python3 tools/export_timeline.py --check
-cargo build --locked --bin clannad-remake
+cargo build --locked
 python3 .github/ci/check-macos-layout.py target/debug/clannad-remake
 bash .github/ci/macos-executable.sh target/debug/clannad-remake
 ```
+
+`cargo build --locked` 默认同时构建 `clannad-remake` 与 `clannad-updater`；`tools/package.py` 需要两者同时存在。游戏包会把 `clannad-updater` 放进 `CLANNAD.app/Contents/MacOS/`，与主程序分别 ad-hoc 签名后再封装外层应用包。
 
 macOS 构建将大型美术资源保留为本地读取的描述符，以避免主 Mach-O 映像与 dyld 共享区域重叠。构建时只读取现有资源的元数据，不生成新的美术资源包。交互启动应显式指定包含已获授权的本地资源目录的根路径：
 
@@ -45,9 +47,15 @@ macOS 构建将大型美术资源保留为本地读取的描述符，以避免�
 
 **自动导入**可在 Config → 显示与画面中点击「素材清晰度」右侧的当前画质，选择「导入高清素材」后选取一个或多个 2× 或 4× ZIP。游戏校验后自动解压到 `~/Library/Application Support/org.springhill.clannad-remake/assets/art-upscaled/imported/`，无需重启。缺图时可查看涉及章节并补包，2× 齐全后可分批升级至 4×。每张图依次尝试 4×、2×、标准图。
 
+**应用内更新**在「环境设置 → 系统 → 检查更新」中统一提供游戏程序、内容更新、高清素材和追加篇章（《智代 After》）。游戏程序下载并校验后选择「立即安装」，会先保存进度再退出，由 `Contents/MacOS/clannad-updater` 等旧进程结束后替换整个 `CLANNAD.app` 并重新启动；新版首次画面正常才清除旧版本备份，失败会自动回退。更新只处理 `.app` 包内文件与暂存目录，保留存档、设置、原版目录、自定义美术和已安装的篇章；旧版残留文件会从应用包中清理，避免破坏签名封印。若应用位于只读位置或没有写权限，更新会在修改前失败并提示；此时请将 `CLANNAD.app` 移到可写目录，或从发布页重新下载完整 ZIP 手动替换。失败详情写入 `~/Library/Application Support/org.springhill.clannad-remake/downloads/staged-game/<版本>/update-error.txt`，下次正常启动会清理过期暂存。
+
+**智代 After** 需在检查更新的「追加篇章」下载或导入篇章 ZIP，并在「Extras → 智代 After」选择《智代 After》原版安装目录。通关本篇智代线后才会提示进入；篇章与本篇独立保存存档、已读记录、时间线和成就。原版语音仍从玩家目录读取，请保留该目录。
+
 **macOS 直读模式**可直接读取同版本的 4× ZIP。点击「直接读取 4× ZIP」，按需追加、更换或取消直读。点击「说明」可打开教程。直读需要保留所选 ZIP，重启后会恢复选择。取消直读会保留原 ZIP 和已解压导入的图片。仍可从选定的外部资源根或 `~/Library/Application Support/org.springhill.clannad-remake/assets/` 读取手动安装的高清素材，优先使用外部目录。无需修改已签名的 `CLANNAD.app`。 [4× 高清包发行页](https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-4x-20261126)
 
-## 应用包结构检查
+## 应用包结构与更新器
+
+`CLANNAD.app/Contents/MacOS/` 包含主程序 `clannad-remake` 和独立更新程序 `clannad-updater`；两者都由打包器在封装外层应用包前 ad-hoc 签名，`Contents/_CodeSignature/CodeResources` 封印包含两者。`licenses/reallive/` 随包附带 RealLive 剧本解码所用 MPL-2.0 许可与对应源文件副本，`licenses/ffmpeg/` 记录助手来源。更新程序只替换 `.app` 内的文件，因此发布包自带的签名在更新后仍然有效；若系统在更新时报告签名或写权限错误，请从发布页重新下载完整应用包。
 
 无需复制游戏资源即可验证通用打包逻辑，运行以下合成夹具测试：
 

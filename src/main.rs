@@ -13,6 +13,8 @@ mod settings;
 mod updates;
 mod ui;
 mod title_lettering;
+mod tomoyo_after;
+mod expansion_ui;
 mod window_size;
 use anyhow::{Context, Result};
 use clannad_remake::story::{OPENING_SHOTS, Scene};
@@ -95,9 +97,12 @@ impl WindowGrip {
 }
 
 struct App {
+    first_present: bool,
+    update_marker: Option<std::path::PathBuf>,
     #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
     gamepads: Option<gamepad::Desktop>,
     focused: bool,
+    works: tomoyo_after::Works,
     renderer: Option<render::Renderer>,
     ui: Ui,
     next_frame: Instant,
@@ -223,7 +228,34 @@ impl App {
     }
     fn signal(&mut self, signal: Signal, events: &ActiveEventLoop) {
         match signal {
-            Signal::Quit => events.exit(),
+            Signal::Quit => {
+                updates::shutdown();
+                events.exit();
+            }
+            Signal::InstallGameUpdate(plan_path) => {
+                if let Err(error) = self.ui.save_before_update() {
+                    self.ui.notify(format!("无法保存进度或设置，已取消安装：{error}"));
+                    return;
+                }
+                updates::shutdown();
+                match spawn_desktop_updater(&plan_path) {
+                    Ok(()) => events.exit(),
+                    Err(err) => {
+                        eprintln!("启动更新程序失败：{err:#}");
+                        self.ui.notify(format!("无法启动更新程序：{err}"));
+                    }
+                }
+            }
+            Signal::TomoyoAfter => {
+                self.works.begin(&mut self.ui,&self.audio_config,false);
+            }
+            Signal::ReturnToMain => {
+                self.works.leave(&mut self.ui);
+                if let Some(renderer)=&self.renderer {
+                    renderer.window.set_title("CLANNAD");
+                    renderer.window.request_redraw();
+                }
+            }
             Signal::Fullscreen => {
                 self.ui.settings.fullscreen = !self.ui.settings.fullscreen;
                 self.ui.save_settings();
@@ -426,6 +458,9 @@ impl ApplicationHandler for App {
         }
     }
     fn window_event(&mut self, events: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        if self.works.loading() && !matches!(event,WindowEvent::CloseRequested|WindowEvent::Resized(_)|WindowEvent::RedrawRequested|WindowEvent::Focused(_)|WindowEvent::Occluded(_)) {
+            return;
+        }
         if self.setup_event(&event, events) {
             return;
         }
@@ -585,6 +620,10 @@ impl ApplicationHandler for App {
                 if self.audio_setup.is_none()
                     && let Some(error) = audio::take_source_failure()
                 {
+                    if self.works.in_after() {
+                        self.ui.notify(format!("智代 After 资源读取失败：{error}"));
+                        return;
+                    }
                     if let Some(root) = &audio::sources::current().original_path {
                         audio::setup::invalidate(&self.audio_config, root);
                     }
@@ -642,6 +681,10 @@ impl ApplicationHandler for App {
                         self.ui.perform(action);
                     }
                     self.ui.start_audio();
+                    #[cfg(debug_assertions)]
+                    if std::env::args().any(|a|a=="--tomoyo-after") {
+                        self.works.begin(&mut self.ui,&self.audio_config,true);
+                    }
                     if offer_legacy_import && has_original_root && self.ui.view == View::Title {
                         self.ui.offer_legacy_import();
                     }
@@ -651,11 +694,23 @@ impl ApplicationHandler for App {
                     self.stage_started = Instant::now();
                 }
                 let showing_setup = self.audio_setup.is_some() && !self.awaiting_startup_title;
-                let frame = if let Some(setup) = &mut self.audio_setup && showing_setup {
+                let frame_work = clannad_remake::content::active_work();
+                let presenting_work = !self.works.loading() && self.audio_setup.is_none();
+                if presenting_work && let Err(err) = clannad_remake::overlay::begin_work_frame(&frame_work) {
+                    eprintln!("准备内容更新自检失败：{err:#}");
+                }
+                let frame = if self.works.loading() {
+                    self.ui.tomoyo_loading_frame(self.works.message())
+                } else if let Some(setup) = &mut self.audio_setup && showing_setup {
                     let title = (self.ui.view == View::Title).then(|| self.ui.frame());
                     setup.frame(self.ui.settings.hd_art, title)
                 } else {
                     self.ui.update();
+                    if self.works.in_after() && matches!(self.ui.view, View::Title | View::BookTimeline)
+                        && let Some(renderer) = &self.renderer
+                    {
+                        self.ui.book_viewport(renderer.geometry());
+                    }
                     self.ui.frame()
                 };
                 if let Some(renderer) = &mut self.renderer {
@@ -688,7 +743,20 @@ impl ApplicationHandler for App {
                         .window
                         .set_cursor_visible(self.audio_setup.is_some() || self.ui.cursor_visible());
                     match renderer.draw(frame) {
-                        Ok(true) => {}
+                        Ok(true) => {
+                            if presenting_work && clannad_remake::content::active_work() == frame_work {
+                                clannad_remake::overlay::confirm_healthy(&frame_work);
+                            }
+                            if self.first_present {
+                                self.first_present = false;
+                                if let Some(marker) = self.update_marker.take()
+                                    && let Err(e) = clannad_update::self_update::confirm_update_boot_healthy(
+                                        &marker, env!("CARGO_PKG_VERSION"))
+                                {
+                                    eprintln!("写入更新自检标记失败：{e:#}");
+                                }
+                            }
+                        }
                         Ok(false) => return,
                         Err(error) => {
                             #[cfg(target_os = "macos")]
@@ -753,7 +821,12 @@ impl ApplicationHandler for App {
         }
     }
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
-        self.poll_gamepads(events);
+        if self.works.tick(&mut self.ui,&self.audio_config)
+            && let Some(renderer)=&self.renderer {
+            renderer.window.set_title("智代 After");
+            renderer.window.request_redraw();
+        }
+        if !self.works.loading() { self.poll_gamepads(events); }
         if self.smoke && self.smoke_started.elapsed() > Duration::from_secs(60) {
             self.error = Some("游戏烟雾测试超时，已退出，避免测试进程持续运行。".into());
             events.exit();
@@ -809,6 +882,24 @@ fn main() -> Result<()> {
         return Ok(());
     }
     let arguments: Vec<_> = std::env::args_os().collect();
+    let verify_update_marker = if let Some(pos) = arguments.iter().position(|a| a == "--verify-update") {
+        let expected = clannad_update::self_update::staged_root(&updates::downloads_dir()?,
+            env!("CARGO_PKG_VERSION")).join("boot-healthy.marker");
+        anyhow::ensure!(arguments.get(pos + 1).is_some_and(|arg| arg == expected.as_os_str()), "更新自检路径无效");
+        Some(expected)
+    } else {
+        None
+    };
+    if let Ok(rolled_back) = clannad_remake::overlay::init_work(clannad_update::WorkId::Main, None)
+        && rolled_back
+    {
+        eprintln!("上次内容更新首次加载异常，已自动回退至上一可用版本。");
+    }
+    for work in clannad_update::WorkId::EXPANSIONS {
+        if let Err(err) = clannad_remake::overlay::init_work(work, None) {
+            eprintln!("追加篇章更新读取失败：{err:#}");
+        }
+    }
     let original_directory = if let Some(position) = arguments.iter().position(|a| a == "--original-audio") {
         let path = arguments.get(position + 1).context("--original-audio 后需要原版游戏目录")?;
         anyhow::ensure!(!path.to_string_lossy().starts_with("--"), "--original-audio 后需要原版游戏目录");
@@ -839,6 +930,12 @@ fn main() -> Result<()> {
         !(std::env::args().any(|a| a == "--x11") && std::env::args().any(|a| a == "--wayland")),
         "请只选择一种 Linux 窗口后端：--x11 或 --wayland"
     );
+    if !smoke
+        && verify_update_marker.is_none()
+        && let Err(error) = updates::cleanup_stale_staged_games(env!("CARGO_PKG_VERSION"))
+    {
+        eprintln!("清理旧版本更新暂存失败：{error:#}");
+    }
     let save_dir = if smoke {
         std::env::temp_dir().join(format!("clannad-runtime-smoke-{}", std::process::id()))
     } else {
@@ -920,9 +1017,12 @@ fn main() -> Result<()> {
     }
     let event_loop = builder.build().context("无法创建桌面窗口事件循环")?;
     let mut app = App {
+        first_present: true,
+        update_marker: verify_update_marker,
         #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
         gamepads: None,
         focused: true,
+        works: Default::default(),
         renderer: None,
         ui,
         next_frame: Instant::now(),
@@ -951,6 +1051,7 @@ fn main() -> Result<()> {
         smoke_started: Instant::now(),
     };
     event_loop.run_app(&mut app)?;
+    updates::shutdown();
     drop(app.audio_setup.take());
     drop(app.background_import);
     if smoke {
@@ -963,5 +1064,57 @@ fn main() -> Result<()> {
         }
         anyhow::bail!(error)
     }
+    Ok(())
+}
+
+/// Copies `clannad-updater` outside the installation directory and spawns it with `--plan`.
+fn spawn_desktop_updater(plan_path: &std::path::Path) -> Result<()> {
+    let exe = std::env::current_exe().context("无法定位当前程序路径")?;
+    // macOS 的应用包整包替换以 .app 所在目录为安装根；其他平台为可执行文件所在目录。
+    let (install_dir, _) = updates::desktop_install_layout(&exe)?;
+    let updater_name = if cfg!(target_os = "windows") {
+        "clannad-updater.exe"
+    } else {
+        "clannad-updater"
+    };
+    let source = exe
+        .parent()
+        .context("无法定位游戏安装目录")?
+        .join(updater_name);
+    anyhow::ensure!(
+        source.is_file(),
+        "未找到更新辅助程序 {}，请手动解压安装",
+        updater_name
+    );
+    // Keep the executable in the private staging directory, outside the installation.
+    let stage = plan_path.parent().context("无效的暂存目录")?;
+    let temp_updater = stage.join(updater_name);
+    // 上一次失败可能留下临时更新程序（例如被系统占用而尚未退出）；重试前先清理。
+    if temp_updater.try_exists()? {
+        std::fs::remove_file(&temp_updater).context("无法清理旧的临时更新程序")?;
+    }
+    let mut input = std::fs::File::open(&source)?;
+    let mut output = std::fs::File::create_new(&temp_updater)
+        .context("无法准备临时更新程序")?;
+    let launch = (|| -> Result<()> {
+        std::io::copy(&mut input, &mut output)?;
+        #[cfg(unix)]
+        output.set_permissions(input.metadata()?.permissions())?;
+        drop(output);
+        std::process::Command::new(&temp_updater)
+            .current_dir(&install_dir)
+            .arg("--plan")
+            .arg(plan_path)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .context("无法拉起更新辅助程序")?;
+        Ok(())
+    })();
+    if launch.is_err() || cfg!(unix) {
+        let _ = std::fs::remove_file(&temp_updater);
+    }
+    launch?;
     Ok(())
 }

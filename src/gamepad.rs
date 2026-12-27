@@ -334,7 +334,9 @@ impl Presentation {
         self.last_pointer
     }
     pub fn pointer(&mut self, point: (f32, f32)) -> bool {
-        if point.0 < 0. || point.1 < 0. {
+        // Full-bleed menus extend beyond the 1280x720 stage. Negative
+        // logical coordinates are valid except for the CursorLeft sentinel.
+        if point == (-1., -1.) {
             return !self.gamepad;
         }
         self.last_pointer = Some(point);
@@ -422,6 +424,17 @@ mod tests {
                 .any(|e| matches!(e, Event::Navigate(Direction::Down)))
         );
     }
+    #[test]
+    fn full_bleed_controls_keep_the_pointer_outside_the_logical_stage() {
+        let mut p = Presentation::default();
+        p.pointer((640., 360.));
+        for point in [(640., -70.), (-90., 320.)] {
+            assert!(p.pointer(point));
+            p.pointer((-1., -1.));
+            assert_eq!(p.last_pointer(), Some(point));
+        }
+    }
+
     #[test]
     fn mouse_jitter_does_not_steal_controller_hints() {
         let mut p = Presentation::default();
