@@ -81,7 +81,7 @@ python3 tools/build_expansion_pack.py --work tomoyo-after --revision 2 \
 
 1. 完整包使用 `expansion-tomoyo-after-r1` 一类的标签，增量包使用 `content-tomoyo-after-r2` 一类的标签。每次把工具生成的 ZIP、同名 `.zip.torrent` 和 `SHA256SUMS.txt` 一起放进对应的 Release。保留最新完整包及之后的每个增量包。
 2. 把同一份 ZIP 放到做种目录，载入对应种子并核验到 100%。每个种子只包含一个 ZIP。发布任务校验种子后自动生成磁力链接。不要把临时映射端口写进 `x.pe`。使用其他做种机时，可在 `CLANNAD_UPDATE_MAGNETS` 中按标签覆盖 `peer_hints_url`。
-3. 在线篇章依赖 `updates` 分支的签名清单 `v2/index.json`。发布工作流使用 `CLANNAD_MANIFEST_ED25519_PEM` 签名，客户端构建时使用对应公钥 `CLANNAD_MANIFEST_PUBLIC_HEX`。
+3. 在线篇章依赖 `updates` 分支的签名清单 `v2/index.json`。发布工作流使用 `CLANNAD_MANIFEST_ED25519_PEM` 签名，客户端构建时使用对应公钥 `CLANNAD_MANIFEST_PUBLIC_HEX`。iPad 由 `.github/workflows/ios.yml` 在构建前注入公钥：优先从可选 secret `CLANNAD_MANIFEST_ED25519_PEM` 推导，否则使用仓库变量 `CLANNAD_MANIFEST_PUBLIC_HEX`；调用方未透传 secret 时请配置该仓库变量。未配置时构建仍可完成，但签名 v2 在线更新不可用（游戏程序回退到发布页，内容、高清素材和追加篇章仍可本地导入）。
 
 首次安装需要多份 ZIP 时，自动选线对每份文件优先尝试 P2P。缺种或节点不可用时，只有该文件改走代理或 GitHub 直连。所有文件齐备并通过校验后才安装。手动指定 P2P 要求每份待下载文件都有磁力链接。
 

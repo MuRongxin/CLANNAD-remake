@@ -5,3 +5,5 @@
 [本分支的工作流](workflows/ios.yml) 使用与工作流同一提交的源码和版本号。推送分支或标签不会自动打包。构建完成后，在运行记录的 **Artifacts** 下载未签名 IPA 和配套的 standard.pak 资源分卷，必须使用同一次构建的文件。构建产物和校验文件保留 7 天。
 
 构建前检查外部原版资源策略。此流程不会创建公开发行版。Linux、Windows 和 Android 的发布方式见 [主分支发布说明](https://github.com/MuRongxin/CLANNAD-remake/blob/main/.github/RELEASING.md)。
+
+构建前请在仓库 Secrets 配置可选的 `CLANNAD_MANIFEST_ED25519_PEM`，或在 Variables 配置 `CLANNAD_MANIFEST_PUBLIC_HEX`（`ios.yml` 优先使用 secret；若调用方未透传 secret，则使用仓库变量）。工作流会在编译前把公钥注入 `CLANNAD_MANIFEST_PUBLIC_HEX`，用于验证签名 v2 更新清单；未配置时仍可完成构建，但游戏内基于签名清单的在线更新不可用，仅保留本地导入与发布页手动下载。

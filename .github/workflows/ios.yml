@@ -2,6 +2,10 @@ name: Build iPad app
 
 on:
   workflow_call:
+    secrets:
+      # Optional: embedded update-manifest public key for online content updates.
+      CLANNAD_MANIFEST_ED25519_PEM:
+        required: false
 
 permissions:
   contents: read
@@ -29,7 +33,8 @@ jobs:
       - name: Install build tools
         run: |
           test "$(uname -m)" = arm64
-          brew install sevenzip
+          brew install sevenzip openssl@3
+          echo "$(brew --prefix openssl@3)/bin" >> "$GITHUB_PATH"
           rustup target add aarch64-apple-ios
           tools_dir="$RUNNER_TEMP/ios-media-tools"
           mkdir -p "$tools_dir/bin"
@@ -40,6 +45,30 @@ jobs:
           bin/ffprobe -version >/dev/null
           bin/ffmpeg -v error -f lavfi -i anullsrc -t 0.1 -c:a libvorbis -f ogg -y /dev/null
           echo "$tools_dir/bin" >> "$GITHUB_PATH"
+      # The reusable workflow may not receive the signing secret from its caller;
+      # fall back to the repository variable CLANNAD_MANIFEST_PUBLIC_HEX.
+      - name: Resolve update manifest public key
+        env:
+          MANIFEST_KEY_PEM: ${{ secrets.CLANNAD_MANIFEST_ED25519_PEM }}
+          MANIFEST_PUBLIC: ${{ vars.CLANNAD_MANIFEST_PUBLIC_HEX }}
+        run: |
+          set -eo pipefail
+          if [[ -n "$MANIFEST_KEY_PEM" ]]; then
+            public=$(printf '%s\n' "$MANIFEST_KEY_PEM" | openssl pkey -pubout -outform DER | xxd -p -c 64)
+            [[ "$public" =~ ^302a300506032b6570032100[0-9a-f]{64}$ ]]
+            public=${public:24}
+          elif [[ -n "$MANIFEST_PUBLIC" ]]; then
+            public=$MANIFEST_PUBLIC
+            [[ "$public" =~ ^[0-9a-f]{64}$ ]]
+          else
+            public=""
+          fi
+          if [[ -n "$public" ]]; then
+            echo "CLANNAD_MANIFEST_PUBLIC_HEX=$public" >> "$GITHUB_ENV"
+            echo "Signed update manifest public key configured"
+          else
+            echo "::warning::CLANNAD_MANIFEST_PUBLIC_HEX not configured; online game update falls back to manual download"
+          fi
       - name: Build the unsigned IPA and matching resource volumes
         id: package
         run: python3 .github/ci/release.py build-ipad

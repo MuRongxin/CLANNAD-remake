@@ -1071,9 +1071,6 @@ fn android_main(app: android_activity::AndroidApp) {
     use winit::platform::android::EventLoopBuilderExtAndroid;
     let launch = || -> Result<()> {
         crate::asset_data::mount(&app)?;
-        if let Err(error) = render::hd_art::android::init(&app) {
-            eprintln!("Android HD initialization: {error:#}; using bundled artwork");
-        }
         for work in [
             clannad_update::WorkId::Main,
             clannad_update::WorkId::TomoyoAfter,

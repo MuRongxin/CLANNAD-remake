@@ -218,6 +218,8 @@ python3 packaging/ios/build.py
 
 从 `dist/` 取出同一次构建的未签名 IPA 和 `standard.pak`，按[首次启动](#首次启动)中的 iPad 说明安装。
 
+`.github/workflows/ios.yml` 在构建前从可选 secret `CLANNAD_MANIFEST_ED25519_PEM` 或仓库变量 `CLANNAD_MANIFEST_PUBLIC_HEX` 解析更新清单公钥，并通过环境变量 `CLANNAD_MANIFEST_PUBLIC_HEX` 传给 `release.py build-ipad`、`packaging/ios/build.py` 和 `cargo rustc`。未配置公钥时构建仍可完成，但基于签名 v2 清单的在线更新不可用（游戏程序回退到发布页说明，内容、高清素材和追加篇章仍可通过本地导入安装）。若从主分支 `apple.yml` 触发且未透传该 secret，请使用仓库变量。
+
 </details>
 
 <details>

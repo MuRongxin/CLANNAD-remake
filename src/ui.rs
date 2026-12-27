@@ -1515,14 +1515,6 @@ impl Ui {
         self.poll_art_editor();
         self.poll_timeline_import();
         self.poll_timeline_entry();
-        #[cfg(target_os = "android")]
-        if let Some(notice) = crate::render::hd_art::android::take_notice() {
-            if notice.enable {
-                self.settings.hd_art = true;
-                self.save_settings();
-            }
-            if !notice.text.is_empty() { self.notify(notice.text); }
-        }
         self.legacy_import_tick();
         self.poll_artwork();
         let now = Instant::now();
