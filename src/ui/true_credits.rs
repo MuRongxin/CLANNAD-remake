@@ -3,14 +3,17 @@ use crate::{
     fonts::FontTarget,
     render::{Frame, TV_ENDING_TEXTURE, TextStyle},
 };
-use clannad_remake::{direction::StageEffects, movies::TV_FILM};
+use clannad_remake::{
+    direction::StageEffects,
+    movies::{tv_ending_available, tv_ending_frame},
+};
 
 pub(super) fn draw(f: &mut Frame, effects: &StageEffects, now: u64) {
     let Some(start) = effects.true_credits else {
         return;
     };
     let screen = [0., 0., 1280., 720.];
-    if TV_FILM.pictures.is_empty() {
+    if !tv_ending_available() {
         f.rect(screen, [0.04, 0.06, 0.10, 1.]);
         f.text(
             "ending.index_error",
@@ -20,7 +23,7 @@ pub(super) fn draw(f: &mut Frame, effects: &StageEffects, now: u64) {
             [211, 221, 236, 255],
         );
     } else {
-        let picture = TV_FILM.picture_at(now.saturating_sub(start));
+        let picture = tv_ending_frame(now.saturating_sub(start));
         f.image(screen, TV_ENDING_TEXTURE + picture, 1.);
     }
     let alpha = skip_fade(effects, now);

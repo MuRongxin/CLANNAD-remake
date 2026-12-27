@@ -1303,7 +1303,7 @@ mod tests {
         for (slot, time) in [(2, 25000), (3, 50000), (4, 159000), (5, 279000)] {
             let cues = ui.director.tick(start + time - ui.director.now_ms);
             ui.apply_cues(cues);
-            let texture = crate::render::TV_ENDING_TEXTURE + clannad_remake::movies::TV_FILM.picture_at(time);
+            let texture = crate::render::TV_ENDING_TEXTURE + clannad_remake::movies::tv_ending_frame(time);
             assert!(ui.frame().quads.iter().any(|q| q.texture == texture && q.rect == [0., 0., 1280., 720.]));
             ui.save(slot);
             let saved = ui.director.snapshot();

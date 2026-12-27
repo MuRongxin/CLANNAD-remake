@@ -116,6 +116,36 @@ mod android {
         Ok(Cow::Owned(text))
     }
 
+    pub fn open_range(data: AssetData) -> Result<(File, u64, u64)> {
+        let AssetData::Packed(i) = data else {
+            anyhow::bail!("APK 资源未打包在资源库中");
+        };
+        let pack = PACK
+            .get()
+            .context("APK assets mounted before opening media")?;
+        let (bank, start, end) = pack.ranges[i];
+        let name = CString::new(format!("standard-{bank}.bin"))?;
+        let manager = APK_APP
+            .get()
+            .context("APK mounted before opening media")?
+            .asset_manager();
+        let asset = manager
+            .open(&name)
+            .with_context(|| format!("Missing APK asset {name:?}"))?;
+        let fd = asset
+            .open_file_descriptor()
+            .context("APK asset must be stored uncompressed")?;
+        ensure!(end <= fd.size, "APK asset range exceeds bank");
+        let base = u64::try_from(fd.offset).context("Invalid APK asset offset")?;
+        let abs_start = base
+            .checked_add(start as u64)
+            .context("APK asset range start overflow")?;
+        let abs_end = base
+            .checked_add(end as u64)
+            .context("APK asset range end overflow")?;
+        Ok((File::from(fd.fd), abs_start, abs_end))
+    }
+
     pub fn resolve(data: AssetData) -> &'static [u8] {
         match data {
             AssetData::Embedded(bytes) => bytes,
