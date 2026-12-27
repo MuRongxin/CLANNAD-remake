@@ -323,6 +323,81 @@ class ReleaseTests(unittest.TestCase):
             release.finish()
             self.assertEqual(draft.uploads.count(name), 1)
 
+    def test_desktop_direct_archives_stage_finalize_preserve_payload_and_split_at_limit(self):
+        for tag in ("v2.2.2", "build-test-v2.2.2-123"):
+            sources = [
+                {"platform": "linux-x86_64", "sha": "a" * 40},
+                {"platform": "windows-x64", "sha": "b" * 40},
+                {"platform": "android-arm64", "sha": "c" * 40},
+            ]
+            draft = Draft(release.release_body(tag, sources))
+            base_env = {
+                "RELEASE_TAG": tag,
+                "PUBLISH_RELEASE": "true",
+                "GITHUB_REPOSITORY": "owner/repo",
+                "RELEASE_SOURCES": json.dumps(sources),
+            }
+            payload_hashes = {}
+            with self.subTest(tag=tag), tempfile.TemporaryDirectory() as tmp, \
+                    patch.dict(os.environ, base_env), \
+                    patch.object(release, "require_draft", return_value=draft.record), \
+                    patch.object(release, "api", draft.assets), \
+                    patch.object(release, "gh", draft.gh):
+                for platform, content in [
+                    ("linux-x86_64", b"signed linux tar.gz"),
+                    ("windows-x64", b"signed windows zip"),
+                    ("android-arm64", b"signed android apk"),
+                ]:
+                    archive = Path(tmp) / release.expected_original(tag, platform)
+                    archive.write_bytes(content)
+                    output = Path(tmp) / ("packages-" + platform)
+                    with patch.object(release, "split_archive") as split:
+                        release.package_archive(archive, output, tag, platform)
+                        split.assert_not_called()
+                        with patch.object(release, "ASSET_SIZE_LIMIT", archive.stat().st_size):
+                            fallback = Path(tmp) / ("split-" + platform)
+                            release.package_archive(archive, fallback, tag, platform)
+                            split.assert_called_once_with(archive, fallback, tag, platform)
+                    if platform in ("linux-x86_64", "windows-x64"):
+                        payload_hashes[archive.name] = sha256(platform.encode()).hexdigest()
+                        with (output / f"ORIGINAL-SHA256SUMS-{platform}.txt").open("a", encoding="utf-8") as f:
+                            f.write(f"# payload {payload_hashes[archive.name]}  {archive.name}\n")
+                    extra = output / (release.volume_stem(tag, platform) + ".001")
+                    extra.write_bytes(b"mixed")
+                    os.environ["RELEASE_PLATFORM"] = platform
+                    with self.assertRaisesRegex(ValueError, "Unexpected release output"):
+                        release.stage(output)
+                    extra.unlink()
+                    release.stage(output)
+
+                # Corrupting one desktop original checksum must block publication cleanly.
+                win_manifest = "ORIGINAL-SHA256SUMS-windows-x64.txt"
+                saved_win = draft.files[win_manifest]
+                draft.put(win_manifest, f"{'f' * 64}  {release.expected_original(tag, 'windows-x64')}\n".encode())
+                with self.assertRaisesRegex(ValueError, "Mixed windows-x64 formats or package checksum mismatch"):
+                    release.finish()
+                draft.files[win_manifest] = saved_win
+
+                release.finish()
+                self.assertEqual(draft.record["draft"], tag.startswith("build-test-"))
+                expected_names = {release.direct_asset(tag, row["platform"]) for row in sources}
+                self.assertEqual(set(draft.files), expected_names | {"SHA256SUMS.txt", "ORIGINAL-SHA256SUMS.txt"})
+                orig_text = draft.files["ORIGINAL-SHA256SUMS.txt"][1].decode()
+                self.assertEqual(release.original_payloads(orig_text), payload_hashes)
+                body = draft.record["body"]
+                if tag.startswith("build-test-"):
+                    self.assertIn("| Linux x86_64 | `linux-x86_64.tar.gz` |", body)
+                    self.assertIn("| Windows x64 | `windows-x64.zip` |", body)
+                    self.assertIn("| Android ARM64 | `android-arm64.apk` |", body)
+                else:
+                    base = f"https://github.com/owner/repo/releases/download/{tag}/"
+                    self.assertIn(f"[下载压缩包]({base}{release.direct_asset(tag, 'linux-x86_64')})", body)
+                    self.assertIn(f"[下载 ZIP]({base}{release.direct_asset(tag, 'windows-x64')})", body)
+                    self.assertIn(f"[下载 APK]({base}{release.direct_asset(tag, 'android-arm64')})", body)
+                # Retrying after per-platform hash cleanup must remain idempotent and keep payloads.
+                release.finish()
+                self.assertEqual(release.original_payloads(draft.files["ORIGINAL-SHA256SUMS.txt"][1].decode()), payload_hashes)
+
     def test_download_names_keep_the_platform_and_volume_suffix(self):
         for tag in ("v2.2.2", "build-test-v2.2.2-123"):
             for platform in release.RELEASE_PLATFORMS:
