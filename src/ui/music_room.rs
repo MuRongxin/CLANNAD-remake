@@ -330,12 +330,39 @@ impl Ui {
         } else { track.cover };
         cover(f, background, [0., 0., 1280., 720.], 0.5, 1.);
         f.rect([0., 0., 1280., 720.], color([233, 240, 225], 0.9));
+        let heading = if self.book.linked {
+            style.heading.as_deref().unwrap_or("音乐鉴赏室")
+        } else {
+            "音乐鉴赏室"
+        };
+        // Only expansion headers can carry long authored titles. Keep the main
+        // story's header geometry untouched and fit the expansion title here.
+        let (heading_width, heading_size, english_x) = if self.book.linked {
+            const WIDTH: f32 = 400.;
+            let units: f32 = heading
+                .chars()
+                .map(|c| {
+                    if c.is_whitespace() {
+                        0.3
+                    } else if c.is_ascii() {
+                        0.75
+                    } else {
+                        1.0
+                    }
+                })
+                .sum();
+            let size = 34.0f32.min(WIDTH / units.max(1.0));
+            let x = (64. + units * size + 20.).clamp(267., 490.);
+            (WIDTH, size, x)
+        } else {
+            (230., 34., 267.)
+        };
         label(
             f,
             "album.header",
-            if self.book.linked { style.heading.as_deref().unwrap_or("音乐鉴赏室") } else { "音乐鉴赏室" },
-            [64., 29., 230., 61.],
-            34.,
+            heading,
+            [64., 29., heading_width, 61.],
+            heading_size,
             SERIF,
             GREEN,
             1.,
@@ -344,7 +371,7 @@ impl Ui {
             f,
             "album.en",
             "Music Room",
-            [267., 39., 245., 51.],
+            [english_x, 39., 245., 51.],
             32.,
             ROMAN,
             MUTED_GREEN,
