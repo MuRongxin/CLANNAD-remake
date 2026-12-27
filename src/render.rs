@@ -500,7 +500,8 @@ pub(crate) struct PresentedArtwork {
     pub variant: &'static str,
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod gpu_startup;
 
 pub struct Renderer {
@@ -581,6 +582,7 @@ impl Renderer {
                         Ok(gpu) => gpu,
                         Err(vulkan) => {
                             eprintln!("Vulkan 初始化失败，重试 DirectX 12：{vulkan:#}");
+                            startup.switch_to_dx12();
                             open_device(wgpu::Backends::DX12).await.with_context(|| {
                                 format!(
                                     "上次 DirectX 12 启动未完成，Vulkan 和 DirectX 12 都不可用（Vulkan：{vulkan:#}）。请更新显卡驱动后使用 --dx12 重试。"
@@ -593,7 +595,7 @@ impl Renderer {
                         Ok(gpu) => gpu,
                         Err(dx12) => {
                             eprintln!("DirectX 12 初始化失败，尝试 Vulkan：{dx12:#}");
-                            startup.use_vulkan = true;
+                            startup.switch_to_vulkan();
                             open_device(wgpu::Backends::VULKAN).await
                                 .with_context(|| format!("DirectX 12 初始化失败（{dx12:#}），Vulkan 也不可用"))?
                         }
@@ -724,7 +726,7 @@ impl Renderer {
             None, // Each expansion supplies its own title and navigation atlas.
         ]);
         debug_assert_eq!(texture_bytes.len(), TV_ENDING_TEXTURE);
-        texture_bytes.extend(clannad_remake::movies::TV_FILM.pictures.iter().copied().map(Some));
+        texture_bytes.extend(std::iter::repeat_n(None, clannad_remake::movies::TV_ENDING_COUNT));
         let textures = textures::TextureCache::new(layout, sampler, texture_bytes, hd_sources)?;
         let fonts = fonts::font_system();
         let cache = Cache::new(&device);
@@ -1282,6 +1284,8 @@ impl Renderer {
             }
         }
         self.queue.submit(Some(encoder.finish()));
+        #[cfg(windows)]
+        let presented_to_surface = output.is_some();
         if let Some(output) = output {
             self.queue.present(output);
         }
@@ -1291,7 +1295,9 @@ impl Renderer {
         }
         self.atlas.trim();
         #[cfg(windows)]
-        self.startup.presented();
+        if presented_to_surface {
+            self.startup.presented();
+        }
         Ok(true)
     }
 }

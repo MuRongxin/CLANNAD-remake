@@ -19,10 +19,16 @@ pub fn path(root: &Path, id: &str) -> PathBuf {
     normal
 }
 
+#[derive(PartialEq, Eq)]
+enum StreamKey {
+    Original(PathBuf),
+    TvEnding,
+}
+
 struct Stream {
     child: Arc<Mutex<Child>>,
     pipe: Option<std::process::ChildStdout>,
-    path: PathBuf,
+    key: StreamKey,
     next: usize,
     width: u32,
     height: u32,
@@ -33,6 +39,83 @@ impl Drop for Stream {
         let _ = child.kill();
         let _ = child.wait();
     }
+}
+
+#[cfg(not(windows))]
+fn embedded_tv_ending_path() -> Result<&'static Path> {
+    static PATH: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    if let Some(path) = PATH.get() {
+        return Ok(path.as_path());
+    }
+    let path = std::env::temp_dir().join(format!("clannad-tv-ending-{}.mp4", std::process::id()));
+    let bytes = clannad_remake::assets::TV_ENDING_VIDEO.get();
+    ensure!(bytes.len() >= 12 && &bytes[4..8] == b"ftyp", "TV 片尾视频数据损坏");
+    std::fs::write(&path, bytes).context("无法准备 TV 片尾视频缓存")?;
+    let _ = PATH.set(path);
+    Ok(PATH.get().unwrap().as_path())
+}
+
+fn open_tv_ending(index: usize, probe: bool) -> Result<Stream> {
+    let count = clannad_remake::movies::TV_ENDING_COUNT;
+    ensure!(index < count, "影片帧编号超出范围");
+    let start_index = index.min(count.saturating_sub(31));
+    let mut cmd = crate::audio::original::ffmpeg();
+    cmd.args(["-nostdin", "-v", "error", "-threads", "4"]);
+    #[cfg(windows)]
+    let input = {
+        let pack_path = clannad_remake::windows_pack::path()?;
+        let (start, end) = clannad_remake::assets::TV_ENDING_VIDEO
+            .packed_range()
+            .context("缺少内嵌 TV 片尾资源偏移")?;
+        cmd.args(["-protocol_whitelist", "file,subfile,pipe", "-f", "mov"])
+            .arg("-start")
+            .arg(start.to_string())
+            .arg("-end")
+            .arg(end.to_string());
+        let mut url = std::ffi::OsString::from("subfile:file:");
+        url.push(pack_path.as_os_str());
+        url
+    };
+    #[cfg(not(windows))]
+    let input = {
+        cmd.args(["-protocol_whitelist", "file,pipe", "-f", "mov"]);
+        embedded_tv_ending_path()?.as_os_str().to_os_string()
+    };
+    if start_index != 0 {
+        cmd.arg("-ss")
+            .arg(format!("{:.6}", start_index as f64 * 1001.0 / 24000.0));
+    }
+    cmd.arg("-i").arg(input).args([
+        "-map",
+        "0:v:0",
+        "-an",
+        "-vf",
+        "fps=24000/1001,tpad=stop_mode=clone:stop_duration=1",
+        "-pix_fmt",
+        "rgba",
+        "-threads",
+        "1",
+        "-vcodec",
+        "rawvideo",
+    ]);
+    if probe {
+        cmd.args(["-frames:v", "1", "-abort_on", "empty_output"]);
+    }
+    let mut child = cmd
+        .args(["-f", "rawvideo", "pipe:1"])
+        .stdin(Stdio::null())
+        .stdout(if probe { Stdio::null() } else { Stdio::piped() })
+        .stderr(Stdio::null())
+        .spawn()
+        .context("无法启动 TV 片尾影片读取程序")?;
+    Ok(Stream {
+        pipe: child.stdout.take(),
+        child: Arc::new(Mutex::new(child)),
+        key: StreamKey::TvEnding,
+        next: start_index,
+        width: 1920,
+        height: 1080,
+    })
 }
 
 fn open(root: &Path, id: &str, index: usize, probe: bool) -> Result<Stream> {
@@ -108,7 +191,7 @@ fn open(root: &Path, id: &str, index: usize, probe: bool) -> Result<Stream> {
     Ok(Stream {
         pipe: child.stdout.take(),
         child: Arc::new(Mutex::new(child)),
-        path,
+        key: StreamKey::Original(path),
         next: index,
         width,
         height,
@@ -129,12 +212,24 @@ pub fn verify(root: &Path, cancel: &AtomicBool) -> Result<()> {
                 ensure!(
                     status.success(),
                     "影片不可读 {}，请重新选择原版安装目录",
-                    stream.path.display()
+                    path(root, id).display()
                 );
                 break;
             }
             std::thread::sleep(Duration::from_millis(10));
         }
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+pub fn verify_tv_ending(times_ms: &[u64]) -> Result<()> {
+    ensure!(clannad_remake::movies::tv_ending_available(), "真结局片尾动画数据损坏");
+    let mut player = Player::default();
+    for &time in times_ms {
+        let index = clannad_remake::movies::tv_ending_frame(time);
+        let image = player.tv_ending_image(index)?;
+        ensure!(image.dimensions() == (1920, 1080), "TV 动画画面尺寸不匹配");
     }
     Ok(())
 }
@@ -146,14 +241,7 @@ impl Player {
     pub fn stop(&mut self) {
         self.0 = None;
     }
-    pub fn image(&mut self, root: &Path, id: &str, index: usize) -> Result<image::RgbaImage> {
-        if self
-            .0
-            .as_ref()
-            .is_none_or(|s| s.path != path(root, id) || index < s.next || index - s.next > 30)
-        {
-            self.0 = Some(open(root, id, index, false)?);
-        }
+    fn read_frame(&mut self, id: &str, index: usize) -> Result<image::RgbaImage> {
         let stream = self.0.as_mut().context("影片未打开")?;
         self.1.lock().unwrap_or_else(|e| e.into_inner()).attach(&stream.child)?;
         let mut pixels = image::RgbaImage::new(stream.width, stream.height);
@@ -164,6 +252,27 @@ impl Player {
             stream.next += 1;
         }
         Ok(pixels)
+    }
+    pub fn image(&mut self, root: &Path, id: &str, index: usize) -> Result<image::RgbaImage> {
+        let expected = StreamKey::Original(path(root, id));
+        if self
+            .0
+            .as_ref()
+            .is_none_or(|s| s.key != expected || index < s.next || index - s.next > 30)
+        {
+            self.0 = Some(open(root, id, index, false)?);
+        }
+        self.read_frame(id, index)
+    }
+    pub fn tv_ending_image(&mut self, index: usize) -> Result<image::RgbaImage> {
+        if self
+            .0
+            .as_ref()
+            .is_none_or(|s| s.key != StreamKey::TvEnding || index < s.next || index - s.next > 30)
+        {
+            self.0 = Some(open_tv_ending(index, false)?);
+        }
+        self.read_frame(clannad_remake::movies::TV_ENDING, index)
     }
 }
 

@@ -30,7 +30,18 @@ pub mod assets {
                 Self::Packed { start, end } => &crate::windows_pack::bytes()[start..end],
             }
         }
+
+        #[cfg(windows)]
+        pub fn packed_range(self) -> Option<(u64, u64)> {
+            match self {
+                Self::Packed { start, end } => Some((start as u64, end as u64)),
+                Self::Embedded(_) => None,
+            }
+        }
     }
+
+    /// Single read-only copy shared across audio verification and diagnostics.
+    pub static EMBEDDED_AUDIO_PROVENANCE: &str = include_str!("../assets/audio/provenance.json");
 
     include!(concat!(env!("OUT_DIR"), "/chapter_assets.rs"));
 

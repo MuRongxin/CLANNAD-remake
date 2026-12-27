@@ -926,12 +926,7 @@ fn run() -> Result<()> {
             let first_part = film["parts"][0]["frames"].as_u64().context("缺少 TV 动画分段记录")?;
             let duration = film["duration_seconds"].as_u64().context("缺少 TV 动画时长")? * 1000;
             let seam = (first_part * 1001).div_ceil(24);
-            for time in [0, seam - 42, seam, duration - 1] {
-                let index = movies::TV_FILM.picture_at(time);
-                let bytes = movies::TV_FILM.pictures.get(index)
-                    .context("真结局片尾动画索引损坏")?;
-                movies::decode_tv_frame(bytes)?;
-            }
+            movie_stream::verify_tv_ending(&[0, seam - 42, seam, duration - 1])?;
             anyhow::ensure!(ui::music_theme(movies::TV_ENDING) == movies::TV_ENDING, "TV 动画音轨映射错误");
             audio::verify_tv_ending_audio(duration)?;
             anyhow::ensure!(assets::music_bytes("BGM26A").is_none(), "标准包不应内置原版配乐");

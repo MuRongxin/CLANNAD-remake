@@ -25,6 +25,9 @@ mod effects;
 pub mod outline;
 pub use effects::{Botan, Combo, FantasyTitle, Flash, Movie, StageEffects, Composition, PortraitPlacement, BackgroundOverlay};
 
+/// Single read-only copy shared across library and binary crates.
+pub static EMBEDDED_DIRECTION: &str = include_str!("../assets/direction/opening.json");
+
 const SCENE_RESOURCES: &[&str] = &[
     "SIRO", "KURO", "AKA", "BG300", "BG031", "BG033", "FGNG01A", "FGNG01B", "FGNG01C", "FGNG01D",
     "FGNG01E", "BG011",

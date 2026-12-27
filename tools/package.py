@@ -106,14 +106,20 @@ if system == 'windows' or args.target:
         with NamedTemporaryFile(dir=archive.parent, suffix='.tmp', delete=False) as temp:
             temporary = Path(temp.name)
         try:
-            with zipfile.ZipFile(temporary, 'w', zipfile.ZIP_DEFLATED, compresslevel=1) as bundle:
+            with zipfile.ZipFile(temporary, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as bundle:
                 bundle.writestr(folder + '/assets/', b'', compress_type=zipfile.ZIP_STORED)
                 for source, name in [
                     (binary, 'clannad-remake.exe'),
                     (pack, 'standard.pak'),
                     (base/'docs/windows.md', 'Windows使用说明.txt'),
                 ] + helper_files + [(base/source, name) for source, name in FONT_NOTICES + REALLIVE_NOTICES]:
-                    bundle.write(source, folder + '/' + name)
+                    if name == 'standard.pak':
+                        # Packed WebP/H.264/Ogg media barely shrinks further; fast deflate keeps build times short.
+                        bundle.write(source, folder + '/' + name, compress_type=zipfile.ZIP_DEFLATED, compresslevel=1)
+                    elif name.endswith('.tar.xz'):
+                        bundle.write(source, folder + '/' + name, compress_type=zipfile.ZIP_STORED)
+                    else:
+                        bundle.write(source, folder + '/' + name, compress_type=zipfile.ZIP_DEFLATED, compresslevel=6)
             temporary.replace(archive)
         finally:
             temporary.unlink(missing_ok=True)

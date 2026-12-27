@@ -31,9 +31,9 @@ fi
 ./configure "${cross[@]}" --target-os=mingw32 --arch=x86_64 --disable-autodetect \
     --disable-everything --disable-network --disable-doc --disable-debug --disable-x86asm \
     --disable-programs --enable-ffmpeg --disable-shared --enable-static --extra-ldflags=-static \
-    --enable-protocol=file,pipe --enable-demuxer=asf,ogg,mpegps --enable-muxer=wav,asf,null,rawvideo,mjpeg \
-    --enable-decoder=wmav2,wmv3,theora,pcm_s16le,mpeg1video,mpeg2video,mp2 --enable-encoder=pcm_s16le,rawvideo,mjpeg \
-    --enable-parser=mpegaudio,mpegvideo \
+    --enable-protocol=file,pipe,subfile --enable-demuxer=asf,ogg,mpegps,mov --enable-muxer=wav,asf,null,rawvideo,mjpeg \
+    --enable-decoder=wmav2,wmv3,theora,pcm_s16le,mpeg1video,mpeg2video,mp2,h264 --enable-encoder=pcm_s16le,rawvideo,mjpeg \
+    --enable-parser=mpegaudio,mpegvideo,h264 \
     --enable-filter=aresample,aformat,anull,atrim,scale,format,fps,trim,null,tpad
 make -j"${CLANNAD_BUILD_JOBS:-4}" ffmpeg.exe
 cp COPYING.LGPLv2.1 "$outdir/"

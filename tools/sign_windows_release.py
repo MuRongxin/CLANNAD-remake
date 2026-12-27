@@ -39,7 +39,12 @@ def sign_release(archive, signtool, identity, timestamp_url):
         with zipfile.ZipFile(staged, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as signed:
             for info in original.infolist():
                 if info.filename in signed_files:
-                    signed.write(signed_files[info.filename], info.filename)
+                    signed.write(
+                        signed_files[info.filename],
+                        info.filename,
+                        compress_type=zipfile.ZIP_DEFLATED,
+                        compresslevel=6,
+                    )
                 elif info.is_dir():
                     signed.writestr(info.filename, b"", compress_type=zipfile.ZIP_STORED)
                 else:

@@ -13,6 +13,7 @@ include!(concat!(env!("OUT_DIR"), "/pack_id.rs"));
 const NAME: &str = "standard.pak";
 
 struct Pack {
+    path: PathBuf,
     map: Mmap,
     // Keep writers and replacements excluded for the lifetime of all slices.
     _file: File,
@@ -55,7 +56,7 @@ fn open() -> Result<Pack> {
     // SAFETY: the shared-read-only file handle excludes writers for the entire mapping.
     let map = unsafe { Mmap::map(&file) }.context("无法映射标准资源包")?;
     ensure!(map[PAYLOAD_LEN..] == PACK_ID, mismatch);
-    Ok(Pack { map, _file: file })
+    Ok(Pack { path, map, _file: file })
 }
 
 static PACK: LazyLock<Result<Pack>> = LazyLock::new(open);
@@ -63,6 +64,12 @@ static PACK: LazyLock<Result<Pack>> = LazyLock::new(open);
 pub fn initialize() -> Result<()> {
     PACK.as_ref()
         .map(|_| ())
+        .map_err(|e| anyhow::anyhow!("{e:#}"))
+}
+
+pub fn path() -> Result<&'static Path> {
+    PACK.as_ref()
+        .map(|pack| pack.path.as_path())
         .map_err(|e| anyhow::anyhow!("{e:#}"))
 }
 

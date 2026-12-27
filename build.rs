@@ -511,18 +511,10 @@ pub fn embedded_art(resource:&str)->Option<&'static Art>{
     let status = Command::new(python).arg("tools/import_tv_ending.py").arg(&tv_folder)
         .current_dir(&base).status().expect("Python is required to prepare the ending movie");
     assert!(status.success(), "could not prepare the two ending clips with FFmpeg");
-    let mut banks: Vec<_> = fs::read_dir(&tv_folder).unwrap().map(|e| e.unwrap().path())
-        .filter(|p| p.extension().is_some_and(|ext| ext == "mjpg")).collect();
-    banks.sort();
-    assert!(!banks.is_empty(), "missing TV ending frames");
-    source.push_str("pub static TV_ENDING_BANKS: &[AssetBytes] = &[\n");
-    for bank in banks {
-        source.push_str(&embedded.slice(&bank));
-        source.push_str(",\n");
-    }
-    source.push_str("];\n");
-    let sizes = embedded.slice(&tv_folder.join("sizes.le32"));
-    source.push_str(&format!("pub static TV_ENDING_SIZES: AssetBytes = {sizes};\n"));
+    let video = embedded.slice(&tv_folder.join("video.mp4"));
+    source.push_str(&format!(
+        "pub static TV_ENDING_VIDEO: AssetBytes = {video};\n"
+    ));
     let soundtrack = embedded.slice(&tv_folder.join("soundtrack.ogg"));
     source.push_str(&format!(
         "pub static TV_ENDING_AUDIO: AssetBytes = {soundtrack};\n"

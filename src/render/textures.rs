@@ -391,18 +391,28 @@ impl TextureCache {
             })
             .map(|quad| quad.texture)
             .collect();
+        let mut used_movie = false;
         for &index in &used {
             ensure!(
                 index < self.bytes.len(),
                 "Invalid artwork texture index {index}"
             );
-            if let Some((id, frame)) = clannad_remake::movies::frame(index) {
+            let movie_frame = clannad_remake::movies::frame(index).or_else(|| {
+                clannad_remake::movies::tv_ending_texture_frame(index, super::TV_ENDING_TEXTURE)
+                    .map(|frame| (clannad_remake::movies::TV_ENDING, frame))
+            });
+            if let Some((id, frame)) = movie_frame {
+                used_movie = true;
                 if self.movie.as_ref().is_none_or(|m| m.id != id) {
                     self.movie_frame = None;
                     self.movie = match crate::movie_stream::Playback::start(id, picture_source.clone()) {
                         Ok(movie) => Some(movie),
                         Err(error) => {
-                            crate::audio::sources::failed("movie", id, &error);
+                            if id == clannad_remake::movies::TV_ENDING {
+                                eprintln!("TV ending playback unavailable: {error:#}");
+                            } else {
+                                crate::audio::sources::failed("movie", id, &error);
+                            }
                             None
                         }
                     };
@@ -416,12 +426,19 @@ impl TextureCache {
                             device, queue, &self.layout, &self.sampler, &image,
                         )),
                         Ok(None) => {}
-                        Err(error) => crate::audio::sources::failed("movie", id, &error),
+                        Err(error) => {
+                            if id == clannad_remake::movies::TV_ENDING {
+                                eprintln!("TV ending playback error: {error:#}");
+                            } else {
+                                crate::audio::sources::failed("movie", id, &error);
+                            }
+                        }
                     }
                 }
                 // Keep the last completed frame while the script clock advances.
                 let view = self.movie_frame.get_or_insert_with(|| upload(
-                    device, queue, &self.layout, &self.sampler, &RgbaImage::new(1, 1),
+                    device, queue, &self.layout, &self.sampler,
+                    &RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255])),
                 ));
                 self.groups.insert(index, (view.clone(), self.frame));
                 continue;
@@ -464,15 +481,8 @@ impl TextureCache {
                         .map_err(Into::into),
                 ))
             } else if let Some(bytes) = self.bytes[index] {
-                if index >= super::TV_ENDING_TEXTURE {
-                    Cow::Owned(clannad_remake::movies::decode_tv_frame(bytes).unwrap_or_else(|error| {
-                        eprintln!("TV ending texture {index}: {error}");
-                        RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255]))
-                    }))
-                } else {
-                    Cow::Owned(artwork_or_placeholder(index, image::load_from_memory(bytes)
-                        .map(image::DynamicImage::into_rgba8).map_err(Into::into)))
-                }
+                Cow::Owned(artwork_or_placeholder(index, image::load_from_memory(bytes)
+                    .map(image::DynamicImage::into_rgba8).map_err(Into::into)))
             } else {
                 Cow::Owned(image::RgbaImage::from_pixel(
                     1,
@@ -482,6 +492,10 @@ impl TextureCache {
             };
             let group = upload(device, queue, &self.layout, &self.sampler, &image);
             self.groups.insert(index, (group, self.frame));
+        }
+        if !used_movie {
+            self.movie = None;
+            self.movie_frame = None;
         }
         // Movies are sequential. Keeping 24 old 720p frames would pin another 84 MiB.
         self.groups.retain(|&index, _| {
