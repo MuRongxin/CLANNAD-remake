@@ -258,12 +258,11 @@ impl Ui {
         }
         Self::settings_label(f, "art_style_label", "游戏美术", row_y(1));
         if after {
+            // This branch's custom-art allowlist only covers the main story: 《智代 After》
+            // artwork is loaded per-book from content storage and has no editable target table.
             self.draw_segmented_choices(
                 f, "art_style", [375., row_y(1), 216., 40.],
-                [
-                    ("重绘", Action::Ignore),
-                    ("自定义", Action::Customize(super::art_editor::Control::Open)),
-                ], 0, (0., 0.),
+                [("重绘", Action::Ignore)], 0, (0., 0.),
             );
         } else {
             let selected = usize::from(original);

@@ -459,6 +459,10 @@ impl Ui {
                 self.art_editor = None;
             }
         } else if control == Control::Open {
+            if self.book.linked {
+                self.notify("《智代 After》的自定义美术暂未开放");
+                return;
+            }
             let from_settings = self.view == View::Settings;
             if from_settings && (self.settings_tab != 0 || self.artwork.busy()) {
                 return;
