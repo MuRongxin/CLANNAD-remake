@@ -229,6 +229,18 @@ fn discover(folder: &Path) -> Result<(PathBuf, Vec<u8>, bool)> {
     bail!("没找到 SEEN.TXT。请选择《智代 After》RealLive 版安装目录")
 }
 
+/// Read the configured original script so update validation prepares the same
+/// language edition as the runtime import.
+pub(super) fn configured_language() -> Option<(Vec<u8>, bool)> {
+    let config = clannad_remake::persistence::save_directory()
+        .ok()?
+        .join("tomoyo-after.json");
+    let root: PathBuf = crate::settings::read_json(&config).ok().flatten()?;
+    discover(&root)
+        .ok()
+        .map(|(_, bytes, japanese)| (bytes, japanese))
+}
+
 fn entries(dir: &Path) -> Result<Files> {
     let mut out = Files::new();
     for e in fs::read_dir(dir)? {
