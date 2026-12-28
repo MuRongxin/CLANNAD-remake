@@ -49,14 +49,25 @@ jobs:
       - name: Verify external dialogue, films and audio
         run: python tools/verify_audio_policy.py --source .
       - run: python tools/export_timeline.py --check
+      - name: Check release coordinator and update feed tests
+        if: runner.os == 'Linux'
+        run: |
+          if [ -d .github/ci ]; then
+            python3 -m unittest discover -s .github/ci -p 'test_*.py'
+          fi
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg libasound2-dev libxkbcommon-dev libwayland-dev libegl-dev libudev-dev
       - if: runner.os == 'Windows'
         run: if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y }
       - if: runner.os == 'Linux'
-        run: bash tools/build.sh test --locked --lib --bin clannad-remake school_ending_completion -- --test-threads=1
+        run: |
+          bash tools/build.sh test --locked --package clannad-update
+          bash tools/build.sh test --locked --lib movies::tests
+          bash tools/build.sh test --locked --lib --bin clannad-remake school_ending_completion -- --test-threads=1
       - if: runner.os != 'Linux'
-        run: cargo test --locked --lib --bin clannad-remake school_ending_completion -- --test-threads=1
+        run: |
+          cargo test --locked --package clannad-update
+          cargo test --locked --lib --bin clannad-remake school_ending_completion -- --test-threads=1
       - if: runner.os == 'Linux' && !(github.event_name == 'workflow_dispatch' && inputs.build_release)
         run: bash tools/build.sh build --locked
       - if: runner.os != 'Linux' && !(github.event_name == 'workflow_dispatch' && inputs.build_release)
@@ -77,6 +88,12 @@ jobs:
         run: python tools/verify_audio_policy.py --binary "target/release/clannad-remake${{ runner.os == 'Windows' && '.exe' || '' }}" --expect-missing-source
       - if: github.event_name == 'workflow_dispatch' && inputs.build_release
         run: python tools/package.py --profile release
+      - if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.build_release
+        name: Verify packaged Linux TV ending streaming
+        run: |
+          for bin in dist/clannad-remake-*-linux-x86_64/clannad-remake; do
+            "$bin" --verify-tv-ending
+          done
       - if: github.event_name == 'workflow_dispatch' && inputs.build_release
         uses: actions/upload-artifact@v7
         with:

@@ -45,6 +45,8 @@ jobs:
           ref: main
           persist-credentials: false
           sparse-checkout: .github
+      - name: Run release coordinator and update feed tests
+        run: python3 -m unittest discover -s .github/ci -p 'test_*.py'
       - id: pin
         env:
           PEM: ${{ secrets.CLANNAD_MANIFEST_ED25519_PEM }}

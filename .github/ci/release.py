@@ -44,6 +44,7 @@ DIRECT_SUFFIX = {
     "android-arm64": "android-arm64.apk",
     "macos-arm64": "darwin-arm64.zip",
 }
+TV_ENDING_HELPER_MARKERS = (b"subfile:", b"QuickTime / MOV", b"decode_slice_header error")
 
 
 def run(*args, **kwargs):
@@ -448,6 +449,126 @@ def build_ipad(source, output, tag):
         sums.write(f"{digest(app)}  {app.name}\n")
 
 
+def verify_tv_ending_helper_bytes(data, label):
+    missing = [marker.decode() for marker in TV_ENDING_HELPER_MARKERS if marker not in data]
+    if missing:
+        raise ValueError(f"{label} is missing TV ending streaming support: {', '.join(missing)}")
+
+
+def verify_windows_archive(archive):
+    """Verify the packaged Windows ZIP contains the executable, valid standard.pak with MP4, and FFmpeg helper."""
+    import zipfile
+
+    with zipfile.ZipFile(archive) as zf:
+        names = set(zf.namelist())
+        prefix = "clannad-remake-windows-x64/"
+        for required in ("clannad-remake.exe", "standard.pak", "tools/ffmpeg.exe"):
+            if prefix + required not in names:
+                raise ValueError(f"Windows package is missing {required}")
+        verify_tv_ending_helper_bytes(zf.read(prefix + "tools/ffmpeg.exe"), "tools/ffmpeg.exe")
+        pak_info = zf.getinfo(prefix + "standard.pak")
+        if pak_info.file_size < 44:
+            raise ValueError("Windows standard.pak is unexpectedly small")
+        digest_hash = sha256()
+        tail = b""
+        found_ftyp = False
+        window = b""
+        with zf.open(pak_info) as stream:
+            remaining = pak_info.file_size
+            while remaining > 0:
+                chunk = stream.read(min(4 * 1024 * 1024, remaining))
+                if not chunk:
+                    raise ValueError("Truncated standard.pak in Windows ZIP")
+                remaining -= len(chunk)
+                if not found_ftyp:
+                    scan = window + chunk
+                    if b"ftypisom" in scan or b"ftypmp42" in scan or b"ftypiso" in scan:
+                        found_ftyp = True
+                    window = scan[-16:]
+                combined = tail + chunk
+                if len(combined) > 32:
+                    digest_hash.update(combined[:-32])
+                    tail = combined[-32:]
+                else:
+                    tail = combined
+        if digest_hash.digest() != tail:
+            raise ValueError("Windows standard.pak footer SHA-256 mismatch")
+        if not found_ftyp:
+            raise ValueError("Windows standard.pak is missing the embedded TV ending MP4")
+
+
+def verify_android_apk(archive):
+    """Verify the signed APK stores uncompressed asset banks, an MP4 TV ending slot, and an H.264/subfile helper."""
+    import struct
+    import zipfile
+
+    with zipfile.ZipFile(archive) as zf:
+        names = set(zf.namelist())
+        for required in ("lib/arm64-v8a/libclannad_remake.so",
+                         "lib/arm64-v8a/libclannad_op_audio.so",
+                         "assets/standard.idx"):
+            if required not in names:
+                raise ValueError(f"Android APK is missing {required}")
+        verify_tv_ending_helper_bytes(
+            zf.read("lib/arm64-v8a/libclannad_op_audio.so"),
+            "libclannad_op_audio.so",
+        )
+        idx_info = zf.getinfo("assets/standard.idx")
+        if idx_info.compress_type != zipfile.ZIP_STORED:
+            raise ValueError("Android assets/standard.idx must be stored uncompressed")
+        idx = zf.read(idx_info)
+        if len(idx) < 8 or idx[:4] != b"CLN1" or (len(idx) - 8) % 12 != 0:
+            raise ValueError("Invalid Android standard.idx header")
+        bank_count = struct.unpack_from("<I", idx, 4)[0]
+        if not 1 <= bank_count <= 64:
+            raise ValueError("Invalid Android asset bank count")
+        bank_sizes = []
+        for bank in range(bank_count):
+            name = f"assets/standard-{bank}.bin"
+            if name not in names:
+                raise ValueError(f"Android APK is missing {name}")
+            info = zf.getinfo(name)
+            if info.compress_type != zipfile.ZIP_STORED:
+                raise ValueError(f"Android {name} must be stored uncompressed")
+            bank_sizes.append(info.file_size)
+        found_mp4 = False
+        for offset in range(8, len(idx), 12):
+            bank, start, length = struct.unpack_from("<III", idx, offset)
+            if bank >= bank_count or start + length > bank_sizes[bank]:
+                raise ValueError("Android asset bank entry out of range")
+            if length >= 12 and not found_mp4 and (
+                length >= 1024 * 1024 or bank_sizes[bank] < 1024 * 1024
+            ):
+                with zf.open(f"assets/standard-{bank}.bin") as stream:
+                    stream.seek(start)
+                    header = stream.read(12)
+                if len(header) == 12 and header[4:8] == b"ftyp":
+                    found_mp4 = True
+        if not found_mp4:
+            raise ValueError("Android APK asset banks are missing the embedded TV ending MP4")
+
+
+def uses_mp4_tv_ending(source):
+    script = source / "tools/import_tv_ending.py"
+    return script.is_file() and "video.mp4" in script.read_text(encoding="utf-8")
+
+
+def run_gpu_startup_tests(source):
+    gpu_startup = source / "src/render/gpu_startup.rs"
+    if not gpu_startup.is_file():
+        return
+    with tempfile.TemporaryDirectory(prefix="clannad-gpu-startup-test-") as temp:
+        root = Path(temp)
+        harness = root / "harness.rs"
+        harness.write_text(
+            f'#[allow(dead_code)]\n#[path = {json.dumps(str(gpu_startup.resolve()))}]\nmod gpu_startup;\n',
+            encoding="utf-8",
+        )
+        test_bin = root / "gpu_startup_tests"
+        run("rustc", "--edition=2024", "--test", "-D", "warnings", harness, "-o", test_bin)
+        run(test_bin)
+
+
 def build(source, output):
     tag, platform = os.environ["RELEASE_TAG"], os.environ["RELEASE_PLATFORM"]
     row = next(row for row in read_sources() if row["platform"] == platform)
@@ -464,9 +585,12 @@ def build(source, output):
         return
     config = prepare_signing()
     run("python3", "tools/export_timeline.py", "--check", cwd=source)
+    if (source / "src/update/Cargo.toml").is_file():
+        run("cargo", "test", "--locked", "--package", "clannad-update", cwd=source)
     if platform == "windows-x64":
         run("python3", "-m", "unittest", "discover", "-s", "tools", "-p",
             "test_sign_windows_release.py", cwd=source)
+        run_gpu_startup_tests(source)
         run("python3", "tools/package.py", "--target", "x86_64-pc-windows-gnu",
             "--signing-config", config, cwd=source)
     elif platform == "android-arm64":
@@ -487,9 +611,17 @@ def build(source, output):
             run("codesign", "--verify", "--strict", binary)
         run("python3", "tools/package.py", "--profile", "release", "--signing-config",
             config, cwd=source)
+        if platform == "linux-x86_64":
+            packaged = source / "dist" / f"clannad-remake-v{tag_version(tag)}-linux-x86_64" / "clannad-remake"
+            if packaged.is_file() and "--verify-tv-ending" in (source / "src/main.rs").read_text(encoding="utf-8"):
+                run(packaged, "--verify-tv-ending", cwd=packaged.parent)
     archive = source / "dist" / expected_original(tag, platform)
     if not archive.is_file():
         raise ValueError("Missing expected release package: " + archive.name)
+    if platform == "windows-x64" and uses_mp4_tv_ending(source):
+        verify_windows_archive(archive)
+    elif platform == "android-arm64" and uses_mp4_tv_ending(source):
+        verify_android_apk(archive)
     package_archive(archive, output, tag, platform)
     if platform in ("linux-x86_64", "windows-x64"):
         with (output / f"ORIGINAL-SHA256SUMS-{platform}.txt").open("a", encoding="utf-8") as f:

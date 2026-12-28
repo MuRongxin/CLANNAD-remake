@@ -7,14 +7,24 @@ import json
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
+import sys
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
+import zipfile
 
-spec = importlib.util.spec_from_file_location("release", Path(__file__).with_name("release.py"))
+CI_DIR = Path(__file__).resolve().parent
+if str(CI_DIR) not in sys.path:
+    sys.path.insert(0, str(CI_DIR))
+
+spec = importlib.util.spec_from_file_location("release", CI_DIR / "release.py")
 release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
+import mirror_updates as mirror
+import update_feed as feed
 
 
 class Draft:
@@ -571,6 +581,181 @@ class ReleaseTests(unittest.TestCase):
             subprocess.run([sevenzip, "x", str(output / sorted(part_hashes)[0]), "-o" + str(extracted)],
                            check=True, stdout=subprocess.DEVNULL)
             self.assertEqual(release.digest(extracted / original.name), release.digest(original))
+
+    def test_single_archive_release_end_to_end_into_signed_v2_update_feed(self):
+        tag = "v2.2.2"
+        sources = [
+            {"platform": "linux-x86_64", "sha": "a" * 40},
+            {"platform": "windows-x64", "sha": "b" * 40},
+            {"platform": "android-arm64", "sha": "c" * 40},
+        ]
+        draft = Draft(release.release_body(tag, sources))
+        env = {
+            "RELEASE_TAG": tag,
+            "PUBLISH_RELEASE": "true",
+            "GITHUB_REPOSITORY": "MuRongxin/CLANNAD-remake",
+            "RELEASE_SOURCES": json.dumps(sources),
+        }
+        expected_payloads = {}
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.dict(os.environ, env), \
+                patch.object(release, "require_draft", return_value=draft.record), \
+                patch.object(release, "api", draft.assets), \
+                patch.object(release, "gh", draft.gh):
+            root = Path(tmp)
+            # Build minimal real tar.gz, zip, and apk files under the 2 GiB single-file limit.
+            linux_dir = root / "clannad-remake-v2.2.2-linux-x86_64"
+            linux_dir.mkdir()
+            (linux_dir / "clannad-remake").write_bytes(b"linux-bin")
+            linux_archive = root / release.expected_original(tag, "linux-x86_64")
+            with tarfile.open(linux_archive, "w:gz") as tf:
+                tf.add(linux_dir, arcname=linux_dir.name)
+
+            win_archive = root / release.expected_original(tag, "windows-x64")
+            with zipfile.ZipFile(win_archive, "w", zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr("clannad-remake-windows-x64/clannad-remake.exe", b"win-exe")
+                zf.writestr("clannad-remake-windows-x64/standard.pak", b"win-pak")
+
+            android_archive = root / release.expected_original(tag, "android-arm64")
+            android_archive.write_bytes(b"signed-apk-bytes")
+
+            for platform, archive in [
+                ("linux-x86_64", linux_archive),
+                ("windows-x64", win_archive),
+                ("android-arm64", android_archive),
+            ]:
+                out = root / ("out-" + platform)
+                release.package_archive(archive, out, tag, platform)
+                if platform in ("linux-x86_64", "windows-x64"):
+                    expected_payloads[platform] = release.payload_digest(archive)
+                    with (out / f"ORIGINAL-SHA256SUMS-{platform}.txt").open("a", encoding="utf-8") as f:
+                        f.write(f"# payload {expected_payloads[platform]}  {archive.name}\n")
+                os.environ["RELEASE_PLATFORM"] = platform
+                release.stage(out)
+
+            release.finish()
+            self.assertFalse(draft.record["draft"])
+
+            # Feed the exact finalized Release attachments straight into update_feed v1 + signed v2.
+            asset_blobs = {}
+            api_assets = []
+            for name, (asset_id, data) in sorted(draft.files.items()):
+                asset_blobs[f"releases/assets/{asset_id}"] = data
+                api_assets.append(dict(
+                    id=asset_id,
+                    name=name,
+                    size=len(data),
+                    state="uploaded",
+                    digest="sha256:" + sha256(data).hexdigest(),
+                ))
+            row = dict(
+                tag_name=tag,
+                published_at="2026-12-28T08:00:00Z",
+                draft=False,
+                prerelease=False,
+                body=draft.record["body"],
+                assets=api_assets,
+            )
+            with patch.object(feed, "api", side_effect=lambda path, *_: asset_blobs[path]):
+                v1 = feed.generate([row])
+                mirror.validate(feed.encode(v1))
+                v2 = feed.generate_v2([row])
+            self.assertEqual(v1["platforms"], {
+                "linux-x86_64": tag,
+                "windows-x64": tag,
+                "android-arm64": tag,
+            })
+            artifacts = v2["releases"][tag]["artifacts"]
+            self.assertEqual(artifacts["linux-x86_64"]["packaging"], "tar_gz")
+            self.assertIsNone(artifacts["linux-x86_64"]["inner"])
+            self.assertEqual(artifacts["linux-x86_64"]["payload_sha256"], expected_payloads["linux-x86_64"])
+            self.assertEqual(artifacts["windows-x64"]["packaging"], "zip")
+            self.assertIsNone(artifacts["windows-x64"]["inner"])
+            self.assertEqual(artifacts["windows-x64"]["payload_sha256"], expected_payloads["windows-x64"])
+            self.assertEqual(artifacts["android-arm64"]["packaging"], "raw")
+            self.assertIsNone(artifacts["android-arm64"]["inner"])
+            self.assertTrue(any("1080p" in note for note in v2["releases"][tag]["notes"]))
+
+            pem = root / "ed25519.pem"
+            subprocess.run(
+                ["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(pem)],
+                check=True,
+                stderr=subprocess.DEVNULL,
+            )
+            envelope = feed.sign_v2_envelope(v2, "ed25519-test", pem)
+            mirror.validate_v2_envelope(envelope)
+
+    def test_verify_windows_archive_and_android_apk_catch_missing_or_corrupt_streaming_payloads(self):
+        good_helper = b"ELF" + b"".join(release.TV_ENDING_HELPER_MARKERS)
+        mp4_stub = b"\x00\x00\x00\x20ftypisom\x00\x00\x02\x00isom" + b"\x00" * 64
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Windows ZIP verification
+            win_zip = root / "win.zip"
+            pak_payload = b"ART" + mp4_stub
+            pak_valid = pak_payload + sha256(pak_payload).digest()
+
+            def write_win(helper_bytes=good_helper, pak_bytes=pak_valid):
+                with zipfile.ZipFile(win_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+                    zf.writestr("clannad-remake-windows-x64/clannad-remake.exe", b"MZ")
+                    zf.writestr("clannad-remake-windows-x64/tools/ffmpeg.exe", helper_bytes)
+                    zf.writestr("clannad-remake-windows-x64/standard.pak", pak_bytes)
+
+            write_win()
+            release.verify_windows_archive(win_zip)
+
+            write_win(helper_bytes=b"old-helper-without-h264")
+            with self.assertRaisesRegex(ValueError, "streaming support"):
+                release.verify_windows_archive(win_zip)
+
+            write_win(pak_bytes=pak_payload + b"\x00" * 32)
+            with self.assertRaisesRegex(ValueError, "footer SHA-256 mismatch"):
+                release.verify_windows_archive(win_zip)
+
+            no_mp4 = b"NO_MP4_PAYLOAD" * 8
+            write_win(pak_bytes=no_mp4 + sha256(no_mp4).digest())
+            with self.assertRaisesRegex(ValueError, "TV ending MP4"):
+                release.verify_windows_archive(win_zip)
+
+            # Android APK verification
+            apk = root / "app.apk"
+
+            def write_apk(helper_bytes=good_helper, bank_bytes=mp4_stub, compress=zipfile.ZIP_STORED):
+                idx = struct.pack("<4sI", b"CLN1", 1) + struct.pack("<III", 0, 0, len(bank_bytes))
+                with zipfile.ZipFile(apk, "w") as zf:
+                    zf.writestr("lib/arm64-v8a/libclannad_remake.so", b"\x7fELF", zipfile.ZIP_DEFLATED)
+                    zf.writestr("lib/arm64-v8a/libclannad_op_audio.so", helper_bytes, zipfile.ZIP_DEFLATED)
+                    zf.writestr("assets/standard.idx", idx, zipfile.ZIP_STORED)
+                    zf.writestr("assets/standard-0.bin", bank_bytes, compress)
+
+            write_apk()
+            release.verify_android_apk(apk)
+
+            write_apk(compress=zipfile.ZIP_DEFLATED)
+            with self.assertRaisesRegex(ValueError, "stored uncompressed"):
+                release.verify_android_apk(apk)
+
+            write_apk(helper_bytes=b"old-android-helper")
+            with self.assertRaisesRegex(ValueError, "streaming support"):
+                release.verify_android_apk(apk)
+
+            write_apk(bank_bytes=b"NOT_AN_MP4_BOX_DATA" * 4)
+            with self.assertRaisesRegex(ValueError, "TV ending MP4"):
+                release.verify_android_apk(apk)
+
+    @unittest.skipUnless(shutil.which("rustc"), "rustc is unavailable")
+    def test_run_gpu_startup_tests_handles_submodule_visibility(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "src/render/gpu_startup.rs"
+            target.parent.mkdir(parents=True)
+            target.write_text(
+                "pub(super) fn ok() -> bool { true }\n"
+                "#[cfg(test)]\nmod tests {\n    use super::*;\n"
+                "    #[test]\n    fn passes() { assert!(ok()); }\n}\n",
+                encoding="utf-8",
+            )
+            release.run_gpu_startup_tests(root)
 
 
 if __name__ == "__main__":
