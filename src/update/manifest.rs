@@ -26,6 +26,14 @@ pub const MAX_ENVELOPE_BYTES: u64 = 512 * 1024;
 pub const MAX_V1_BYTES: u64 = 64 * 1024;
 pub const MAX_PATCH_BYTES: u64 = 512 * 1024 * 1024;
 
+// This is the public half of the repository's long-lived update-signing key.
+// Keeping it in the client lets local and manually rebuilt packages use the
+// signed v2 catalogue too. CI may override it during a planned key rotation by
+// exporting CLANNAD_MANIFEST_PUBLIC_HEX, while the private key remains a GitHub
+// Actions secret and is never part of the repository.
+const DEFAULT_MANIFEST_PUBLIC_HEX: &str =
+    "bb92616940d22c82174e40e4d55f073b3598dd9c18981de43be8c0ea8a1ffddb";
+
 /// Pinned publisher Ed25519 public keys (32 raw bytes each), keyed by `key_id`.
 /// Operators configure the corresponding private key in GitHub Secrets using
 /// `.github/ci/configure_manifest_key.py` and export its public half at compile time.
@@ -34,24 +42,24 @@ pub struct TrustStore {
     pub keys: BTreeMap<String, [u8; 32]>,
 }
 
-// The build coordinator exports only the public half of the signing key.
-// Local builds without a pin use the existing v1 catalogue.
+// The build coordinator can export the public half during a key rotation.
+// Local builds use the pinned repository key and therefore keep the same
+// verified update behaviour as release builds.
 impl Default for TrustStore {
     fn default() -> Self {
         let mut keys = BTreeMap::new();
-        if let Some(raw) = option_env!("CLANNAD_MANIFEST_PUBLIC_HEX") {
-            if !raw.is_empty() {
-                assert!(
-                    raw.len() == 64 && raw.is_ascii(),
-                    "invalid manifest public key"
-                );
-                let key = std::array::from_fn(|i| {
-                    u8::from_str_radix(&raw[i * 2..i * 2 + 2], 16)
-                        .expect("invalid manifest public key")
-                });
-                keys.insert("ed25519-2026-1".to_owned(), key);
-            }
-        }
+        let raw = option_env!("CLANNAD_MANIFEST_PUBLIC_HEX")
+            .filter(|value| !value.is_empty())
+            .unwrap_or(DEFAULT_MANIFEST_PUBLIC_HEX);
+        assert!(
+            raw.len() == 64 && raw.is_ascii(),
+            "invalid manifest public key"
+        );
+        let key = std::array::from_fn(|i| {
+            u8::from_str_radix(&raw[i * 2..i * 2 + 2], 16)
+                .expect("invalid manifest public key")
+        });
+        keys.insert("ed25519-2026-1".to_owned(), key);
         Self { keys }
     }
 }
