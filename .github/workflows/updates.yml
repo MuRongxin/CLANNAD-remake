@@ -13,6 +13,7 @@ on:
       - '.github/ci/expansion_torrent.py'
       - '.github/ci/mirror_updates.py'
       - '.github/ci/test_updates.py'
+      - '.github/ci/update-magnets.json'
       - 'tools/build_art_patch.py'
       - 'tools/test_build_art_patch.py'
       - '.github/workflows/updates.yml'
@@ -56,7 +57,10 @@ jobs:
           set -euo pipefail
           v2_args=()
           umask 077
-          if [[ -n "$MAGNETS" ]]; then
+          if [[ -f .github/ci/update-magnets.json ]]; then
+            cp .github/ci/update-magnets.json "$RUNNER_TEMP/magnets.json"
+            v2_args+=(--magnets "$RUNNER_TEMP/magnets.json")
+          elif [[ -n "$MAGNETS" ]]; then
             printf '%s\n' "$MAGNETS" > "$RUNNER_TEMP/magnets.json"
             v2_args+=(--magnets "$RUNNER_TEMP/magnets.json")
           fi
