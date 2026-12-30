@@ -201,7 +201,7 @@ pub fn install(packages: &[Package]) -> Result<String> {
     } else if presentation_only {
         "下次进入篇章时应用新界面。"
     } else {
-        "通关本篇智代线后可在 Extras 中导入原版游戏。"
+        "必须先结束本篇智代故事，之后才能进入《智代 After》。首次进入时可在 Extras 中导入原版游戏。"
     };
     Ok(format!("《智代 After》修订 #{revision} 已安装。{next}"))
 }
