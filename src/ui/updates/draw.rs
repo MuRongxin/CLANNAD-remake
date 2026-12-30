@@ -967,7 +967,7 @@ impl Ui {
                     } else if self.tomoyo_unlocked() {
                         "从「特别收录 → 智代 After」进入。首次游玩时选择原版游戏目录。"
                     } else {
-                        "通关本篇智代线后，可在「特别收录」中进入《智代 After》。"
+                        "必须先结束本篇智代故事，之后才能从「特别收录」进入《智代 After》。"
                     }
                     .into(),
                 );
@@ -977,7 +977,7 @@ impl Ui {
             }
         } else if local {
             notes.push("选择《智代 After》篇章 ZIP 即可安装，无需解压。".into());
-            notes.push("通关本篇智代线后，再按提示选择含 SEEN.TXT 的原版游戏目录。".into());
+            notes.push("必须先结束本篇智代故事，之后才能进入《智代 After》。首次进入时按提示选择含 SEEN.TXT 的原版游戏目录。".into());
         } else if let Some(e) = entry {
             notes.push(e.original_requirement.clone());
             if e.full_package.is_none() {
