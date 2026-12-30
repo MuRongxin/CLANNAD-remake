@@ -176,6 +176,13 @@ impl Ui {
         }
     }
 
+    pub(super) fn report_title_activation(&mut self, message: String) {
+        if matches!(self.updates.pane, Some(Pane::Content)) {
+            self.updates.content.message = Some(message.clone());
+        }
+        self.notify(message);
+    }
+
     pub(super) fn poll_updates(&mut self) {
         if self.updates.content.request.is_some() {
             enum Outcome {
@@ -202,6 +209,11 @@ impl Ui {
                 }
                 self.refresh_content();
             }
+        }
+        // The activation outcome supersedes "installed, waiting for title".
+        if self.view == View::Title || (self.view == View::Settings && self.previous == View::Title)
+        {
+            self.activate_pending_updates();
         }
         if self.updates.expansion.request.is_some() {
             enum Outcome {

@@ -120,7 +120,7 @@ Switch 不联网检查，也没有自动检查、在线下载或 P2P 入口。�
 
 本篇的内容包（v2 清单 ZIP，包含 `content.json`）也可从 SD 卡离线安装：
 
-1. 在电脑上用 `tools/build_content_patch.py` 制作内容包（`--min-engine` 默认读取当前游戏版本 2.1.1，不得高于它），或取得发布好的内容包 ZIP。
+1. 在电脑上用 `tools/build_content_patch.py` 制作内容包（`--min-engine` 默认读取当前游戏版本 2.2.2，不得高于它），或取得发布好的内容包 ZIP。
 2. 将 ZIP 复制到 SD 卡的 `switch/clannad-remake/import/content/`。多个 ZIP 会按修订号从旧到新合并安装。
 3. 打开「环境设置 → 系统 → 检查更新 → 内容包」，点击「安装 SD 卡内容包」。界面会显示已安装修订号与资源数；安装完成后请把 ZIP 从该目录移走，避免重复安装。
 

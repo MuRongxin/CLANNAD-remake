@@ -628,8 +628,8 @@ impl Ui {
             "   switch/clannad-remake/import/expansions/".into(),
             "2. 将原版安装目录（含 SEEN.TXT）复制到 SD 卡的".into(),
             "   switch/clannad-remake/original-tomoyo/".into(),
-            "3. 点击“安装 SD 卡篇章包”；完成后通关本篇智代线，".into(),
-            "   在「特别收录」中导入原版资源即可进入。".into(),
+            "3. 点击“安装 SD 卡篇章包”；完成后必须先结束本篇智代故事，".into(),
+            "   之后可在「特别收录」中导入原版资源进入。".into(),
         ];
         if self.updates.expansion.zips.is_empty() {
             lines.push("未在 import/expansions 目录找到 ZIP 文件。".into());
