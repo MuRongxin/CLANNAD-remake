@@ -485,12 +485,16 @@ impl Ui {
         }
     }
 
+    pub(super) fn report_title_activation(&mut self, message: String) {
+        if matches!(self.updates.pane, Some(Pane::Detail(Kind::Content))) {
+            self.updates.status_note = Some(message.clone());
+            self.updates.offset = 0.;
+        }
+        self.notify(message);
+    }
+
     pub(super) fn poll_updates(&mut self) {
         self.poll_patch();
-        if self.view == View::Title || (self.view == View::Settings && self.previous == View::Title)
-        {
-            self.activate_pending_updates();
-        }
         if let Some((task_id, outcome)) = updates::take_install_event() {
             if task_id == updates::content_task_id(&WorkId::Main)
                 && clannad_remake::content::active_work() == WorkId::Main
@@ -514,6 +518,11 @@ impl Ui {
                 self.buttons.clear();
             }
             self.notify(msg);
+        }
+        // The activation outcome supersedes "downloaded, waiting for title".
+        if self.view == View::Title || (self.view == View::Settings && self.previous == View::Title)
+        {
+            self.activate_pending_updates();
         }
         if let Some(rx) = &self.updates.request {
             match rx.try_recv() {

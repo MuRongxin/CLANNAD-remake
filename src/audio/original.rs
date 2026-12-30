@@ -305,6 +305,43 @@ pub(crate) fn converter(source: &Path) -> Result<std::process::Command> {
     ffmpeg(source, &AtomicBool::new(false), FfmpegPurpose::Decode)
 }
 
+/// Candidate FFmpeg executables for embedded video streams that have no
+/// original-game audio track (such as the 1080p H.264 TV ending).
+pub(crate) fn ffmpeg_candidates() -> Vec<PathBuf> {
+    #[cfg(target_os = "macos")]
+    {
+        let prefixes = if cfg!(target_arch = "aarch64") {
+            [Path::new("/opt/homebrew"), Path::new("/usr/local")]
+        } else {
+            [Path::new("/usr/local"), Path::new("/opt/homebrew")]
+        };
+        let exe = std::env::current_exe().ok();
+        macos_ffmpeg_candidates(
+            exe.as_deref(),
+            &prefixes,
+            std::env::var_os("PATH").as_deref(),
+        )
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let mut out = Vec::new();
+        if let Ok(exe) = std::env::current_exe()
+            && let Some(dir) = exe.parent()
+        {
+            let bundled = dir.join("tools/ffmpeg");
+            if bundled.is_file() {
+                out.push(bundled);
+            }
+        }
+        out.push(PathBuf::from("ffmpeg"));
+        out
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+    {
+        vec![PathBuf::from("ffmpeg")]
+    }
+}
+
 pub struct OriginalAudio {
     music: BTreeMap<String, PathBuf>,
     effects: BTreeMap<String, PathBuf>,

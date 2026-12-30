@@ -191,11 +191,11 @@ cd "$work/ffmpeg-$version"
     --arch=aarch64 --target-os=darwin --cc="$cc" --ld="$cc" --sysroot="$sdk" \
     --extra-cflags="-mmacosx-version-min=$deployment_target" \
     --extra-ldflags="-mmacosx-version-min=$deployment_target" \
-    --enable-protocol=file,pipe --enable-demuxer=asf,ogg,mpegps \
+    --enable-protocol=file,pipe,fd,subfile --enable-demuxer=asf,ogg,mpegps,mov \
     --enable-muxer=wav,asf,null,rawvideo,mjpeg \
-    --enable-decoder=wmav2,wmv3,theora,pcm_s16le,mpeg1video,mpeg2video,mp2 \
+    --enable-decoder=wmav2,wmv3,theora,pcm_s16le,mpeg1video,mpeg2video,mp2,h264 \
     --enable-encoder=pcm_s16le,rawvideo,mjpeg \
-    --enable-parser=mpegaudio,mpegvideo \
+    --enable-parser=mpegaudio,mpegvideo,h264 \
     --enable-filter=aresample,aformat,anull,atrim,scale,format,fps,trim,null,tpad
 make -j"$jobs" ffmpeg
 

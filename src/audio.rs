@@ -1098,7 +1098,7 @@ pub(crate) fn check_original_audio() -> anyhow::Result<()> {
     println!("original_audio music_tracks={music_count} catalog_frames_channels_rates=verified loop_boundary=verified seek=verified");
     use sha2::Digest;
     let provenance: Vec<serde_json::Value> =
-        serde_json::from_str(include_str!("../assets/audio/provenance.json"))?;
+        serde_json::from_str(clannad_remake::EMBEDDED_AUDIO_PROVENANCE)?;
     let hashes: std::collections::HashMap<_, _> = provenance
         .iter()
         .filter_map(|v| Some((v["output"].as_str()?, v["sha256"].as_str()?)))

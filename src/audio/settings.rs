@@ -250,7 +250,7 @@ fn voice_metadata() -> &'static VoiceMetadata {
             actor_code: Option<u8>,
             character_index: Option<u8>,
         }
-        let score = book.map_or(include_str!("../../assets/direction/opening.json"), |c| c.direction.as_str());
+        let score = book.map_or(clannad_remake::direction::EMBEDDED_DIRECTION, |c| c.direction.as_str());
         let events = serde_json::from_str::<Score>(score)
             .map(|s| s.steps)
             .unwrap_or_default();

@@ -301,9 +301,11 @@ impl Ui {
                 self.director = director;
                 self.archive = archive;
                 crate::render::hd_art::reload_after_overlay();
-                self.notify("已切换最新剧情与演出内容。");
+                self.report_title_activation("已切换最新剧情与演出内容。".into());
             }
-            Err(err) => self.notify(format!("剧情更新未启用，已保留原内容。{err:#}")),
+            Err(err) => {
+                self.report_title_activation(format!("剧情更新未启用，已保留原内容。{err:#}"))
+            }
             Ok(None) => {}
         }
     }
@@ -776,6 +778,11 @@ impl Ui {
     fn after_action(&mut self, before: View) {
         if before != self.view {
             self.updates.leave_view();
+            if self.view == View::Title {
+                clannad_remake::overlay::retry_on_title_entry(
+                    &clannad_remake::content::active_work(),
+                );
+            }
             if before == View::History && self.view == View::Play {
                 self.reading = Default::default();
             }

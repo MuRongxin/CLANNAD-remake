@@ -13,6 +13,10 @@ pub mod credits;
 pub mod direction;
 pub mod persistence;
 pub mod story;
+
+/// Embedded audio provenance metadata kept as a single read-only copy.
+pub static EMBEDDED_AUDIO_PROVENANCE: &str = include_str!("../assets/audio/provenance.json");
+
 pub mod assets {
     mod embedded { include!(concat!(env!("OUT_DIR"), "/chapter_assets.rs")); }
     pub use embedded::*;

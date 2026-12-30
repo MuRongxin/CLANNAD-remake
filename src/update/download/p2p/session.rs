@@ -50,6 +50,7 @@ pub struct TorrentMeta {
     pub piece_length: u64,
     pub piece_hashes: Vec<[u8; 20]>,
     pub files: Vec<(PathBuf, u64)>,
+    pub pad_flags: Vec<bool>,
     pub total_length: u64,
 }
 
@@ -82,6 +83,7 @@ impl TorrentMeta {
             .collect();
 
         let mut files = Vec::new();
+        let mut pad_flags = Vec::new();
         let mut total_length = 0u64;
         if let Some(len) = dict.dict_get(b"length").and_then(|v| v.as_int()) {
             ensure!(len > 0, "种子单文件长度无效");
@@ -91,6 +93,7 @@ impl TorrentMeta {
                 .context("种子缺少文件名")?;
             let rel = validate_safe_rel_path(name)?;
             files.push((rel, len as u64));
+            pad_flags.push(false);
             total_length = len as u64;
         } else if let Some(list) = dict.dict_get(b"files").and_then(|v| v.as_list()) {
             ensure!(!list.is_empty() && list.len() <= 256, "种子文件数量异常");
@@ -112,9 +115,15 @@ impl TorrentMeta {
                     rel_str.push_str(p.as_str().context("种子路径段编码无效")?);
                 }
                 let rel = validate_safe_rel_path(&rel_str)?;
+                let is_pad = item
+                    .dict_get(b"attr")
+                    .and_then(|v| v.as_bytes())
+                    .is_some_and(|attrs| attrs.contains(&b'p'));
                 total_length = total_length.checked_add(len).context("种子总大小溢出")?;
                 files.push((rel, len));
+                pad_flags.push(is_pad);
             }
+            ensure!(pad_flags.iter().any(|&p| !p), "种子缺少有效文件");
         } else {
             bail!("种子缺少文件结构描述");
         }
@@ -129,6 +138,7 @@ impl TorrentMeta {
             piece_length,
             piece_hashes,
             files,
+            pad_flags,
             total_length,
         })
     }
@@ -146,11 +156,12 @@ struct PersistedP2pState {
 }
 
 /// Maps torrent byte offsets strictly to the manifest-declared expected files inside `storage_dir`.
+/// BEP 47 pad files (`attr` containing `p`) are handled as virtual zero-filled regions and never written to disk.
 struct ScopedPieceStore {
     storage_dir: PathBuf,
     meta: TorrentMeta,
-    /// Maps each torrent file index -> resolved file path inside `storage_dir`.
-    mapped_paths: Vec<PathBuf>,
+    /// Maps each torrent file index -> resolved file path inside `storage_dir`, or `None` for BEP 47 pad files.
+    mapped_paths: Vec<Option<PathBuf>>,
     verified: Vec<bool>,
     in_flight: HashSet<usize>,
     state_path: PathBuf,
@@ -171,7 +182,11 @@ impl ScopedPieceStore {
             .collect();
         let mut mapped_paths = Vec::with_capacity(meta.files.len());
         let mut matched_expected = HashSet::new();
-        for (rel, len) in &meta.files {
+        for ((rel, len), &is_pad) in meta.files.iter().zip(&meta.pad_flags) {
+            if is_pad {
+                mapped_paths.push(None);
+                continue;
+            }
             let basename = rel
                 .file_name()
                 .and_then(|s| s.to_str())
@@ -180,7 +195,10 @@ impl ScopedPieceStore {
                 .get(basename)
                 .with_context(|| format!("种子包含清单未声明的文件：{basename}"))?;
             ensure!(exp.bytes == *len, "种子文件大小与清单不符：{basename}");
-            matched_expected.insert(basename.to_owned());
+            ensure!(
+                matched_expected.insert(basename.to_owned()),
+                "种子包含重复文件：{basename}"
+            );
             let path = storage_dir.join(basename);
             if !path.exists() {
                 let file = OpenOptions::new()
@@ -193,7 +211,7 @@ impl ScopedPieceStore {
                 let file = OpenOptions::new().write(true).open(&path)?;
                 file.set_len(*len)?;
             }
-            mapped_paths.push(path);
+            mapped_paths.push(Some(path));
         }
         ensure!(
             matched_expected.len() == expected_files.len(),
@@ -259,9 +277,12 @@ impl ScopedPieceStore {
             if global_off < file_end && remaining > 0 {
                 let inner_off = global_off - file_start;
                 let take = ((file_end - global_off) as usize).min(remaining);
-                let mut f = File::open(path)?;
-                f.seek(SeekFrom::Start(inner_off))?;
-                f.read_exact(&mut out[out_off..out_off + take])?;
+                if let Some(path) = path {
+                    let mut f = File::open(path)?;
+                    f.seek(SeekFrom::Start(inner_off))?;
+                    f.read_exact(&mut out[out_off..out_off + take])?;
+                }
+                // Pad files (`None`) are virtual zero-filled regions; `out` is already zeroed.
                 out_off += take;
                 global_off += take as u64;
                 remaining -= take;
@@ -293,6 +314,27 @@ impl ScopedPieceStore {
         if !self.check_piece_sha1(index, data) {
             return Ok(false);
         }
+        // Ensure BEP 47 pad bytes are zero before writing real files so re-reads match piece SHA-1.
+        {
+            let mut rem = data.len();
+            let mut off = 0usize;
+            let mut goff = index as u64 * self.meta.piece_length;
+            let mut fstart = 0u64;
+            for ((_, flen), path) in self.meta.files.iter().zip(&self.mapped_paths) {
+                let fend = fstart + *flen;
+                if goff < fend && rem > 0 {
+                    let take = ((fend - goff) as usize).min(rem);
+                    if path.is_none() && data[off..off + take].iter().any(|&b| b != 0) {
+                        return Ok(false);
+                    }
+                    off += take;
+                    goff += take as u64;
+                    rem -= take;
+                }
+                fstart = fend;
+            }
+        }
+
         let mut remaining = data.len();
         let mut in_off = 0usize;
         let mut global_off = index as u64 * self.meta.piece_length;
@@ -303,9 +345,11 @@ impl ScopedPieceStore {
             if global_off < file_end && remaining > 0 {
                 let inner_off = global_off - file_start;
                 let take = ((file_end - global_off) as usize).min(remaining);
-                let mut f = OpenOptions::new().write(true).open(path)?;
-                f.seek(SeekFrom::Start(inner_off))?;
-                f.write_all(&data[in_off..in_off + take])?;
+                if let Some(path) = path {
+                    let mut f = OpenOptions::new().write(true).open(path)?;
+                    f.seek(SeekFrom::Start(inner_off))?;
+                    f.write_all(&data[in_off..in_off + take])?;
+                }
                 in_off += take;
                 global_off += take as u64;
                 remaining -= take;
@@ -347,12 +391,28 @@ impl ScopedPieceStore {
     }
 
     fn verified_bytes(&self) -> u64 {
-        self.verified
-            .iter()
-            .enumerate()
-            .filter(|(_, v)| **v)
-            .map(|(i, _)| self.meta.piece_size(i) as u64)
-            .sum()
+        let mut done = 0u64;
+        let mut file_start = 0u64;
+        for ((_, flen), path) in self.meta.files.iter().zip(&self.mapped_paths) {
+            let file_end = file_start + *flen;
+            if path.is_some() && *flen > 0 {
+                let first_piece = (file_start / self.meta.piece_length) as usize;
+                let last_piece = ((file_end - 1) / self.meta.piece_length) as usize;
+                for idx in first_piece..=last_piece {
+                    if self.verified[idx] {
+                        let p_start = idx as u64 * self.meta.piece_length;
+                        let p_end = p_start + self.meta.piece_size(idx) as u64;
+                        let overlap_start = file_start.max(p_start);
+                        let overlap_end = file_end.min(p_end);
+                        if overlap_end > overlap_start {
+                            done += overlap_end - overlap_start;
+                        }
+                    }
+                }
+            }
+            file_start = file_end;
+        }
+        done
     }
 
     fn bitfield(&self) -> Vec<u8> {
