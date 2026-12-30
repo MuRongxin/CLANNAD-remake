@@ -1,4 +1,22 @@
 {
+  "v2.2.2:linux-x86_64": {
+    "magnet": "magnet:?xt=urn:btih:5fce0f710ffb514ac247c9091a1caeef431c2c16&xt=urn:btmh:1220d8718e20c3276802ae38a6402057aff049a72053d6d4be29e1b54d76ae4972e0&tr=https%3A%2F%2Ftracker.aburaya.live%3A443%2Fannounce&tr=https%3A%2F%2Ftrack3r.site%3A443%2Fannounce&tr=https%3A%2F%2Ft1.hloli.org%3A443%2Fannounce&tr=https%3A%2F%2Ftracker.pmman.tech%3A443%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&dn=CLANNAD%20remake%20v2.2.2%20%C2%B7%20Linux%20x86_64&x.pe=cpod-1y47lgd2lhz4-s1.podtcp.compshare.cn%3A30009&ws=http%3A%2F%2Fcpod-1y47lgd2lhz4-s1.podtcp.compshare.cn%3A30009%2Fclannad-remake-v2.2.2-linux-x86_64.tar.gz&xs=http%3A%2F%2Fcpod-1y47lgd2lhz4-s1.podtcp.compshare.cn%3A30009%2Fclannad-remake-v2.2.2-linux-x86_64.tar.gz.torrent",
+    "infohash_v1": "5fce0f710ffb514ac247c9091a1caeef431c2c16",
+    "infohash_v2": "d8718e20c3276802ae38a6402057aff049a72053d6d4be29e1b54d76ae4972e0",
+    "layout": "files"
+  },
+  "v2.2.2:windows-x64": {
+    "magnet": "magnet:?xt=urn:btih:bc4282446fb17922ac4597e379444b9f9a2c998b&xt=urn:btmh:1220103d6402f5ea7d0fe4f2dd007d6d0209dd0cfdce590c4002049e0b459060e553&tr=https%3A%2F%2Ftracker.aburaya.live%3A443%2Fannounce&tr=https%3A%2F%2Ftrack3r.site%3A443%2Fannounce&tr=https%3A%2F%2Ft1.hloli.org%3A443%2Fannounce&tr=https%3A%2F%2Ftracker.pmman.tech%3A443%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&dn=CLANNAD%20remake%20v2.2.2%20%C2%B7%20Windows%20x64&x.pe=cpod-1y47lgd2lhz4-s1.podtcp.compshare.cn%3A30009&ws=http%3A%2F%2Fcpod-1y47lgd2lhz4-s1.podtcp.compshare.cn%3A30009%2Fclannad-remake-v2.2.2-windows-x64.zip&xs=http%3A%2F%2Fcpod-1y47lgd2lhz4-s1.podtcp.compshare.cn%3A30009%2Fclannad-remake-v2.2.2-windows-x64.zip.torrent",
+    "infohash_v1": "bc4282446fb17922ac4597e379444b9f9a2c998b",
+    "infohash_v2": "103d6402f5ea7d0fe4f2dd007d6d0209dd0cfdce590c4002049e0b459060e553",
+    "layout": "files"
+  },
+  "v2.2.2:android-arm64": {
+    "magnet": "magnet:?xt=urn:btih:649e5aa650671a5ef28cb1a0c4acad462679a15e&xt=urn:btmh:12206069ebd32aa20fd7b1f960ec4072261accdb99ddda8e6f100603c4f28b167ddc&tr=https%3A%2F%2Ftracker.aburaya.live%3A443%2Fannounce&tr=https%3A%2F%2Ftrack3r.site%3A443%2Fannounce&tr=https%3A%2F%2Ft1.hloli.org%3A443%2Fannounce&tr=https%3A%2F%2Ftracker.pmman.tech%3A443%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&dn=CLANNAD%20remake%20v2.2.2%20%C2%B7%20Android%20ARM64&x.pe=cpod-1y47lgd2lhz4-s1.podtcp.compshare.cn%3A30009&ws=http%3A%2F%2Fcpod-1y47lgd2lhz4-s1.podtcp.compshare.cn%3A30009%2Fclannad-remake-v2.2.2-android-arm64.apk&xs=http%3A%2F%2Fcpod-1y47lgd2lhz4-s1.podtcp.compshare.cn%3A30009%2Fclannad-remake-v2.2.2-android-arm64.apk.torrent",
+    "infohash_v1": "649e5aa650671a5ef28cb1a0c4acad462679a15e",
+    "infohash_v2": "6069ebd32aa20fd7b1f960ec4072261accdb99ddda8e6f100603c4f28b167ddc",
+    "layout": "files"
+  },
   "art-2x-20261223": {
     "magnet": "magnet:?xt=urn%3Abtih%3A6cc06b4ebf03209b4eb53d02a2ae5dd41b791820&xt=urn%3Abtmh%3A1220ad329025549a39adea872b7d2c14d7b52b9bd726711074448171e9a7f373f219&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=https%3A%2F%2Ft1.hloli.org%3A443%2Fannounce&tr=https%3A%2F%2Ftrack3r.site%3A443%2Fannounce&tr=https%3A%2F%2Ftracker.aburaya.live%3A443%2Fannounce&tr=https%3A%2F%2Ftracker.pmman.tech%3A443%2Fannounce&dn=art-2x-20261223&ws=http%3A%2F%2Fcpod-1y47lgd2lhz4-s1.podtcp.compshare.cn%3A30009%2F&ws=https%3A%2F%2Fgithub.com%2FMuRongxin%2FCLANNAD-remake%2Freleases%2Fdownload%2F&x.pe=117.50.184.29%3A30009",
     "infohash_v1": "6cc06b4ebf03209b4eb53d02a2ae5dd41b791820",
