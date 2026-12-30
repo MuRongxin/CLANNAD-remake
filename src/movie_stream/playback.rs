@@ -9,6 +9,7 @@ use std::{
 };
 
 const FRAME_TIMEOUT: Duration = Duration::from_secs(5);
+const TV_ENDING_FRAME_TIMEOUT: Duration = Duration::from_secs(15);
 
 #[derive(Default)]
 pub(super) struct Cancel {
@@ -68,11 +69,15 @@ impl Playback {
                 #[cfg(target_os = "ios")]
                 let mut player = Player::default();
                 while let Ok(index) = work.recv() {
-                    let result = sources
-                        .original_path
-                        .as_deref()
-                        .context("需要原版影片目录")
-                        .and_then(|root| player.image(root, id, index));
+                    let result = if id == clannad_remake::movies::TV_ENDING {
+                        player.tv_ending_image(index)
+                    } else {
+                        sources
+                            .original_path
+                            .as_deref()
+                            .context("需要原版影片目录")
+                            .and_then(|root| player.image(root, id, index))
+                    };
                     let failed = result.is_err();
                     if completed.send(result).is_err() || failed {
                         break;
@@ -120,7 +125,12 @@ impl Playback {
                     }
                 }
                 Err(mpsc::TryRecvError::Empty) => {
-                    anyhow::ensure!(since.elapsed() < FRAME_TIMEOUT, "影片 {} 读取超时", self.id);
+                    let timeout = if self.id == clannad_remake::movies::TV_ENDING {
+                        TV_ENDING_FRAME_TIMEOUT
+                    } else {
+                        FRAME_TIMEOUT
+                    };
+                    anyhow::ensure!(since.elapsed() < timeout, "影片 {} 读取超时", self.id);
                     return Ok(None);
                 }
                 Err(_) => anyhow::bail!("影片解码线程已停止"),

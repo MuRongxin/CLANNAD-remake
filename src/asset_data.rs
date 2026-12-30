@@ -119,11 +119,25 @@ mod ios {
     struct Pack {
         file: File,
         length: u64,
-        tv_sizes: Vec<u8>,
     }
 
-    pub(crate) fn tv_frame_sizes() -> &'static [u8] {
-        &PACK.get().expect("资源包必须在界面初始化前挂载").tv_sizes
+    pub fn tv_ending_slot_present() -> bool {
+        let AssetData::Packed(index) = crate::assets::TV_ENDING_VIDEO else {
+            return false;
+        };
+        PACK.get().is_some() && SLOTS.get(index).is_some_and(|(_, len)| *len >= 12)
+    }
+
+    pub fn tv_ending_pack_range() -> Result<(PathBuf, u64, u64)> {
+        let AssetData::Packed(index) = crate::assets::TV_ENDING_VIDEO else {
+            anyhow::bail!("片尾视频不在资源包中");
+        };
+        let pack = PACK.get().context("资源包必须在播放前挂载")?;
+        pack.ensure_verified(index)?;
+        let (offset, len) = *SLOTS.get(index).context("资源包槽位编号无效")?;
+        let end = offset.checked_add(len).context("片尾视频偏移越界")?;
+        ensure!(len >= 12 && end <= pack.length, "片尾视频范围无效");
+        Ok((pack_path()?, offset, end))
     }
 
     impl Pack {
@@ -318,13 +332,13 @@ mod ios {
                 path.display()
             )
         })?;
-        let (length, tv_sizes) = verify_pack(&file)?;
+        let length = verify_pack(&file)?;
         spot_check(&file)?;
-        let _ = PACK.set(Pack { file, length, tv_sizes });
+        let _ = PACK.set(Pack { file, length });
         Ok(())
     }
 
-    fn verify_pack(file: &File) -> Result<(u64, Vec<u8>)> {
+    fn verify_pack(file: &File) -> Result<u64> {
         let length = file.metadata().context("无法读取资源包信息")?.len();
         ensure!(length >= HEADER, "资源包不完整");
         let mut header = [0u8; HEADER as usize];
@@ -351,20 +365,20 @@ mod ios {
                 "资源包槽位越界"
             );
         }
-        // The renderer builds the TV frame table at startup. Validate its small
-        // index in the wizard and keep the checked bytes from the mounted file.
-        let AssetData::Packed(index) = crate::assets::TV_ENDING_SIZES else {
-            anyhow::bail!("片尾索引不在资源包中");
+        // Confirm the packed 1080p H.264 TV ending carries an MP4 `ftyp` header;
+        // its full SHA-256 is verified before streaming playback begins.
+        let AssetData::Packed(index) = crate::assets::TV_ENDING_VIDEO else {
+            anyhow::bail!("片尾视频不在资源包中");
         };
         let (offset, len) = SLOTS[index];
-        let mut sizes = vec![0; len as usize];
-        file.read_exact_at(&mut sizes, offset).context("无法读取片尾索引")?;
-        let digest: [u8; 32] = Sha256::digest(&sizes).into();
+        ensure!(len >= 12, "片尾视频不完整");
+        let mut magic = [0u8; 12];
+        file.read_exact_at(&mut magic, offset).context("无法读取片尾视频头")?;
         ensure!(
-            digest == SLOT_DIGESTS[index],
-            "片尾索引校验失败，请更换与安装包同一次构建的 standard.pak"
+            &magic[4..8] == b"ftyp",
+            "片尾视频格式异常，请更换与安装包同一次构建的 standard.pak"
         );
-        Ok((length, sizes))
+        Ok(length)
     }
 
     /// Hash a few small slots spread through the pack: enough to tell a pack

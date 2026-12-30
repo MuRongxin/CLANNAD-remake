@@ -194,7 +194,7 @@ impl Catalogue {
                     title: "智代 After".into(),
                     subtitle: "It's a Wonderful Life".into(),
                     original_requirement:
-                        "需要自备《智代 After》RealLive 原版安装目录（含 SEEN.TXT），通关本篇智代线后导入游玩。"
+                        "必须先结束本篇智代故事，之后才能进入《智代 After》。首次进入时需要自备含 SEEN.TXT 的《智代 After》RealLive 原版安装目录。"
                             .into(),
                     unlock_flag: Some("@智代シナリオをクリアした".into()),
                     min_engine_version: VERSION.to_owned(),

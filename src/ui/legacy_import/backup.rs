@@ -160,8 +160,11 @@ impl Ui {
         self.reload_imported_progress();
         self.legacy_import.undo = None;
         if self.book.linked {
+            let presentation = std::mem::take(&mut self.book.presentation);
             self.book = Default::default();
+            self.book.presentation = presentation;
             self.open_book();
+            self.reload_book_gallery();
         } else {
             self.refresh_extras();
         }

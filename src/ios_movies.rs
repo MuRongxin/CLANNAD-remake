@@ -11,12 +11,18 @@ use std::{
 unsafe extern "C" {
     fn clannad_movie_open(path: *const c_char, offset: i32, width: i32, height: i32)
     -> *mut c_void;
+    fn clannad_tv_ending_open(path: *const c_char, start: i64, end: i64) -> *mut c_void;
     fn clannad_movie_read(reader: *mut c_void, index: i32, output: *mut u8) -> i32;
     fn clannad_movie_close(reader: *mut c_void);
 }
+#[derive(PartialEq, Eq)]
+enum Source {
+    Original(PathBuf),
+    TvEnding,
+}
 struct Reader {
     handle: std::ptr::NonNull<c_void>,
-    path: PathBuf,
+    source: Source,
 }
 impl Drop for Reader {
     fn drop(&mut self) {
@@ -33,11 +39,34 @@ impl Player {
     pub fn stop(&mut self) {
         self.0 = None;
     }
+    pub fn tv_ending_image(&mut self, index: usize) -> Result<image::RgbaImage> {
+        ensure!(index < clannad_remake::movies::TV_ENDING_COUNT, "影片帧越界");
+        if self.0.as_ref().is_none_or(|r| r.source != Source::TvEnding) {
+            let (pack_path, start, end) = clannad_remake::asset_data::tv_ending_pack_range()?;
+            let cpath = CString::new(pack_path.as_os_str().as_bytes())?;
+            let handle = std::ptr::NonNull::new(unsafe {
+                clannad_tv_ending_open(cpath.as_ptr(), start as i64, end as i64)
+            })
+            .context("无法读取 TV 片尾视频")?;
+            self.0 = Some(Reader {
+                handle,
+                source: Source::TvEnding,
+            });
+        }
+        let mut pixels = image::RgbaImage::new(1920, 1080);
+        let ptr = self.0.as_ref().unwrap().handle.as_ptr();
+        ensure!(
+            unsafe { clannad_movie_read(ptr, index as i32, pixels.as_mut_ptr()) } == 0,
+            "TV 片尾视频读取失败 {index}"
+        );
+        Ok(pixels)
+    }
     pub fn image(&mut self, root: &Path, id: &str, index: usize) -> Result<image::RgbaImage> {
         ensure!(texture(id, index).is_some(), "影片帧越界");
         let path = root.join(frame_file(id, index));
         let (w, h) = if id == "OP00" { (960, 720) } else { (640, 480) };
-        if self.0.as_ref().is_none_or(|r| r.path != path) {
+        let source = Source::Original(path.clone());
+        if self.0.as_ref().is_none_or(|r| r.source != source) {
             let offset = if id == "SZZC" {
                 let mut prefix = Vec::new();
                 std::fs::File::open(&path)?
@@ -54,7 +83,7 @@ impl Player {
             let handle =
                 std::ptr::NonNull::new(unsafe { clannad_movie_open(cpath.as_ptr(), offset, w, h) })
                     .context("无法读取原版影片")?;
-            self.0 = Some(Reader { handle, path });
+            self.0 = Some(Reader { handle, source });
         }
         let mut pixels = image::RgbaImage::new(w as u32, h as u32);
         let ptr = self.0.as_ref().unwrap().handle.as_ptr();

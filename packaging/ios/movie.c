@@ -2,7 +2,9 @@
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
 #include <libswscale/swscale.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 typedef struct {
     AVFormatContext *format;
@@ -59,6 +61,50 @@ fail:
     return NULL;
 }
 
+Movie *clannad_tv_ending_open(const char *path, int64_t start, int64_t end) {
+    if (!path || start < 0 || end <= start) return NULL;
+    Movie *m = calloc(1, sizeof(*m));
+    const AVCodec *codec = NULL;
+    AVDictionary *options = NULL;
+    char *url = NULL;
+    if (!m) return NULL;
+    m->width = 1920;
+    m->height = 1080;
+    const AVInputFormat *format = av_find_input_format("mov");
+    if (!format) goto fail;
+    size_t url_len = strlen(path) + 14;
+    url = malloc(url_len);
+    if (!url) goto fail;
+    snprintf(url, url_len, "subfile:file:%s", path);
+    av_dict_set(&options, "protocol_whitelist", "file,subfile", 0);
+    av_dict_set_int(&options, "start", start, 0);
+    av_dict_set_int(&options, "end", end, 0);
+    int status = avformat_open_input(&m->format, url, format, &options);
+    av_dict_free(&options);
+    free(url);
+    url = NULL;
+    if (status < 0 || avformat_find_stream_info(m->format, NULL) < 0) goto fail;
+    m->stream = av_find_best_stream(m->format, AVMEDIA_TYPE_VIDEO, -1, -1, &codec, 0);
+    if (m->stream < 0 || !codec) goto fail;
+    AVCodecParameters *params = m->format->streams[m->stream]->codecpar;
+    if (params->width != 1920 || params->height != 1080) goto fail;
+    m->decoder = avcodec_alloc_context3(codec);
+    m->frame = av_frame_alloc();
+    m->held = av_frame_alloc();
+    m->packet = av_packet_alloc();
+    if (!m->decoder || !m->frame || !m->held || !m->packet ||
+        avcodec_parameters_to_context(m->decoder, params) < 0) goto fail;
+    m->decoder->max_pixels = 1920 * 1080;
+    m->decoder->thread_count = 2;
+    if (avcodec_open2(m->decoder, codec, NULL) < 0) goto fail;
+    return m;
+fail:
+    av_dict_free(&options);
+    free(url);
+    clannad_movie_close(m);
+    return NULL;
+}
+
 static int receive(Movie *m) {
     for (;;) {
         int status = avcodec_receive_frame(m->decoder, m->frame);
@@ -79,12 +125,15 @@ static int receive(Movie *m) {
 int clannad_movie_read(Movie *m, int index, unsigned char *output) {
     if (!m || index < 0 || !output) return -1;
     AVStream *s = m->format->streams[m->stream];
-    AVRational frame_time = m->width == 960 ? (AVRational){1001, 30000} : (AVRational){1,30};
+    AVRational frame_time = m->width == 1920
+        ? (AVRational){1001, 24000}
+        : (m->width == 960 ? (AVRational){1001, 30000} : (AVRational){1, 30});
     int64_t start = s->start_time == AV_NOPTS_VALUE ? 0 : s->start_time;
+    int seekable = (m->width == 960 || m->width == 1920);
     // The OMV wrapper contains irregular Ogg keyframe flags. Decode its
     // sparse Theora frames forward instead of jumping to an unmarked delta.
-    if (index < m->last || (m->width == 960 && index > m->last + 60)) {
-        int64_t target = start + av_rescale_q(m->width == 960 && index > 30 ? index - 30 : 0, frame_time, s->time_base);
+    if (index < m->last || (seekable && index > m->last + 60)) {
+        int64_t target = start + av_rescale_q(seekable && index > 30 ? index - 30 : 0, frame_time, s->time_base);
         if (av_seek_frame(m->format, m->stream, target, AVSEEK_FLAG_BACKWARD) < 0) return -1;
         avcodec_flush_buffers(m->decoder);
         av_frame_unref(m->held);

@@ -338,7 +338,7 @@ impl TextureCache {
             self.movie = None;
             self.movie_frame = None;
         }
-        if !quads.iter().any(|q| clannad_remake::movies::frame(q.texture).is_some()) {
+        if !quads.iter().any(|q| movie_slot(q.texture).is_some()) {
             self.movie = None;
             self.movie_frame = None;
         }
@@ -393,13 +393,17 @@ impl TextureCache {
                 "Invalid artwork texture index {index}"
             );
             self.last_used[index] = self.frame;
-            if let Some((id, frame)) = clannad_remake::movies::frame(index) {
+            if let Some((id, frame)) = movie_slot(index) {
                 if self.movie.as_ref().is_none_or(|m| m.id != id) {
                     self.movie_frame = None;
                     self.movie = match crate::movie_stream::Playback::start(id, picture_source.clone()) {
                         Ok(movie) => Some(movie),
                         Err(error) => {
-                            crate::audio::sources::failed("movie", id, &error);
+                            if id == clannad_remake::movies::TV_ENDING {
+                                eprintln!("TV ending playback start: {error:#}");
+                            } else {
+                                crate::audio::sources::failed("movie", id, &error);
+                            }
                             None
                         }
                     };
@@ -413,7 +417,13 @@ impl TextureCache {
                             device, queue, &self.layout, &self.sampler, &image,
                         )),
                         Ok(None) => {}
-                        Err(error) => crate::audio::sources::failed("movie", id, &error),
+                        Err(error) => {
+                            if id == clannad_remake::movies::TV_ENDING {
+                                eprintln!("TV ending frame {frame}: {error:#}");
+                            } else {
+                                crate::audio::sources::failed("movie", id, &error);
+                            }
+                        }
                     }
                 }
                 // Keep the last completed frame while the script clock advances.
@@ -423,9 +433,6 @@ impl TextureCache {
                 self.groups[index] = Some(view.clone());
                 self.video_slots.push(index);
                 continue;
-            }
-            if index >= super::TV_ENDING_TEXTURE {
-                self.video_slots.push(index);
             }
             if self.groups[index].is_some() {
                 continue;
@@ -469,11 +476,7 @@ impl TextureCache {
                 ))
             } else if let Some(bytes) = self.bytes[index] {
                 Cow::Owned(artwork_or_placeholder(index, bytes.load().and_then(|data| {
-                    if index >= super::TV_ENDING_TEXTURE {
-                        clannad_remake::movies::decode_tv_frame(&data)
-                    } else {
-                        Ok(image::load_from_memory(&data)?.to_rgba8())
-                    }
+                    Ok(image::load_from_memory(&data)?.to_rgba8())
                 })))
             } else {
                 Cow::Owned(image::RgbaImage::from_pixel(
@@ -604,6 +607,15 @@ fn upload(
         image.as_raw(),
     );
     bind_texture(device, layout, sampler, &texture)
+}
+
+fn movie_slot(index: usize) -> Option<(&'static str, usize)> {
+    if let Some(slot) = clannad_remake::movies::frame(index) {
+        return Some(slot);
+    }
+    let frame = index.checked_sub(super::TV_ENDING_TEXTURE)?;
+    (frame < clannad_remake::movies::TV_ENDING_COUNT)
+        .then_some((clannad_remake::movies::TV_ENDING, frame))
 }
 
 fn bind_texture(

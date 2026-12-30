@@ -75,7 +75,7 @@ impl Logger {
             c.audio_sources.clone()
         } else {
             let assets: Vec<AudioAsset> =
-                serde_json::from_str(include_str!("../../assets/audio/provenance.json"))?;
+                serde_json::from_str(clannad_remake::EMBEDDED_AUDIO_PROVENANCE)?;
             assets.into_iter().map(|a| (a.output, a.source_audio)).collect()
         };
         let mut messages = HashMap::new();
@@ -536,7 +536,7 @@ impl Ui {
             if let Some((id,start))=&effects.caption_voice {let _=writeln!(out,"  caption_voice={id} started_ms={start} elapsed_ms={}",now.saturating_sub(*start));}
             if let Some(start) = effects.true_credits {
                 let elapsed=now.saturating_sub(start);
-                let picture = clannad_remake::movies::TV_FILM.picture_at(elapsed);
+                let picture = clannad_remake::movies::tv_ending_frame(elapsed);
                 let _ = writeln!(out, "  true_credits=Some({start}) elapsed_ms={elapsed} movie=TV_ENDING picture={picture} true_credits_skip_fade={:?}", effects.true_credits_skip_fade);
             }
             if let Some(movie) = &effects.movie {

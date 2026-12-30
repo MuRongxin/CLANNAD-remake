@@ -1,4 +1,4 @@
-"""Build the game's seekable 720p movie textures and gapless soundtrack from two MP4s."""
+"""Build the game's lossless 1080p H.264 ending video and gapless soundtrack from two MP4s."""
 import hashlib
 import json
 from pathlib import Path
@@ -93,6 +93,40 @@ def soundtrack(stage):
     pin_ogg_serial(stage / "soundtrack.ogg")
 
 
+def video(stage):
+    concat_list = stage / "parts.txt"
+    lines = []
+    for part in PARTS:
+        escaped = part.resolve().as_posix().replace("'", "'\\''")
+        lines.append(f"file '{escaped}'")
+    concat_list.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    output = stage / "video.mp4"
+    # Stream-copy the original 1080p H.264 video packets without re-encoding.
+    ffmpeg(
+        "-f", "concat", "-safe", "0", "-i", concat_list,
+        "-map", "0:v:0", "-an",
+        "-c:v", "copy",
+        "-fflags", "+bitexact", "-map_metadata", "-1",
+        "-movflags", "+faststart",
+        output,
+    )
+    probe = run(
+        "ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets",
+        "-show_entries", "stream=codec_name,width,height,nb_read_packets",
+        "-of", "json", output, capture_output=True,
+    )
+    streams = json.loads(probe.stdout)["streams"]
+    if len(streams) != 1:
+        raise ValueError(f"Expected 1 video stream, got {len(streams)}")
+    stream = streams[0]
+    count = int(stream["nb_read_packets"])
+    if stream["codec_name"] != "h264" or (stream["width"], stream["height"]) != (1920, 1080):
+        raise ValueError(f"Unexpected TV ending stream format: {stream}")
+    if abs(count - DURATION * FPS_NUM / FPS_DEN) > 1:
+        raise ValueError(f"Unexpected TV ending frame count: {count}")
+    return output
+
+
 def main():
     dest = Path(sys.argv[1])
     dest.mkdir(parents=True, exist_ok=True)
@@ -111,40 +145,14 @@ def main():
             return
     with tempfile.TemporaryDirectory(dir=dest) as tmp:
         stage = Path(tmp)
-        frames = []
-        for i, part in enumerate(PARTS):
-            ffmpeg("-i", part, "-map", "0:v:0", "-an", "-vf", "scale=1280:720:flags=lanczos,setsar=1",
-                   "-fps_mode", "passthrough", "-q:v", 6, "-pix_fmt", "yuvj420p", "-threads", 4,
-                   stage / f"{i}-%05d.jpg")
-            frames.extend(sorted(stage.glob(f"{i}-*.jpg")))
-        if abs(len(frames) - DURATION * FPS_NUM / FPS_DEN) > 1:
-            raise ValueError(f"Unexpected frame count: {len(frames)}")
+        mp4 = video(stage)
         soundtrack(stage)
-        sizes = bytearray()
-        banks = []
-        previous = None
-        bank = bytearray()
-        for frame in frames:
-            data = frame.read_bytes()
-            if data == previous:
-                sizes.extend(struct.pack("<I", 0))
-                continue
-            if len(bank) + len(data) > 24 * 1024 * 1024:
-                banks.append(stage / f"frames-{len(banks):02}.mjpg")
-                banks[-1].write_bytes(bank)
-                bank.clear()
-            bank.extend(data)
-            sizes.extend(struct.pack("<I", len(data)))
-            previous = data
-        banks.append(stage / f"frames-{len(banks):02}.mjpg")
-        banks[-1].write_bytes(bank)
-        (stage / "sizes.le32").write_bytes(sizes)
-        files = [*banks, stage / "soundtrack.ogg", stage / "sizes.le32"]
+        files = [mp4, stage / "soundtrack.ogg"]
         record = {"hash": signature.hexdigest(), "files": {p.name: p.stat().st_size for p in files}}
         for path in files:
             path.replace(dest / path.name)
-        for old in dest.glob("frames-*.mjpg"):
-            if old.name not in record["files"]:
+        for old in list(dest.glob("frames-*.mjpg")) + [dest / "sizes.le32"]:
+            if old.exists() and old.name not in record["files"]:
                 old.unlink()
         (stage / "complete.json").write_text(json.dumps(record))
         (stage / "complete.json").replace(stamp)

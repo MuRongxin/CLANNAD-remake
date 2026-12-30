@@ -1,5 +1,4 @@
 //! Timing and virtual texture slots only. Frames come from local media at playback.
-use crate::asset_data::{self, AssetSlice};
 pub const OPENING_COUNT: usize = 4566;
 pub const MEMORY_COUNT: usize = 7200;
 pub const SLOTS: usize = OPENING_COUNT + MEMORY_COUNT;
@@ -58,68 +57,36 @@ pub fn frame_file(resource: &str, _: usize) -> &'static str {
 }
 
 pub const TV_ENDING: &str = "TV_ENDING";
+/// Original 1080p H.264 excerpt duration (284s at 24000/1001 Hz = 6809 frames).
+pub const TV_ENDING_COUNT: usize = 6809;
 
-/// The original frame cadence is 24000/1001 Hz. Held frames share a texture.
-/// Each little-endian size consumes one JPEG from the banks, or repeats the previous frame.
-/// Frames stay as file slices rather than mapped bytes so a low-memory device
-/// only reads the frame it is about to decode.
-pub struct TvEnding {
-    pub pictures: Vec<AssetSlice>,
-    timeline: Vec<usize>,
+pub fn tv_ending_frame(elapsed_ms: u64) -> usize {
+    (elapsed_ms.saturating_mul(24) / 1001).min(TV_ENDING_COUNT as u64 - 1) as usize
 }
 
-impl TvEnding {
-    pub fn picture_at(&self, elapsed_ms: u64) -> usize {
-        let frame = elapsed_ms.saturating_mul(24) / 1001;
-        self.timeline.get(frame as usize).or_else(|| self.timeline.last()).copied().unwrap_or(0)
-    }
-}
-
-/// Validate dimensions before allocating a full pixel buffer or GPU texture.
-pub fn decode_tv_frame(bytes: &[u8]) -> anyhow::Result<image::RgbaImage> {
-    use image::ImageDecoder;
-    let decoder = image::codecs::jpeg::JpegDecoder::new(std::io::Cursor::new(bytes))?;
-    anyhow::ensure!(decoder.dimensions() == (1280, 720), "TV 动画画面尺寸不匹配");
-    Ok(image::DynamicImage::from_decoder(decoder)?.into_rgba8())
-}
-
-pub static TV_FILM: std::sync::LazyLock<TvEnding> = std::sync::LazyLock::new(|| {
-    load_tv_film().unwrap_or_else(|| {
-        eprintln!("TV ending frame index is invalid; preserving soundtrack and captions");
-        TvEnding {
-            pictures: Vec::new(),
-            timeline: Vec::new(),
-        }
-    })
-});
-
-fn load_tv_film() -> Option<TvEnding> {
+pub fn tv_ending_available() -> bool {
     #[cfg(target_os = "ios")]
-    let sizes = asset_data::tv_frame_sizes();
-    #[cfg(not(target_os = "ios"))]
-    let sizes = asset_data::load(crate::assets::TV_ENDING_SIZES).ok()?;
-    if sizes.is_empty() || sizes.len() % 4 != 0 { return None; }
-    let mut pictures = Vec::new();
-    let mut timeline = Vec::with_capacity(sizes.len()/4);
-    let mut banks = crate::assets::TV_ENDING_BANKS.iter().copied();
-    let mut bank: Option<(crate::asset_data::AssetData, usize, usize)> = None;
-    for size in sizes.chunks_exact(4) {
-        let size = u32::from_le_bytes(size.try_into().ok()?) as usize;
-        if size > 0 {
-            let (data, offset, length) = match bank {
-                Some((data, offset, length)) if offset < length => (data, offset, length),
-                _ => {
-                    let data = banks.next()?;
-                    (data, 0, asset_data::size(data))
-                }
-            };
-            let end = offset.checked_add(size)?;
-            if end > length { return None; }
-            pictures.push(AssetSlice::new(data, offset, size).ok()?);
-            bank = Some((data, end, length));
-        }
-        timeline.push(pictures.len().checked_sub(1)?);
+    {
+        crate::asset_data::tv_ending_slot_present()
     }
-    (bank.is_some_and(|(_,offset,length)| offset == length) && banks.next().is_none())
-        .then_some(TvEnding {pictures,timeline})
+    #[cfg(not(target_os = "ios"))]
+    {
+        crate::asset_data::load(crate::assets::TV_ENDING_VIDEO)
+            .is_ok_and(|bytes| bytes.len() >= 12 && &bytes[4..8] == b"ftyp")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tv_ending_cadence_and_bounds_keep_the_script_clock() {
+        assert_eq!(tv_ending_frame(0), 0);
+        assert_eq!(tv_ending_frame(41), 0);
+        assert_eq!(tv_ending_frame(42), 1);
+        assert_eq!(tv_ending_frame(84), 2);
+        assert_eq!(tv_ending_frame(284_000), TV_ENDING_COUNT - 1);
+        assert_eq!(tv_ending_frame(u64::MAX), TV_ENDING_COUNT - 1);
+    }
 }

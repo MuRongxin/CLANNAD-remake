@@ -242,6 +242,14 @@ pub struct ContentOverlayStore {
     work: WorkId,
 }
 
+pub enum TitleActivation<T> {
+    Ready(T),
+    Rejected {
+        previous: ActiveContentState,
+        error: anyhow::Error,
+    },
+}
+
 impl ContentOverlayStore {
     pub fn new(content_root: &Path, work: WorkId) -> Self {
         Self {
@@ -274,7 +282,7 @@ impl ContentOverlayStore {
         let previous: ActiveContentState =
             serde_json::from_slice(&fs::read(self.previous_path())?)?;
         ensure!(
-            previous.work.as_ref() == Some(&self.work) && self.verify_state_blobs(&previous),
+            previous.work.as_ref() == Some(&self.work) && self.verify_state_blobs(&previous)?,
             "旧内容清单损坏"
         );
         Ok(previous)
@@ -288,44 +296,71 @@ impl ContentOverlayStore {
         atomic_write(&self.active_path(), &serde_json::to_vec_pretty(&next)?)
     }
 
+    /// Only arm crash recovery after the runtime is ready. An I/O error leaves
+    /// the candidate awaiting the next title visit, on disk and in memory.
+    pub fn finish_title_preparation<T>(
+        &self,
+        candidate: &ActiveContentState,
+        prepared: Result<T>,
+    ) -> Result<TitleActivation<T>> {
+        ensure!(
+            candidate.awaiting_title && candidate.work.as_ref() == Some(&self.work),
+            "剧情更新与当前作品不匹配"
+        );
+        match prepared {
+            Ok(runtime) => {
+                self.begin_activation(candidate)?;
+                Ok(TitleActivation::Ready(runtime))
+            }
+            Err(error) if error.is::<std::io::Error>() => Err(error),
+            Err(error) => {
+                let previous = self.previous_verified()?;
+                atomic_write(&self.active_path(), &serde_json::to_vec_pretty(&previous)?)?;
+                Ok(TitleActivation::Rejected { previous, error })
+            }
+        }
+    }
+
+    fn read_state(&self, path: &Path) -> Result<Option<ActiveContentState>> {
+        match fs::read(path) {
+            Ok(bytes) => Ok(Some(serde_json::from_slice(&bytes)?)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    fn empty_state(&self) -> ActiveContentState {
+        ActiveContentState {
+            schema: 1,
+            work: Some(self.work.clone()),
+            ..Default::default()
+        }
+    }
+
     /// Loads current active content state; if the previous boot failed before
     /// `confirm_healthy()` ran, automatically rolls back to `previous.json`.
     pub fn load_with_recovery(&self) -> Result<(ActiveContentState, bool)> {
-        let active = match fs::read(self.active_path()) {
-            Ok(b) => serde_json::from_slice::<ActiveContentState>(&b).ok(),
-            Err(_) => None,
-        };
-        if let Some(state) = active {
-            if (!state.pending_verify || state.awaiting_title || state.awaiting_work)
-                && self.verify_state_blobs(&state)
+        match self.read_state(&self.active_path()) {
+            Ok(None) => return Ok((self.empty_state(), false)),
+            Ok(Some(state))
+                if (!state.pending_verify || state.awaiting_title || state.awaiting_work)
+                    && self.verify_state_blobs(&state)? =>
             {
                 return Ok((state, false));
             }
-            // Previous commit never confirmed healthy or has corrupted blobs -> auto rollback!
-            if let Ok(prev_bytes) = fs::read(self.previous_path())
-                && let Ok(mut prev) = serde_json::from_slice::<ActiveContentState>(&prev_bytes)
-                && self.verify_state_blobs(&prev)
-            {
-                prev.pending_verify = false;
-                let _ = atomic_write(&self.active_path(), &serde_json::to_vec_pretty(&prev)?);
-                return Ok((prev, true));
-            }
-            let clean = ActiveContentState {
-                schema: 1,
-                work: Some(self.work.clone()),
-                ..Default::default()
-            };
-            let _ = atomic_write(&self.active_path(), &serde_json::to_vec_pretty(&clean)?);
-            return Ok((clean, true));
+            Err(e) if e.is::<std::io::Error>() => return Err(e),
+            _ => {}
         }
-        Ok((
-            ActiveContentState {
-                schema: 1,
-                work: Some(self.work.clone()),
-                ..Default::default()
-            },
-            false,
-        ))
+        // A failed launch or corrupt content is recoverable. A busy or
+        // unreadable filesystem must not overwrite either manifest.
+        let mut previous = match self.read_state(&self.previous_path()) {
+            Ok(Some(state)) if self.verify_state_blobs(&state)? => state,
+            Err(e) if e.is::<std::io::Error>() => return Err(e),
+            _ => self.empty_state(),
+        };
+        previous.pending_verify = false;
+        atomic_write(&self.active_path(), &serde_json::to_vec_pretty(&previous)?)?;
+        Ok((previous, true))
     }
 
     pub fn recorded_revision(&self) -> u32 {
@@ -336,20 +371,20 @@ impl ContentOverlayStore {
             .map_or(0, |s| s.highest_revision)
     }
 
+    pub fn load_checked(&self) -> Result<ActiveContentState> {
+        let Some(state) = self.read_state(&self.active_path())? else {
+            return Ok(self.empty_state());
+        };
+        ensure!(self.verify_state_blobs(&state)?, "当前内容清单损坏");
+        Ok(state)
+    }
+
     pub fn load_readonly(&self) -> ActiveContentState {
-        fs::read(self.active_path())
-            .ok()
-            .and_then(|b| serde_json::from_slice::<ActiveContentState>(&b).ok())
-            .filter(|s| self.verify_state_blobs(s))
-            .unwrap_or_else(|| ActiveContentState {
-                schema: 1,
-                work: Some(self.work.clone()),
-                ..Default::default()
-            })
+        self.load_checked().unwrap_or_else(|_| self.empty_state())
     }
 
     pub fn confirm_healthy(&self) -> Result<()> {
-        let mut state = self.load_readonly();
+        let mut state = self.load_checked()?;
         if state.pending_verify && !state.awaiting_title && !state.awaiting_work {
             state.pending_verify = false;
             atomic_write(&self.active_path(), &serde_json::to_vec_pretty(&state)?)?;
@@ -374,12 +409,27 @@ impl ContentOverlayStore {
         Ok(Some(bytes))
     }
 
-    fn verify_state_blobs(&self, state: &ActiveContentState) -> bool {
-        state.entries.values().all(|entry| {
-            valid_sha256_hex(&entry.sha256)
-                && sha256_file(&self.blob_path(&entry.sha256))
-                    .is_ok_and(|(_, h)| h.eq_ignore_ascii_case(&entry.sha256))
-        })
+    fn verify_state_blobs(&self, state: &ActiveContentState) -> Result<bool> {
+        if state.work.as_ref() != Some(&self.work) {
+            return Ok(false);
+        }
+        for entry in state.entries.values() {
+            if !valid_sha256_hex(&entry.sha256) {
+                return Ok(false);
+            }
+            match sha256_file(&self.blob_path(&entry.sha256)) {
+                Ok((_, hash)) if hash.eq_ignore_ascii_case(&entry.sha256) => {}
+                Err(e)
+                    if !e
+                        .downcast_ref::<std::io::Error>()
+                        .is_some_and(|io| io.kind() == std::io::ErrorKind::NotFound) =>
+                {
+                    return Err(e);
+                }
+                _ => return Ok(false),
+            }
+        }
+        Ok(true)
     }
 
     /// Validates and applies an unpacked content pack directory (`content.json` + payload files).
@@ -422,7 +472,7 @@ impl ContentOverlayStore {
         ensure!(!manifest.groups.is_empty(), "内容包不包含任何更新组");
 
         fs::create_dir_all(self.blobs_dir())?;
-        let current = self.load_readonly();
+        let current = self.load_checked()?;
         let mut next = current.clone();
         next.schema = 1;
         next.work = Some(self.work.clone());
@@ -725,6 +775,65 @@ mod tests {
         assert!(failed);
         assert_eq!(prev.highest_revision, 0);
         let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn title_activation_retries_io_and_rejects_incompatible_saves_without_arming_rollback()
+    -> Result<()> {
+        use std::io::{Error, ErrorKind};
+        let root = temp_dir("title-retry");
+        let store = ContentOverlayStore::new(&root, WorkId::Main);
+        let previous = ActiveContentState {
+            highest_revision: 3,
+            ..store.empty_state()
+        };
+        let next = ActiveContentState {
+            highest_revision: 4,
+            pending_verify: true,
+            awaiting_title: true,
+            ..store.empty_state()
+        };
+        atomic_write(&store.previous_path(), &serde_json::to_vec(&previous)?)?;
+        let staged = serde_json::to_vec(&next)?;
+        atomic_write(&store.active_path(), &staged)?;
+        let busy = Err::<(), _>(Error::from(ErrorKind::WouldBlock)).context("读取存档失败");
+        assert!(store.finish_title_preparation(&next, busy).is_err());
+        assert_eq!(fs::read(store.active_path())?, staged);
+        let (retry, rolled_back) = store.load_with_recovery()?;
+        assert!(retry.awaiting_title && !rolled_back);
+
+        // A failed disk commit must never publish the prepared runtime.
+        let blocker = store
+            .dir()
+            .join(format!(".active.json.tmp-{}", std::process::id()));
+        fs::create_dir(&blocker)?;
+        assert!(store.finish_title_preparation(&retry, Ok(())).is_err());
+        assert!(
+            store
+                .finish_title_preparation::<()>(&retry, Err(anyhow::anyhow!("不兼容")))
+                .is_err()
+        );
+        assert_eq!(fs::read(store.active_path())?, staged);
+        fs::remove_dir(blocker)?;
+        let rejected =
+            store.finish_title_preparation::<()>(&retry, Err(anyhow::anyhow!("不兼容")))?;
+        assert!(
+            matches!(rejected, TitleActivation::Rejected { previous, .. } if previous.highest_revision == 3)
+        );
+        let (old, rolled_back) = store.load_with_recovery()?;
+        assert!(!old.awaiting_title && !rolled_back);
+        assert_eq!(old.highest_revision, 3);
+
+        atomic_write(&store.active_path(), &staged)?;
+        let ready = store.finish_title_preparation(&next, Ok(42))?;
+        assert!(matches!(ready, TitleActivation::Ready(42)));
+        assert!(!store.load_checked()?.awaiting_title);
+        store.confirm_healthy()?;
+        let (live, rolled_back) = store.load_with_recovery()?;
+        assert_eq!(live.highest_revision, 4);
+        assert!(!live.pending_verify && !rolled_back);
+        fs::remove_dir_all(root)?;
+        Ok(())
     }
 
     #[test]

@@ -105,7 +105,7 @@ fn prepare(saved: &Path, retry: bool, progress: import::Progress) -> Result<Opti
             }
         }
     };
-    let base = render::TV_ENDING_TEXTURE + clannad_remake::movies::TV_FILM.pictures.len();
+    let base = render::TV_ENDING_TEXTURE + clannad_remake::movies::TV_ENDING_COUNT;
     let root = import::load(
         &dir,
         saved.parent().context("找不到外传配置目录")?,

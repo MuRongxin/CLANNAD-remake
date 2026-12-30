@@ -1311,7 +1311,7 @@ impl Director {
                     "未绑定的影片"
                 ),
                 Step::TrueCredits { .. } => ensure!(
-                    !crate::movies::TV_FILM.pictures.is_empty()
+                    crate::movies::tv_ending_available()
                         && crate::assets::music_bytes(crate::movies::TV_ENDING).is_some(),
                     "未绑定的真结局片尾资源"
                 ),
@@ -2878,6 +2878,9 @@ pub struct AnimationFrame {
     pub cumulative_start: u64,
     pub cumulative_end: u64,
 }
+/// Embedded main-story direction script kept as a single read-only copy.
+pub static EMBEDDED_DIRECTION: &str = include_str!("../assets/direction/opening.json");
+
 impl AnimationBank {
     pub fn embedded() -> Result<Self> {
         Ok(serde_json::from_str(include_str!(
