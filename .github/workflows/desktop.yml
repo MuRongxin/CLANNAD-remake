@@ -13,7 +13,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: ['**']
+    branches-ignore: [android_platform]
     paths-ignore:
       - '**.[mM][dD]'
   workflow_call:
