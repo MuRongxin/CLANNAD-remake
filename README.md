@@ -7,6 +7,10 @@
 **学园篇 · After Story · 智代 After**　—　*从樱花坡道上的相遇开始*
 
 <p>
+  <strong>简体中文</strong>　|　<a href="README.en.md">English</a>
+</p>
+
+<p>
   <a href="https://clannadre.pages.dev">
     <img src="https://img.shields.io/badge/专题下载站-clannadre.pages.dev-E88CA5?style=flat-square&logo=cloudflarepages&logoColor=white" alt="专题下载站">
   </a>
