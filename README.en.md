@@ -346,9 +346,9 @@ NRO and slim NSP use sibling `data/` and `original/` folders under `switch/clann
 
 ---
 
-## Contributing & Disclaimer
+## Disclaimer
 
-Thank you to everyone seeding torrents, sharing builds, and reporting feedback. Contributions via Issues and Pull Requests are welcome—see [CONTRIBUTING.md](CONTRIBUTING.md).
+Thank you to everyone seeding torrents, sharing builds, and reporting feedback.
 
 > [!NOTE]
 > This is an independent, non-commercial fan project unaffiliated with the original creators or publishers. All rights to the original *CLANNAD* visual novel and TV anime—including characters, artwork, text, music, voices, video, and trademarks—belong to their respective copyright holders. **Please support the official release of *CLANNAD*.**
