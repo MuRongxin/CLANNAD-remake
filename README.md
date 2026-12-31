@@ -34,15 +34,7 @@
   <a href="#从源码构建">从源码构建</a>
 </p>
 
-<br>
-
-<img src="assets/art/hill.png" width="840" alt="樱花坡道">
-
-<sub><em>晨光穿过粉白的樱花，路面上的树影泛着蓝紫色。</em></sub>
-
 </div>
-
-<br>
 
 > [!IMPORTANT]
 > **CLANNAD Remake 不包含《CLANNAD》原作的任何游戏资源文件，必须配合正版原版游戏使用**（目前支持官方中文版）。

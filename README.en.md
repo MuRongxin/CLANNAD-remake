@@ -34,15 +34,7 @@
   <a href="#building-from-source">Build from Source</a>
 </p>
 
-<br>
-
-<img src="assets/art/hill.png" width="840" alt="Cherry Blossom Slope">
-
-<sub><em>Morning sunlight filters through pale pink blossoms, casting soft violet-blue tree shadows across the slope.</em></sub>
-
 </div>
-
-<br>
 
 > [!IMPORTANT]
 > **CLANNAD Remake does not include any original game assets from *CLANNAD*. You must own and supply a legal copy of the original game** (the Official Chinese edition is currently supported).
