@@ -186,6 +186,9 @@ final class OriginalAudio {
         page = card.page;
         footer = card.actions;
         header = card.heading;
+        // 语义属性：视觉零改动。标题对读屏是「标题」，且切换引导步骤时文本一变就念。
+        if (android.os.Build.VERSION.SDK_INT >= 28) header.setAccessibilityHeading(true);
+        header.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         dialog.setContentView(card);
         Window w = dialog.getWindow();
         w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -284,9 +287,12 @@ final class OriginalAudio {
                 TextView help =
                     text("Steam「库」→ 右键《CLANNAD》→「管理」→「浏览本地文件」。", 14);
                 button(page, "如何在 Steam 中找到原版？", false,
-                    ()
-                        -> help.setVisibility(
-                            help.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+                    () -> {
+                        boolean expand = help.getVisibility() != View.VISIBLE;
+                        help.setVisibility(expand ? View.VISIBLE : View.GONE);
+                        // 只改可见性的话 TalkBack 不一定会念出新内容：展开时明确提示一次。
+                        if (expand) help.announceForAccessibility(help.getText());
+                    });
                 page.addView(help);
                 help.setVisibility(View.GONE);
                 button(footer, "下一步", true, () -> show("transfer"));
@@ -306,6 +312,10 @@ final class OriginalAudio {
                 toggle.setTextColor(INK);
                 toggle.setChecked(accelerate);
                 toggle.setOnCheckedChangeListener((b, v) -> accelerate = v);
+                // 读屏只念 contentDescription：把标题和后果合成一句，
+                // 否则玩家只听到孤立的「游戏资源加速 复选框」，不知道勾了会怎样。
+                toggle.setContentDescription("游戏资源加速。勾选后进入游戏时会在后台把 remake "
+                    + "必要的资源复制到应用目录，额外占用手机存储空间；不勾选也能正常游戏。");
                 page.addView(toggle);
                 page.addView(text("默认直接读取所选目录。勾选后，进入游戏时会在后台将 remake "
                     + "必要的资源复制到应用目录，额外占用手机存储空间。不勾选也能正常游戏。", 13));
@@ -315,6 +325,8 @@ final class OriginalAudio {
             case "checking":
                 header.setText("正在核验原版资源");
                 status = text(problem, 15);
+                // 核验进度文案会连续变化：设为礼貌实时区，TalkBack 自动跟播。
+                status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
                 page.addView(status);
                 break;
             case "error":

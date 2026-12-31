@@ -181,6 +181,15 @@ impl Ui {
         })
     }
     pub fn key_pressed(&mut self, key: &Key) -> Signal {
+        // 无障碍快捷键先分流：单字母键必须同时满足已激活且不冲突玩家改键。
+        if self.a11y_route_shortcut(key) {
+            return Signal::None;
+        }
+        // 无障碍面板是模态层：打开时任何按键都不许穿透到底层界面，
+        // 否则方向键会同时推进剧情、Enter 会同时点到底层按钮。
+        if self.a11y_panel_key(key) {
+            return Signal::None;
+        }
         if let Some(signal) = self.menu_key(key) {
             return signal;
         }

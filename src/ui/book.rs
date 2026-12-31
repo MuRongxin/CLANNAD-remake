@@ -35,6 +35,23 @@ impl State {
                 .min(self.images.len().saturating_sub(1) / self.presentation.gallery.page_size());
         }
     }
+
+    /// 无障碍投影用：窗口内的画册图片（键 = 图片序号）与当前页起点。
+    pub(super) fn a11y_gallery(&self, window: Option<usize>) -> super::a11y::ListWindow {
+        let total = self.images.len();
+        let anchor = self.sheet * self.presentation.gallery.page_size();
+        let (offset, end) = super::a11y::a11y_window(total, anchor, window);
+        let rows = (offset..end)
+            .map(|index| (index.to_string(), format!("第 {} 张", index + 1), String::new()))
+            .collect();
+        super::a11y::ListWindow {
+            total,
+            anchor,
+            offset,
+            rows,
+            focus: self.image.map(|index| index.to_string()),
+        }
+    }
 }
 
 impl Ui {

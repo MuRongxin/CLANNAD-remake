@@ -19,6 +19,7 @@ def main():
         subprocess.run(["javac", "--release", "8", "-classpath", str(android), "-d", temp, *map(str, sources)], check=True)
         subprocess.run(["java", "-cp", temp + os.pathsep + str(android), "org.springhill.clannadremake.HdArtworkTest"], check=True)
         subprocess.run(["java", "-cp", temp + os.pathsep + str(android), "org.springhill.clannadremake.SubscreenTest"], check=True)
+        subprocess.run(["java", "-cp", temp + os.pathsep + str(android), "org.springhill.clannadremake.AccessibilityTest"], check=True)
     with tempfile.TemporaryDirectory(prefix="clannad-hd-unit-") as temp:
         crate = Path(temp)
         (crate / "src").mkdir()

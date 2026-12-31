@@ -87,10 +87,15 @@ pub struct Audio {
     preview_mix: Option<PreviewMix>,
     title_select: Option<Player>,
     choice_hover: Option<Player>,
+    /// 正在播的耳标音。新耳标音到来时先停掉前一个：两个短音叠在一起只会变噪音。
+    earcon: Option<Player>,
     hover_asset: &'static str,
     settings: AudioSettings,
     focused: bool,
     duck_gain: f32,
+    /// 无障碍朗读的代际与占用状态。未激活无障碍时没有任何调用方，恒为 (0, false)。
+    narration_generation: u64,
+    narrating: bool,
     preview_duck_gain: f32,
     menu_music_gain: f32,
     settings_blend: f32,
@@ -138,10 +143,13 @@ impl Audio {
             preview_mix: None,
             title_select: None,
             choice_hover: None,
+            earcon: None,
             hover_asset: "assets/audio/choice-hover.wav",
             settings: AudioSettings::default(),
             focused: true,
             duck_gain: 1.,
+            narration_generation: 0,
+            narrating: false,
             preview_duck_gain: 1.,
             menu_music_gain: 1.,
             settings_blend: 0.,
@@ -183,6 +191,31 @@ impl Audio {
     }
     pub fn available(&self) -> bool {
         self.device.is_some()
+    }
+    /// 播放一段代码合成的耳标音（无障碍用，零新增音频文件）。
+    ///
+    /// 休眠态下 `Ui` 永远不产生耳标音，此方法不会被调用；没有声卡时直接返回，
+    /// 不 panic、不留半开状态。
+    pub fn play_earcon(&mut self, samples: Vec<f32>) {
+        if samples.is_empty() || self.device.is_none() {
+            return;
+        }
+        if let Some(previous) = self.earcon.take() {
+            previous.stop();
+        }
+        let Some(device) = self.device.as_ref() else {
+            return;
+        };
+        let Some(rate) = std::num::NonZero::new(crate::a11y::earcons::SAMPLE_RATE) else {
+            return;
+        };
+        let Some(channels) = std::num::NonZero::new(1u16) else {
+            return;
+        };
+        let player = Player::connect_new(device.mixer());
+        player.set_volume(self.settings.bus_gain(AudioBus::System, self.focused));
+        player.append(rodio::buffer::SamplesBuffer::new(channels, rate, samples));
+        self.earcon = Some(player);
     }
     pub fn play_effect(&mut self, resource: &str, channel: usize) {
         if channel >= 8 {
@@ -824,6 +857,34 @@ impl Audio {
     pub fn speaking(&self) -> bool {
         self.voice_output_gain() > 0. && self.voice.as_ref().is_some_and(|v| !v.empty())
     }
+
+    /// 无障碍朗读是否正在出声（不含原声配音）。
+    pub fn narrating(&self) -> bool {
+        self.narrating
+    }
+
+    /// 朗读通道的当前代际。
+    pub fn narration_generation(&self) -> u64 {
+        self.narration_generation
+    }
+
+    /// 代际化的朗读占用标记。
+    ///
+    /// 代际小于当前值的回调一律丢弃：上一句的「朗读结束」晚到，不能清掉下一句的
+    /// 占用状态。休眠态下没有任何调用方，`narrating` 恒为 `false`，
+    /// `speaking_or_narrating()` 与 `speaking()` 完全等价。
+    pub fn set_narrating(&mut self, generation: u64, active: bool) {
+        if generation < self.narration_generation {
+            return;
+        }
+        self.narration_generation = generation;
+        self.narrating = active;
+    }
+
+    /// 原声配音或无障碍朗读正在出声：驱动 180 ms `bgm_ducking` 与 `Auto` 翻页等待。
+    pub fn speaking_or_narrating(&self) -> bool {
+        self.speaking() || self.narrating
+    }
     pub fn set_outdoor_ambience(&mut self, enabled: bool) {
         self.nature_enabled = enabled;
         if let Some(nature) = &self.nature {
@@ -957,7 +1018,7 @@ impl Audio {
         let duck_step = delta_ms as f32 / 180.;
         // Freeze the dialogue mix with the paused line, including a half-finished fade.
         if !self.voice.as_ref().is_some_and(Player::is_paused) {
-            let target = if self.speaking() { duck_target } else { 1. };
+            let target = if self.speaking_or_narrating() { duck_target } else { 1. };
             self.duck_gain = approach_gain(self.duck_gain, target, duck_step);
         }
         let preview_speaking = self.preview_output_gain() > 0.
@@ -1286,6 +1347,47 @@ fn effect_data(id: &str) -> Option<Cow<'static, [u8]>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn narration_state_follows_generations_and_never_leaks_into_a_dormant_session() {
+        let mut audio = Audio::inactive();
+        assert!(!audio.narrating());
+        assert!(!audio.speaking_or_narrating());
+        assert_eq!(audio.narration_generation(), 0);
+        // 休眠态：闪避目标保持 1.0，与既有行为完全一致。
+        audio.update_mix(180, MusicContext::Scene);
+        assert_eq!(audio.duck_gain, 1.);
+
+        // 新一代开始朗读：占用为真，闪避开始压低。
+        audio.set_narrating(1, true);
+        assert!(audio.narrating());
+        assert!(audio.speaking_or_narrating());
+        audio.update_mix(90, MusicContext::Scene);
+        assert!(audio.duck_gain < 1.);
+
+        // 旧代际的结束回调晚到：必须被丢弃。
+        audio.set_narrating(2, true);
+        audio.set_narrating(1, false);
+        assert!(audio.narrating(), "旧回调不能清掉新一代的占用");
+        assert_eq!(audio.narration_generation(), 2);
+
+        // 同代际的结束回调才生效。
+        audio.set_narrating(2, false);
+        assert!(!audio.narrating());
+        assert!(!audio.speaking_or_narrating());
+
+        // 新一代的取消同样推进代际，更早的代际不能再占用。
+        audio.set_narrating(5, false);
+        assert_eq!(audio.narration_generation(), 5);
+        audio.set_narrating(4, true);
+        assert!(!audio.narrating(), "更早的代际不能重新占用");
+
+        // 闪避回到 1.0。
+        for _ in 0..4 {
+            audio.update_mix(180, MusicContext::Scene);
+        }
+        assert_eq!(audio.duck_gain, 1.);
+    }
 
     #[test]
     #[ignore = "requires CLANNAD_TEST_ORIGINAL, an audio device and an isolated process"]

@@ -54,6 +54,8 @@ final class OriginalAudioCard extends ViewGroup {
         actionBar.setBackgroundColor(0xfff4f6ed);
         View divider = new View(context);
         divider.setBackgroundColor(0xffccd9cb);
+        // 1dp 装饰分割线：读屏没有理由为它停一下。
+        divider.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         actionBar.addView(divider, -1, dp(1));
         actions = new LinearLayout(context);
         actions.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);

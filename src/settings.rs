@@ -61,6 +61,171 @@ impl SubscreenTheme {
     }
 }
 
+/// 无障碍输出模式。
+///
+/// `Auto` 只在精准检测到读屏（触摸浏览，或存在语音反馈型无障碍服务）时自动启用；
+/// 密码管理器、跳广告插件这类只让 `isEnabled()` 为真的应用不会触发它。
+/// `Off` 彻底关闭；`ScreenReaderOnly` / `SelfVoicing` 由玩家在无障碍面板里手动选定。
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AccessibilityMode {
+    #[default]
+    Auto,
+    ScreenReaderOnly,
+    SelfVoicing,
+    Off,
+}
+
+/// 朗读策略。默认 `VoiceThenTranslation`：原版日语配音播完，停顿 180 ms 后接中文朗读。
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SpeechPolicy {
+    #[default]
+    VoiceThenTranslation,
+    AllPreferPrimary,
+    UnvoicedOnly,
+}
+
+/// 无声演出的听觉描述级别。
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VisualCueLevel {
+    Off,
+    #[default]
+    Standard,
+    Detailed,
+}
+
+/// 未知取值一律回落到默认，绝不让一份无障碍配置把整份设置文件判为损坏。
+///
+/// 无障碍配置被整体重置等于让视障玩家突然失去朗读，代价远高于「忽略一个
+/// 未来版本才认识的取值」。这里先用 `untagged` 试已知形状，再吞掉其余一切。
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Lenient<T> {
+    Known(T),
+    Unknown(serde::de::IgnoredAny),
+}
+
+fn lenient<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::Deserialize<'de> + Default,
+{
+    Ok(match Lenient::<T>::deserialize(deserializer)? {
+        Lenient::Known(value) => value,
+        Lenient::Unknown(_) => T::default(),
+    })
+}
+
+macro_rules! accessibility_cycle {
+    ($name:ident, $variants:expr, $keys:expr) => {
+        impl $name {
+            pub const ALL: [Self; $variants.len()] = $variants;
+            /// 与 serde 序列化结果一致，供面板与日志使用。
+            pub fn key(self) -> &'static str {
+                let index = Self::ALL
+                    .iter()
+                    .position(|candidate| *candidate == self)
+                    .unwrap_or(0);
+                $keys[index]
+            }
+            /// 面板里左右切换用；两端回绕，保证玩家总能回到原处。
+            pub fn next(self) -> Self {
+                let index = Self::ALL
+                    .iter()
+                    .position(|candidate| *candidate == self)
+                    .unwrap_or(0);
+                Self::ALL[(index + 1) % Self::ALL.len()]
+            }
+            pub fn previous(self) -> Self {
+                let index = Self::ALL
+                    .iter()
+                    .position(|candidate| *candidate == self)
+                    .unwrap_or(0);
+                Self::ALL[(index + Self::ALL.len() - 1) % Self::ALL.len()]
+            }
+        }
+    };
+}
+
+accessibility_cycle!(
+    AccessibilityMode,
+    [
+        Self::Auto,
+        Self::ScreenReaderOnly,
+        Self::SelfVoicing,
+        Self::Off
+    ],
+    ["auto", "screen_reader_only", "self_voicing", "off"]
+);
+accessibility_cycle!(
+    SpeechPolicy,
+    [
+        Self::VoiceThenTranslation,
+        Self::AllPreferPrimary,
+        Self::UnvoicedOnly
+    ],
+    ["voice_then_translation", "all_prefer_primary", "unvoiced_only"]
+);
+accessibility_cycle!(
+    VisualCueLevel,
+    [Self::Off, Self::Standard, Self::Detailed],
+    ["off", "standard", "detailed"]
+);
+
+/// 无障碍配置。整份结构只含标量，`Copy` 即可，休眠态下不产生任何堆分配。
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AccessibilitySettings {
+    /// `Auto`（精准检测到读屏时自动启用）/ `ScreenReaderOnly` / `SelfVoicing` / `Off`
+    #[serde(deserialize_with = "lenient")]
+    pub mode: AccessibilityMode,
+    /// `VoiceThenTranslation` / `AllPreferPrimary` / `UnvoicedOnly`
+    #[serde(deserialize_with = "lenient")]
+    pub speech_policy: SpeechPolicy,
+    /// `Off` / `Standard` / `Detailed`
+    #[serde(deserialize_with = "lenient")]
+    pub visual_cues: VisualCueLevel,
+    pub speak_speaker: bool,
+    pub speak_secondary_language: bool,
+    pub tts_rate: f32,
+    pub tts_volume: f32,
+    pub earcons: bool,
+    /// 首次自动激活指引是否已经播报过。落盘后跨进程只播一次；
+    /// 面板「恢复无障碍默认设置」会把它一并归零，等于允许重新播报一次。
+    #[serde(default)]
+    pub hint_spoken: bool,
+}
+
+impl Default for AccessibilitySettings {
+    fn default() -> Self {
+        Self {
+            mode: AccessibilityMode::Auto,
+            speech_policy: SpeechPolicy::VoiceThenTranslation,
+            visual_cues: VisualCueLevel::Standard,
+            speak_speaker: true,
+            speak_secondary_language: false,
+            tts_rate: 1.1,
+            tts_volume: 0.9,
+            earcons: true,
+            hint_spoken: false,
+        }
+    }
+}
+
+impl AccessibilitySettings {
+    pub const RATE_MIN: f32 = 0.6;
+    pub const RATE_MAX: f32 = 2.0;
+    pub const VOLUME_MIN: f32 = 0.;
+    pub const VOLUME_MAX: f32 = 1.;
+
+    pub fn normalize(&mut self) {
+        self.tts_rate = finite_clamp(self.tts_rate, Self::RATE_MIN, Self::RATE_MAX, 1.1);
+        self.tts_volume = finite_clamp(self.tts_volume, Self::VOLUME_MIN, Self::VOLUME_MAX, 0.9);
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -104,6 +269,10 @@ pub struct Settings {
     pub(crate) work_prefs: BTreeMap<String, WorkPreferences>,
     /// Unified online update route preference (Auto / P2P / GH-Proxy / GitHub Direct).
     pub update_route: clannad_update::download::RoutePolicy,
+    /// 无障碍配置。旧版 settings.json 没有这个键，按默认值补齐；
+    /// 整块写坏（类型不对、结构未知）也只回落默认，绝不把整份设置判为损坏。
+    #[serde(default, deserialize_with = "lenient")]
+    pub accessibility: AccessibilitySettings,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -138,6 +307,7 @@ impl Default for Settings {
             other_cast: ([true; 20], [1.; 20]),
             work_prefs: BTreeMap::new(),
             update_route: clannad_update::download::RoutePolicy::Auto,
+            accessibility: AccessibilitySettings::default(),
         }
     }
 }
@@ -160,6 +330,7 @@ impl Settings {
         self.audio.normalize();
         self.bindings.normalize();
         self.gamepad.normalize();
+        self.accessibility.normalize();
     }
     pub fn auto_wait_ms(&self, characters: usize) -> u64 {
         let (per_char, minimum) = [(140, 600), (70, 300), (0, 100)][self.auto_speed.min(2)];
@@ -273,5 +444,97 @@ mod tests {
         settings.save(&path).unwrap();
         assert_eq!(Settings::load(&path).unwrap(), settings);
         std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn accessibility_defaults_match_the_documented_contract() {
+        let accessibility = AccessibilitySettings::default();
+        assert_eq!(accessibility.mode, AccessibilityMode::Auto);
+        assert_eq!(
+            accessibility.speech_policy,
+            SpeechPolicy::VoiceThenTranslation
+        );
+        assert_eq!(accessibility.visual_cues, VisualCueLevel::Standard);
+        assert!(accessibility.speak_speaker);
+        assert!(!accessibility.speak_secondary_language);
+        assert_eq!(accessibility.tts_rate, 1.1);
+        assert_eq!(accessibility.tts_volume, 0.9);
+        assert!(accessibility.earcons);
+        assert!(!accessibility.hint_spoken, "首次指引默认尚未播报");
+        assert_eq!(Settings::default().accessibility, accessibility);
+    }
+
+    #[test]
+    fn an_old_settings_file_without_accessibility_loads_with_the_defaults() {
+        let legacy = r#"{"text_speed":30.0,"auto_speed":2,"hide_spoilers":false}"#;
+        let settings: Settings = serde_json::from_str(legacy).unwrap();
+        assert_eq!(settings.accessibility, AccessibilitySettings::default());
+        assert_eq!(settings.text_speed, 30.);
+        assert_eq!(settings.auto_speed, 2);
+        assert!(!settings.hide_spoilers);
+        // 空对象同样成立。
+        assert_eq!(
+            serde_json::from_str::<Settings>("{}").unwrap().accessibility,
+            AccessibilitySettings::default()
+        );
+    }
+
+    #[test]
+    fn accessibility_survives_a_save_and_load_round_trip() {
+        let path = std::env::temp_dir().join(format!(
+            "clannad-a11y-settings-{}/settings.json",
+            std::process::id()
+        ));
+        let mut settings = Settings::default();
+        settings.accessibility.mode = AccessibilityMode::SelfVoicing;
+        settings.accessibility.speech_policy = SpeechPolicy::UnvoicedOnly;
+        settings.accessibility.visual_cues = VisualCueLevel::Detailed;
+        settings.accessibility.speak_speaker = false;
+        settings.accessibility.speak_secondary_language = true;
+        settings.accessibility.tts_rate = 1.7;
+        settings.accessibility.tts_volume = 0.4;
+        settings.accessibility.earcons = false;
+        settings.accessibility.hint_spoken = true;
+        settings.save(&path).unwrap();
+        assert_eq!(Settings::load(&path).unwrap(), settings);
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn unknown_or_invalid_accessibility_values_never_reject_the_whole_file() {
+        // 未来版本才认识的取值、类型不对的取值都回落到默认，绝不把整份设置判为损坏。
+        let forward = r#"{"accessibility":{"mode":"haptic_only","speech_policy":"voice_then_translation","visual_cues":7,"tts_rate":9.0,"tts_volume":-1.0}}"#;
+        let mut settings: Settings = serde_json::from_str(forward).unwrap();
+        settings.normalize();
+        assert_eq!(settings.accessibility.mode, AccessibilityMode::Auto);
+        assert_eq!(
+            settings.accessibility.speech_policy,
+            SpeechPolicy::VoiceThenTranslation
+        );
+        assert_eq!(settings.accessibility.visual_cues, VisualCueLevel::Standard);
+        assert_eq!(settings.accessibility.tts_rate, AccessibilitySettings::RATE_MAX);
+        assert_eq!(settings.accessibility.tts_volume, AccessibilitySettings::VOLUME_MIN);
+        // 非数值同样回落，不会让读取失败。
+        let broken = r#"{"accessibility":{"mode":null,"speech_policy":[],"visual_cues":{},"tts_rate":"fast"}}"#;
+        let mut settings: Settings = serde_json::from_str(broken).unwrap();
+        settings.normalize();
+        assert_eq!(settings.accessibility, AccessibilitySettings::default());
+    }
+
+    #[test]
+    fn accessibility_keys_match_the_serialized_form_and_cycle_at_both_ends() {
+        assert_eq!(
+            serde_json::to_string(&AccessibilityMode::ScreenReaderOnly).unwrap(),
+            "\"screen_reader_only\""
+        );
+        assert_eq!(AccessibilityMode::ScreenReaderOnly.key(), "screen_reader_only");
+        assert_eq!(SpeechPolicy::VoiceThenTranslation.key(), "voice_then_translation");
+        assert_eq!(VisualCueLevel::Detailed.key(), "detailed");
+        assert_eq!(AccessibilityMode::Auto.next(), AccessibilityMode::ScreenReaderOnly);
+        assert_eq!(AccessibilityMode::Auto.previous(), AccessibilityMode::Off);
+        assert_eq!(AccessibilityMode::Off.next(), AccessibilityMode::Auto);
+        assert_eq!(VisualCueLevel::Off.next(), VisualCueLevel::Standard);
+        assert_eq!(VisualCueLevel::Detailed.next(), VisualCueLevel::Off);
+        assert_eq!(SpeechPolicy::UnvoicedOnly.next(), SpeechPolicy::VoiceThenTranslation);
     }
 }

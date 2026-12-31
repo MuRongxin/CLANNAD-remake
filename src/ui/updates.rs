@@ -406,7 +406,16 @@ impl Ui {
             };
             patch::Source::Online(release.pending.clone())
         } else {
-            patch::Source::Picker
+            #[cfg(target_os = "android")]
+            {
+                patch::Source::Picker
+            }
+            // 桌面端没有系统文件选择器：本地导入只在 Android 上提供。
+            #[cfg(not(target_os = "android"))]
+            {
+                self.updates.patch_message = Some("桌面端暂不支持在此导入本地更新包".into());
+                return;
+            }
         };
         let progress = std::sync::Arc::<patch::Progress>::default();
         let worker = progress.clone();
@@ -519,6 +528,7 @@ impl Ui {
             .to_owned();
         self.updates.apk_note = None;
         self.updates.offset = 0.;
+        #[cfg(target_os = "android")]
         if !crate::android_updates::request_install_permission()? {
             self.updates.status_note =
                 Some("请允许 remake 安装未知应用，返回后再点「立即安装」。".into());
@@ -575,8 +585,17 @@ impl Ui {
                     return Ok("安装包已校验并保留。请在「游戏程序」中点「立即安装」。");
                 }
                 self.save_before_update()?;
-                crate::android_updates::install(&path)?;
-                Ok("已打开系统安装器。如已取消，可再次选择「立即安装」。")
+                #[cfg(target_os = "android")]
+                {
+                    crate::android_updates::install(&path)?;
+                    Ok("已打开系统安装器。如已取消，可再次选择「立即安装」。")
+                }
+                // 桌面端没有系统安装器：只保留校验结果。
+                #[cfg(not(target_os = "android"))]
+                {
+                    let _ = path;
+                    Ok("安装包已校验并保留。桌面端不支持安装 APK。")
+                }
             });
         let message = match result {
             Ok(note) => note.to_owned(),
@@ -728,7 +747,17 @@ impl Ui {
         let _ = std::thread::Builder::new()
             .name("open-release".into())
             .spawn(move || {
+                #[cfg(target_os = "android")]
                 let ok = crate::android_updates::open_release(&url).unwrap_or(false);
+                // 桌面端与上游一致：交给系统默认浏览器。
+                #[cfg(not(target_os = "android"))]
+                let ok = std::process::Command::new("xdg-open")
+                    .arg(&url)
+                    .stdin(std::process::Stdio::null())
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .status()
+                    .is_ok_and(|status| status.success());
                 let _ = tx.send(ok);
             });
     }
@@ -854,6 +883,8 @@ impl Ui {
                     .map(|e| format!("{e:#}"));
             }
             (Some(Pane::Detail(Kind::Content)), ImportLocal) => self.start_legacy_patch(false),
+            // 高清素材的本地导入走 Android 的系统选择器。
+            #[cfg(target_os = "android")]
             (Some(Pane::Detail(Kind::HdArt)), ImportLocal) => {
                 self.close_update();
                 self.open_hd_prompt(super::hd_row::Prompt::current());

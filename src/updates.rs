@@ -1088,7 +1088,10 @@ pub fn import_tomoyo_zip(source: Option<PathBuf>) -> Result<()> {
         .name("import-tomoyo-zip".into())
         .spawn(move || {
             let result = (|| {
+                // `Selected` 析构时会清掉暂存目录，必须活到安装结束。
+                #[cfg(target_os = "android")]
                 let selection;
+                #[cfg(target_os = "android")]
                 let path = match source {
                     Some(path) => path,
                     None => {
@@ -1099,6 +1102,11 @@ pub fn import_tomoyo_zip(source: Option<PathBuf>) -> Result<()> {
                         selection = picked;
                         selection.paths[0].clone()
                     }
+                };
+                // 桌面端没有系统文件选择器：必须由调用方给出路径。
+                #[cfg(not(target_os = "android"))]
+                let Some(path) = source else {
+                    anyhow::bail!("桌面端请通过文件路径导入《智代 After》资源包")
                 };
                 bundle::install(&[Package {
                     path,

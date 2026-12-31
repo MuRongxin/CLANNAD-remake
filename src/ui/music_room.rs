@@ -111,6 +111,36 @@ impl State {
             .filter(|i| !self.only_heard || self.heard.contains(tracks()[*i].theme))
             .collect()
     }
+
+    /// 无障碍投影用：当前筛选下窗口内的曲目（键 = 曲目序号）。
+    ///
+    /// 被「只听过的」筛掉的曲目不在画面上，因此既不导出也不计入集合总数。
+    /// **只为窗口内的曲目构造字符串**。
+    pub(super) fn a11y_list(&self, window: Option<usize>) -> super::a11y::ListWindow {
+        let visible = self.visible_tracks();
+        let total = visible.len();
+        let anchor = self.offset;
+        let (offset, end) = super::a11y::a11y_window(total, anchor, window);
+        let rows = visible[offset..end]
+            .iter()
+            .map(|&index| {
+                let track = &tracks()[index];
+                let seconds = track.duration_ms / 1000;
+                (
+                    index.to_string(),
+                    track.title.to_owned(),
+                    format!("{}:{:02}", seconds / 60, seconds % 60),
+                )
+            })
+            .collect();
+        super::a11y::ListWindow {
+            total,
+            anchor,
+            offset,
+            rows,
+            focus: visible.contains(&self.current).then(|| self.current.to_string()),
+        }
+    }
     fn reveal(&mut self) {
         let items = self.visible_tracks();
         if let Some(pos) = items.iter().position(|i| *i == self.current) {

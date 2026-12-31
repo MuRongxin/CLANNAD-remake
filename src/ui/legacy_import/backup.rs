@@ -16,6 +16,7 @@ pub(super) struct Backup {
     pub message: String,
 }
 
+#[cfg(target_os = "android")]
 fn choose(work: Work, export: bool) -> anyhow::Result<Outcome> {
     if export {
         let prefix = if work.after {
@@ -37,6 +38,12 @@ fn choose(work: Work, export: bool) -> anyhow::Result<Outcome> {
         };
         Ok(Outcome::Ready(work.preview(&selection.paths[0])?))
     }
+}
+
+/// 桌面端没有系统文件选择器：存档备份的导入/导出只在 Android 上提供。
+#[cfg(not(target_os = "android"))]
+fn choose(_work: Work, _export: bool) -> anyhow::Result<Outcome> {
+    anyhow::bail!("桌面端暂不支持在此导入或导出存档备份")
 }
 
 impl Ui {

@@ -151,6 +151,7 @@ impl Ui {
     // Synchronous entry for startup checks and tools that inspect the result immediately.
     pub fn load(&mut self, slot: usize) {
         self.loader.cancel();
+        self.a11y_load_slot = Some(slot);
         let result = self.restore_request(self.slot(slot)).prepare(|| false);
         self.finish_load(result);
     }
@@ -190,6 +191,7 @@ impl Ui {
     }
 
     fn finish_load(&mut self, result: Result<Prepared>) {
+        let slot = self.a11y_load_slot.take();
         let restored = result.and_then(|mut load| {
             let saved = &mut load.saved;
             self.engine.restore_position(saved)?;
@@ -238,8 +240,12 @@ impl Ui {
                 } else if self.view != View::Title {
                     self.notify("已回到存档位置");
                 }
+                self.a11y_cue_load(slot, true);
             }
-            Err(error) => self.notify(format!("读取失败：{error}")),
+            Err(error) => {
+                self.notify(format!("读取失败：{error}"));
+                self.a11y_cue_load(slot, false);
+            }
         }
     }
 }

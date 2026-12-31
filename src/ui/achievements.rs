@@ -269,6 +269,16 @@ impl State {
         CATALOG.iter().find(|item| item.id == id)
     }
 
+    /// 无障碍播报用：当前展示的成就 id（没有提示时为 `None`）。零分配，供边沿检测。
+    pub(super) fn a11y_notice_id(&self) -> Option<u8> {
+        self.visible_notice().map(|item| item.id)
+    }
+
+    /// 无障碍播报用：当前展示的成就标题。
+    pub(super) fn a11y_notice_title(&self) -> Option<String> {
+        self.visible_notice().map(|item| item.title.clone())
+    }
+
     pub(super) fn close_memory(&mut self) -> bool {
         std::mem::take(&mut self.browser.memory)
     }

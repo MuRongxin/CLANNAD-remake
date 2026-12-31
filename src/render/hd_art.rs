@@ -197,6 +197,8 @@ impl Manifest {
 }
 
 struct Layer {
+    /// 只有 Android 的 APK 流式层带代际；桌面端的层永远来自本地文件。
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
     generation: Option<(i64, u32)>,
     path: PathBuf,
     entry: Entry,
@@ -214,6 +216,7 @@ impl Layer {
 
     fn decode(&self, edge: u32, cancelled: &impl Fn() -> bool) -> Result<Option<RgbaImage>> {
         let entry = &self.entry;
+        #[cfg(target_os = "android")]
         let bytes = if let Some((generation, zip_scale)) = self.generation {
             let path = self.path.to_str().context("无效路径")?;
             let Some(data) = android::read(generation, zip_scale, path, entry.bytes, cancelled)?
@@ -224,6 +227,8 @@ impl Layer {
         } else {
             self.bytes()?
         };
+        #[cfg(not(target_os = "android"))]
+        let bytes = self.bytes()?;
         if cancelled() {
             return Ok(None);
         }

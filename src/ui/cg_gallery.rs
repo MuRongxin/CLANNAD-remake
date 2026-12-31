@@ -271,6 +271,36 @@ impl State {
             .filter_map(|(i, g)| g.frames.iter().any(|id| self.matches(id)).then_some(i))
             .collect()
     }
+
+    /// 无障碍投影用：当前筛选下窗口内的分组（键 = 分组序号）。
+    ///
+    /// 被人物/收藏筛选掉的分组不在画面上，因此既不导出也不计入集合总数。
+    /// 张数用 `visible_frames_of`：按整组总帧数播报等于告诉玩家「这里还有
+    /// 你没解锁的图」，与防剧透规则自相矛盾。
+    pub(super) fn a11y_list(&self, window: Option<usize>) -> super::a11y::ListWindow {
+        let visible = self.visible_groups();
+        let total = visible.len();
+        let anchor = self.offset;
+        let (offset, end) = super::a11y::a11y_window(total, anchor, window);
+        let rows = visible[offset..end]
+            .iter()
+            .map(|&index| {
+                let group = &ALBUM.groups[index];
+                (
+                    index.to_string(),
+                    group.title.to_owned(),
+                    format!("{} 张", self.visible_frames_of(index).len()),
+                )
+            })
+            .collect();
+        super::a11y::ListWindow {
+            total,
+            anchor,
+            offset,
+            rows,
+            focus: visible.contains(&self.group).then(|| self.group.to_string()),
+        }
+    }
     fn has_content(&self) -> bool {
         self.frame_visible(self.group, self.frame)
     }

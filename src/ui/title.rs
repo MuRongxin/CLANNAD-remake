@@ -402,6 +402,11 @@ impl TitleState {
             (self.ready() && self.has_focus).then_some(self.selection)
         }
     }
+
+    /// 无障碍投影用：标题菜单当前聚焦第几项（没有焦点时为 `None`）。
+    pub(super) fn a11y_focus(&self) -> Option<usize> {
+        self.focused()
+    }
 }
 
 const MENU_ITEMS: [(Word, Action); 6] = [
@@ -468,6 +473,11 @@ impl Ui {
             .copied()
             .unwrap_or(0)
             .clamp(0, orbs::COUNT as i32) as usize
+    }
+
+    /// 无障碍播报用：标题页光玉「已点亮 / 总数」。
+    pub(super) fn title_orb_counts(&self) -> (usize, usize) {
+        (self.title_orb_count(), orbs::COUNT)
     }
     pub(super) fn start_title_audio(&mut self) {
         if self.book.linked {

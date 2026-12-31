@@ -55,6 +55,7 @@ mod text;
 mod title;
 mod toast;
 mod timeline;
+mod a11y;
 pub(crate) use timeline::navigator::texture as timeline_navigation_texture;
 
 const INK: [u8; 4] = [35, 51, 57, 255];
@@ -274,6 +275,11 @@ pub struct Ui {
     loader: restore::Loader,
     lookahead: stage::Lookahead,
     pending_read_count: u8,
+    /// 无障碍状态。休眠态下恒为 `None`：不构造语义树、不分配堆内存、
+    /// 不初始化 TTS、不响应任何单字母无障碍快捷键。
+    a11y: Option<a11y::State>,
+    /// 正在读取的存档槽位（无障碍播报「已读取第 N 号存档」用）。
+    a11y_load_slot: Option<usize>,
 }
 pub(crate) struct LoadedStory {
     engine: Engine,
@@ -482,6 +488,8 @@ impl Ui {
             loader: Default::default(),
             lookahead: Default::default(),
             pending_read_count: 0,
+            a11y: None,
+            a11y_load_slot: None,
         })
     }
     pub(crate) fn notify(&mut self, text: impl Into<String>) {
@@ -726,6 +734,7 @@ impl Ui {
     pub fn save(&mut self, slot: usize) {
         if self.director.gate == clannad_remake::direction::Gate::Ready {
             self.notify("开始阅读后再保存");
+            self.a11y_cue_save(slot, false);
             return;
         }
         match self.write_slot(slot) {
@@ -738,8 +747,12 @@ impl Ui {
                     }
                     self.notify(format!("已保存到存档 {slot:02}"));
                 }
+                self.a11y_cue_save(slot, true);
             }
-            Err(error) => self.notify(format!("保存失败：{error}")),
+            Err(error) => {
+                self.notify(format!("保存失败：{error}"));
+                self.a11y_cue_save(slot, false);
+            }
         }
     }
     fn resume_story_view(&mut self) {
@@ -759,6 +772,24 @@ impl Ui {
         }
     }
     pub fn perform(&mut self, action: Action) -> Signal {
+        // 引擎位置被回退、读档或跳转改写：下一帧必须重新进入台词节点。
+        // 只清 `line` 不够——回退再前进会回到同一个节点 id，换行检测会漏掉这一次。
+        if matches!(
+            action,
+            Action::Rollback
+                | Action::Load(_)
+                | Action::Jump(_)
+                | Action::HistoryJump(_)
+                | Action::FinishHistoryJump
+                | Action::Calendar(_)
+                | Action::Continue
+                | Action::Start(_)
+                | Action::StartAfterStory
+                | Action::TomoyoAfter
+                | Action::ReturnToMain
+        ) {
+            self.a11y_reset_line();
+        }
         if self.bridge.is_some() && !matches!(action, Action::Quit | Action::Fullscreen) {
             return Signal::None;
         }
@@ -766,6 +797,7 @@ impl Ui {
             match action {
                 Action::Back => {
                     self.loader.cancel();
+                    self.a11y_load_slot = None;
                     self.notify("已取消读取");
                     return Signal::None;
                 }
@@ -1138,7 +1170,10 @@ impl Ui {
             Action::Save(slot) if self.view == View::Save => self.request_archive(slot),
             Action::Load(0) if self.view == View::Load => self.request_archive(0),
             Action::Save(slot) => self.save(slot),
-            Action::Load(slot) => self.load_progress(self.slot(slot)),
+            Action::Load(slot) => {
+                self.a11y_load_slot = Some(slot);
+                self.load_progress(self.slot(slot))
+            }
             Action::Auto => {
                 self.automatic = !self.automatic;
                 if self.automatic && self.settings.clean_reading {
@@ -1318,6 +1353,9 @@ impl Ui {
                     other_hd_art: self.settings.other_hd_art,
                     other_original_art: self.settings.other_original_art,
                     other_cast: self.settings.other_cast,
+                    // 无障碍配置不在任何可见设置页里：整体重置不能把视障玩家的朗读
+                    // 配置一起抹掉，否则等于把人锁回无声状态。重置入口在无障碍面板。
+                    accessibility: self.settings.accessibility,
                     ..Settings::default()
                 };
                 self.font_preferences = FontPreferences::default();
@@ -1588,6 +1626,9 @@ impl Ui {
             _ if self.navigation.contains(&View::Pause) => MusicContext::Pause,
             _ => MusicContext::Scene,
         };
+        // 朗读通道占用必须先于混音：180 ms BGM ducking 与 `Auto` 等待都靠它。
+        // 休眠态下这一步只有一次 `is_none()` 判断。
+        self.a11y_tick();
         self.audio.update_mix(delta, music_context);
         if matches!(self.view, View::Play | View::End) && !self.review_mode {
             self.achievements.tick_notice(delta, !self.settings.no_window_animation);
@@ -1631,7 +1672,7 @@ impl Ui {
         let due = if let Some(ms) = timed.filter(|_| self.director.state.effects.preserve_scene_voice) {
             self.director.now_ms.saturating_sub(self.director.state.message_started_ms) >= ms
         } else {
-            !self.audio.speaking() && self.line_completed_ms.is_some_and(|completed| {
+            !self.audio.speaking_or_narrating() && self.line_completed_ms.is_some_and(|completed| {
                 self.director.now_ms.saturating_sub(completed) >= timed.unwrap_or_else(|| self.settings.auto_wait_ms(count))
             })
         };
@@ -2057,6 +2098,14 @@ impl Ui {
     }
 
     pub fn frame(&mut self) -> Frame {
+        let frame = self.draw_frame();
+        // 语义投影放在绘制之后：`self.buttons` 与 `frame.text` 都是当前帧数据。
+        // 休眠态下这一步只有一次 `is_none()` 判断。
+        self.a11y_project(&frame);
+        frame
+    }
+
+    fn draw_frame(&mut self) -> Frame {
         if self.bridge.is_some() {
             return self.bridge_frame(None);
         }
@@ -2678,7 +2727,79 @@ mod tests {
     pub(super) fn temporary_ui(label: &str) -> (Ui, PathBuf) {
         let path =
             std::env::temp_dir().join(format!("clannad-direction-{label}-{}", std::process::id()));
+        // 每个用例独占一个干净的目录：既不会读到上一次运行的残留设置，
+        // 也保证结尾的 `remove_dir_all(path).unwrap()` 一定有东西可删。
+        let _ = std::fs::remove_dir_all(&path);
+        std::fs::create_dir_all(&path).unwrap();
         (Ui::new(path.clone()).unwrap(), path)
+    }
+    #[test]
+    fn resetting_all_settings_keeps_the_accessibility_configuration() {
+        let (mut ui, path) = temporary_ui("reset-keeps-a11y");
+        ui.settings.accessibility.mode = crate::settings::AccessibilityMode::SelfVoicing;
+        ui.settings.accessibility.tts_rate = 1.8;
+        ui.settings.accessibility.earcons = false;
+        ui.settings.text_speed = 90.;
+        ui.perform(Action::ResetSettings);
+        // 可见设置回到默认，无障碍配置原样保留。
+        assert_eq!(ui.settings.text_speed, Settings::default().text_speed);
+        assert_eq!(
+            ui.settings.accessibility.mode,
+            crate::settings::AccessibilityMode::SelfVoicing
+        );
+        assert_eq!(ui.settings.accessibility.tts_rate, 1.8);
+        assert!(!ui.settings.accessibility.earcons);
+        std::fs::remove_dir_all(path).unwrap();
+    }
+    #[test]
+    fn automatic_reading_waits_for_the_narration_channel() {
+        fn advance_ms(ui: &mut Ui, ms: u64) {
+            ui.last_tick = Instant::now() - Duration::from_millis(ms);
+            ui.update();
+        }
+        let (mut ui, path) = temporary_ui("auto-waits-for-narration");
+        ui.view = View::Play;
+        ui.director = Director::parse(
+            r#"{"steps":[
+            {"kind":"message","node_id":"chapter1.00700"},
+            {"kind":"message","node_id":"chapter1.00810"},
+            {"kind":"message","node_id":"chapter1.00860"}
+        ]}"#,
+        )
+        .unwrap();
+        let cues = ui.director.tick(0);
+        ui.apply_cues(cues);
+        assert_eq!(ui.engine.node().id, "chapter1.00700");
+        ui.automatic = true;
+        ui.reveal_all = true;
+        // 等待时间固定成 100 ms，测试不依赖默认档位。
+        ui.settings.auto_speed = 2;
+
+        // 朗读占用期间：等再久也不自动翻页。
+        ui.audio.set_narrating(1, true);
+        assert!(ui.audio.speaking_or_narrating());
+        for _ in 0..5 {
+            advance_ms(&mut ui, 1_000);
+        }
+        assert_eq!(
+            ui.engine.node().id,
+            "chapter1.00700",
+            "朗读占用期间绝不自动翻页"
+        );
+
+        // 朗读释放且等待时间已过：正常推进到下一句。
+        ui.audio.set_narrating(1, false);
+        assert!(!ui.audio.speaking_or_narrating());
+        advance_ms(&mut ui, 1_000);
+        assert_eq!(ui.engine.node().id, "chapter1.00810");
+
+        // 下一句从零开始计时：等待时间没到不翻页，过了才翻。
+        ui.reveal_all = true;
+        advance_ms(&mut ui, 16);
+        assert_eq!(ui.engine.node().id, "chapter1.00810", "等待时间没到不翻页");
+        advance_ms(&mut ui, 400);
+        assert_eq!(ui.engine.node().id, "chapter1.00860");
+        std::fs::remove_dir_all(path).unwrap();
     }
     #[test]
     fn story_music_skip_and_restore_respect_scripted_silence() {

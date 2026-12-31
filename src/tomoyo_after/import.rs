@@ -30,8 +30,10 @@ pub fn edition() -> Result<PathBuf> {
 }
 
 // Keep the previous verified import until the replacement is fully validated.
+#[cfg(any(target_os = "android", test))]
 pub(super) struct Staging(pub PathBuf);
 const COPYING: &str = ".copying";
+#[cfg(any(target_os = "android", test))]
 impl Drop for Staging {
     fn drop(&mut self) {
         if !self.0.as_os_str().is_empty() {
@@ -42,6 +44,7 @@ impl Drop for Staging {
 
 // discover() stores canonical paths. Android can expose the same app files
 // through /data/data and /data/user/0, so compare canonical paths here too.
+#[cfg(any(target_os = "android", test))]
 fn reserve_import_slot(parent: &Path, saved: &Path) -> Result<Staging> {
     fs::create_dir_all(parent)?;
     ensure!(!parent.is_symlink(), "原版资源缓存目录无效");
@@ -93,6 +96,8 @@ pub(super) fn finish_import(parent: &Path, installed: &Path) {
     }
 }
 
+/// 从系统目录选择器给出的原版资源树复制所需文件（Android SAF 专用）。
+#[cfg(target_os = "android")]
 pub(super) fn import_tree(
     tree: PathBuf,
     saved: &Path,

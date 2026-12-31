@@ -127,6 +127,57 @@ impl Timeline {
         start.elapsed().checked_sub(Duration::from_millis(180))
     }
 
+    /// 无障碍投影用：全部剧情节点 + 真实可见性 + 当前窗口起点。
+    ///
+    /// 可见性完全复用既有规则，一条都不放宽：折叠隐藏（`self.visible`）与
+    /// 防剧透护盾（`explore.shield` 且玩家没走过）都算隐藏。隐藏节点既不导出
+    /// 也不计入集合总数——把它们算进 `size_of_set` 等于剧透「这里还有你没看过的东西」。
+    pub(super) fn a11y_list(&self, window: Option<usize>) -> super::a11y::ListWindow {
+        let node_count = MAP.nodes.len();
+        let computed;
+        let folded: &[bool] = if self.visible.len() == node_count {
+            &self.visible
+        } else {
+            computed = MAP.visible(&self.folded);
+            &computed
+        };
+        let shown = |index: usize| {
+            folded.get(index).copied().unwrap_or(false)
+                && !(self.explore.shield && !self.bookmarks.contains_key(&index))
+        };
+        // 可见性逐条判定，但**字符串只为窗口内的条目构造**：6,700 个剧情节点
+        // 逐帧克隆标题与日期，等于给无障碍模式白加一份与列表长度成正比的堆开销。
+        let visible: Vec<usize> = (0..node_count).filter(|&index| shown(index)).collect();
+        let total = visible.len();
+        // 窗口起点锚在玩家当前看着的节点上：选中 > 锚点 > 当前节点。
+        let anchor_index = self
+            .selected
+            .or_else(|| self.anchor.map(|(index, _)| index))
+            .unwrap_or(self.current)
+            .min(node_count.saturating_sub(1));
+        let anchor = visible.partition_point(|&index| index < anchor_index);
+        let (offset, end) = super::a11y::a11y_window(total, anchor, window);
+        let rows = visible[offset..end]
+            .iter()
+            .map(|&index| {
+                let node = &MAP.nodes[index];
+                // 路线名来自既有目录：只补路线，日期仍取节点自己的，绝不编造章节名。
+                let value = match chapter_and_route(&node.entry_message) {
+                    Some((_, route)) => format!("{} · {}", node.date, route),
+                    None => node.date.clone(),
+                };
+                (index.to_string(), node.title.clone(), value)
+            })
+            .collect();
+        super::a11y::ListWindow {
+            total,
+            anchor,
+            offset,
+            rows,
+            focus: shown(anchor_index).then(|| anchor_index.to_string()),
+        }
+    }
+
     pub(super) fn hint_selected(&self, engine: &Engine, frame: &mut Frame) {
         let Some(i) = self.selected else { return };
         if self.hidden(i) || (!self.details && self.entry.confirmed().is_none()) { return; }

@@ -82,18 +82,28 @@ fn prepare(saved: &Path, retry: bool, progress: import::Progress) -> Result<Opti
             presentation,
         }));
     }
+    #[cfg(target_os = "android")]
     let mut staging = None;
     let dir = match locate(saved, retry) {
         Some(p) => p,
         None => {
-            progress("请选择《智代 After》原版目录，将复制所需资源到应用内");
-            let Some(tree) = crate::android_updates::choose_original()? else {
-                return Ok(None);
-            };
-            let stage = import::import_tree(tree, saved, &edition, progress)?;
-            let dir = stage.0.clone();
-            staging = Some(stage);
-            dir
+            // Android 用系统目录选择器把原版资源树复制进应用内。
+            #[cfg(target_os = "android")]
+            {
+                progress("请选择《智代 After》原版目录，将复制所需资源到应用内");
+                let Some(tree) = crate::android_updates::choose_original()? else {
+                    return Ok(None);
+                };
+                let stage = import::import_tree(tree, saved, &edition, progress)?;
+                let dir = stage.0.clone();
+                staging = Some(stage);
+                dir
+            }
+            // 桌面端没有目录选择器：只能靠已记录的目录路径。
+            #[cfg(not(target_os = "android"))]
+            anyhow::bail!(
+                "桌面端无法选择《智代 After》原版目录，请把目录路径写入 tomoyo-after.json 后重试"
+            )
         }
     };
     let base = render::TV_ENDING_TEXTURE + clannad_remake::movies::TV_ENDING_COUNT;
@@ -103,6 +113,7 @@ fn prepare(saved: &Path, retry: bool, progress: import::Progress) -> Result<Opti
         base,
         progress,
     )?;
+    #[cfg(target_os = "android")]
     if let Some(mut stage) = staging {
         stage.0.clear();
     }
@@ -242,6 +253,8 @@ impl Works {
         }
         after.initialize_book(presentation);
         ui.audio.suspend_title();
+        // 只有 Android 需要在换书时停用输出流。
+        #[cfg(target_os = "android")]
         ui.audio.set_stream_active(false);
         after.start_audio();
         if ui.at_after_prompt() {
@@ -262,6 +275,7 @@ impl Works {
         ui.restore_shared_settings(&after);
         drop(after);
         ui.clear_held_inputs();
+        #[cfg(target_os = "android")]
         if !ui.audio.set_stream_active(true) {
             ui.start_audio();
         }

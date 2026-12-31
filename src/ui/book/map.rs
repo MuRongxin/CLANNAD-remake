@@ -750,3 +750,48 @@ mod tests {
         assert_eq!(map.bookmark(), None);
     }
 }
+/// 无障碍投影：追加篇章时间线的场景列表。
+///
+/// 可见性完全复用既有防剧透护盾：护盾开着且玩家没走过的场景一律隐藏，
+/// 既不导出也不计入集合总数。
+impl Map {
+    pub(in crate::ui) fn a11y_list(&self, window: Option<usize>) -> crate::ui::a11y::ListWindow {
+        let shown = |scene: &Scene| !self.shield || scene.visit.is_some();
+        // 可见性逐条判定，但**字符串只为窗口内的场景构造**。
+        let visible: Vec<usize> = (0..self.scenes.len())
+            .filter(|&index| shown(&self.scenes[index]))
+            .collect();
+        let total = visible.len();
+        // 窗口起点锚在当前屏幕上最靠左的那张卡片上。
+        let anchor_index = self
+            .path
+            .first()
+            .map(|card| card.scene)
+            .unwrap_or(self.selected)
+            .min(self.scenes.len().saturating_sub(1));
+        let anchor = visible.partition_point(|&index| index < anchor_index);
+        let (offset, end) = crate::ui::a11y::a11y_window(total, anchor, window);
+        let rows = visible[offset..end]
+            .iter()
+            .map(|&index| {
+                let scene = &self.scenes[index];
+                (
+                    index.to_string(),
+                    scene.label(self.shield).to_owned(),
+                    scene.date.clone(),
+                )
+            })
+            .collect();
+        crate::ui::a11y::ListWindow {
+            total,
+            anchor,
+            offset,
+            rows,
+            focus: self
+                .scenes
+                .get(anchor_index)
+                .filter(|scene| shown(scene))
+                .map(|_| anchor_index.to_string()),
+        }
+    }
+}

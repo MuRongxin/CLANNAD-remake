@@ -13,6 +13,7 @@ import android.os.Bundle;
 import android.os.Process;
 import android.view.DisplayCutout;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -57,6 +58,49 @@ public final class GameActivity extends NativeActivity {
     /** 上屏要求下屏滚一格历史浮层。参数是「几格」，正数往下。 */
     void nudgeSubscreen(String steps) { subscreen.nudge(steps); }
     void notifySubscreenState(int state) { subscreenState(state); }
+    /**
+     * 无障碍宿主与内置 TTS。读屏没开时两者都是零开销：宿主 GONE，TTS 从不实例化。
+     *
+     * <p>宿主是 {@link android.view.View} 的子类，<b>绝不能</b>写在字段初始化器里：
+     * Activity 的字段初始化器跑在 {@code attachBaseContext()} 之前，此时
+     * {@code ContextWrapper.mBase} 还是 null，而 {@code View(Context)} 内部要取
+     * {@code getResources()} / {@code ViewConfiguration.get(context)}——普通玩家一启动
+     * 游戏就会吃到 {@link NullPointerException}。一律在 {@code onCreate()} 里构造。
+     */
+    private AccessibilityHost accessibility;
+    private final AccessibilitySpeech accessibilitySpeech = new AccessibilitySpeech(this);
+    /** 读屏状态变化（触摸浏览或语音反馈服务）。运行在 UI 线程，Rust 侧只入队。 */
+    static native void a11yScreenReaderState(boolean active);
+    /** 读屏对某个虚拟节点执行了动作；{@code customId} 为 -1 表示只有标准动作。 */
+    static native void a11yNodeAction(long nodeId, int action, int customId);
+    /** 内置 TTS 的一条播报结束：读完、报错与被打断都必须回调。 */
+    static native void a11ySpeechFinished(long generation);
+    /** Rust 在语义树脏变更时推来的整页快照（窗口物理像素）。 */
+    public void updateAccessibilityTree(String json) {
+        AccessibilityHost host = accessibility;
+        if (host != null) host.updateTree(json);
+    }
+    public void announceAccessibility(String text, boolean assertive) {
+        AccessibilityHost host = accessibility;
+        if (host != null) host.announce(text, assertive);
+    }
+    /**
+     * Rust 停用无障碍（面板切到「关闭」或读屏被关掉）时清掉 Java 侧残留的树。
+     * 不清的话 TalkBack 会永久停在一棵已经作废的面板树上，点哪都不动。
+     */
+    public void clearAccessibilityTree() {
+        AccessibilityHost host = accessibility;
+        if (host != null) host.clearTree();
+    }
+    /** 主屏无障碍激活时抑制副屏朗读：主屏的虚拟树已经完整表达了同一段对白。 */
+    public void setSubscreenAccessibilitySuppressed(boolean suppressed) {
+        subscreen.setAccessibilitySuppressed(suppressed);
+    }
+    public void speakAccessibility(long generation, String text, String lang,
+                                   float rate, float volume, boolean interrupt) {
+        accessibilitySpeech.speak(generation, text, lang, rate, volume, interrupt);
+    }
+    public void stopAccessibilitySpeech() { accessibilitySpeech.stop(); }
     private final OriginalAudio originalAudio = new OriginalAudio(this);
     public String openingAudioTool() { return getApplicationInfo().nativeLibraryDir + "/libclannad_op_audio.so"; }
     public String listOriginalResources(String uri, boolean artwork) throws Exception { return originalAudio.list(uri, artwork); }
@@ -395,6 +439,10 @@ public final class GameActivity extends NativeActivity {
         window.getDecorView().requestApplyInsets();
         window.getDecorView().post(this::enterFullscreen);
         subscreen.start();
+        // 宿主铺在内容区最上层（SurfaceView 之上、Dialog 之下），本身不画任何像素。
+        // 必须在 onCreate 里构造：字段初始化器早于 attachBaseContext，View 构造器会 NPE。
+        accessibility = new AccessibilityHost(this);
+        accessibility.attach((ViewGroup) findViewById(android.R.id.content));
     }
 
     private void enterFullscreen() {
@@ -477,6 +525,7 @@ public final class GameActivity extends NativeActivity {
         getWindow().getDecorView().removeCallbacks(refreshBudget);
         // A decoder may still be working after the last frame, before onStop.
         setArtworkBudget(0);
+        accessibilitySpeech.stop();
         subscreen.suspend();
         super.onPause();
     }
@@ -485,6 +534,9 @@ public final class GameActivity extends NativeActivity {
     protected void onResume() {
         super.onResume();
         refreshBudget.run();
+        // 进程可能在后台被换过读屏：回到前台必须重算一次。
+        AccessibilityHost host = accessibility;
+        if (host != null) host.refresh();
         subscreen.resume();
     }
 
@@ -493,6 +545,10 @@ public final class GameActivity extends NativeActivity {
         // Wake winit before NativeActivity waits for the Rust thread to return.
         requestExit();
         if (timelineSearch != null) timelineSearch.dismiss();
+        AccessibilityHost host = accessibility;
+        if (host != null) host.detach();
+        accessibility = null;
+        accessibilitySpeech.shutdown();
         subscreen.stop();
         getSystemService(InputManager.class).unregisterInputDeviceListener(controllerListener);
         originalAudio.close();

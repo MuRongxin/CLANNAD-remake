@@ -12,6 +12,12 @@ rust-version = "1.94"
 description = "A new cross-platform visual novel runtime and reimagined CLANNAD opening"
 
 [dependencies]
+# Platform-neutral accessibility IR shared by the Android and Windows backends.
+# Pure data structures (no_std + alloc), so it adds no platform or build tooling.
+accesskit = "0.25"
+# src/content.rs、src/content/q98.rs 与 src/tomoyo_after/media.rs 在所有平台上
+# 都内存映射已安装的追加篇章资源，不能只声明给 Android。
+memmap2 = "0.9"
 clannad-update = { path = "src/update" }
 encoding_rs = "0.8"
 anyhow = "1"
@@ -42,7 +48,6 @@ winit = { version = "0.30.13", features = ["android-native-activity"] }
 android-activity = "=0.6.0"
 rodio = { version = "0.23", default-features = false, features = ["vorbis", "wav", "noise"] }
 oboe = "0.6.1"
-memmap2 = "0.9"
 jni = "0.21.1"
 
 [build-dependencies]

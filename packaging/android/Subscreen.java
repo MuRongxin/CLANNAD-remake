@@ -47,9 +47,36 @@ final class Subscreen implements DisplayManager.DisplayListener {
     private boolean gameReady;
     private String latest;
     private boolean pending;
+    private boolean accessibilitySuppressed;
 
     Subscreen(GameActivity activity) {
         this.activity = activity;
+    }
+
+    /**
+     * 主屏无障碍激活时抑制副屏的朗读。
+     *
+     * <p>副屏是独立 Presentation：主屏的虚拟节点树已经完整表达了同一段对白与同一批选项，
+     * 不抑制的话 TalkBack 会把同一句话在两块屏上各念一遍，玩家听到的是自己和自己抢话。
+     * 视觉零改动：只改无障碍重要度，不碰任何像素、布局或文案。
+     */
+    void setAccessibilitySuppressed(boolean suppressed) {
+        activity.runOnUiThread(() -> {
+            accessibilitySuppressed = suppressed;
+            applyAccessibilitySuppression();
+        });
+    }
+
+    private void applyAccessibilitySuppression() {
+        int mode = accessibilitySuppressed
+                ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO;
+        if (view != null) view.setImportantForAccessibility(mode);
+        Presentation current = presentation;
+        if (current != null && current.getWindow() != null) {
+            View decor = current.getWindow().getDecorView();
+            if (decor != null) decor.setImportantForAccessibility(mode);
+        }
     }
 
     void start() {
@@ -192,6 +219,8 @@ final class Subscreen implements DisplayManager.DisplayListener {
             presentation = next;
             view = panel;
             next.show();
+            // 副屏可能在被抑制之后才打开：打开时也要按当前标志落地一次。
+            applyAccessibilitySuppression();
             publish(WAITING);
         } catch (RuntimeException e) {
             allowed = Display.INVALID_DISPLAY;

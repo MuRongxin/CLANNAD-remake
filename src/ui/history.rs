@@ -155,6 +155,48 @@ impl History {
     pub(super) fn toggle_languages(&mut self) {
         self.languages_open = !self.languages_open;
     }
+
+    /// 无障碍投影用：窗口内的已读行（键 = 行序号，与滚动位置无关）。
+    ///
+    /// 历史记录里的每一行玩家都已经看过，不存在防剧透隐藏，因此全部可见。
+    /// **只为窗口内的行构造字符串**：读屏树任意时刻最多暴露 ≤24 项。
+    pub(super) fn a11y_list(&self, window: Option<usize>) -> super::a11y::ListWindow {
+        let primary = primary_index(self.mode);
+        let total = self.rows.len();
+        let anchor = self.first_visible();
+        let (offset, end) = super::a11y::a11y_window(total, anchor, window);
+        let rows = self.rows[offset..end]
+            .iter()
+            .enumerate()
+            .map(|(index, row)| {
+                (
+                    (offset + index).to_string(),
+                    row.names[primary].clone(),
+                    row.lines[primary].clone(),
+                )
+            })
+            .collect();
+        super::a11y::ListWindow {
+            total,
+            anchor,
+            offset,
+            rows,
+            focus: self.focus.map(|index| index.to_string()),
+        }
+    }
+
+    /// 读屏当前聚焦的行；条目级动作（重听/继续/收藏）作用于它。
+    pub(super) fn a11y_focus(&self) -> Option<usize> {
+        self.focus
+    }
+
+    /// 指定行的配音 clip id。
+    ///
+    /// 条目级动作按**被操作的那一行**定位，不依赖可能为 `None` 的 `focus`：
+    /// 读屏焦点和游戏焦点是两回事。
+    pub(super) fn a11y_row_voice(&self, index: usize) -> Option<String> {
+        self.rows.get(index).and_then(|row| row.voice.clone())
+    }
 }
 
 fn return_arrow(f: &mut Frame, x: f32, y: f32, color: [f32; 4]) {

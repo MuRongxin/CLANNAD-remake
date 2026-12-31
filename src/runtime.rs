@@ -113,6 +113,15 @@ struct App {
     /// 下一次允许向下屏推送的时刻。副屏 20Hz 足够，没必要每帧跨一次 JNI。
     #[cfg(target_os = "android")]
     dualscreen_at: Instant,
+    /// 系统读屏（触摸浏览或语音反馈服务）当前是否开启。
+    ///
+    /// 播报路由靠它区分 `Auto`：检测到读屏就走系统通道，绝不再拉起内置 TTS。
+    #[cfg(target_os = "android")]
+    a11y_screen_reader: bool,
+    /// 上一次推给 Java 的「无障碍是否激活」。只在边沿上跨 JNI：
+    /// 休眠态必须零 JNI 推送，不能每帧都去问一次。
+    #[cfg(target_os = "android")]
+    a11y_reported: bool,
 }
 impl App {
     fn new(ui: Ui, smoke: bool) -> Self {
@@ -146,6 +155,10 @@ impl App {
             original_audio: Default::default(),
             #[cfg(target_os = "android")]
             dualscreen_at: Instant::now(),
+            #[cfg(target_os = "android")]
+            a11y_screen_reader: false,
+            #[cfg(target_os = "android")]
+            a11y_reported: false,
         }
     }
     fn signal(&mut self, signal: Signal, events: &ActiveEventLoop) {
@@ -578,6 +591,10 @@ impl ApplicationHandler for App {
                 self.signal(signal, events);
             }
             WindowEvent::RedrawRequested => {
+                // 保底消费一次待处理的无障碍事件：任何生命周期切换与冷启动顺序下
+                // 都不许把读屏状态或节点动作丢在队列里。
+                #[cfg(target_os = "android")]
+                self.apply_a11y_events(events);
                 #[cfg(target_os = "android")]
                 if !self.active || self.renderer.is_none() {
                     return;
@@ -606,6 +623,8 @@ impl ApplicationHandler for App {
                 let frame = if presenting {self.ui.frame()} else {self.ui.tomoyo_loading_frame(self.works.message())};
                 #[cfg(target_os = "android")]
                 self.publish_dualscreen();
+                #[cfg(target_os = "android")]
+                self.publish_accessibility(ignore_safe_area);
                 if let Some(renderer) = &mut self.renderer {
                     let ime_rect = self.ui.text_search_rect().map(|[x, y, w, h]| {
                         let (scale, ox, oy) = renderer.geometry(ignore_safe_area);
@@ -699,6 +718,119 @@ impl App {
             crate::dualscreen::android::set_state(0);
             static REPORTED: std::sync::Once = std::sync::Once::new();
             REPORTED.call_once(|| eprintln!("CLANNAD_SUBSCREEN_UNAVAILABLE {error:#}"));
+        }
+    }
+
+    /// 消费 Android 无障碍回调。
+    ///
+    /// JNI 回调线程只入队并唤醒事件循环；这里才碰 `Ui`，跨线程触碰 `Ui` 迟早
+    /// 会和渲染线程抢同一份状态。
+    #[cfg(target_os = "android")]
+    fn apply_a11y_events(&mut self, events: &ActiveEventLoop) {
+        use crate::a11y::android::AndroidEvent;
+        use crate::a11y::ids::NodeId;
+        use crate::settings::AccessibilityMode;
+        for event in crate::a11y::android::bridge::take() {
+            match event {
+                AndroidEvent::ScreenReaderChanged(active) => {
+                    self.a11y_screen_reader = active;
+                    if active {
+                        // `Off` 时即便检测到读屏也不激活：玩家明确关掉了。
+                        if self.ui.settings.accessibility.mode != AccessibilityMode::Off {
+                            self.ui.a11y_activate(crate::a11y::Activation::ScreenReaderDetected);
+                        }
+                    } else if self.ui.settings.accessibility.mode == AccessibilityMode::Auto {
+                        self.ui.a11y_deactivate();
+                        let _ = crate::a11y::android::bridge::stop_speech();
+                    }
+                }
+                AndroidEvent::NodeAction {
+                    node_id,
+                    action,
+                    custom_id,
+                } => {
+                    let signal = self
+                        .ui
+                        .a11y_perform_node_action(NodeId::from_raw(node_id), action, custom_id);
+                    self.signal(signal, events);
+                }
+                AndroidEvent::SpeechFinished { generation } => {
+                    self.ui.a11y_speech_finished(generation);
+                }
+            }
+        }
+    }
+
+    /// 把这一帧的无障碍产物推给 Java：耳标音、脏快照与播报。
+    ///
+    /// 休眠态下一步都不做：零语义树、零 JNI、零 TTS、零耳标音。
+    #[cfg(target_os = "android")]
+    fn publish_accessibility(&mut self, ignore_safe_area: bool) {
+        let active = self.ui.a11y_active();
+        if active != self.a11y_reported {
+            self.a11y_reported = active;
+            // 停用边沿：Java 侧必须清掉残留的树。玩家在面板里把输出模式切到「关闭」
+            // 而 TalkBack 还开着时，`AccessibilityHost` 自己不会重算激活状态，
+            // 不清就会留下一棵焦点还在、点哪都不动的幽灵面板树。
+            if !active {
+                let _ = crate::a11y::android::bridge::clear_tree();
+                let _ = crate::a11y::android::bridge::stop_speech();
+            }
+            // 主屏激活时抑制副屏：两屏各念一遍等于玩家自己和自己抢话。
+            let _ = crate::a11y::android::bridge::set_subscreen_suppressed(active);
+        }
+        if !active {
+            return;
+        }
+        for samples in self.ui.a11y_take_earcons() {
+            self.ui.audio.play_earcon(samples);
+        }
+        // 渲染器没就绪时绝不能先取快照：`a11y_take_snapshot` 会吃掉脏标记，
+        // 这一帧的树就永远推不出去了。
+        if let Some(geometry) = self.renderer.as_ref().map(|renderer| {
+            // 换算口径与 IME 坐标完全同源：分叉一次，读屏点击位置就错一次。
+            let (scale, ox, oy) = renderer.geometry(ignore_safe_area);
+            crate::a11y::android::Geometry::new(scale, ox, oy)
+        }) && let Some(snapshot) = self.ui.a11y_take_snapshot()
+        {
+            let json = crate::a11y::android::encode_snapshot(&snapshot, geometry);
+            if let Err(error) = crate::a11y::android::bridge::send_tree(&json) {
+                static REPORTED: std::sync::Once = std::sync::Once::new();
+                REPORTED.call_once(|| eprintln!("CLANNAD_A11Y_TREE_UNAVAILABLE {error:#}"));
+            }
+        }
+        let mode = self.ui.settings.accessibility.mode;
+        let screen_reader = self.a11y_screen_reader;
+        for announcement in self.ui.a11y_take_announcements() {
+            match crate::a11y::android::route(mode, screen_reader) {
+                crate::a11y::android::Route::Speech => {
+                    let request = crate::a11y::android::speech_request(
+                        &announcement,
+                        self.ui.settings.accessibility,
+                    );
+                    if let Err(error) = crate::a11y::android::bridge::speak(&request) {
+                        // 送不出去就必须立刻释放这一代的通道锁，否则 BGM ducking
+                        // 与 `Auto` 翻页会永远卡在「朗读还在出声」。
+                        self.ui.a11y_speech_finished(announcement.generation);
+                        static REPORTED: std::sync::Once = std::sync::Once::new();
+                        REPORTED.call_once(|| {
+                            eprintln!("CLANNAD_A11Y_SPEECH_UNAVAILABLE {error:#}")
+                        });
+                    }
+                }
+                crate::a11y::android::Route::Host => {
+                    let assertive = matches!(announcement.live, accesskit::Live::Assertive);
+                    if let Err(error) =
+                        crate::a11y::android::bridge::announce(&announcement.text, assertive)
+                    {
+                        static REPORTED: std::sync::Once = std::sync::Once::new();
+                        REPORTED.call_once(|| {
+                            eprintln!("CLANNAD_A11Y_ANNOUNCE_UNAVAILABLE {error:#}")
+                        });
+                    }
+                }
+                crate::a11y::android::Route::Drop => {}
+            }
         }
     }
 
@@ -938,6 +1070,12 @@ impl App {
             self.ui.timeline_pinch(pinch);
         }
         if let Some(tap) = gesture.tap
+            // 系统读屏激活时双指轻点是 TalkBack 的手势：不能再让游戏把它当成
+            // 「隐藏对话框」，否则读屏玩家一划就把自己正在听的台词关掉。
+            // 只开内置自发声、没开 TalkBack 的玩家不受影响：那双指轻点仍归游戏。
+            && !(matches!(tap, crate::touch::Tap::TwoFingers)
+                && self.a11y_screen_reader
+                && self.ui.a11y_active())
             && self.ui.apply_dialogue_tap(tap)
         {
             self.touch = None;
@@ -1074,6 +1212,63 @@ extern "system" fn Java_org_springhill_clannadremake_GameActivity_subscreenComma
     }
 }
 
+/// 读屏状态变化（触摸浏览或语音反馈服务）。运行在 Java UI 线程，只入队。
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+extern "system" fn Java_org_springhill_clannadremake_GameActivity_a11yScreenReaderState(
+    _env: jni::JNIEnv,
+    _class: jni::objects::JClass,
+    active: jni::sys::jboolean,
+) {
+    crate::a11y::android::bridge::push(crate::a11y::android::AndroidEvent::ScreenReaderChanged(
+        active != 0,
+    ));
+}
+
+/// 读屏对某个虚拟节点执行了动作。`custom_id` 为 `-1` 表示只有标准动作。
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+extern "system" fn Java_org_springhill_clannadremake_GameActivity_a11yNodeAction(
+    _env: jni::JNIEnv,
+    _class: jni::objects::JClass,
+    node_id: jni::sys::jlong,
+    action: jni::sys::jint,
+    custom_id: jni::sys::jint,
+) {
+    use crate::a11y::android::{action_from_code, AndroidEvent, NO_CUSTOM_ACTION};
+    let Some(action) = action_from_code(action) else {
+        return;
+    };
+    // Java 侧 `Json.id` 保留完整无符号 64 位位模式：最高位为 1 的节点 id 传过来是负的
+    // jlong，必须原样按位重解释，不能当成「非法」丢掉。只有 0 永远不是合法节点 id
+    // （`NodeId::root` 至少带 `view::WINDOW` 位段），用它当哨兵。
+    if node_id == 0 {
+        return;
+    }
+    crate::a11y::android::bridge::push(AndroidEvent::NodeAction {
+        node_id: node_id as u64,
+        action,
+        custom_id: (custom_id != NO_CUSTOM_ACTION).then_some(custom_id),
+    });
+}
+
+/// 内置 TTS 的一条播报结束。成功、失败与被打断都必须回调：
+/// 漏一条就等于永久泄漏 Rust 侧的 `audio.narrating()` 通道锁。
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+extern "system" fn Java_org_springhill_clannadremake_GameActivity_a11ySpeechFinished(
+    _env: jni::JNIEnv,
+    _class: jni::objects::JClass,
+    generation: jni::sys::jlong,
+) {
+    if generation < 0 {
+        return;
+    }
+    crate::a11y::android::bridge::push(crate::a11y::android::AndroidEvent::SpeechFinished {
+        generation: generation as u64,
+    });
+}
+
 // Android synchronously waits for lifecycle acknowledgements. Keep polling while
 // the 100k-node story and direction indexes are being prepared on a worker.
 #[cfg(target_os = "android")]
@@ -1115,6 +1310,7 @@ impl ApplicationHandler for AndroidStartup {
             if BACK_REQUESTED.swap(false, std::sync::atomic::Ordering::AcqRel) {
                 game.android_back(events);
             }
+            game.apply_a11y_events(events);
             game.apply_subscreen_commands(events);
             if let Some(renderer) = &game.renderer { renderer.window.request_redraw(); }
             return;
@@ -1134,6 +1330,11 @@ impl ApplicationHandler for AndroidStartup {
                 if BACK_REQUESTED.swap(false, std::sync::atomic::Ordering::AcqRel) {
                     game.android_back(events);
                 }
+                // 启动期间入队的读屏状态必须在这里消费掉：`AccessibilityHost.attach()`
+                // 远早于十万行剧情加载完，冷启动时那一次 `a11yScreenReaderState(true)`
+                // 已经躺在队列里。不在这里取，盲人玩家开着 TalkBack 打开游戏会整局休眠。
+                game.apply_a11y_events(events);
+                game.apply_subscreen_commands(events);
                 self.game = Some(game);
             }
             Err(error) => {

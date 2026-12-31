@@ -1,3 +1,4 @@
+mod a11y;
 mod audio;
 mod movie_stream;
 mod bindings;
