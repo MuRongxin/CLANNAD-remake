@@ -4,7 +4,7 @@
 
 # CLANNAD Remake
 
-**学园篇 · After Story · 智代 After**　—　*从樱花坡道上的相遇开始*
+**学园篇 · After Story**　—　*从樱花坡道上的相遇开始*
 
 <p>
   <strong>简体中文</strong>　|　<a href="README.en.md">English</a>
@@ -23,9 +23,6 @@
   <a href="#从源码构建">
     <img src="https://img.shields.io/badge/Built%20with-Rust%202024%20%C2%B7%20wgpu-CE422B?style=flat-square&logo=rust&logoColor=white" alt="Rust">
   </a>
-  <a href="https://github.com/MuRongxin/CLANNAD-remake/releases/tag/expansion-tomoyo-after-r1">
-    <img src="https://img.shields.io/badge/追加篇章-智代%20After-7C6FD6?style=flat-square" alt="智代 After">
-  </a>
 </p>
 
 <p>
@@ -33,7 +30,7 @@
   <a href="#首次启动">首次启动</a>　·　
   <a href="#阅读与鉴赏">阅读与鉴赏</a>　·　
   <a href="#游戏美术与高清素材">游戏美术与高清素材</a>　·　
-  <a href="#追加篇章与在线更新">追加篇章与更新</a>　·　
+  <a href="#在线更新">在线更新</a>　·　
   <a href="#从源码构建">从源码构建</a>
 </p>
 
@@ -50,7 +47,7 @@
 > [!IMPORTANT]
 > **CLANNAD Remake 不包含《CLANNAD》原作的任何游戏资源文件，必须配合正版原版游戏使用**（目前支持官方中文版）。
 >
-> 本项目是由玩家使用 **Rust** 重写剧情引擎与界面的非官方开源扩展，提供全套重绘美术、中日双语、全域剧情时间线、本地成就、统一签名更新以及独立追加篇章《智代 After》。
+> 本项目是由玩家使用 **Rust** 重写剧情引擎与界面的非官方开源扩展，提供全套重绘美术、中日双语、全域剧情时间线、本地成就与统一签名更新。
 
 ---
 
@@ -79,8 +76,8 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <strong>🌸 独立追加篇章《智代 After》</strong><br>
-      通关本篇智代故事后于「特别收录」开启，独立存档、独立时间线与独立鉴赏进度，支持在线安装与增量更新。
+      <strong>🏆 本地成就与原版存档迁移</strong><br>
+      内置本地成就记录、音乐室与 CG 鉴赏，支持导入原版游戏进度，并通过加密 ZIP 一键导出或恢复存档备份。
     </td>
     <td width="50%" valign="top">
       <strong>🔄 签名热更新与 P2P 加速下载</strong><br>
@@ -146,7 +143,7 @@
 | **Config → 系统 → 手柄** | 方向键 / 左摇杆导航、右摇杆滚动；支持自定义按键映射、摇杆死区与滚动速度，随时切回键鼠。 |
 | **阅读工具条 → 历史** | 浏览已读台词，单击重听原作配音，或直接从任意一句继续阅读。 |
 | **Timeline** | 从标题页打开剧情时间线，总览 6,700 个场景与 310 处选择；单击看详情，双击从该节点游玩。 |
-| **Extras** | 收录音乐鉴赏、CG 鉴赏、本地成就、原版进度导入 / 存档备份管理、制作人员与《智代 After》入口。 |
+| **Extras** | 收录音乐鉴赏、CG 鉴赏、本地成就、原版进度导入 / 存档备份管理与制作人员。 |
 
 <details>
 <summary><strong>常用操作与快捷键</strong></summary>
@@ -220,22 +217,13 @@
 
 ---
 
-## 追加篇章与在线更新
-
-### 追加篇章：《智代 After》
-
-- **解锁条件**：必须先结束本篇**智代故事**，之后才能从 **「特别收录 → 智代 After」** 进入。
-- **安装方式**：在 **「环境设置 → 系统 → 检查更新 → 追加篇章」** 中一键在线下载安装，或提前下载 [完整扩展包 ZIP][expansion-tomoyo-after] 在同一页面选择离线安装。
-- **原版资源**：首次进入时需要自备含 `SEEN.TXT` 的《智代 After》RealLive 原版安装目录（支持中文版与日文原版）。
-- **独立隔离**：本篇与《智代 After》的存档、时间线、音乐室与图鉴进度完全独立保存，卸载扩展包时不会删除玩家存档。
-
-### 统一在线更新系统
+## 在线更新
 
 在 **「环境设置 → 系统 → 检查更新」** 中，可统一检查并下载：
 
 1. **游戏程序更新**：自动拉取已签名的更新清单、通过 **P2P / HTTPS** 下载并校验 SHA-256，桌面端支持重启自动替换与启动健康自检（失败自动回滚到上一版本）。
 2. **内容热更新**：支持剧本、演出与美术补丁增量生效；涉及剧情变更时会在返回标题页前对玩家全部已有存档做兼容性干跑校验，确保旧档安全。
-3. **高清素材包与追加篇章**：支持断点续传、按需只下载缺失分包，以及 P2P 做种加速。
+3. **高清素材包**：支持断点续传、按需只下载缺失分包，以及 P2P 做种加速。
 
 > 统一更新架构与签名校验细节详见 [UPDATE_SYSTEM.md](UPDATE_SYSTEM.md)。
 
@@ -357,7 +345,6 @@ NRO 与精简 NSP 使用 SD 卡 `switch/clannad-remake/` 下并排的 `data/` �
 [game-release]: https://github.com/MuRongxin/CLANNAD-remake/releases
 [hd-2x]: https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-2x-20261223
 [hd-4x]: https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-4x-20261223
-[expansion-tomoyo-after]: https://github.com/MuRongxin/CLANNAD-remake/releases/tag/expansion-tomoyo-after-r1
 [linux]: https://github.com/MuRongxin/CLANNAD-remake/tree/main
 [windows]: https://github.com/MuRongxin/CLANNAD-remake/tree/windows_platform
 [android]: https://github.com/MuRongxin/CLANNAD-remake/tree/android_platform

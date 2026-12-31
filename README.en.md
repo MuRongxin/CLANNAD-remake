@@ -4,7 +4,7 @@
 
 # CLANNAD Remake
 
-**School Arc · After Story · Tomoyo After**　—　*Where our story begins on the cherry blossom slope*
+**School Arc · After Story**　—　*Where our story begins on the cherry blossom slope*
 
 <p>
   <a href="README.md">简体中文</a>　|　<strong>English</strong>
@@ -23,9 +23,6 @@
   <a href="#building-from-source">
     <img src="https://img.shields.io/badge/Built%20with-Rust%202024%20%C2%B7%20wgpu-CE422B?style=flat-square&logo=rust&logoColor=white" alt="Rust">
   </a>
-  <a href="https://github.com/MuRongxin/CLANNAD-remake/releases/tag/expansion-tomoyo-after-r1">
-    <img src="https://img.shields.io/badge/Expansion-Tomoyo%20After-7C6FD6?style=flat-square" alt="Tomoyo After">
-  </a>
 </p>
 
 <p>
@@ -33,7 +30,7 @@
   <a href="#first-launch">First Launch</a>　·　
   <a href="#reading-and-gallery">Reading &amp; Gallery</a>　·　
   <a href="#artwork-and-hd-packs">Artwork &amp; HD Packs</a>　·　
-  <a href="#expansions-and-updates">Expansions &amp; Updates</a>　·　
+  <a href="#online-updates">Online Updates</a>　·　
   <a href="#building-from-source">Build from Source</a>
 </p>
 
@@ -50,7 +47,7 @@
 > [!IMPORTANT]
 > **CLANNAD Remake does not include any original game assets from *CLANNAD*. You must own and supply a legal copy of the original game** (the Official Chinese edition is currently supported).
 >
-> This is an unofficial, fan-made open-source runtime and UI rewrite built in **Rust**, featuring redrawn artwork, Chinese/Japanese bilingual reading, a full interactive story timeline, local achievements, signed in-game updates, and standalone support for the *Tomoyo After* expansion.
+> This is an unofficial, fan-made open-source runtime and UI rewrite built in **Rust**, featuring redrawn artwork, Chinese/Japanese bilingual reading, a full interactive story timeline, local achievements, and signed in-game updates.
 
 ---
 
@@ -79,8 +76,8 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <strong>🌸 Standalone Expansion: <em>Tomoyo After</em></strong><br>
-      Unlocks in <strong>Extras</strong> after completing Tomoyo's main-story route, with completely isolated saves, timeline, music room, and CG gallery, plus online installation and incremental updates.
+      <strong>🏆 Local Achievements &amp; Legacy Save Import</strong><br>
+      Includes local achievement tracking, Music Room, and CG Gallery, with support for importing original game progress and exporting or restoring encrypted save backup ZIPs.
     </td>
     <td width="50%" valign="top">
       <strong>🔄 Signed Updates &amp; P2P Acceleration</strong><br>
@@ -146,7 +143,7 @@ Select **New Game** to begin the School Arc from the snowy prologue, or choose *
 | **Config → System → Gamepad** | Navigate with D-pad / left stick, scroll with right stick, remap buttons, adjust deadzones and scroll speed, and switch seamlessly back to mouse/keyboard. |
 | **Reader Toolbar → History** | Review past lines, replay any line's original voice clip, or resume reading from an earlier line. |
 | **Timeline** | Open from the title screen to browse all 6,700 scenes and 310 choices; click for details, double-click to play from that node. |
-| **Extras** | Music Room, CG Gallery, Local Achievements, Legacy Save Import / Backup Manager, Credits, and *Tomoyo After*. |
+| **Extras** | Music Room, CG Gallery, Local Achievements, Legacy Save Import / Backup Manager, and Credits. |
 
 <details>
 <summary><strong>Controls &amp; Keyboard Shortcuts</strong></summary>
@@ -220,22 +217,13 @@ Verify `assets/art-upscaled/2x/manifest.json` or `assets/art-upscaled/4x/manifes
 
 ---
 
-## Expansions and Updates
-
-### Expansion: *Tomoyo After*
-
-- **Prerequisite**: You must complete **Tomoyo's story in the main game** first before entering **Extras → Tomoyo After**.
-- **Installation**: Install directly in-game via **Config → System → Check for Updates → Expansions**, or download the [full expansion ZIP][expansion-tomoyo-after] and import it offline from the same screen.
-- **Original Files Required**: On first entry, select your *Tomoyo After* RealLive installation directory containing `SEEN.TXT` (both Chinese and original Japanese editions are supported).
-- **Full Isolation**: Saves, timeline, music room, and CG gallery for *Tomoyo After* are stored separately from the main story; uninstalling the expansion keeps all player saves intact.
-
-### Unified Online Update System
+## Online Updates
 
 Open **Config → System → Check for Updates** to manage everything in one place:
 
 1. **Game Updates**: Verifies Ed25519-signed manifests, downloads via **P2P / HTTPS** with SHA-256 verification, and on desktop performs automatic replacement with startup health checks and rollback on failure.
 2. **Content Hot-Updates**: Delivers incremental script, direction, and artwork patches. Before activating story updates at the title screen, all existing player saves are dry-run verified to guarantee compatibility.
-3. **HD Packs & Expansions**: Supports resumable downloads, skipping already-installed HD parts, and P2P seeding acceleration.
+3. **HD Art Packs**: Supports resumable downloads, skipping already-installed HD parts, and P2P seeding acceleration.
 
 > Architecture and signed manifest specifications are documented in [UPDATE_SYSTEM.md](UPDATE_SYSTEM.md).
 
@@ -357,7 +345,6 @@ Thank you to everyone seeding torrents, sharing builds, and reporting feedback.
 [game-release]: https://github.com/MuRongxin/CLANNAD-remake/releases
 [hd-2x]: https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-2x-20261223
 [hd-4x]: https://github.com/MuRongxin/CLANNAD-remake/releases/tag/art-4x-20261223
-[expansion-tomoyo-after]: https://github.com/MuRongxin/CLANNAD-remake/releases/tag/expansion-tomoyo-after-r1
 [linux]: https://github.com/MuRongxin/CLANNAD-remake/tree/main
 [windows]: https://github.com/MuRongxin/CLANNAD-remake/tree/windows_platform
 [android]: https://github.com/MuRongxin/CLANNAD-remake/tree/android_platform
