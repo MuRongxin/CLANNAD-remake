@@ -241,22 +241,6 @@ Open **Config → System → Check for Updates** to manage everything in one pla
 
 ---
 
-## Visual & System Design
-
-<div align="center">
-  <img src="assets/art/title-v1/STT_BG10.png" width="760" alt="Title Screen">
-  <br>
-  <sub><em>Each Light Orb collected along your journey illuminates beneath the tree on the title screen.</em></sub>
-</div>
-
-<br>
-
-- **Dialogue & Original Voices**: Bilingual Chinese and Japanese lines appear stacked in one dialogue box—place your preferred language on the bottom as primary text and tune each font size independently. Open History anytime to replay the original voice line.
-- **Branches & Rewinding**: When multiple routes converge into the same scene, the Timeline renders one shared node while remembering every incoming path. Jump back to try another choice without losing sight of routes already explored.
-- **Title Screen & Collections**: Collected Light Orbs light up one by one beneath the title-screen tree; the Music Room can filter to tracks you have heard, and the CG Gallery tracks individual scene variations you have unlocked.
-
----
-
 ## Building from Source
 
 Switch to the branch for your target platform before building (or shallow-clone a single branch, e.g. `git clone --depth 1 --branch windows_platform https://github.com/MuRongxin/CLANNAD-remake.git`):
